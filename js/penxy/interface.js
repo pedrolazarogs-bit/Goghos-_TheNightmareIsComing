@@ -372,12 +372,51 @@ const player=()=>state.cards.find(c=>c.id===state.playerId);
 const alive=t=>state.cards.filter(c=>c.team===t&&c.hp>0),isAutomatic=()=>M.current(state)?.controller==='bot'||M.automaticTurn(state);
 const format=ms=>{const seconds=Math.floor(ms/1000);return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');};
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function fit(){hideTip();stage.style.setProperty('--battle-scale',String(Math.min(innerWidth/1600,innerHeight/900)));CardTouch.close();}
+function fit(){hideTip();stage.style.setProperty('--battle-scale',String(Math.min(innerWidth/1600,innerHeight/900)));CardTouch.close();if(mindIds)syncMind();}
 function clearStoneEffects(){
  for(const card of stage.querySelectorAll('[data-battle-card]')) Efeitos.estatua.remover(card);
 }
 function clearOniAuras(){for(const item of oniAuras.values())item.aura.parar();oniAuras.clear();}
 function cancelTimers(){clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
+// Assombração: the two duelists leave the field for a window at the top of the arena.
+const mindWindow=$('mind-window'),MIND_SLOTS=[722,878],MIND_BOTTOM=244,MIND_HEIGHT=168;
+let mindIds=null,mindTimer=0,mindLinger=0;
+function placeInMind(el,slotX){
+ const team=el.parentElement,tr=team.getBoundingClientRect(),k=tr.width/team.offsetWidth||1;
+ const sr=stage.getBoundingClientRect(),ss=sr.width/1600;
+ const w=el.offsetWidth*k,h=el.offsetHeight*k,scale=MIND_HEIGHT*ss/h;
+ const x=sr.left+slotX*ss-w*scale/2,y=sr.top+MIND_BOTTOM*ss-h*scale;
+ el.style.setProperty('--mx',(x-tr.left)/k-el.offsetLeft+'px');
+ el.style.setProperty('--my',(y-tr.top)/k-el.offsetTop+'px');
+ el.style.setProperty('--ms',String(scale));
+}
+function closeMind(){
+ for(const el of stage.querySelectorAll('.in-mind')){
+  el.classList.remove('in-mind');el.classList.add('mind-return');
+  for(const name of ['--mx','--my','--ms'])el.style.removeProperty(name);
+  setTimeout(()=>el.classList.remove('mind-return'),800);
+ }
+ mindIds=null;clearTimeout(mindLinger);mindLinger=0;document.body.classList.remove('in-haunt');
+ mindWindow.classList.add('closing');clearTimeout(mindTimer);
+ mindTimer=setTimeout(()=>{mindWindow.classList.remove('closing');if(!mindIds)mindWindow.hidden=true;},360);
+}
+function syncMind(){
+ const ids=state.phase==='active'&&state.haunt?[state.haunt.owner,state.haunt.target]:null;
+ // Keep the duel framed until the finishing blow and its effects are over.
+ if(!ids){
+  if(mindIds&&!busy)closeMind();
+  // A long finishing effect must not hold the window open into the next turn.
+  else if(mindIds&&!mindLinger)mindLinger=setTimeout(()=>{mindLinger=0;if(mindIds&&!(state.phase==='active'&&state.haunt))closeMind();},1600);
+  return;
+ }
+ clearTimeout(mindLinger);mindLinger=0;
+ const cards=ids.map(cardElement).filter(Boolean).sort((a,b)=>(a.closest('.team.red')?1:0)-(b.closest('.team.red')?1:0));
+ if(cards.length<2)return;
+ if(!mindIds){clearTimeout(mindTimer);mindWindow.classList.remove('closing');mindWindow.hidden=false;document.body.classList.add('in-haunt');}
+ mindIds=ids;
+ // Recomputed on every render and resize: eliminations elsewhere recentre the rows.
+ cards.forEach((el,i)=>{placeInMind(el,MIND_SLOTS[i]);el.classList.add('in-mind');});
+}
 function say(text){
  const message=$('battle-message');if(message.textContent===text)return;
  message.textContent=text;
@@ -586,7 +625,7 @@ function render(){hideTip();drawInfo();
  const owner=player();
  $('owned-name').textContent=owner?.name||'—';
  $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:M.automaticTurn(state)?M.deck[current.art].title+' · ação automática':isAutomatic()?'O computador está escolhendo o alvo.':current?.atk===null?'Este personagem não tem ataque básico. Use uma habilidade disponível ou passe a vez.':'Clique no oponente para escolher o alvo.';
- updateInspector();CardTouch.refresh();
+ updateInspector();CardTouch.refresh();syncMind();
  $('battle-message').dataset.tone=state.phase==='active'&&current?(current.id===state.playerId?'player':current.team):'';
  if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · bot da equipe '+teamName(current.team):'Sua vez · '+current.name));
 }
@@ -622,8 +661,8 @@ function updateInspector(){
  }
  if(c.name==='Penxy'){
   const inside=state.haunt?.owner===c.id;
-  ability.querySelector('span').textContent=inside?'SAIR DA MENTE':'ASSOMBRAÇÃO';
-  ability.setAttribute('aria-label',inside?'Sair da mente':'Usar Assombração');
+  ability.querySelector('span').textContent=inside?'NA MENTE':'ASSOMBRAÇÃO';
+  ability.setAttribute('aria-label',inside?'Assombração ativa até um dos dois cair':'Usar Assombração');
  }
  const life=panel.querySelector('.stat-life');
  if(ArenaArt.setMeterState(life,c))life.style.setProperty('--missing-hp',(100*ArenaArt.missingFraction(c))+'%');
@@ -652,19 +691,11 @@ async function whenPlaying(signal){
 }
 async function changeHaunt(actor,target,controller){
  if(!checkTime()||busy||state.paused||dialog.open||state.phase!=='active'||actor!==M.current(state)||actor.controller!==controller)return;
- const entering=!state.haunt;
- if(entering){
-  if(!M.enterHaunt(state,actor.id,target?.id,controller,now()))return;
- }else{
-  if(state.haunt.owner!==actor.id)return;
-  M.leaveHaunt(state,now());
-  if(controller==='bot')actor.hauntUsedOnTurn=state.sequence;
- }
+ if(state.haunt||!M.enterHaunt(state,actor.id,target?.id,controller,now()))return;
  const signal=lockAction();
- render();say(entering?'Assombração · '+target.name+' entrou na mente de Penxy.':'Penxy saiu da mente.');
+ render();say('Assombração · '+target.name+' entrou na mente de Penxy. Só um sai.');
  try{
-  if(entering&&fullEffects())await FX.haunt.enter(cardElement(actor.id),cardElement(target.id),{signal});
-  if(!entering)await FX.haunt.exit();
+  if(fullEffects())await FX.haunt.enter(cardElement(actor.id),cardElement(target.id),{signal});
  }finally{finishAction(signal);}
 }
 function perform(targetId,controller='player',mana){
@@ -890,22 +921,21 @@ function playerChoices(c){
  if(!c||busy||dialog.open||M.current(state)!==c)return [];
  const choices=M.options(state,c,'player');
  if(c.name!=='Penxy'||state.paused||state.blockedTurn||M.pendingSupportReward(state)||state.phase!=='active')return choices;
- if(state.haunt?.owner===c.id)choices.unshift({action:'leave',target:state.haunt.target,label:'Sair da mente'});
- else{
+ // Assombração has no voluntary exit: it ends only when Penxy or the rival falls.
+ if(!state.haunt){
   const targets=alive(M.opposite(c.team)).filter(t=>M.hauntTarget(state,c.id,t.id,'player'));
   return targets.map(t=>({action:'enter',target:t.id,label:t.name+' · '+t.hp+' PV'})).concat(choices);
  }
  return choices;
 }
 function playChoice(c,choice){
- if(choice.action==='enter'||choice.action==='leave'){
+ if(choice.action==='enter'){
   changeHaunt(c,state.cards.find(t=>t.id===choice.target),'player');return;
  }
  cast(c,choice);
 }
 function skillMenu(c,choices=playerChoices(c)){
  if(!choices.length){inform(c);return;}
- if(choices.length===1&&choices[0].action==='leave'){playChoice(c,choices[0]);return;}
  openDialog('ability',M.deck[c.art].title||(c.name==='Penxy'?'Assombração':'Ações'),'<p>'+escape(abilityText(c))+'</p>',
   choices.map(o=>({label:o.label,run:()=>{closeDialog();playChoice(c,o);}})));
 }
@@ -936,10 +966,6 @@ function schedule(){
  actor.releasedLastTurn=choice?.action==='release';
  if(choice){actor.lastAiAction='skill';cast(actor,choice);return;}
  if(!targets.length){const move=resolveMove(()=>M.pass(state,now()));if(move.result)finishMove(null,move);return;}
- // A bot uses the mind for one exchange, then returns to the normal turn queue.
- if(actor.name==='Penxy'&&state.haunt?.owner===actor.id&&state.last!==null&&state.haunt.exchanged){
-  changeHaunt(actor,null,'bot');return;
- }
  const hauntTarget=targets.find(c=>M.hauntTarget(state,actor.id,c.id,'bot'));
  if(actor.name==='Penxy'&&!state.haunt&&hauntTarget&&actor.hauntUsedOnTurn!==state.sequence){
   changeHaunt(actor,hauntTarget,'bot');return;
@@ -966,10 +992,10 @@ function showResult(){const finished=state.phase==='finished',winner=state.round
   }
  }
  openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?'Três vitórias conquistadas. Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}dialog.close();dialogKind='';ZFX.clear();Efeitos.almaTomada.clear();clearStoneEffects();clearOniAuras();clearHunts();clearBookMarks();clearCloaks();M.continueRound(state,now());manualPause=hiddenPause=false;selected=state.playerId||M.current(state).id;showOpening();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
-function exportState(){const data={version:'0.63.0',mode:'single-player',elapsedMs:M.elapsed(state,now()),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='goghos-batalha-0.63.0.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportState(){const data={version:'0.64.0',mode:'single-player',elapsedMs:M.elapsed(state,now()),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='goghos-batalha-0.64.0.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function restart(){music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();selectedSupport=null;clockTurn=-1;inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup();}
 function setPaused(){const value=manualPause||hiddenPause;if(state.phase==='active'){M.pause(state,value,now());CardTouch.close();clearTimeout(aiTimer);render();schedule();}}
-CardTouch.init({inlineDetails:inform,selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackCandidate(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>state.haunt?.owner===state.playerId?'Sair da mente':'Habilidade',onAbility:c=>{
+CardTouch.init({inlineDetails:inform,selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackCandidate(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>'Habilidade',onAbility:c=>{
  const choices=playerChoices(player()).filter(o=>o.target===c.id);
  if(choices.length===1)playChoice(player(),choices[0]);else if(choices.length)skillMenu(player(),choices);
 },onAttack:c=>perform(c.id)});

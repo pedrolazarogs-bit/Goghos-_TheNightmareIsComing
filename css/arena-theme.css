@@ -283,3 +283,37 @@ body.single-player-arena{
 @media(prefers-reduced-motion:reduce){
  .single-player-arena *,.single-player-arena *:before,.single-player-arena *:after{animation:none!important;transition:none!important}
 }
+
+/* ───────── Assombração: duelo na janela da mente de Penxy ───────── */
+#mind-window{position:absolute;left:610px;top:44px;width:380px;height:226px;z-index:22;overflow:hidden;pointer-events:none;
+ border:4px solid var(--ink);border-radius:18px 30px 32px 24px;
+ background:radial-gradient(ellipse 70% 60% at 50% 38%,#6a3fb0cc,#2a1450 55%,#0b0618 100%),#0b0618;
+ box-shadow:0 0 0 3px #b48cffaa,0 10px 0 #0009,0 0 70px #8f6bffaa,inset 0 0 50px #000a;
+ transform-origin:50% 0;animation:mind-open .6s var(--spring)}
+#mind-window[hidden]{display:none}
+#mind-window.closing{animation:mind-close .36s ease-in forwards}
+#mind-window .mind-swirl{position:absolute;left:50%;top:44%;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;opacity:.5;
+ background:repeating-conic-gradient(from 0deg,#b48cff26 0 10deg,transparent 10deg 24deg);mask:radial-gradient(circle,#000 8%,transparent 62%);animation:mind-spin 18s linear infinite}
+#mind-window:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:radial-gradient(2px 2px at 12% 30%,#fff9,transparent),radial-gradient(2px 2px at 85% 22%,#fffa,transparent),radial-gradient(3px 3px at 72% 62%,#c9a2ffcc,transparent),radial-gradient(2px 2px at 26% 70%,#9de9ffaa,transparent),radial-gradient(3px 3px at 50% 12%,#ffe09baa,transparent);
+ animation:gate-twinkle 2.4s ease-in-out infinite alternate}
+#mind-window:after{content:'';position:absolute;left:8%;right:8%;bottom:26px;height:26px;border-radius:50%;z-index:1;
+ background:radial-gradient(closest-side,#c9a2ff88,#8f6bff33 60%,transparent);filter:blur(2px)}
+#mind-window .mind-title{position:absolute;left:50%;top:auto;bottom:5px;z-index:2;transform:translateX(-50%) skewX(-10deg);padding:3px 12px 1px;font-size:12px!important;
+ border:2.5px solid var(--ink);border-radius:4px;background:var(--ink);color:var(--gold);font-size:15px;letter-spacing:2.5px;text-transform:uppercase;white-space:nowrap;
+ box-shadow:0 3px 0 #0008,0 0 0 2px #b48cff66}
+@keyframes mind-open{0%{opacity:0;transform:scale(.3,.1)}60%{opacity:1}}
+@keyframes mind-close{to{opacity:0;transform:scale(.4,.15)}}
+@keyframes mind-spin{to{transform:rotate(360deg)}}
+
+/* As duas cartas saem do campo e lutam dentro da janela. */
+.single-player-arena.in-haunt .team{z-index:25}
+.single-player-arena .combat-card.in-mind{transform:translate(var(--mx),var(--my)) scale(var(--ms))!important;transform-origin:0 0!important;z-index:6;
+ transition:transform .8s var(--spring),filter .3s!important}
+.single-player-arena .combat-card.mind-return{transition:transform .7s var(--spring),filter .3s!important}
+.single-player-arena .combat-card.in-mind.tc-hit{animation:none}
+.single-player-arena.in-haunt .combat-card:not(.in-mind){filter:grayscale(.75) brightness(.5);transition:filter .5s}
+.single-player-arena.in-haunt .formation-label.team-tag{opacity:0}
+.single-player-arena.in-haunt .battle-message{top:282px;z-index:26}
+.single-player-arena.in-haunt .combat-card.haunt-opponent:before{display:none}
+#mind-window .mind-title{display:none}

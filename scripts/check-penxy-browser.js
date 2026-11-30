@@ -57,8 +57,12 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   await page.locator('.tc-ability').click();await ready();assert.equal(await page.evaluate(()=>GoghosBattle.snapshot().haunt.target),'red-0');
   assert(await page.evaluate(()=>PenxyFX.haunt.active));
   await page.screenshot({path:'/tmp/0601-penxy-mente.png'});
-  await ability.click();await ready();assert.equal(await page.evaluate(()=>GoghosBattle.snapshot().haunt),null);
-  await enter();await page.locator('[data-battle-card=red-1]').click();assert.equal(await page.locator('.tc-atk').count(),0);
+  // No voluntary exit: the duel stays framed in the mind window until one of the two falls.
+  assert.equal(await page.locator('.combat-card.in-mind').count(),2);
+  assert(await page.locator('#mind-window').isVisible());
+  await ability.click();await ready();assert.equal(await page.evaluate(()=>GoghosBattle.snapshot().haunt.target),'red-0');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-battle-card=red-1]').click();assert.equal(await page.locator('.tc-atk').count(),0);
   await page.locator('[data-battle-card=red-0]').click();await page.locator('.tc-atk').click();await ready();
   const s=await page.evaluate(()=>GoghosBattle.snapshot());
   assert.equal(s.haunt.target,'red-0');assert.equal(s.cards.find(c=>c.id==='red-0').hp,520);assert.equal(s.last,s.playerId);
