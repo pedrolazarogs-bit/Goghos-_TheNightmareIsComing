@@ -18,6 +18,7 @@ for code,slug in re.findall(r"\['([0-9_]+)','([a-z]+)'",(root/'js/arena/art.js')
 files += ['arena-toque.html','assets/arena/penxy.webp','assets/arena/mao-vazia.png',
           'assets/characters-v047/Original-Base68_20261023181416.png','assets/turn-order-v050/penxy.png']
 files += [p.relative_to(root).as_posix() for p in sorted((root/'css').glob('penxy-*.css'))]
+files += ['css/arena-theme.css']
 files += [p.relative_to(root).as_posix() for p in sorted((root/'js/penxy').glob('*.js'))]
 files += ['assets/arena/'+name+'.webp' for name in ('petra','chama','sarck')]
 files += ['js/lab/'+name+'.js' for name in ['characters','supports','battle']]
