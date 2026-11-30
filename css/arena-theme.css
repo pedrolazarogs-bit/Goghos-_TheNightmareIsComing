@@ -1,0 +1,272 @@
+/* GOGHOS · Arena 4×4 (computador) — acabamento visual v0.63.0.
+   Camada carregada por último em arena-batalha.html. Não altera regras, cartas nem efeitos:
+   unifica tipografia, molduras, painéis, estados e transições no estilo do jogo
+   (contorno preto grosso, creme/dourado, holográfico, rosa e ciano, German Beauty). */
+
+body.single-player-arena{
+ --ink:#0a0a10;--ink-2:#1d1730;--ink-3:#2c2244;
+ --cream:#fff6d6;--gold:#ffe09b;--gold-2:#fbd470;--gold-3:#f0b94a;
+ --blue:#5edcfa;--blue-2:#2a9be8;--red:#fa497e;--red-2:#c41e5c;--violet:#8f6bff;
+ --spring:cubic-bezier(.34,1.56,.64,1);--ease-out:cubic-bezier(.22,1,.36,1);
+ --font:'German Beauty',Georgia,serif;
+ --stroke:#0a0a10;
+ --panel:linear-gradient(165deg,#32284d 0%,#211a35 52%,#17121f 100%);
+ --panel-edge:inset 0 0 0 2px #ffffff12,0 6px 0 #0a0a10b3,0 18px 38px #05031080;
+ --chip-shadow:0 3px 0 var(--ink);
+ font-family:var(--font);
+}
+
+/* Moldura do palco: o espaço fora de 16:9 continua o céu da arena em vez de faixas pretas. */
+.single-player-arena #battle-viewport{background:radial-gradient(ellipse 70% 60% at 50% 42%,#ffd6ef55,transparent 70%),linear-gradient(#2a1748 0%,#1a0f30 48%,#07060d 52%,#000 100%)}
+.single-player-arena #battle-viewport:before{content:'';position:absolute;inset:-40px;background:url("../assets/menu-v036/bg.jpg") center 40%/cover;filter:blur(26px) saturate(1.2) brightness(.55);opacity:.85;pointer-events:none}
+.single-player-arena #battle-stage{box-shadow:0 0 0 3px var(--ink),0 0 80px #000c}
+
+/* Texto com contorno de tinta, como os rótulos do menu. */
+.single-player-arena :is(.formation-label,.battle-message,.clock span,.clock small,.clock time,.score-ribbon strong,.queue-chip,.support-count){paint-order:stroke fill}
+
+/* ───────── Cabeçalho ───────── */
+.single-player-arena .arena-header{top:18px;left:22px;right:22px;gap:10px}
+.single-player-arena .arena-header :is(.lab-back,.control),.single-player-arena #arena-menu summary{
+ display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 15px 2px;border:3px solid var(--ink);border-radius:999px;
+ background:var(--cream);color:var(--ink);font-size:18px;line-height:1;box-shadow:var(--chip-shadow);
+ transition:transform .18s var(--spring),box-shadow .18s,background-color .18s}
+.single-player-arena .arena-header .lab-back:hover,.single-player-arena #arena-menu summary:hover{background:#fff;transform:translateY(-2px);box-shadow:0 5px 0 var(--ink)}
+.single-player-arena .arena-header .lab-back:active,.single-player-arena #arena-menu summary:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.single-player-arena .arena-header .control{background:var(--ink-2);color:var(--gold);font-size:12px;letter-spacing:1.5px;box-shadow:var(--chip-shadow),inset 0 0 0 2px #ffffff14;transition:opacity .35s,transform .35s var(--spring)}
+.single-player-arena .arena-header .control:before{content:'';width:10px;height:10px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px var(--ink),0 0 8px var(--blue)}
+.single-player-arena .arena-header .control strong{color:#fff;font-size:19px;font-weight:400;letter-spacing:0;margin-left:2px}
+.single-player-arena[data-phase=ready] .arena-header .control{opacity:0;transform:translateY(-8px);pointer-events:none}
+
+/* Menu suspenso */
+.single-player-arena #arena-menu summary:before{content:'';width:16px;height:12px;background:linear-gradient(var(--ink) 0 0) 0 0/100% 2.5px no-repeat,linear-gradient(var(--ink) 0 0) 0 50%/100% 2.5px no-repeat,linear-gradient(var(--ink) 0 0) 0 100%/100% 2.5px no-repeat}
+.single-player-arena #arena-menu[open] summary{background:var(--gold);transform:none}
+.single-player-arena #arena-menu .top-controls{top:calc(100% + 10px);width:176px;padding:8px;gap:3px;border:3px solid var(--ink);border-radius:12px 20px 22px 18px;background:var(--panel);box-shadow:var(--panel-edge);transform-origin:top right;animation:theme-drop .26s var(--spring)}
+.single-player-arena #arena-menu .top-controls:before{content:'';position:absolute;right:22px;top:-9px;width:14px;height:14px;background:#32284d;border:3px solid var(--ink);border-right:0;border-bottom:0;transform:rotate(45deg)}
+.single-player-arena #arena-menu .top-controls button{position:relative;padding:7px 10px 4px;border:0;border-radius:8px;background:transparent;color:var(--cream);font-size:18px;line-height:1.1;text-align:left;transition:background-color .15s,color .15s,padding .18s var(--ease-out)}
+.single-player-arena #arena-menu .top-controls button:before{content:'';display:inline-block;width:7px;height:7px;margin:0 9px 2px 0;background:currentColor;transform:rotate(45deg);opacity:.55}
+.single-player-arena #arena-menu .top-controls button:hover:not(:disabled){background:#ffffff14;color:var(--gold);padding-left:16px;filter:none}
+.single-player-arena #arena-menu .top-controls button:disabled{opacity:.4}
+.single-player-arena #arena-menu .top-controls button[aria-pressed=true]{color:var(--blue)}
+@keyframes theme-drop{from{opacity:0;transform:translateY(-8px) scale(.92)}}
+
+/* ───────── Placar ───────── */
+.single-player-arena .championship .score-ribbon strong{-webkit-text-stroke:5px var(--stroke);text-shadow:0 3px 0 var(--ink);transition:transform .3s var(--spring)}
+.single-player-arena .pips{top:124px;gap:6px}
+.single-player-arena .pips i{width:13px;height:13px;border:2.5px solid var(--ink);background:#ffffff59;box-shadow:inset 0 -2px 0 #0003;transition:background-color .3s,box-shadow .3s,transform .4s var(--spring)}
+.single-player-arena .pips.blue i.filled{background:var(--blue);box-shadow:0 0 10px var(--blue);transform:scale(1.15)}
+.single-player-arena .pips.red i.filled{background:var(--red);box-shadow:0 0 10px var(--red);transform:scale(1.15)}
+.single-player-arena .clock{top:136px;left:-56px;right:-56px;gap:12px}
+.single-player-arena .clock time{font-size:50px;color:var(--ink);-webkit-text-stroke:5px #fff;text-shadow:0 4px 0 #0005}
+.single-player-arena .clock span,.single-player-arena .clock small{font-size:13px;letter-spacing:1.5px;line-height:1.05;color:#fff;-webkit-text-stroke:3.5px var(--stroke);text-shadow:none}
+.single-player-arena .clock small{max-width:92px}
+
+/* ───────── Mensagem da vez (faixa) ───────── */
+.single-player-arena .battle-message{top:206px;left:50%;width:max-content;max-width:600px;padding:7px 30px 4px;font-size:22px;line-height:1.15;color:#fff;text-shadow:none;transform:translateX(-50%);isolation:isolate;text-wrap:balance}
+.single-player-arena .battle-message:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--tone,#6b5a8e) 0 7px,var(--ink) 7px calc(100% - 7px),var(--tone,#6b5a8e) calc(100% - 7px));transform:skewX(-14deg);border-radius:3px;box-shadow:0 4px 0 #0007,inset 0 0 0 2px #ffffff14}
+.single-player-arena .battle-message[data-tone=blue]{--tone:var(--blue)}
+.single-player-arena .battle-message[data-tone=red]{--tone:var(--red)}
+.single-player-arena .battle-message[data-tone=player]{--tone:var(--gold);color:var(--gold)}
+.single-player-arena .battle-message[data-tone=player]:before{box-shadow:0 4px 0 #0007,0 0 22px #ffe09b99,inset 0 0 0 2px #ffe09b40}
+.single-player-arena[data-phase=ready] .battle-message{color:var(--cream)}
+
+/* ───────── Rótulos das equipes ───────── */
+.single-player-arena .formation-label.team-tag{display:flex;align-items:center;gap:10px;padding:5px 14px 2px 12px;isolation:isolate;text-shadow:none;transition:opacity .4s,transform .45s var(--spring)}
+.single-player-arena .formation-label.team-tag:before{content:'';position:absolute;inset:0;z-index:-1;background:var(--ink);border-left:6px solid var(--team);transform:skewX(-14deg);border-radius:2px;box-shadow:0 4px 0 #0006,inset 0 0 0 2px #ffffff12}
+.single-player-arena .formation-label.team-tag b{font-size:15px;letter-spacing:1.5px;color:var(--team)}
+.single-player-arena .formation-label.team-tag span{font-size:24px;line-height:1;color:#fff}
+.single-player-arena .formation-label.enemies{--team:var(--red);left:auto;right:422px;top:262px}
+.single-player-arena .formation-label.allies{--team:var(--blue);left:46px;top:284px}
+.single-player-arena[data-phase=ready] .formation-label.team-tag{opacity:0;transform:translateY(10px)}
+
+/* ───────── Cartas no campo ───────── */
+.single-player-arena .combat-card{transition:transform .35s var(--spring),filter .25s}
+.single-player-arena .combat-card>.original-card{animation:card-deal .62s var(--spring) backwards}
+.single-player-arena .team .combat-card:nth-child(2)>.original-card{animation-delay:.07s}
+.single-player-arena .team .combat-card:nth-child(3)>.original-card{animation-delay:.14s}
+.single-player-arena .team .combat-card:nth-child(4)>.original-card{animation-delay:.21s}
+.single-player-arena .team.red .combat-card>.original-card{animation-name:card-deal-far}
+@keyframes card-deal{from{opacity:0;transform:translateY(46px) scale(.82) rotate(-4deg)}60%{opacity:1}}
+@keyframes card-deal-far{from{opacity:0;transform:translateY(-30px) scale(.86) rotate(4deg)}60%{opacity:1}}
+.single-player-arena .combat-card:hover:not(.dead):not(.is-selected):not(.tc-sel){transform:translateY(-6px)}
+.single-player-arena .combat-card:active:not(.dead){transition-duration:.08s}
+/* Anel no piso para a carta da vez. */
+.single-player-arena .combat-card.is-current:not(.haunt-opponent):before{left:2%;right:2%;bottom:-14px;height:30px;background:radial-gradient(closest-side,#fff3c4 0,#ffe09bcc 38%,#ffb3d655 66%,transparent);filter:blur(1.5px);border-radius:50%;animation:floor-ring 1.3s ease-in-out infinite alternate}
+.single-player-arena .team.red .combat-card.is-current:not(.haunt-opponent):before{bottom:-10px;height:22px;left:8%;right:8%}
+@keyframes floor-ring{from{opacity:.55;transform:scaleX(.86)}to{opacity:1;transform:scaleX(1.06)}}
+.single-player-arena .combat-card.haunt-opponent:before{left:50%;right:auto;bottom:-6px;white-space:nowrap;text-align:center;padding:3px 10px 1px;border:2.5px solid var(--ink);border-radius:999px;transform:translateX(-50%);font-family:var(--font);letter-spacing:1px;box-shadow:0 3px 0 var(--ink)}
+
+/* Contador da vez */
+.single-player-arena #turn-time{bottom:calc(100% + 6px);min-width:3.4em;padding:3px 10px 4px;overflow:hidden;color:var(--gold);background:var(--ink-2);border:2.5px solid var(--ink);box-shadow:0 0 0 2px var(--gold),0 4px 0 2px #0008;font-size:19px;line-height:1.05;animation:timer-in .35s var(--spring)}
+.single-player-arena #turn-time:after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;background:currentColor;transform-origin:0 50%;transform:scaleX(var(--turn-left,1));transition:transform .2s linear}
+.single-player-arena #turn-time.urgent{color:#ff8a6b;box-shadow:0 0 0 2px #ff8a6b,0 0 16px #ff5a4a,0 4px 0 2px #0008;animation:timer-urgent .5s ease-in-out infinite alternate}
+@keyframes timer-in{from{opacity:0;transform:translate(-50%,8px) scale(.7)}}
+@keyframes timer-urgent{to{transform:translateX(-50%) scale(1.1)}}
+
+/* ───────── Fila de turnos ───────── */
+.single-player-arena .turn-order{top:150px;transition:opacity .4s,transform .5s var(--spring)}
+.single-player-arena[data-phase=ready] .turn-order{opacity:0;transform:translateX(60px);pointer-events:none}
+.single-player-arena .queue-card,.single-player-arena .queue-card:has(.q-art){height:auto;aspect-ratio:2048/1357;margin-bottom:12px;overflow:visible;background:none;clip-path:none;transition:transform .3s var(--spring),filter .2s,opacity .3s}
+.single-player-arena .queue-card.current{filter:drop-shadow(0 0 10px #ffe09bcc)}
+.single-player-arena .queue-card:not(:disabled):hover{transform:translateX(-6px);filter:brightness(1.08) drop-shadow(0 0 8px #fff8)}
+.single-player-arena .queue-card.current:not(:disabled):hover{filter:brightness(1.08) drop-shadow(0 0 12px var(--gold))}
+.single-player-arena .queue-card:disabled{opacity:.5}
+.single-player-arena .queue-card:before{display:none}
+.single-player-arena .queue-card .q-art{top:0;right:auto;left:0;bottom:auto;width:100%;height:auto;transform:translateY(-6.2%);filter:drop-shadow(0 3px 0 #0006)}
+/* Silhueta para as faixas ainda não recebidas: mesma cunha, cor da equipe e “?”. */
+.single-player-arena .queue-face:not(:has(.q-art)):before{content:'';position:absolute;inset:0;background:var(--ink);clip-path:polygon(0 68%,87% 0,100% 78%,96% 98%,32% 100%,0 72%)}
+.single-player-arena .queue-face:not(:has(.q-art)):after{content:'';position:absolute;inset:4px 4px 4px 3px;background:repeating-linear-gradient(-28deg,#ffffff10 0 6px,transparent 6px 14px),linear-gradient(110deg,#3d3156,#6b5a8e);clip-path:polygon(0 68%,87% 0,100% 78%,96% 98%,32% 100%,0 72%)}
+.single-player-arena .queue-card.blue .queue-face:not(:has(.q-art)):after{background:repeating-linear-gradient(-28deg,#ffffff18 0 6px,transparent 6px 14px),linear-gradient(110deg,#3b6bff,#8f6bff 60%,#e6c1ff)}
+.single-player-arena .queue-card.red .queue-face:not(:has(.q-art)):after{background:repeating-linear-gradient(-28deg,#ffffff14 0 6px,transparent 6px 14px),linear-gradient(110deg,#ff2f7a,#a3175a 70%,#6e1050)}
+.single-player-arena .queue-face .q-cut{inset:4px 4px 4px 3px;overflow:hidden;clip-path:polygon(0 68%,87% 0,100% 78%,96% 98%,32% 100%,0 72%)}
+.single-player-arena .queue-face .q-card{position:absolute;left:30%;top:-20%;width:72%;height:auto;filter:drop-shadow(-3px 0 0 #0006)}
+.single-player-arena .queue-face .q-missing{z-index:1;right:16%;top:22%;font-size:46px;font-weight:400;line-height:1;color:#ffffffd9;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;transform:rotate(8deg)}
+/* Identificação ao lado da cunha, fora da arte. */
+.single-player-arena .queue-face>span.queue-chip{z-index:2;left:auto;top:auto;right:calc(100% - 18px);bottom:20%;display:flex;flex-direction:column;align-items:flex-end;gap:1px;padding:5px 12px 2px 14px;isolation:isolate;font-size:19px;line-height:1;color:#fff;text-shadow:none;white-space:nowrap}
+.single-player-arena .queue-chip:before{content:'';position:absolute;inset:0;z-index:-1;background:var(--ink);border-right:5px solid var(--team,#9b8ab8);transform:skewX(-14deg);border-radius:2px;box-shadow:0 3px 0 #0007,inset 0 0 0 2px #ffffff12}
+.single-player-arena .queue-card.blue .queue-chip{--team:var(--blue)}
+.single-player-arena .queue-card.red .queue-chip{--team:var(--red)}
+.single-player-arena .queue-chip small{font-size:10px;letter-spacing:2px;color:#cfc4e6}
+.single-player-arena .queue-card.current .queue-chip{font-size:22px}
+.single-player-arena .queue-card.current .queue-chip small{color:var(--gold)}
+.single-player-arena .queue-card.current .queue-chip:before{box-shadow:0 3px 0 #0007,0 0 0 2px var(--gold),0 0 14px #ffe09b88}
+
+/* ───────── Painel do jogador ───────── */
+.single-player-arena .inspector-sheet:empty{visibility:hidden}
+.single-player-arena .inspector-sheet[data-owner]{animation:sheet-in .55s var(--spring) backwards}
+@keyframes sheet-in{from{opacity:0;transform:translateX(70px)}}
+.single-player-arena .inspector-sheet h2{-webkit-text-stroke:5px var(--stroke);paint-order:stroke fill;text-shadow:0 3px 0 #0008}
+.single-player-arena .stat-life strong,.single-player-arena .stat-detail b{-webkit-text-stroke:5px var(--stroke);paint-order:stroke fill;text-shadow:0 3px 0 #0008}
+.single-player-arena #inspect-selected{top:103px;padding:3px 12px 1px;border:2px solid var(--cream);border-radius:999px;background:#ffffff14;color:var(--cream);font-size:13px;letter-spacing:.5px;transition:background-color .15s,color .15s,transform .18s var(--spring)}
+.single-player-arena #inspect-selected:hover{background:var(--cream);color:var(--ink);transform:translateY(-1px);filter:none}
+
+/* Estrela da habilidade */
+.single-player-arena .action-slots [data-slot=ability]{transition:transform .25s var(--spring),filter .2s}
+.single-player-arena .action-slots [data-slot=ability]:not(:disabled):hover{transform:translateY(-5px) rotate(-4deg) scale(1.06);filter:drop-shadow(0 0 14px #ffe09bcc)}
+.single-player-arena .action-slots [data-slot=ability]:not(:disabled):active{transform:scale(.94);transition-duration:.08s}
+.single-player-arena .action-slots [data-slot=ability] .ability-emblem{filter:drop-shadow(0 4px 0 #0009)}
+.single-player-arena .action-slots [data-slot=ability] span{bottom:-2px;font-size:15px;-webkit-text-stroke:3.5px var(--stroke);paint-order:stroke fill;text-shadow:none}
+.single-player-arena .action-slots [data-slot=ability]:disabled{visibility:hidden}
+
+/* ───────── Apoios e item (canto inferior esquerdo) ───────── */
+.single-player-arena .hud-bar.left{width:436px;height:104px;background:linear-gradient(#ffffff1a 0 3px,transparent 3px),linear-gradient(160deg,#1d1730,var(--ink) 60%)}
+.single-player-arena .formation-label.support-count{top:806px;left:224px;width:116px;gap:4px;align-items:center}
+.single-player-arena .formation-label.support-count b{font-size:11px;letter-spacing:1.2px;white-space:nowrap;color:var(--blue);text-shadow:none;-webkit-text-stroke:2px var(--stroke)}
+.single-player-arena .formation-label.support-count span{font-size:44px;line-height:.95;-webkit-text-stroke:5px var(--stroke);text-shadow:0 3px 0 #0008}
+.single-player-arena #support-hand{bottom:10px}
+.single-player-arena #support-hand button{transition:transform .25s var(--spring),filter .2s}
+.single-player-arena #support-hand button:hover{transform:translateY(-7px) scale(1.06);filter:drop-shadow(0 0 10px #fde79399)}
+.single-player-arena #support-hand button:active{transform:scale(.94);transition-duration:.08s}
+.single-player-arena #support-hand [data-status=armed]{animation:support-armed 1.1s ease-in-out infinite alternate}
+.single-player-arena #support-hand button:not([data-status=empty]) img{animation:support-in .45s var(--spring)}
+@keyframes support-armed{to{filter:drop-shadow(0 0 12px #fde793) brightness(1.1)}}
+@keyframes support-in{from{opacity:0;transform:scale(.4) rotate(-20deg)}}
+/* Mão cheia: os espaços balançam para indicar a troca. */
+.single-player-arena .support-dock:has(#discard-support:not([hidden])) #support-hand button{animation:support-swap .9s ease-in-out infinite}
+.single-player-arena .support-dock:has(#discard-support:not([hidden])) #support-hand button:nth-child(2){animation-delay:-.3s}
+.single-player-arena .support-dock:has(#discard-support:not([hidden])) #support-hand button:nth-child(3){animation-delay:-.6s}
+@keyframes support-swap{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg) translateY(-3px)}75%{transform:rotate(5deg)}}
+.single-player-arena .action-slots [data-slot=item]{top:766px;transition:transform .25s var(--spring),filter .2s}
+.single-player-arena .action-slots [data-slot=item]:hover{transform:translateY(-5px);filter:drop-shadow(0 0 10px #c9a2ff99)}
+.single-player-arena .action-slots [data-slot=item]:active{transform:scale(.95);transition-duration:.08s}
+.single-player-arena .action-slots [data-slot=item] i{-webkit-text-stroke:4px var(--stroke);paint-order:stroke fill;text-shadow:none}
+.single-player-arena .action-slots [data-slot=item] span{-webkit-text-stroke:3.5px var(--stroke);paint-order:stroke fill;text-shadow:none}
+.single-player-arena :is(.hud-bar.left,.support-dock,.action-slots [data-slot=item]){transition:opacity .4s,translate .5s var(--spring)}
+.single-player-arena[data-phase=ready] :is(.hud-bar.left,.support-dock,.action-slots [data-slot=item]){opacity:0;translate:0 40px;pointer-events:none}
+.single-player-arena[data-phase=ready] :is(#support-hand button,.action-slots button){pointer-events:none}
+
+/* ───────── Painéis: informação, aviso de apoio, dica ───────── */
+.single-player-arena :is(#card-info,#support-offer,#arena-tip){font-family:var(--font);border:3px solid var(--ink);background:var(--panel);box-shadow:var(--panel-edge);color:#fff}
+.single-player-arena #card-info{top:74px;left:22px;width:300px;padding:12px 16px 12px 18px;border-radius:12px 22px 24px 18px;font-size:17px;line-height:1.3;animation:panel-pop .38s var(--spring)}
+.single-player-arena #card-info:before,.single-player-arena #support-offer:before{content:'';position:absolute;left:12px;right:18px;top:-3px;height:4px;border-radius:0 0 4px 4px;background:var(--holo,linear-gradient(90deg,#8ffcff,#fff3b8,#c9a2ff,#ffb3d6,#9de9ff));background-size:200% 100%;animation:holo-run 6s linear infinite}
+.single-player-arena #card-info:after{content:'';position:absolute;left:-3px;top:14px;bottom:14px;width:6px;border-radius:0 4px 4px 0;background:var(--team-accent,var(--gold));box-shadow:0 0 10px var(--team-accent,var(--gold))}
+.single-player-arena #card-info[data-team=blue]{--team-accent:var(--blue)}
+.single-player-arena #card-info[data-team=red]{--team-accent:var(--red)}
+.single-player-arena #card-info strong{font-size:22px;font-weight:400;line-height:1.1;color:var(--gold);margin-right:28px}
+.single-player-arena #card-info p{margin:6px 0 7px;padding:4px 10px 2px;border-radius:999px;background:#0a0a1080;color:var(--cream);font-size:16px;letter-spacing:.3px;display:inline-block}
+.single-player-arena #card-info small{display:block;font-size:15px;line-height:1.32;color:#f1eafc}
+.single-player-arena #close-info,.single-player-arena #dialog-close{display:grid;place-items:center;width:30px;height:30px;right:6px;top:6px;border:2.5px solid var(--ink);border-radius:50%;background:var(--cream);color:var(--ink);font:400 20px/1 var(--font);box-shadow:0 2px 0 var(--ink);transition:transform .2s var(--spring),background-color .15s}
+.single-player-arena #close-info:hover,.single-player-arena #dialog-close:hover{background:var(--gold);transform:rotate(90deg);filter:none}
+.single-player-arena #support-offer{left:14px;bottom:116px;max-width:330px;padding:10px 16px 9px;border-radius:12px 20px 22px 16px;font-size:17px;line-height:1.3;animation:panel-pop .38s var(--spring)}
+.single-player-arena #support-offer button{margin-top:7px;padding:4px 14px 2px;border:2.5px solid var(--ink);border-radius:999px;background:var(--cream);color:var(--ink);text-decoration:none;font-size:16px;box-shadow:0 3px 0 var(--ink);transition:transform .18s var(--spring)}
+.single-player-arena #support-offer button:hover{transform:translateY(-2px);filter:none;background:#fff}
+#arena-tip{font-family:'German Beauty',Georgia,serif}
+.single-player-arena #arena-tip{padding:7px 13px 5px;border-radius:10px 16px 16px 10px;font-size:16px;line-height:1.3;font-weight:400;max-width:min(270px,80vw);animation:panel-pop .3s var(--spring)}
+@keyframes panel-pop{from{opacity:0;transform:translateY(6px) scale(.94)}}
+@keyframes holo-run{to{background-position:200% 0}}
+
+/* ───────── Botões de ação sobre a carta ───────── */
+.single-player-arena .tc-actions{gap:8px}
+.single-player-arena .tc-actions button{min-height:38px;padding:7px 20px 4px;border:3px solid var(--ink);border-radius:999px;font:400 21px/1 var(--font);letter-spacing:.06em;transition:transform .15s var(--spring),box-shadow .15s}
+.single-player-arena .tc-actions .tc-atk{color:var(--ink);background:radial-gradient(ellipse at 50% 22%,#fff2ba,var(--gold-2) 58%,var(--gold-3));box-shadow:0 4px 0 var(--ink),0 0 0 0 #ffd25a;animation:tc-pop .4s var(--spring) backwards,theme-atk-glow 1.6s .5s ease-in-out infinite}
+.single-player-arena .tc-actions .tc-ability{color:#fff;background:radial-gradient(ellipse at 50% 22%,#b590ff,#7b4fc0 60%,#583c79);box-shadow:0 4px 0 var(--ink);animation:tc-pop .4s .05s var(--spring) backwards}
+.single-player-arena .tc-actions button:hover{transform:translateY(-2px) scale(1.04);filter:brightness(1.06)}
+.single-player-arena .tc-actions button:active{transform:translateY(3px) scale(.97);box-shadow:0 1px 0 var(--ink)}
+@keyframes theme-atk-glow{50%{box-shadow:0 4px 0 var(--ink),0 0 22px 4px #ffd25acc}}
+
+/* ───────── Janelas ───────── */
+.single-player-arena #battle-dialog{padding:16px 18px 16px;border:3px solid var(--ink);border-radius:14px 24px 26px 20px;background:linear-gradient(90deg,#8ffcff,#fff3b8 25%,#c9a2ff 50%,#ffb3d6 75%,#9de9ff) 0 0/100% 4px no-repeat,var(--panel);box-shadow:var(--panel-edge);overflow:auto;font-family:var(--font)}
+.single-player-arena #battle-dialog[open]{animation:dialog-in .42s var(--spring)}
+.single-player-arena #battle-dialog h1{margin:0 36px 10px 0;font-size:27px;line-height:1.05;color:var(--gold);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 #0008}
+.single-player-arena #dialog-body{font:400 17px/1.35 var(--font);color:#f4eefc}
+.single-player-arena #dialog-body b{font-weight:400;color:var(--gold)}
+.single-player-arena #dialog-close{position:absolute;right:8px;top:8px}
+.single-player-arena #dialog-close[hidden]{display:none}
+.single-player-arena #battle-dialog:has(#dialog-close[hidden]) h1{margin-right:0}
+.single-player-arena #dialog-actions{gap:8px;margin-top:14px}
+.single-player-arena #dialog-actions button{padding:7px 16px 4px;border:3px solid var(--ink);border-radius:999px;background:var(--cream);color:var(--ink);font:400 18px/1.05 var(--font);box-shadow:0 4px 0 var(--ink);transition:transform .16s var(--spring),box-shadow .16s,background-color .15s}
+.single-player-arena #dialog-actions button:hover{background:#fff;transform:translateY(-2px);box-shadow:0 6px 0 var(--ink);filter:none}
+.single-player-arena #dialog-actions button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.single-player-arena #dialog-actions .primary{background:radial-gradient(ellipse at 50% 22%,#fff2ba,var(--gold-2) 58%,var(--gold-3));box-shadow:0 4px 0 var(--ink),0 0 18px #ffd25a55}
+.single-player-arena #dialog-actions .primary:hover{box-shadow:0 6px 0 var(--ink),0 0 24px #ffd25a99}
+@keyframes dialog-in{from{opacity:0;transform:translateY(-10px) scale(.94)}}
+
+/* Escolha do personagem */
+.single-player-arena #battle-dialog[data-kind=setup]{width:min(360px,90vw);padding:18px 20px}
+.single-player-arena #battle-dialog[data-kind=setup]::backdrop{background:radial-gradient(ellipse at 30% 30%,transparent 30%,#0a061a66)}
+.character-pick{font-family:'German Beauty',Georgia,serif}
+.single-player-arena .character-pick{gap:6px;font:400 15px/1.2 var(--font);letter-spacing:1px;color:var(--blue)}
+.single-player-arena .character-pick select{appearance:none;width:100%;padding:9px 40px 6px 14px;border:3px solid var(--ink);border-radius:12px;background:var(--cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 14'%3E%3Cpath d='M2 2l8 9 8-9' fill='none' stroke='%230a0a10' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 13px center/16px no-repeat;color:var(--ink);font:400 21px/1.1 var(--font);letter-spacing:0;box-shadow:0 4px 0 var(--ink);cursor:pointer;transition:transform .18s var(--spring),box-shadow .18s}
+.single-player-arena .character-pick select:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}
+.single-player-arena .character-pick select option{background:#fff;color:var(--ink);font-family:system-ui,sans-serif;font-size:15px}
+.single-player-arena #battle-dialog[data-kind=setup] #dialog-body>p{margin:12px 0 0;font-size:16px;color:#e6dcf5}
+.single-player-arena #battle-dialog[data-kind=setup] #dialog-actions .primary{width:100%;padding:10px 16px 6px;font-size:24px}
+
+/* Resultado da rodada */
+.single-player-arena #battle-dialog[data-kind=result]{width:min(360px,90vw);text-align:center}
+.single-player-arena #battle-dialog[data-kind=result]::backdrop{background:radial-gradient(ellipse at 22% 32%,transparent 25%,#0a061a99)}
+.single-player-arena #battle-dialog[data-kind=result] h1{margin:4px 0 6px;font-size:30px}
+.single-player-arena .match-emblem{float:none;display:block;width:86px;margin:0 auto 2px;filter:drop-shadow(0 5px 0 #0007);animation:trophy-in .7s var(--spring) .1s backwards,trophy-float 3s ease-in-out .8s infinite}
+.single-player-arena .result-score{gap:22px;margin:4px 0 8px;font-size:58px;line-height:1}
+.single-player-arena #dialog-body .result-score b{color:var(--blue);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 #0008;animation:score-in .55s var(--spring) .25s backwards}
+.single-player-arena #dialog-body .result-score b:last-child{color:var(--red);animation-delay:.35s}
+.single-player-arena .result-score span{font-size:30px;color:#cfc4e6}
+.single-player-arena #battle-dialog[data-kind=result] #dialog-actions{justify-content:center}
+@keyframes trophy-in{from{opacity:0;transform:translateY(-24px) scale(.5) rotate(-18deg)}}
+@keyframes trophy-float{50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes score-in{from{opacity:0;transform:scale(.3)}}
+
+/* Registro, apoio e habilidade */
+.single-player-arena .dialog-log{margin:0;padding:0 4px 0 0}
+.single-player-arena .dialog-log li{padding:8px 0 7px;border-bottom:2px dashed #ffffff1a;font-size:15px;line-height:1.3}
+.single-player-arena .dialog-log small{font-size:12px;letter-spacing:1px;color:var(--gold)}
+.single-player-arena .support-preview{width:78px;height:96px;margin:2px 12px 4px 0;filter:drop-shadow(0 4px 0 #0007);animation:support-in .5s var(--spring)}
+.single-player-arena #dialog-body>.ability-emblem{float:left;margin:0 10px 4px 0;filter:drop-shadow(0 4px 0 #0008)}
+.single-player-arena #battle-dialog[data-kind=ability] #dialog-actions,.single-player-arena #battle-dialog[data-kind=support] #dialog-actions{flex-direction:column;align-items:stretch}
+
+/* Barra de rolagem discreta nas janelas. */
+.single-player-arena :is(#battle-dialog,.dialog-log){scrollbar-width:thin;scrollbar-color:#ffe09b66 transparent}
+
+/* ───────── Pausa ───────── */
+.single-player-arena.paused #battle-stage:before{content:'';position:absolute;inset:0;z-index:25;background:#120a2a59;backdrop-filter:saturate(.6);pointer-events:none;animation:fade-in .3s}
+.single-player-arena.paused #battle-stage:after{top:404px;left:560px;width:480px;padding:10px 0 6px;font-size:30px;letter-spacing:5px;color:var(--gold);background:var(--ink);border:3px solid var(--gold);border-radius:4px;transform:skewX(-12deg);box-shadow:0 6px 0 #0008,0 0 30px #ffe09b55;text-shadow:none;animation:paused-in .4s var(--spring)}
+@keyframes fade-in{from{opacity:0}}
+@keyframes paused-in{from{opacity:0;transform:skewX(-12deg) scale(.8)}}
+
+/* Foco visível consistente */
+.single-player-arena :is(button,select,a,summary):focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+/* Movimento reduzido: sem deslocamentos de entrada. */
+.reduced.single-player-arena *,.reduced.single-player-arena *:before,.reduced.single-player-arena *:after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ .single-player-arena *,.single-player-arena *:before,.single-player-arena *:after{animation:none!important;transition:none!important}
+}

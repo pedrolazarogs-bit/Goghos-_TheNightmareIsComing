@@ -1,8 +1,12 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.62.0 — Sam, Linix e Unicorn**
+**v0.63.0 — Acabamento visual da arena e do menu**
 
-[Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/v0.62.0/arena-batalha.html?personagem=Sam) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/v0.62.0/index.html)
+[Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/v0.63.0/arena-batalha.html?personagem=Sam) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/v0.63.0/index.html)
+
+Esta versão refina o visual sem mudar regras, cartas, efeitos ou o celular. Na arena de computador, painéis, janelas, dicas e botões usam a fonte German Beauty e a mesma moldura de tinta com faixa holográfica. A fila de turnos mostra a cunha inteira e identifica próximo, vez atual e último ataque ao lado, sem cortar os nomes. As equipes azul e vermelha têm rótulos equivalentes, a mensagem da vez virou uma faixa na cor de quem age e o contador mostra o tempo restante. Apoios e item ficam inteiros na tela, e o painel do jogador só aparece depois da escolha. As cartas entram em campo com animação, a carta da vez ganha um brilho no piso e os controles respondem ao ponteiro. **Efeitos** no menu da arena e a preferência do sistema por menos movimento desligam essas animações.
+
+No menu de computador, o Play ganhou contorno legível e resposta ao clique. O avatar sem arte mostra a silhueta com “?” e o rodapé foi para o lado da versão. A tela **Toque para iniciar** usa o céu do menu.
 
 Sam causa 50 por face diferente no Mega Combo. A primeira repetição encerra a sequência e seis acertos ativam o soco brutal. Linix usa Afiação 5 para causar 45% dos PV máximos do alvo. Unicorn ataca com Stardust e pode usar Estrela Celeste em outro aliado para aumentar a vida em 90, o dano em 35 e a velocidade em 1, até 9, durante a rodada.
 
@@ -10,7 +14,7 @@ A katana de Nully usa a mesma rolagem para o dano e a animação. O corte brutal
 
 No computador, abra **arena-batalha.html** ou entre pelo **Play**. Escolha seu personagem da equipe azul e clique em **Iniciar batalha**. Na sua vez, clique em um inimigo e use **Atacar**. Três aliados e quatro adversários jogam automaticamente. Se você for eliminado, os aliados continuam até o final da rodada. A faixa sob cada carta mostra a vida restante.
 
-[Experimentar o ataque, o revide e cada pulso do Chama no laboratório](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/v0.62.0/laboratorio-chama.html)
+[Experimentar o ataque, o revide e cada pulso do Chama no laboratório](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/v0.63.0/laboratorio-chama.html)
 
 Petra dispara um laser que se enfraquece conforme a carta se desgasta. Chama incendeia o alvo por seis pulsos de 50 e revida com três pulsos de 35. Sarck elimina o agressor com Jumpscare quando sobrevive ao golpe.
 
@@ -26,7 +30,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 500 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/tags/v0.62.0/downloads/arena-original-v0.62.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/tags/v0.62.0.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/tags/v0.63.0/downloads/arena-original-v0.63.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/tags/v0.63.0.zip)
 
 ## Laboratório das versões anteriores
 

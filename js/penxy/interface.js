@@ -143,6 +143,7 @@ function inform(c){inspectedId=c.id;drawInfo();}
 function drawInfo(){
  const c=state.cards.find(c=>c.id===inspectedId),box=$('card-info');
  box.hidden=!c||state.phase!=='active';if(box.hidden)return;
+ box.dataset.team=c.team;
  box.querySelector('strong').textContent=c.name+' · '+teamName(c.team);
  box.querySelector('p').textContent=c.hp+'/'+c.maxHp+' PV · '+(c.skill==='sharpen'?'45%':M.attackPower(state,c)??'—')+' ATQ · '+(c.speed===null?'—':M.effectiveSpeed(c))+' VEL';
  box.querySelector('small').textContent=[c.hp?'':'Eliminado',...c.status.map(e=>e.name),c.secondForm?'Player 2 ativo':'',c.reserveHp!==undefined?'Forma em reserva: '+c.reserveHp+' PV':'',abilityText(c)].filter(Boolean).join(' · ');
@@ -157,7 +158,12 @@ const format=ms=>{const seconds=Math.floor(ms/1000);return String(Math.floor(sec
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fit(){hideTip();stage.style.setProperty('--battle-scale',String(Math.min(innerWidth/1600,innerHeight/900)));CardTouch.close();}
 function cancelTimers(){clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();UnicornFX.clear();ArenaCardEffects.clear();for(const aura of auras.values())aura.stop();auras.clear();}
-function say(text){$('battle-message').textContent=text;}
+function say(text){
+ const message=$('battle-message');if(message.textContent===text)return;
+ message.textContent=text;
+ // Presentation only: a short pop marks each new announcement.
+ if(!reduced&&!matchMedia('(prefers-reduced-motion: reduce)').matches)message.animate([{opacity:.35,transform:'translateX(-50%) scale(.88)'},{opacity:1,transform:'translateX(-50%) scale(1)'}],{duration:280,easing:'cubic-bezier(.34,1.56,.64,1)'});
+}
 function closeDialog(){
  dialog.close();dialogKind='';
  if(compact&&dialogOwner?.isConnected)(dialogOwner.closest('#arena-menu')?.querySelector('summary')||dialogOwner).focus({preventScroll:true});
@@ -298,7 +304,9 @@ function renderQueue(){
   const face=document.createElement('div');
   face.className='queue-face';
   face.setAttribute('aria-hidden','true');
-  face.innerHTML=(card&&ArenaArt.ribbon(card)?'<img class="q-art" src="'+ArenaArt.ribbon(card)+'" alt="">':card?'?':'')+'<span><small>'+labels[index]+'</small>'+(card?escape(card.name):'—')+'</span>';
+  // Supplied ribbons fill the wedge; a card without one shows its own art cut to the same wedge.
+  const ribbon=card&&ArenaArt.ribbon(card),wedge=card&&(card.name==='Penxy'||!!M.deck[card.art]?.queueArt);
+  face.innerHTML=(ribbon&&wedge?'<img class="q-art" src="'+ribbon+'" alt="">':ribbon?'<span class="q-cut"><img class="q-card" src="'+ribbon+'" alt=""></span>':card?'<b class="q-missing">?</b>':'')+'<span class="queue-chip"><small>'+labels[index]+'</small>'+(card?escape(card.name):'—')+'</span>';
   // Only a change of occupant animates. Pauses and redraws retain the same buttons.
   button.replaceChildren(face);
   if(!previous||!card||reduced||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -310,10 +318,11 @@ function renderQueue(){
  });
 }
 function render(){hideTip();drawInfo();
+ document.body.dataset.phase=state.phase;
  renderHand();
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:3},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
  syncTurnClock();
- $('red-alive').textContent=alive('red').length+'/4';
+ $('red-alive').textContent=alive('red').length+'/4';$('blue-alive').textContent=alive('blue').length+'/4';
  $('round').textContent='RODADA '+state.round;$('pause').disabled=state.phase!=='active';$('pause').textContent=state.paused?'Retomar':'Pausar';document.body.classList.toggle('paused',state.paused);
  const current=M.current(state);
  renderQueue();syncAuras();
@@ -321,6 +330,7 @@ function render(){hideTip();drawInfo();
  $('owned-name').textContent=owner?.name||'—';
  $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:isAutomatic()?'O computador está escolhendo o alvo.':'Clique no oponente para escolher o alvo.';
  updateInspector();CardTouch.refresh();
+ $('battle-message').dataset.tone=state.phase==='active'&&current?(current.id===state.playerId?'player':current.team):'';
  if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · bot da equipe '+teamName(current.team):'Sua vez · '+current.name));
 }
 function abilityText(c){
@@ -569,7 +579,7 @@ function schedule(){
 function showResult(){const finished=state.phase==='finished',winner=state.roundWinner;
  if(finished)music.setContext('silent',{immediate:true});
  openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?'Três vitórias conquistadas. Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}dialog.close();dialogKind='';ZFX.clear();M.continueRound(state,now());manualPause=hiddenPause=false;selected=state.playerId||M.current(state).id;render();schedule();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
-function exportState(){const data={version:'0.62.0',mode:'single-player',elapsedMs:M.elapsed(state,now()),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='goghos-batalha-0.62.0.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportState(){const data={version:'0.63.0',mode:'single-player',elapsedMs:M.elapsed(state,now()),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='goghos-batalha-0.63.0.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function restart(){music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup();}
 function setPaused(){const value=manualPause||hiddenPause;if(state.phase==='active'){M.pause(state,value,now());CardTouch.close();clearTimeout(aiTimer);render();schedule();}}
 CardTouch.init({inlineDetails:inform,selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackTarget(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>state.haunt?.owner===state.playerId?'Sair da mente':'Habilidade',onAbility:c=>{
@@ -638,6 +648,7 @@ function syncTurnClock(){
   const description='Tempo para '+actor.name+' agir: '+label;
   if(turnTimer.getAttribute('aria-label')!==description)turnTimer.setAttribute('aria-label',description);
   turnTimer.classList.toggle('urgent',remaining<=5000);
+  turnTimer.style.setProperty('--turn-left',String(remaining/25000));
  }
 }
 function checkTime(){
