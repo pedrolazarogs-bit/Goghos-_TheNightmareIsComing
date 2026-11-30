@@ -1,0 +1,10 @@
+/* GOGHOS · FX do MIKE · v0.1.0 (usa fx_core.css) */
+.gfx-call-mike b{color:#fff7c8;--accent:#ff8a3d}
+.gfx-call-mike small{color:#aaffff;--accent:#5b8ff0}
+.gfx-call-ice b{color:#fff;--accent:#5b8ff0}
+.gfx-call-ice small{color:#aaffff;--accent:#5b8ff0}
+.gfx-num-ice b{color:#e8ffff;--accent:#5b8ff0}
+
+/* aura azul-gelo (cor dos cristais da carta) e selo de "proibido" no canto */
+.gfx-aura.gfx-aura-mike .gfx-aura-glow{stroke:#aaffff;filter:drop-shadow(0 0 3px rgba(170,255,255,.95)) drop-shadow(0 0 9px rgba(91,143,240,.75))}
+.gfx-badge.gfx-aura-mike{aspect-ratio:1;width:27%;right:-7%;top:-4%}

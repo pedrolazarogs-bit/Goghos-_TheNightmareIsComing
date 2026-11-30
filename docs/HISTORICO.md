@@ -1,17 +1,5 @@
 # Histórico de versões
 
-## v0.63.0 — Acabamento visual da arena e do menu
-
-Somente apresentação: regras, cartas, efeitos enviados e o celular ficam como estavam. A nova camada `css/arena-theme.css` é carregada por último em arena-batalha.html.
-
-- Arena: German Beauty em todos os painéis, janelas, dicas e botões, inclusive ATACAR. Moldura de tinta com faixa holográfica; seleção de personagem com lista estilizada.
-- Fila de turnos com a cunha completa e identificação ao lado. Personagens sem faixa própria mostram a arte da carta recortada na mesma cunha.
-- Rótulo da equipe azul equivalente ao da vermelha; mensagem da vez em faixa com a cor de quem age; contador com barra do tempo restante e alerta nos últimos cinco segundos.
-- Apoios, vagas e item inteiros na tela. Painel do jogador, fila e mão aparecem somente depois da escolha do personagem.
-- Animações: entrada das cartas, brilho no piso da carta da vez, resposta ao ponteiro, janelas e avisos com entrada elástica, apoios balançando quando a mão está cheia, troféu e placar animados no resultado e pausa com faixa central. Efeitos reduzidos e a preferência do sistema desligam tudo.
-- Menu de computador: Play com contorno legível, brilho e resposta ao clique; avatar pendente com silhueta e “?”; rodapé junto da versão; fundo do céu fora de 16:9.
-- Tela Toque para iniciar no computador com o céu do menu, brilho no botão e barra de carregamento estilizada.
-
 ## v0.59.0 — Arena Penxy
 
 Integração de GOGHOS-Arena-Penxy.html no Play do computador. Penxy chega com Garra Fantasma, Assombração, retrato, faixa da fila e efeitos sonoros e visuais. A arena usa a katana enviada para Nully, a mão com três indicadores de vaga, o painel fixo do jogador e a indicação de dano e vida crítica do arquivo.

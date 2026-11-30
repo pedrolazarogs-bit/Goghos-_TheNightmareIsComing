@@ -192,36 +192,3 @@
 }
 
 .cosmos-menu button.cosmos-play{cursor:pointer}
-
-/* v0.63.0 — acabamento do menu de computador. Composição e enquadramento aprovados preservados;
-   o celular não é afetado. */
-@media (min-width:900px) and (orientation:landscape) and (hover:hover) and (pointer:fine){
- /* Fora de 16:9, o espaço ao redor continua o céu em vez de faixas pretas. */
- .cosmos-menu{background:#0b0620}
- .cosmos-menu:before{content:'';position:absolute;inset:-40px;z-index:-1;background:linear-gradient(#0b062099,#0b0620cc),url('../assets/menu-v036/bg.jpg') center/cover;filter:blur(24px) saturate(1.15);pointer-events:none}
- .cosmos-menu .cosmos-stage{box-shadow:0 0 0 4px #000,0 0 90px #000c}
-
- /* Avatar ainda sem arte: silhueta com “?”, como as demais artes pendentes. */
- .cosmos-menu .cosmos-profile:before{background:#f3eefa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 138'%3E%3Cpath d='M73 24c17 0 29 13 29 30s-12 31-29 31-29-14-29-31 12-30 29-30Zm-52 114c3-27 25-45 52-45s49 18 52 45Z' fill='%23d6cce4'/%3E%3Ctext x='73' y='71' text-anchor='middle' font-family='Georgia,serif' font-size='40' fill='%23998bb0'%3E%3F%3C/text%3E%3C/svg%3E") center/100% 100% no-repeat}
-
- /* Play: texto branco com contorno de tinta, como os rótulos ao redor. */
- .cosmos-menu .cosmos-play b{color:#fff;-webkit-text-stroke:9px #000;paint-order:stroke fill;text-shadow:0 6px 0 #0006}
- .cosmos-menu .cosmos-play{transition:transform .28s cubic-bezier(.34,1.56,.64,1),filter .2s}
- .cosmos-menu button.cosmos-play:hover{transform:translateY(-6px) rotate(-2deg) scale(1.05);filter:drop-shadow(0 0 22px #fff39acc)}
- .cosmos-menu button.cosmos-play:active{transform:translateY(3px) scale(.95);transition-duration:.08s}
- .cosmos-menu .cosmos-play .cosmos-float:after{content:'';position:absolute;inset:8px;border-radius:45% 35% 45% 40% / 22% 16% 70% 60%;background:linear-gradient(110deg,transparent 40%,#ffffffb3 50%,transparent 60%) 160% 0/260% 100% no-repeat;transform:rotate(3deg);pointer-events:none;animation:cosmos-play-shine 3.4s ease-in-out 1.8s infinite}
- .cosmos-menu button.cosmos-play:focus-visible .cosmos-float:before{box-shadow:-9px 2px 0 #c6869d,0 0 0 6px #fff39a,0 0 28px #fff39a}
- @keyframes cosmos-play-shine{0%,45%{background-position:160% 0}100%{background-position:-60% 0}}
-
- /* Atalhos ilustrados: resposta elástica no ponteiro. */
- .cosmos-menu .cosmos-button img{transition:scale .3s cubic-bezier(.34,1.56,.64,1),rotate .3s cubic-bezier(.34,1.56,.64,1),filter .2s}
- .cosmos-menu .cosmos-button:hover>img{rotate:-4deg}
- .cosmos-menu .cosmos-shortcut>span{transition:translate .3s cubic-bezier(.34,1.56,.64,1)}
- .cosmos-menu .cosmos-shortcut:hover>span{translate:0 -4px}
-
- /* Rodapé ao lado da versão, sem cobrir o rótulo Characters. */
- .cosmos-menu .cosmos-footer{left:auto;right:30px;bottom:12px;gap:14px}
- .cosmos-menu .cosmos-footer>.cosmos-decor{font-size:18px}
- .cosmos-menu .cosmos-footer>.cosmos-decor+.cosmos-decor:before,.cosmos-menu .cosmos-footer>small:before{content:'·';margin-right:14px;color:#fff6}
- .cosmos-menu .cosmos-footer>small{margin-left:0;font-size:18px}
-}

@@ -9,22 +9,75 @@ let activeAction=null;
 const music=GOGHOS.Soundtrack;
 music.init();
 const FX=window.PenxyFX, ZFX=window.ZzusFX;
+const mikeFx=GoghosFx.forName('Mike'),knightFx=GoghosFx.forName('Cavaleiro'), knightIntroduced=new WeakSet();
 const canvasReady=!!document.createElement('canvas').getContext('2d');
-const auras=new Map();
+const auras=new Map(),celestialAuras=new Map(),oniAuras=new Map();
 const cardElement=id=>stage.querySelector('[data-battle-card="'+id+'"]');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function fullEffects(){return !reduced&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&canvasReady;}
+const cloaked=new Set();
+function clearCloaks(){
+ for(const card of cloaked)Efeitos.naMira.remover(card);
+ cloaked.clear();
+}
+function syncCloak(card,character){
+ const wanted=character.skill==='aim'&&character.hp>0&&state.phase==='active'&&fullEffects();
+ if(wanted&&!cloaked.has(card)){
+  cloaked.add(card);
+  Efeitos.naMira.ativar(card).catch(error=>console.warn('Camuflagem do Striker',error));
+ }else if(!wanted&&cloaked.delete(card))Efeitos.naMira.remover(card);
+}
+const huntMarks=new Map();
+function draktarAudio(){
+ const {som,volume}=ArenaCardEffects.sound();DraktarFX.setVolume(volume);DraktarFX.mute(!som);
+}
+function clearHunts(){
+ for(const entry of huntMarks.values())entry.handle?.remove();
+ huntMarks.clear();DraktarFX.clear();
+}
+function syncHunts(){
+ for(const hunter of state.cards.filter(c=>c.skill==='hunt')){
+  const old=huntMarks.get(hunter.id),wanted=hunter.hp&&state.phase==='active'&&fullEffects()?hunter.link:null;
+  if(old?.id===wanted)continue;
+  old?.handle?.remove();huntMarks.delete(hunter.id);
+  if(!wanted)continue;
+  const target=cardElement(wanted),entry={id:wanted};
+  huntMarks.set(hunter.id,entry);draktarAudio();
+  DraktarFX.hunt(cardElement(hunter.id),target,{from:old?.position}).then(handle=>{
+   if(huntMarks.get(hunter.id)===entry)entry.handle=handle;
+   else handle.remove();
+  }).catch(error=>console.warn('Caça-Clisma',error));
+ }
+}
 function resolveMove(action){
+ const hunters=state.cards.filter(c=>c.hp&&c.skill==='hunt');
+ for(const mark of huntMarks.values()){
+  const r=cardElement(mark.id)?.getBoundingClientRect();
+  if(r?.width)mark.position={x:r.x,y:r.y,w:r.width,h:r.height};
+ }
  const hero=state.cards.find(c=>c.skill==='protect'&&c.hp>0);
  const unicorn=state.cards.find(c=>c.skill==='celestial'&&c.hp>0);
  const oldLink=hero?.link;
  const move=M.resolveHits(state,action);
+ move.draktarDeaths=hunters.filter(c=>!c.hp);
+ move.draktarHits=move.hits.filter(h=>h.damage>0&&hunters.some(c=>c.id===h.recipient));
+ if(fullEffects())for(const c of move.draktarDeaths)cardElement(c.id)?.classList.add('falling');
  if(unicorn){
   move.unicorn=unicorn;move.starHits=move.hits.filter(h=>h.recipient===unicorn.id&&h.damage>0);
   move.starFallen=unicorn.hp===0;
   if(move.starFallen&&fullEffects())cardElement(unicorn.id).classList.add('falling');
  }
  move.reactions=move.hits.filter(hit=>hit.reaction);
+ move.oniBlocks=move.hits.filter(hit=>hit.oniBlocked);
+ if(fullEffects())for(const id of move.oniDeaths)cardElement(id)?.classList.add('falling');
+ move.blocks=move.hits.filter(hit=>hit.armorBlocked);
+ move.stoneExecutions=move.hits.filter(hit=>hit.stoneExecution);
+ move.bookExecutions=move.hits.filter(hit=>hit.bookExecution);
+ if(fullEffects())for(const hit of [...move.stoneExecutions,...move.bookExecutions]){
+  if(!state.cards.find(c=>c.id===hit.recipient).hp)cardElement(hit.recipient)?.classList.add('falling');
+ }
+ move.bookWarnings=move.hits.filter(hit=>hit.bookWarn);
+ move.bookBackfires=move.hits.filter(hit=>hit.bookBackfire);
  if(fullEffects()){
   for(const hit of move.hits){
    ArenaCardEffects.pulse(hit,cardElement(hit.burn?hit.target:hit.recipient));
@@ -62,9 +115,107 @@ async function presentUnicorn(move,signal){
   if(move.starFallen&&await whenPlaying(signal))await UnicornFX.death(card,{hide:false});
  }finally{if(!signal.aborted&&move.starFallen)card.classList.remove('falling');}
 }
+async function presentHeals(heals,signal){
+ if(!heals.length||!fullEffects()||!await whenPlaying(signal))return;
+ const byTarget=new Map();
+ for(const heal of heals){
+  const previous=byTarget.get(heal.target);
+  byTarget.set(heal.target,{value:(previous?.value||0)+heal.value,source:previous?undefined:heal.source});
+ }
+ const options=effectOptions(signal);
+ await Promise.all([...byTarget].map(([id,{value,source}])=>{
+  const target=cardElement(id);
+  if(!target||!state.cards.find(c=>c.id===id)?.hp)return;
+  return Efeitos.cura(target,{...options,valor:value,origem:source?cardElement(source):null});
+ }));
+}
+async function presentSouls(move,signal){
+ if(!move?.soulsGained?.length||!fullEffects()||signal.aborted||!window.Efeitos?.almaTomada)return;
+ for(const gain of move.soulsGained){
+  const fonior=state.cards.find(card=>card.id===gain.id),source=cardElement(gain.id),fallen=gain.eliminatedId&&cardElement(gain.eliminatedId);
+  if(!fonior?.hp||!source||!await whenPlaying(signal)||!fullEffects())continue;
+  try{await Efeitos.almaTomada(source,fallen||{x:innerWidth/2,y:innerHeight/2},{...effectOptions(signal),cura:gain.life,dano:gain.attack,almas:gain.total,consumir:!!fallen});}
+  catch(error){console.warn('Alma Tomada · Fonior',error);}
+ }
+}
+async function presentMarks(marks,signal){
+ for(const mark of marks){
+  if(mark.type==='hunt'||!fullEffects()||!await whenPlaying(signal))continue;
+  const source=cardElement(mark.source),target=cardElement(mark.target);
+  if(mark.type==='stone')await Efeitos.estatua(source,target,{...effectOptions(signal),dado:mark.dado});
+  else{
+   const handle=await VaglarFX.curse(source,target,{persist:true});
+   if(signal.aborted)handle.remove();else bookMarks.set(mark.source,handle);
+  }
+ }
+}
+async function showOpening(){
+ const signal=lockAction();render();
+ try{await presentMarks(state.openingMarks,signal);}
+ catch(error){console.warn('Efeitos de entrada',error);}
+ finally{finishAction(signal);}
+}
+function clearBookMarks(){
+ for(const mark of bookMarks.values())mark.remove();
+ bookMarks.clear();
+}
 async function presentMove(move,signal){
  const characterEffects=Promise.all([presentZzus(move,signal),presentUnicorn(move,signal)]);
  try{
+  for(const defense of move.defenses||[]){
+   if(!fullEffects()||!await whenPlaying(signal))break;
+   const card=cardElement(defense.target),from=cardElement(defense.source);
+   if(defense.kind==='parry')await Efeitos.parry(card,from,effectOptions(signal));
+   else await mikeFx.block({card,from,damage:defense.damage,attackerClass:'Assassin'});
+  }
+  for(const hit of move.oniBlocks||[]){
+   const card=cardElement(hit.recipient),active=oniAuras.get(hit.recipient);
+   if(!card||!fullEffects()||!await whenPlaying(signal))continue;
+   if(active)active.aura.bloquear();
+   else if(window.Efeitos?.adrenalinaOni){
+    const effect=Efeitos.adrenalinaOni(card,{...effectOptions(signal),turnos:4,bonus:30,morte:false});
+    effect.then(result=>{if(result?.aura&&signal.aborted)result.aura.parar();
+     else if(result?.aura)oniAuras.set(hit.recipient,{aura:result.aura,turnos:4});}).catch(error=>console.warn('Adrenalina Oni',error));
+    await effect;
+   }
+  }
+  for(const id of move.oniDeaths){
+   const card=cardElement(id);
+   if(!card||!fullEffects()||!await whenPlaying(signal))continue;
+   try{await Efeitos.morteDoDaztirry(card,{...effectOptions(signal),manter:false});}
+   finally{card.classList.remove('falling');}
+  }
+  for(const hit of move.bookExecutions){
+   const target=cardElement(hit.recipient),mark=bookMarks.get(hit.source);
+   if(!target)continue;
+   const fallen=!state.cards.find(c=>c.id===hit.recipient).hp;
+   if(fallen&&fullEffects()&&await whenPlaying(signal))await VaglarFX.execute(hit.target===hit.recipient&&mark||target,{hide:false});
+   mark?.remove();bookMarks.delete(hit.source);
+   if(fallen){target.style.visibility='hidden';target.classList.remove('falling');}
+  }
+  for(const hit of move.bookWarnings){
+   if(fullEffects()&&await whenPlaying(signal))await VaglarFX.warn(cardElement(hit.recipient));
+  }
+  for(const hit of move.bookBackfires){
+   const target=cardElement(hit.recipient);
+   if(target&&fullEffects()&&await whenPlaying(signal))await VaglarFX.backfire(target,{hide:false});
+   if(target)target.style.visibility='hidden';
+  }
+  for(const hit of move.stoneExecutions){
+   const target=cardElement(hit.target),source=cardElement(hit.source),victim=state.cards.find(c=>c.id===hit.target);
+   if(!target)continue;
+   if(fullEffects()&&await whenPlaying(signal)){
+    if(victim?.hp)await Efeitos.estatua.quebrar(target,{...effectOptions(signal),som:true});
+    else await Efeitos.estatua.executar(source,target,{...effectOptions(signal),restaurar:true});
+   }else Efeitos.estatua.remover(target);
+   if(!victim?.hp){target.style.visibility='hidden';target.classList.remove('falling');}
+   if(hit.recipient!==hit.target)cardElement(hit.recipient)?.classList.remove('falling');
+  }
+  for(const hit of move.blocks){
+   if(!fullEffects()||!await whenPlaying(signal))break;
+   const card=cardElement(hit.recipient),from=hit.source?cardElement(hit.source):null;
+   await knightFx.block({card,from,resolved:{blocked:hit.armorBlocked,taken:hit.damage}});
+  }
   for(const hit of move.reactions){
    if(signal.aborted||!fullEffects())break;
    const source=cardElement(hit.recipient),target=cardElement(hit.source),options=effectOptions(signal);
@@ -79,9 +230,70 @@ async function presentMove(move,signal){
   }
  }finally{
   await characterEffects;
+  const vital=move.zuriHeal?move.heals.filter(h=>h.source===move.zuriActor&&h.target!==move.zuriActor):[];
+  if(fullEffects()&&vital.length){
+   await Efeitos.curaVitalicia(cardElement(move.zuriActor),vital.map(heal=>cardElement(heal.target)),{
+    ...effectOptions(signal),valores:vital.map(heal=>heal.value)
+   });
+   await presentHeals(move.heals.filter(h=>!vital.includes(h)),signal);
+  }else await presentHeals(move.heals,signal);
+  if(fullEffects()&&!signal.aborted&&(move.draktarHits.length||move.draktarDeaths.length)){
+   draktarAudio();
+   for(const hit of move.draktarHits){
+    if(!await whenPlaying(signal))break;
+    await DraktarFX.damage(cardElement(hit.recipient),hit.damage);
+   }
+   for(const c of move.draktarDeaths){
+    if(!await whenPlaying(signal))break;
+    const card=cardElement(c.id);
+    try{await DraktarFX.death(card,{hide:false});}finally{card.classList.remove('falling');}
+   }
+  }
+  await presentSouls(move,signal);
+  for(const [id,mark] of bookMarks){
+   if(!state.cards.some(c=>c.hp&&c.status.some(e=>e.type==='book'&&e.source===id))){
+    mark.remove();bookMarks.delete(id);
+   }
+  }
+  if(!signal.aborted){
+   for(const c of state.cards){
+    const card=cardElement(c.id);
+    if(card&&(!c.hp||!c.status.some(e=>e.type==='stone'))&&Efeitos.estatua.petrificado(card))Efeitos.estatua.remover(card);
+   }
+   await presentMarks(move.marks,signal);
+  }
   if(!signal.aborted)for(const hit of move.reactions){
    cardElement(hit.source).classList.remove('falling');
    cardElement(hit.recipient).classList.remove('falling');
+  }
+ }
+}
+function clearCelestialAuras(){
+ for(const aura of celestialAuras.values())aura.remove();
+ celestialAuras.clear();
+}
+function syncCelestialAuras(){
+ const allies=fullEffects()&&state.phase==='active'?state.cards.filter(c=>c.hp&&c.status.some(e=>e.type==='celestial')):[];
+ for(const [id,aura] of celestialAuras)if(!allies.some(c=>c.id===id)){aura.remove();celestialAuras.delete(id);}
+ for(const c of allies)if(!celestialAuras.has(c.id))celestialAuras.set(c.id,UnicornFX.showAura(cardElement(c.id)));
+}
+function syncOniAuras(){
+ for(const [id,item] of oniAuras){
+  const card=state.cards.find(c=>c.id===id),remaining=card?.lease?Math.min(4,Math.max(0,card.lease-state.turnNumber+1)):0;
+  if(!card?.hp||!card.lease||!fullEffects()){item.aura.parar();oniAuras.delete(id);continue;}
+  if(remaining>0&&remaining!==item.turnos){item.turnos=remaining;item.aura.turno(remaining);}
+ }
+}
+function syncKnightArmor(){
+ for(const c of state.cards){
+  if(!['armor','rearguard'].includes(c.skill))continue;
+  const fx=c.skill==='armor'?knightFx:mikeFx;
+  const card=cardElement(c.id);
+  const active=state.phase==='active'&&c.hp>0;
+  if(card.classList.contains('gfx-has-aura')!==active)fx.aura(card,active);
+  if(active&&!knightIntroduced.has(c)){
+   knightIntroduced.add(c);
+   if(fullEffects())fx.ability({card,keepAura:false}).catch(error=>console.warn('Impenetrável',error));
   }
  }
 }
@@ -143,31 +355,33 @@ function inform(c){inspectedId=c.id;drawInfo();}
 function drawInfo(){
  const c=state.cards.find(c=>c.id===inspectedId),box=$('card-info');
  box.hidden=!c||state.phase!=='active';if(box.hidden)return;
- box.dataset.team=c.team;
- box.querySelector('strong').textContent=c.name+' · '+teamName(c.team);
- box.querySelector('p').textContent=c.hp+'/'+c.maxHp+' PV · '+(c.skill==='sharpen'?'45%':M.attackPower(state,c)??'—')+' ATQ · '+(c.speed===null?'—':M.effectiveSpeed(c))+' VEL';
- box.querySelector('small').textContent=[c.hp?'':'Eliminado',...c.status.map(e=>e.name),c.secondForm?'Player 2 ativo':'',c.reserveHp!==undefined?'Forma em reserva: '+c.reserveHp+' PV':'',abilityText(c)].filter(Boolean).join(' · ');
+ const profile=M.deck[c.art],sheet=box.querySelector('.character-sheet');
+ box.querySelector('strong').textContent=[c.name,profile.role,teamName(c.team)].filter(Boolean).join(' · ');
+ sheet.hidden=!profile.sheet;
+ if(profile.sheet)sheet.href='assets/arena/character-sheets/'+profile.sheet+'.webp';
+ box.querySelector('p').textContent=c.hp+'/'+c.maxHp+' PV · '+(c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':M.attackPower(state,c)??'—')+' ATQ · '+(c.speed===null?'—':M.effectiveSpeed(c))+' VEL · '+(profile.breath??'—')+' Fôlego';
+ box.querySelector('small').textContent=[c.hp?'':'Eliminado',...c.status.map(e=>e.name),c.secondForm?'Player 2 ativo':'',c.reserveHp!==undefined?'Forma em reserva: '+c.reserveHp+' PV':'',abilityText(c),c.role==='Suporte'?'Tributo · Recupera 15% da própria vida máxima a cada dois turnos corridos.':'',c.role==='Fighter'&&profile.cardBadge?'Parry · bloqueia ao tirar 1–'+profile.cardBadge+' no d6, exceto contra Destroyer.':'',c.role==='Assassin'?'Tributo · Esquiva: cada ponto de velocidade acima do atacante vale uma face do d6. Com 6 ou mais, esquiva garantida. Magos ignoram a esquiva.':''].filter(Boolean).join(' · ');
 }
 function closeInfo(){inspectedId=null;drawInfo();}
 $('close-info').onclick=closeInfo;
 let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const now=()=>performance.now(),art=c=>(c.name==='Penxy'?'assets/arena/penxy.webp':M.deck[c.art].portrait||M.deck[c.art].image),teamName=t=>t==='blue'?'Azul':'Vermelho';
+const bookMarks=new Map();
 const player=()=>state.cards.find(c=>c.id===state.playerId);
-const alive=t=>state.cards.filter(c=>c.team===t&&c.hp>0),isAutomatic=()=>M.current(state)?.controller==='bot';
+const alive=t=>state.cards.filter(c=>c.team===t&&c.hp>0),isAutomatic=()=>M.current(state)?.controller==='bot'||M.automaticTurn(state);
 const format=ms=>{const seconds=Math.floor(ms/1000);return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');};
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fit(){hideTip();stage.style.setProperty('--battle-scale',String(Math.min(innerWidth/1600,innerHeight/900)));CardTouch.close();}
-function cancelTimers(){clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();UnicornFX.clear();ArenaCardEffects.clear();for(const aura of auras.values())aura.stop();auras.clear();}
-function say(text){
- const message=$('battle-message');if(message.textContent===text)return;
- message.textContent=text;
- // Presentation only: a short pop marks each new announcement.
- if(!reduced&&!matchMedia('(prefers-reduced-motion: reduce)').matches)message.animate([{opacity:.35,transform:'translateX(-50%) scale(.88)'},{opacity:1,transform:'translateX(-50%) scale(1)'}],{duration:280,easing:'cubic-bezier(.34,1.56,.64,1)'});
+function clearStoneEffects(){
+ for(const card of stage.querySelectorAll('[data-battle-card]')) Efeitos.estatua.remover(card);
 }
+function clearOniAuras(){for(const item of oniAuras.values())item.aura.parar();oniAuras.clear();}
+function cancelTimers(){clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
+function say(text){$('battle-message').textContent=text;}
 function closeDialog(){
  dialog.close();dialogKind='';
  if(compact&&dialogOwner?.isConnected)(dialogOwner.closest('#arena-menu')?.querySelector('summary')||dialogOwner).focus({preventScroll:true});
- dialogOwner=null;schedule();
+ dialogOwner=null;syncTurnClock();schedule();
 }
 function openDialog(kind,title,body,actions=[]){
  CardTouch.close();clearTimeout(aiTimer);aiTimer=null;
@@ -181,6 +395,7 @@ function openDialog(kind,title,body,actions=[]){
   if(compact && kind!=='setup' && kind!=='result')dialog.show();
   else dialog.showModal();
  }
+ syncTurnClock();
  if(compact && kind==='info')$('dialog-close').focus({preventScroll:true});
 }
 function showSetup(){
@@ -188,8 +403,9 @@ function showSetup(){
   openDialog('setup','Escolha seu personagem','<label class="character-pick">Seu personagem<select id="owned-character">'+options+'</select></label><p>Você joga pela equipe azul. A cada nova série, três aliados e quatro adversários são sorteados e jogam como bots.</p>',[{label:'Iniciar batalha',primary:true,run:()=>{
    if(!M.start(state,now(),Number($('owned-character').value)))return;
    music.startArenaSeries();
+   if(state.cards.some(c=>c.skill==='hunt')){draktarAudio();DraktarFX.unlock();}
    window.Efeitos?.prepararSom();FX.unlock();if(state.cards.some(c=>c.skill==='celestial')){unicornAudio();UnicornFX.unlock();}if(state.cards.some(c=>c.skill==='protect'))ZFX.unlock();
-   selected=state.playerId;closeDialog();render();schedule();
+   selected=state.playerId;closeDialog();showOpening();
   }}]);
   const name=new URLSearchParams(location.search).get('personagem');
   const requested=M.roster.indexOf(name==='Linx'?'Linix':name);
@@ -218,14 +434,19 @@ function renderTeam(team){
   if(c.hp>0&&button.style.visibility==='hidden')FX.restore(button);
   button.classList.toggle('haunt-opponent',state.haunt?.target===c.id);
   if(c.hp>0)button.classList.remove('falling');
-  button.setAttribute('aria-label',c.name+', equipe '+teamName(c.team)+', '+c.hp+' de '+c.maxHp+' PV'+(c.id===state.playerId?', seu personagem':', bot')+(active?', vez atual':''));
+  const marks=c.hp&&state.phase==='active'?[...c.status.filter(e=>e.type==='stone'||e.type==='book').map(e=>e.name)]:[];
+  if(c.hp&&state.phase==='active'&&state.cards.some(h=>h.hp&&h.skill==='hunt'&&h.link===c.id))marks.push('Presa');
+  button.dataset.passiveMark=!fullEffects()?marks.join(' · '):'';
+  button.setAttribute('aria-label',c.name+(marks.length?', '+marks.join(', '):'')+', equipe '+teamName(c.team)+', '+c.hp+' de '+c.maxHp+' PV'+(c.id===state.playerId?', seu personagem':', bot')+(active?', vez atual':''));
   button.disabled=!c.hp;
   ArenaArt.updateHealth(button,c);
+  syncCloak(button,c);
   ArenaCardEffects.sync(c,button,fullEffects()&&state.phase==='active',busy);
-  const wearSpeed=button.querySelector('.printed-speed');if(wearSpeed)wearSpeed.textContent=M.effectiveSpeed(c);
+  const manaBadge=button.querySelector('.printed-mana');if(manaBadge)manaBadge.textContent=c.mana;
+  const wearSpeed=button.querySelector('.printed-speed');if(wearSpeed)wearSpeed.textContent=M.effectiveSpeed(c)??'—';
   const speedLabel=button.querySelector('.placeholder-speed');if(speedLabel)speedLabel.textContent=M.effectiveSpeed(c)+' VEL';
   const power=M.attackPower(state,c);
-  button.querySelector('.printed-attack').textContent=c.skill==='sharpen'?'45%':power===null?'—':c.hits>1&&power===c.atk?c.baseAtk+'×'+c.hits:power;
+  button.querySelector('.printed-attack').textContent=c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':power===null?'—':c.hits>1&&power===c.atk?c.baseAtk+'×'+c.hits:power;
  });
 }
 const supportById=id=>M.supportCards.find(card=>card.id===id);
@@ -233,24 +454,46 @@ let receiptUid=0,receiptTimer;
 function finishOffer(){
  render();schedule();
 }
+let selectedSupport=null;
+function supportTargets(index){
+ return M.supportTargets(state,index).filter(c=>!M.supportReason(state,index,c.id));
+}
+function useSupport(index,id){
+ if(busy||!checkTime())return;
+ const move=resolveMove(()=>M.activateSupport(state,index,id,now())),result=move.result;
+ if(!result)return;
+ selectedSupport=null;
+ if(!state.haunt&&FX.haunt.active)FX.haunt.exit(true);
+ syncTurnClock();
+ finishMove(result.text,move);
+}
+function selectSupport(index){
+ selectedSupport=index;
+ CardTouch.close(true);
+ clearTimeout(aiTimer);
+ syncTurnClock();
+ render();
+ schedule();
+}
 function openSupport(index){
  const pending=M.pendingSupportReward(state);
  if(pending){if(M.claimSupportReward(state,pending.uid,now(),index))finishOffer();return;}
+ if(busy||!checkTime())return;
+ if(selectedSupport===index){selectSupport(null);return;}
  const slot=state.supports.blue[index],card=slot&&supportById(slot.id);
- if(!card){note(supportSlots[index],'Espaço livre · você recebe um apoio ao completar a volta da fila.');return;}
- if(busy)return;
- const targets=M.supportTargets(state,index).filter(c=>!state.haunt||[state.haunt.owner,state.haunt.target].includes(c.id));
- const actions=targets.filter(c=>!M.supportReason(state,index,c.id)).map(c=>({
-  label:'Usar em '+c.name,run:()=>{
-   if(!checkTime())return;
-   const move=resolveMove(()=>M.activateSupport(state,index,c.id,now())),result=move.result;if(!result)return;
-   if(result.defeated&&state.haunt?.target===c.id){M.leaveHaunt(state,now());FX.haunt.exit(true);}
-   closeDialog();finishMove(result.text,move);
-  }
- }));
- const reason=actions.length?'':M.supportReason(state,index,targets[0]?.id)||'Nenhum alvo disponível.';
- openDialog('support',card.name,'<img class="support-preview" alt="" src="'+card.card+'"><p>'+escape(card.description)+'</p><p>'+escape(reason)+'</p>',actions);
+ const targets=supportTargets(index);
+ if(targets.length===1){useSupport(index,targets[0].id);return;}
+ if(targets.length>1){selectSupport(index);return;}
+ if(selectedSupport!==null)selectSupport(null);
+ note(supportSlots[index],card?(M.supportReason(state,index,M.supportTargets(state,index)[0]?.id)||card.description):'Espaço livre · você recebe um apoio ao completar a volta da fila.');
 }
+stage.addEventListener('click',event=>{
+ if(selectedSupport===null)return;
+ const target=event.target.closest('[data-battle-card]');
+ if(!target)return;
+ event.preventDefault();event.stopPropagation();
+ if(supportTargets(selectedSupport).some(c=>c.id===target.dataset.battleCard))useSupport(selectedSupport,target.dataset.battleCard);
+},true);
 const supportSlots=Array.from({length:M.SUPPORT_LIMIT},(_,index)=>{
  const button=document.createElement('button'),icon=document.createElement('img');
  icon.alt='';button.append(icon);button.type='button';button.onclick=()=>openSupport(index);
@@ -267,8 +510,15 @@ function renderHand(){
   const slot=hand[index],card=slot&&supportById(slot.id),src=card?.icon||'assets/arena/mao-vazia.png';
   if(button.firstChild.getAttribute('src')!==src)button.firstChild.src=src;
   button.dataset.status=slot?.status||'empty';
+  button.setAttribute('aria-pressed',String(selectedSupport===index));
+  button.classList.toggle('support-ready',!busy&&!pending&&supportTargets(index).length>0);
   button.setAttribute('aria-label',(pending?'Trocar ':'Apoio ')+(index+1)+' · '+(card?.name||'vazio'));
  });
+ const targets=selectedSupport===null?[]:supportTargets(selectedSupport);
+ for(const c of state.cards)cardElement(c.id)?.classList.toggle('support-target',targets.includes(c));
+ const hint=$('support-target-hint');
+ hint.hidden=selectedSupport===null;
+ if(!hint.hidden)hint.textContent='Toque na carta destacada para usar '+supportById(hand[selectedSupport]?.id)?.name+'. Toque no apoio de novo para cancelar.';
  $('discard-support').hidden=!pending;
  const latest=state.supportRewards.at(-1);
  if(!latest){offer.hidden=true;receiptUid=0;clearTimeout(receiptTimer);return;}
@@ -304,9 +554,7 @@ function renderQueue(){
   const face=document.createElement('div');
   face.className='queue-face';
   face.setAttribute('aria-hidden','true');
-  // Supplied ribbons fill the wedge; a card without one shows its own art cut to the same wedge.
-  const ribbon=card&&ArenaArt.ribbon(card),wedge=card&&(card.name==='Penxy'||!!M.deck[card.art]?.queueArt);
-  face.innerHTML=(ribbon&&wedge?'<img class="q-art" src="'+ribbon+'" alt="">':ribbon?'<span class="q-cut"><img class="q-card" src="'+ribbon+'" alt=""></span>':card?'<b class="q-missing">?</b>':'')+'<span class="queue-chip"><small>'+labels[index]+'</small>'+(card?escape(card.name):'—')+'</span>';
+  face.innerHTML=(card&&ArenaArt.ribbon(card)?'<img class="q-art" src="'+ArenaArt.ribbon(card)+'" alt="">':card?'?':'')+'<span><small>'+labels[index]+'</small>'+(card?escape(card.name):'—')+'</span>';
   // Only a change of occupant animates. Pauses and redraws retain the same buttons.
   button.replaceChildren(face);
   if(!previous||!card||reduced||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -318,24 +566,25 @@ function renderQueue(){
  });
 }
 function render(){hideTip();drawInfo();
- document.body.dataset.phase=state.phase;
- renderHand();
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:3},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
+ renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncKnightArmor();
  syncTurnClock();
- $('red-alive').textContent=alive('red').length+'/4';$('blue-alive').textContent=alive('blue').length+'/4';
+ $('red-alive').textContent=alive('red').length+'/4';
+ $('pass-turn').disabled=state.phase!=='active'||state.paused||busy||selectedSupport!==null||isAutomatic()||!!M.pendingSupportReward(state);
  $('round').textContent='RODADA '+state.round;$('pause').disabled=state.phase!=='active';$('pause').textContent=state.paused?'Retomar':'Pausar';document.body.classList.toggle('paused',state.paused);
  const current=M.current(state);
  renderQueue();syncAuras();
  const owner=player();
  $('owned-name').textContent=owner?.name||'—';
- $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:isAutomatic()?'O computador está escolhendo o alvo.':'Clique no oponente para escolher o alvo.';
+ $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:M.automaticTurn(state)?M.deck[current.art].title+' · ação automática':isAutomatic()?'O computador está escolhendo o alvo.':current?.atk===null?'Este personagem não tem ataque básico. Use uma habilidade disponível ou passe a vez.':'Clique no oponente para escolher o alvo.';
  updateInspector();CardTouch.refresh();
- $('battle-message').dataset.tone=state.phase==='active'&&current?(current.id===state.playerId?'player':current.team):'';
  if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · bot da equipe '+teamName(current.team):'Sua vez · '+current.name));
 }
 function abilityText(c){
- const p=M.deck[c.art];if(p.title)return p.title+' · '+p.description;
- if(c.name==='Penxy')return 'Garra Fantasma · 140 de ataque. Assombração leva um rival à mente de Penxy. Os dois alternam ataques e o rival recebe −1 VEL até a saída.';
+ const p=M.deck[c.art];
+ if(c.skill==='hunt'&&c.link)return p.title+' · '+p.description+' Presa atual: '+state.cards.find(t=>t.id===c.link).name+'.';
+ if(p.title)return p.title+' · '+p.description;
+ if(c.name==='Penxy')return 'Garra Fantasma · 140 de ataque. Assombração leva um rival à mente de Penxy. Os dois alternam ataques e o rival recebe −1 VEL até a saída. Penxy pode usar Assombração novamente assim que sair.';
  return 'Ataque impresso: '+ArenaArt.printedAttack(c)+'. As regras de ativação da habilidade ainda aguardam definição.';
 }
 function updateInspector(){
@@ -356,6 +605,11 @@ function updateInspector(){
   ability.setAttribute('aria-label','Habilidade de '+c.name);
   ability.querySelector('span').textContent=M.deck[c.art].title||'HABILIDADE';
  }
+ if(c.skill==='celestial'){
+  const used=state.celestialUsed.includes(c.id);
+  ability.disabled=used;
+  ability.querySelector('span').textContent=used?'ESTRELA CELESTE USADA':'ESTRELA CELESTE';
+ }
  if(c.name==='Penxy'){
   const inside=state.haunt?.owner===c.id;
   ability.querySelector('span').textContent=inside?'SAIR DA MENTE':'ASSOMBRAÇÃO';
@@ -364,7 +618,7 @@ function updateInspector(){
  const life=panel.querySelector('.stat-life');
  if(ArenaArt.setMeterState(life,c))life.style.setProperty('--missing-hp',(100*ArenaArt.missingFraction(c))+'%');
  panel.querySelector('.stat-life strong').textContent=c.hp;
- panel.querySelector('.stat-detail b').textContent=c.skill==='sharpen'?'45%':M.attackPower(state,c)??'—';
+ panel.querySelector('.stat-detail b').textContent=c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':M.attackPower(state,c)??'—';
  for(const el of document.querySelectorAll('[data-battle-card]'))el.classList.toggle('is-selected',el.dataset.battleCard===selected);
 }
 function inspect(id){
@@ -403,19 +657,41 @@ async function changeHaunt(actor,target,controller){
   if(!entering)await FX.haunt.exit();
  }finally{finishAction(signal);}
 }
-function perform(targetId,controller='player'){
+function perform(targetId,controller='player',mana){
  if(!checkTime()||busy||state.paused||dialog.open||state.phase!=='active')return false;
- const actor=M.current(state),victim=M.attackTarget(state,actor?.id,targetId,controller);
+ const actor=M.current(state),victim=M.attackCandidate(state,actor?.id,targetId,controller);
  if(!victim)return false;
+ if(actor.role==='Mago'&&mana===undefined&&controller==='player'&&actor.mana&&M.attackTarget(state,actor.id,targetId,controller)){
+  openDialog('mana','Mana do ataque','<p>'+actor.name+' · '+actor.mana+'/3 de mana. Cada ponto acrescenta 10% ao ataque padrão.</p>',
+   Array.from({length:actor.mana+1},(_,n)=>({label:n+' mana · +'+(10*n)+'%',run:()=>{closeDialog();perform(targetId,controller,n);}})));
+  return true;
+ }
+ mana??=controller==='bot'?(actor.mana??0):0;
  const target=cardElement(targetId),source=cardElement(actor.id),signal=lockAction();
  const visuals=fullEffects(),wasHaunted=!!state.haunt;
+ const blocked=!M.attackTarget(state,actor.id,targetId,controller);
+ async function aimFeedback(){
+  if(!visuals)return;
+  try{
+   await Efeitos.naMira(target,source,{...effectOptions(signal),velAtacante:M.effectiveSpeed(actor),velStriker:M.effectiveSpeed(victim),forcar:blocked?'bloquear':'revelar'});
+  }catch(error){console.warn('Na Mira',error);}
+ }
+ if(blocked){
+  aimFeedback().finally(()=>{
+   if(signal.aborted)return;
+   finishAction(signal);
+   say('Sem alvo · '+actor.name+' é rápido demais para perceber Striker.');
+  });
+  return true;
+ }
  const katana=M.prepareKatana(state,actor,victim),combo=M.prepareCombo(actor,victim);
- const ownNumber=['combo','celestial'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
- let result=null,damageFx=Promise.resolve();
+ const rayvilinRoll=actor.skill==='stone'&&victim.skill!=='immune'&&!victim.status.some(e=>e.type==='stone')?Efeitos.estatua.rolar().dado:null;
+ const ownNumber=['combo','celestial','air','oni','hunt','aim'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
+ let result=null,finalMove=null,damageFx=Promise.resolve();
  target.classList.remove('tc-hit');
  function impact(){
   if(result||signal.aborted)return;
-  const move=resolveMove(()=>M.attack(state,actor.id,targetId,now(),controller,katana,combo));
+  const move=finalMove=resolveMove(()=>M.attack(state,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana));
   result=move.result;
   if(!result)return;
   if(state.haunt&&state.haunt.owner===actor.id)state.haunt.exchanged=true;
@@ -424,15 +700,68 @@ function perform(targetId,controller='player'){
   const transferred=move.received?.find(h=>h.target===targetId&&h.recipient!==targetId);
   const special=transferred||victim.skill==='protect';
   const effects=[presentMove(move,signal)];
-  if(visuals&&!special&&!ownNumber&&victim.skill!=='celestial'&&result.damage>0&&actor.skill!=='protect'&&!move.reactions.some(hit=>hit.reaction==='revide'&&hit.recipient===targetId))effects.push(FX.damage(target,result.damage,{sound:actor.name!=='Penxy'}));
+  if(visuals&&!move.blocks.some(hit=>hit.recipient===targetId)&&!special&&!ownNumber&&!['celestial','hunt'].includes(victim.skill)&&result.damage>0&&actor.skill!=='protect'&&!move.reactions.some(hit=>hit.reaction==='revide'&&hit.recipient===targetId))effects.push(victim.skill==='book'?VaglarFX.damage(target,result.damage):FX.damage(target,result.damage,{sound:actor.name!=='Penxy'}));
   damageFx=Promise.all(effects);
-  say(transferred?'Meu Herói · Z-Zus recebeu '+transferred.damage+' de dano por '+victim.name:
+  say(move.defenses.some(d=>d.kind==='rearguard')?'Retaguarda · ataque anulado!':result.parried?'Parry · '+victim.name+' bloqueou o ataque!':result.dodged?victim.name+' esquivou!':result.rayvilin?'Oxtail · '+actor.name+' tirou '+result.rayvilin.dado+' no d6 · '+(result.rayvilin.petrificado?'alvo petrificado':'alvo resistiu'):
+      transferred?'Meu Herói · Z-Zus recebeu '+transferred.damage+' de dano por '+victim.name:
       actor.skill==='fire'&&victim.skill!=='immune'?'Fire Ball · '+victim.name+' em chamas':(result.defeated?'Eliminado! ':'')+'−'+result.damage+' PV em '+victim.name);
   return special||victim.skill==='celestial'?undefined:result.damage;
  }
  async function resolveAttack(){
   try{
-   if(visuals&&actor.skill==='combo'){
+   if(victim.skill==='aim'){
+    await aimFeedback();
+    if(!await whenPlaying(signal))return;
+   }
+   if(visuals&&actor.skill==='rearguard'){
+    await mikeFx.attack({source,target,onImpact:()=>{if(!state.paused&&!dialog.open&&!document.hidden)impact();}});
+   }else if(visuals&&actor.skill==='aim'){
+    say('AWM · Striker → '+victim.name);
+    await Efeitos.awm(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor),onImpacto:impact});
+   }else if(visuals&&actor.skill==='hunt'){
+    draktarAudio();
+    const hunted=actor.link===targetId&&victim.skill!=='immune';
+    const options={damage:hunted?M.deck[actor.art].huntDamage:actor.baseAtk,beforeImpact:()=>whenPlaying(signal),onImpact:index=>{
+     impact();
+     const hit=finalMove?.hits.filter(h=>h.source===actor.id&&h.target===targetId&&!h.burn)[index];
+     return hit?(hit.recipient===targetId?hit.damage:0):null;
+    }};
+    if(hunted)await DraktarFX.strike(source,target,options);
+    else await DraktarFX.attack(source,target,options);
+   }else if(visuals&&actor.skill==='oni'&&window.Efeitos?.espetoDoMedo){
+    say('Espeto do Medo · Daztirry → '+victim.name);
+    await Efeitos.espetoDoMedo(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor),oni:!!actor.lease,onImpacto:impact});
+   }else if(visuals&&actor.skill==='air'&&window.Efeitos?.ataqueAereo){
+    const neighbors=M.airNeighbors(state,actor,victim).map(c=>cardElement(c.id));
+    await Efeitos.ataqueAereo(source,target,neighbors,{...effectOptions(signal),dano:M.attackPower(state,actor),danoArea:M.deck[actor.art].areaDamage,
+     onImpacto:(card,amount,type)=>{
+      if(type==='principal')impact();
+      const id=card.dataset.battleCard;
+      const hit=finalMove?.hits.find(h=>h.target===id&&h.source===actor.id&&!h.reaction);
+      return hit?.recipient===id?hit.damage:0;
+     }});
+   }else if(visuals&&actor.skill==='electric'&&window.Efeitos?.trovao3000W){
+    say('3000 W · Eletric atingirá toda a equipe adversária.');
+    const targets=state.cards.filter(c=>c.hp&&c.team!==actor.team&&(c.skill!=='aim'||actor.skill==='immune'||M.effectiveSpeed(actor)<=M.effectiveSpeed(c))).map(c=>cardElement(c.id)).filter(Boolean);
+    let resolved=false;
+    await Efeitos.trovao3000W(source,targets,{...effectOptions(signal),dano:M.attackPower(state,actor),onImpacto:()=>{if(!resolved){resolved=true;impact();}}});
+   }else if(visuals&&actor.skill==='soul'&&window.Efeitos?.soul){
+    say('Soul · '+actor.name+' → '+victim.name);
+    await Efeitos.soul(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor)+Math.round(actor.atk*mana/10),onImpacto:impact});
+   }else if(visuals&&actor.skill==='zuri'&&window.Efeitos?.espadaPrimordial){
+    say('Espada Primordial · Zuri → '+victim.name);
+    await Efeitos.espadaPrimordial(source,target,{...effectOptions(signal),dano:actor.baseAtk,onImpacto:impact});
+   }else if(visuals&&actor.skill==='stone'&&window.Efeitos?.oxtail){
+    say('Oxtail · Rayvilin → '+victim.name);
+    await Efeitos.oxtail(source,target,{...effectOptions(signal),dano:actor.baseAtk,onImpacto:impact});
+    if(result?.rayvilin&&await whenPlaying(signal)&&fullEffects())
+     await Efeitos.estatua(source,target,{...effectOptions(signal),dado:result.rayvilin.dado});
+   }else if(visuals&&actor.skill==='armor'){
+    say('Scalibur · '+actor.name+' → '+victim.name);
+    await knightFx.attack({source,target,onImpact:()=>{
+     if(!state.paused&&!dialog.open&&!document.hidden)impact();
+    }});
+   }else if(visuals&&actor.skill==='combo'){
     const effect=combo?Efeitos.megaCombo:Efeitos.soco;
     await effect(source,target,{...effectOptions(signal),dano:actor.baseAtk,dados:combo,onImpacto:impact});
    }else if(visuals&&actor.skill==='sharpen'&&victim.skill!=='immune'){
@@ -477,7 +806,9 @@ function perform(targetId,controller='player'){
    if(wasHaunted&&!state.haunt)await FX.haunt.exit();
    if(signal.aborted)return;
    if(result.defeated){
-    if(visuals&&!['protect','celestial'].includes(victim.skill))await FX.death(target);
+    const soulTarget=finalMove?.soulsGained?.some(gain=>gain.eliminatedId===targetId);
+    if(visuals&&!soulTarget&&victim.skill==='book'&&!finalMove?.bookBackfires.some(hit=>hit.recipient===targetId))await VaglarFX.death(target,{hide:false});
+    else if(visuals&&!soulTarget&&!finalMove?.oniDeaths.includes(targetId)&&!['protect','celestial','book','hunt'].includes(victim.skill))await FX.death(target);
     target.style.visibility='hidden';target.classList.remove('falling');
    }else if(!visuals)await wait(200);
   }finally{
@@ -489,7 +820,7 @@ function perform(targetId,controller='player'){
  return true;
 }
 function finishMove(text,move){
- if((move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length)&&fullEffects()){
+ if((move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
   const signal=lockAction();
   render();if(text)say(text);
   presentMove(move,signal).catch(error=>console.warn('Efeito de combate',error)).finally(()=>finishAction(signal));
@@ -501,7 +832,28 @@ function finishMove(text,move){
 }
 async function cast(actor,choice){
  if(!checkTime()||busy)return;
- const apply=()=>resolveMove(()=>M.useSkill(state,actor.id,choice.action,choice.target,now(),actor.controller));
+ const apply=plannedRoll=>resolveMove(()=>M.useSkill(state,actor.id,choice.action,choice.target,now(),actor.controller,plannedRoll));
+ const stoneTarget=choice.action==='rescue'&&state.cards.find(c=>c.id===choice.target)?.status.some(e=>e.type==='stone');
+ if(stoneTarget){
+  const target=cardElement(choice.target),plannedRoll=Efeitos.estatua.rolar().dado;
+  if(!fullEffects()){
+   const move=apply(plannedRoll);if(!move.result)return;
+   if(plannedRoll<=3)Efeitos.estatua.remover(target);
+   finishMove(plannedRoll<=3?'Estátua quebrada · '+plannedRoll+' no dado.':'A pedra resistiu · '+plannedRoll+' no dado.',move);
+   return;
+  }
+  const signal=lockAction();
+  try{
+   if(plannedRoll<=3&&await whenPlaying(signal))await Efeitos.estatua.quebrar(target,{...effectOptions(signal)});
+   if(signal.aborted)return;
+   const move=apply(plannedRoll);if(!move.result)return;
+   if(plannedRoll<=3)Efeitos.estatua.remover(target);
+   say(plannedRoll<=3?'Estátua quebrada · '+plannedRoll+' no dado.':'A pedra resistiu · '+plannedRoll+' no dado.');
+   render();await presentMove(move,signal);
+  }catch(error){console.warn('Quebra da Estátua',error);}
+  finally{finishAction(signal);}
+  return;
+ }
  if(choice.action==='celestial'&&fullEffects()){
   const ally=state.cards.find(c=>c.id===choice.target),signal=lockAction();
   let move;
@@ -510,7 +862,7 @@ async function cast(actor,choice){
    unicornAudio();
    await UnicornFX.celestialStar(cardElement(actor.id),cardElement(ally.id),{
     signal,beforeImpact:()=>whenPlaying(signal),onImpact:impact,speedMax:M.effectiveSpeed(ally)===9,
-    speed:ally.speed===null?0:1,damage:ally.atk===null?0:35
+    aura:false,life:0,speed:ally.speed===null?0:1,damage:ally.atk===null?0:35
    });
   }catch(error){console.warn('Animação de Estrela Celeste',error);}
   try{
@@ -520,6 +872,7 @@ async function cast(actor,choice){
   return;
  }
  const move=apply();if(!move.result)return;
+ if(choice.action==='zuriHeal'){move.zuriHeal=true;move.zuriActor=actor.id;}
  if(!state.haunt&&FX.haunt.active)FX.haunt.exit(true);
  finishMove(choice.label,move);
 }
@@ -548,23 +901,30 @@ function skillMenu(c,choices=playerChoices(c)){
 }
 function schedule(){
  clearTimeout(aiTimer);aiTimer=null;
- if(state.phase!=='active'||state.paused||busy||dialog.open||document.hidden||M.pendingSupportReward(state)||(!isAutomatic()&&!state.blockedTurn))return;
+ if(state.phase!=='active'||state.paused||busy||dialog.open||selectedSupport!==null||document.hidden||M.pendingSupportReward(state)||(!isAutomatic()&&!state.blockedTurn))return;
  const revision=state.revision,ticket=generation;
  aiTimer=setTimeout(()=>{
  if(ticket!==generation||revision!==state.revision||busy||state.paused||dialog.open||document.hidden)return;
+ if(M.automaticTurn(state)){
+  const actor=M.current(state),move=resolveMove(()=>M.pass(state,now()));
+  if(move.result)finishMove(actor.name+' · '+M.deck[actor.art].title,move);
+  return;
+ }
  const actor=M.current(state),targets=alive(M.opposite(actor.team)).filter(c=>M.attackTarget(state,actor.id,c.id,'bot')).sort((a,b)=>a.hp-b.hp||a.slot-b.slot);
  const choices=M.options(state,actor,'bot');
+ const preferAttack=targets.length&&actor.lastAiAction==='skill';
  const choice=choices.find(o=>o.action==='rescue'&&state.cards.find(t=>t.id===o.target).team===actor.team)
   ||choices.find(o=>{
+   if(preferAttack&&!['kick','fish'].includes(o.action))return false;
    if(o.action==='celestial')return !state.cards.find(t=>t.id===o.target).status.some(e=>e.type==='celestial');
    if(o.action==='switch')return actor.reserveHp===undefined||actor.reserveHp>actor.hp;
-   if(o.action==='sleep')return !state.cards.find(t=>t.id===o.target).status.some(e=>e.type==='sleep');
+   if(['sleep','stone','hypnosis'].includes(o.action)&&state.cards.find(t=>t.id===o.target).status.some(e=>['sleep','stone','hypnosis','stun'].includes(e.type)))return false;
    if(o.action==='hypnosis'&&actor.releasedLastTurn)return false;
    return !['heal','release','rescue'].includes(o.action)&&!actor.link;
   })
   ||(!targets.length&&choices.find(o=>o.action==='release'));
  actor.releasedLastTurn=choice?.action==='release';
- if(choice){cast(actor,choice);return;}
+ if(choice){actor.lastAiAction='skill';cast(actor,choice);return;}
  if(!targets.length){const move=resolveMove(()=>M.pass(state,now()));if(move.result)finishMove(null,move);return;}
  // A bot uses the mind for one exchange, then returns to the normal turn queue.
  if(actor.name==='Penxy'&&state.haunt?.owner===actor.id&&state.last!==null&&state.haunt.exchanged){
@@ -574,15 +934,32 @@ function schedule(){
  if(actor.name==='Penxy'&&!state.haunt&&hauntTarget&&actor.hauntUsedOnTurn!==state.sequence){
   changeHaunt(actor,hauntTarget,'bot');return;
  }
- perform(targets[0].id,'bot');},3200);
+ const prey=actor.skill==='hunt'&&targets.find(t=>t.id===actor.link);
+ actor.lastAiAction='attack';perform((prey||targets[0]).id,'bot');},3200);
 }
 function showResult(){const finished=state.phase==='finished',winner=state.roundWinner;
- if(finished)music.setContext('silent',{immediate:true});
- openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?'Três vitórias conquistadas. Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}dialog.close();dialogKind='';ZFX.clear();M.continueRound(state,now());manualPause=hiddenPause=false;selected=state.playerId||M.current(state).id;render();schedule();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
-function exportState(){const data={version:'0.63.0',mode:'single-player',elapsedMs:M.elapsed(state,now()),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='goghos-batalha-0.63.0.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function restart(){music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup();}
+ if(finished){
+  music.setContext('silent',{immediate:true});
+  const owner=player();
+  if(owner?.team===state.winner){
+   const url=new URL('vitoria.html',location.href);
+   const prefs=GOGHOS.PresentationFX.getPreferences();
+   url.search=new URLSearchParams({
+    personagem:owner.name,adversario:state.score[M.opposite(owner.team)],
+    segundos:Math.floor(M.elapsed(state,now())/1000),
+    volume:prefs.muted||prefs.musicMuted?0:prefs.volume*prefs.musicVolume,
+    sfx:prefs.muted||prefs.volume===0?0:1,
+    reduzido:reduced?1:0
+   });
+   location.replace(url);
+   return;
+  }
+ }
+ openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?'Três vitórias conquistadas. Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}dialog.close();dialogKind='';ZFX.clear();Efeitos.almaTomada.clear();clearStoneEffects();clearOniAuras();clearHunts();clearBookMarks();clearCloaks();M.continueRound(state,now());manualPause=hiddenPause=false;selected=state.playerId||M.current(state).id;showOpening();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
+function exportState(){const data={version:'0.62.0',mode:'single-player',elapsedMs:M.elapsed(state,now()),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='goghos-batalha-0.62.0.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function restart(){music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();selectedSupport=null;clockTurn=-1;inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup();}
 function setPaused(){const value=manualPause||hiddenPause;if(state.phase==='active'){M.pause(state,value,now());CardTouch.close();clearTimeout(aiTimer);render();schedule();}}
-CardTouch.init({inlineDetails:inform,selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackTarget(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>state.haunt?.owner===state.playerId?'Sair da mente':'Habilidade',onAbility:c=>{
+CardTouch.init({inlineDetails:inform,selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackCandidate(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>state.haunt?.owner===state.playerId?'Sair da mente':'Habilidade',onAbility:c=>{
  const choices=playerChoices(player()).filter(o=>o.target===c.id);
  if(choices.length===1)playChoice(player(),choices[0]);else if(choices.length)skillMenu(player(),choices);
 },onAttack:c=>perform(c.id)});
@@ -591,7 +968,11 @@ $('queue').addEventListener('click',e=>{const el=e.target.closest('[data-inspect
 document.querySelectorAll('[data-slot]').forEach(el=>el.addEventListener('click',()=>{
  const ability=el.dataset.slot==='ability',c=player();
  if(ability&&!c)return;
- if(ability&&busy)return;
+ if(ability&&(busy||selectedSupport!==null))return;
+ if(ability&&['armor','rearguard'].includes(c.skill)&&c.hp&&state.phase==='active'&&fullEffects()&&!state.paused){
+  (c.skill==='armor'?knightFx:mikeFx).ability({card:cardElement(c.id),keepAura:false}).catch(error=>console.warn('Impenetrável',error));
+  return;
+ }
  if(ability&&playerChoices(c).length){skillMenu(c);return;}
  const title=ability?'Habilidade de '+c.name:'Espaço de item';
  const text=ability?abilityText(c):'Nenhum item equipado.';
@@ -599,9 +980,14 @@ document.querySelectorAll('[data-slot]').forEach(el=>el.addEventListener('click'
  openDialog('info',title,(ability?ArenaArt.emblem(c):'')+'<p>'+escape(text)+'</p>',
   [{label:'Voltar ao campo',run:closeDialog}]);
 }));
+$('pass-turn').addEventListener('click',()=>{
+ if(busy||selectedSupport!==null||state.phase!=='active'||isAutomatic()||!checkTime())return;
+ const move=resolveMove(()=>M.pass(state,now()));
+ if(move.result)finishMove('Você passou a vez.',move);
+});
 $('pause').addEventListener('click',()=>{manualPause=!manualPause;setPaused();});
 $('restart').addEventListener('click',()=>{openDialog('confirm','Reiniciar a série?','<p>O placar, as equipes e o cronômetro desta sessão serão restaurados.</p>',[{label:'Continuar jogando',run:closeDialog},{label:'Reiniciar',primary:true,run:restart}]);});
-$('motion').addEventListener('click',()=>{reduced=!reduced;FX.setReducedMotion(reduced);ZFX.setReducedMotion(reduced);if(reduced)ZFX.clear();syncBond();render();if(reduced)FX.haunt.exit(true);document.body.classList.toggle('reduced',reduced);$('motion').setAttribute('aria-pressed',String(reduced));$('motion').textContent=reduced?'Efeitos reduzidos':'Efeitos';});
+$('motion').addEventListener('click',()=>{reduced=!reduced;FX.setReducedMotion(reduced);ZFX.setReducedMotion(reduced);if(reduced){ZFX.clear();GoghosFx.stopAll();}syncBond();render();if(reduced)FX.haunt.exit(true);document.body.classList.toggle('reduced',reduced);$('motion').setAttribute('aria-pressed',String(reduced));$('motion').textContent=reduced?'Efeitos reduzidos':'Efeitos';render();});
 $('history').addEventListener('click',()=>openDialog('info','Registro da série','<ul class="dialog-log">'+state.events.map(e=>'<li><small>'+format(e.ms)+' · '+escape(e.type)+'</small>'+escape(e.text)+'</li>').join('')+'</ul>',[{label:'Voltar ao campo',run:closeDialog}]));
 $('export-battle').addEventListener('click',exportState);
 $('help').addEventListener('click',()=>openDialog('info','Como jogar','<p>Na sua vez, selecione um inimigo e use <b>Atacar</b>. Os outros sete personagens são bots. Se o seu personagem for eliminado, seus aliados continuam até o fim da rodada.</p><p>A primeira equipe com três pontos vence.</p>',[{label:'Entendi',run:closeDialog}]));
@@ -622,7 +1008,7 @@ if(compact){
   }
  });
 }
-$('dialog-close').addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{if(dialogKind==='setup'||dialogKind==='result')e.preventDefault();});dialog.addEventListener('close',schedule);
+$('dialog-close').addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{if(dialogKind==='setup'||dialogKind==='result')e.preventDefault();});dialog.addEventListener('close',()=>{syncTurnClock();schedule();});
 document.addEventListener('visibilitychange',()=>{hiddenPause=document.hidden;setPaused();});window.addEventListener('resize',fit);
 const turnTimer=document.createElement('span');
 turnTimer.id='turn-time';
@@ -632,7 +1018,7 @@ function syncTurnClock(){
  const t=now();
  if(clockTurn!==state.turnNumber){clockTurn=state.turnNumber;remaining=25000;}
  else if(ticking)remaining=Math.max(0,remaining-(t-lastTick));
- lastTick=t;ticking=state.phase==='active'&&!state.paused&&!busy&&!document.hidden&&!M.pendingSupportReward(state);
+ lastTick=t;ticking=state.phase==='active'&&!state.paused&&!busy&&!document.hidden&&!dialog.open&&selectedSupport===null&&!M.pendingSupportReward(state);
  const actor=state.phase==='active'&&!busy&&M.current(state);
  const card=actor?.hp?cardElement(actor.id):null;
  if(turnTimer.parentElement!==card){
@@ -648,7 +1034,6 @@ function syncTurnClock(){
   const description='Tempo para '+actor.name+' agir: '+label;
   if(turnTimer.getAttribute('aria-label')!==description)turnTimer.setAttribute('aria-label',description);
   turnTimer.classList.toggle('urgent',remaining<=5000);
-  turnTimer.style.setProperty('--turn-left',String(remaining/25000));
  }
 }
 function checkTime(){
@@ -664,7 +1049,7 @@ setInterval(()=>{$('clock').textContent=format(M.elapsed(state,now()));checkTime
 const menu=$('arena-menu');
 document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))menu.open=false;});
 menu.addEventListener('click',e=>{if(e.target.closest('button'))menu.open=false;});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(menu.open)menu.querySelector('summary').focus();menu.open=false;closeInfo();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(selectedSupport!==null)selectSupport(null);if(menu.open)menu.querySelector('summary').focus();menu.open=false;closeInfo();}});
 window.GoghosBattle=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify({...state,elapsedMs:M.elapsed(state,now()),control:'single-player',busy})),destroy(){music.destroy();cancelTimers();CardTouch.destroy();}});
 fit();document.body.classList.toggle('reduced',reduced);$('motion').setAttribute('aria-pressed',String(reduced));render();showSetup();
 })();

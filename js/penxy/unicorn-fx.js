@@ -791,6 +791,46 @@
     ], { duration: 900, easing: 'ease-out' });
   }
 
+  function rrPath(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+
+  /** Aura arco-íris que contorna a carta do aliado melhorado (gira devagar e pulsa). */
+  function rainbowAura(ally) {
+    return {
+      dur: Infinity, closing: false, closeAt: 0,
+      draw(g) {
+        const out = this.closing ? clamp((this.t - this.closeAt) / 0.4, 0, 1) : 0;
+        if (out >= 1) { this.dead = true; return; }
+        const R = rectOf(ally), a = clamp(this.t / 0.4, 0, 1) * (1 - out);
+        let st;
+        if (g.createConicGradient) {
+          st = g.createConicGradient(this.t * 1.2, R.cx, R.cy);
+          RAINBOW.concat(RAINBOW[0]).forEach((c, i) => st.addColorStop(i / 6, c));
+        } else {
+          st = g.createLinearGradient(R.x, R.y, R.x + R.w, R.y + R.h);
+          RAINBOW.forEach((c, i) => st.addColorStop(i / 5, c));
+        }
+        const pulse = 0.65 + 0.25 * Math.sin(this.t * 3);
+        g.globalCompositeOperation = 'lighter'; g.strokeStyle = st; g.lineJoin = 'round';
+        g.shadowColor = C.pink; g.shadowBlur = 24; g.globalAlpha = a * 0.3; g.lineWidth = 14;
+        rrPath(g, R.x - 5, R.y - 5, R.w + 10, R.h + 10, 18); g.stroke();
+        g.globalAlpha = a * pulse; g.lineWidth = 5; g.shadowBlur = 14;
+        rrPath(g, R.x - 4, R.y - 4, R.w + 8, R.h + 8, 16); g.stroke();
+      }
+    };
+  }
+
+
+  function showAura(ally) {
+    const aura = rainbowAura(ally);
+    addItem(aura);
+    return { remove() { aura.dead = true; } };
+  }
+
   /** Explosão de luz sobre o aliado: raios, flare, anéis, glitter e estrelinhas em órbita. */
   function buffBurst(B) {
     addItem({
@@ -899,11 +939,12 @@
     SFX.burst();
     buffBurst(B);
     empower(B.el);
+    const aura = o.aura === false ? null : showAura(ally);
     await wait(450);
 
     // 4) os bônus aparecem um a um, cada um com seu "ding"
     const stats = [
-      { text: '+' + life + ' VIDA', color: '#ffa8c4', glow: C.red },
+      ...(life > 0 ? [{ text: '+' + life + ' VIDA', color: '#ffa8c4', glow: C.red }] : []),
       { text: '+' + dmg + ' DANO', color: C.gold, glow: '#ff9a3c' },
       maxed ? { text: 'VEL MÁX', color: C.lav, glow: C.violet, dim: true } : { text: '+' + spd + ' VEL', color: C.cyan, glow: '#3fb8ff' }
     ];
@@ -927,7 +968,7 @@
       };
       addItem(badge);
     }
-    return { remove() { if (badge) badge.dead = true; } };
+    return { remove() { if (badge) badge.dead = true; aura?.remove(); } };
   }
 
   // ---------------------------------------------------------------------------
@@ -1051,6 +1092,7 @@
     },
     setReducedMotion(b) { state.reduceMotion = !!b; },
     /** Interrompe as animações em andamento. */
+    showAura,
     clear() {
       cancelAnimationFrame(state.raf);state.raf=0;
       for(const item of state.items){item.onEnd?.();item._res();}

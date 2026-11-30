@@ -119,7 +119,6 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   const turn=(await snapshot()).turnNumber;
   {const s=await snapshot();assert.equal(s.order[s.cursor],s.playerId,JSON.stringify({cards:s.cards.map(c=>[c.id,c.name,c.hp]),events:s.events.slice(0,14)}));}
   await page.locator('#support-hand button').first().click();
-  await page.getByRole('button',{name:'Usar em Zeneerian'}).click();
   assert.equal((await snapshot()).turnNumber,turn);
   assert.equal((await snapshot()).supports.blue[0].status,'armed');
   await page.locator('#team-red button:not(.dead)').first().click();await page.locator('.tc-atk').click();

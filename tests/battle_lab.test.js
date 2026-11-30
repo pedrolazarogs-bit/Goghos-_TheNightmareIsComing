@@ -4,7 +4,7 @@ const step=(s,now)=>{const c=M.current(s);if(c.atk===null)return c.controller===
 assert.equal(M.characters.length,32);assert.equal(new Set(M.characters.map(c=>c.id)).size,32);
 assert.deepEqual(M.characters.map(c=>c.breath),[6,7,5,5,6,3,12,4,7,5,7,10,12,4,6,6,7,3,3,4,12,4,6,4,6,2,6,8,1,3,7,6]);
 assert.equal(M.characters.filter(c=>c.baseAtk===null).length,4);
-for(const [name,hp,base,hits] of [['Unicorn',390,60,1],['Sam',530,70,6],['Zeneerian',1700,700,1],['Chama',230,55,6],['DD-X',260,45,2],['Draktar',310,90,2],['Sarck',530,null,1],['P.ULLYS',150,300,1]]){const c=M.characters[choose(name)];assert.deepEqual([c.maxHp,c.baseAtk,c.hits],[hp,base,hits]);}
+for(const [name,hp,base,hits] of [['Unicorn',390,60,1],['Sam',530,70,6],['Zeneerian',1700,700,1],['Chama',230,55,6],['DD-X',260,45,2],['Draktar',310,70,2],['Sarck',530,null,1],['P.ULLYS',150,300,1]]){const c=M.characters[choose(name)];assert.deepEqual([c.maxHp,c.baseAtk,c.hits],[hp,base,hits]);}
 let total=0,deadPlayerObserved=false,allyBotObserved=false;
 for(let selected=0;selected<M.characters.length;selected++){
  const s=M.create({speedOrder:false});assert(M.start(s,0,selected));assert.equal(M.player(s).name,M.roster[selected]);assert.equal(s.cards.filter(c=>c.controller==='player').length,1);assert.equal(s.cards.filter(c=>c.controller==='bot').length,7);assert.equal(new Set(s.cards.map(c=>c.characterId)).size,8);

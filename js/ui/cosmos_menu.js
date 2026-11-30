@@ -59,13 +59,13 @@ function mount(host){
   // Use the rendered SVG edge, including its portrait letterboxing and stage scale.
   const stage=menu.querySelector('.cosmos-stage'),boundary=menu.querySelector('.cosmos-panel-boundary');
   const desktop=width>=900&&width>=height&&matchMedia('(hover: hover) and (pointer: fine)').matches;
-  // Keep the original decorative span on mobile; native button semantics on desktop.
-  menu.querySelector('.cosmos-mode strong').textContent=desktop?'4×4':'5×5';
-  const play=menu.querySelector('.cosmos-play'),tag=desktop?'BUTTON':'SPAN';
+  const canPlay=desktop||new URLSearchParams(globalThis.location?.search).get('menu')==='1';
+  menu.querySelector('.cosmos-mode strong').textContent=canPlay?'4×4':'5×5';
+  const play=menu.querySelector('.cosmos-play'),tag=canPlay?'BUTTON':'SPAN';
   if(play.tagName!==tag){
    const control=document.createElement(tag.toLowerCase());
    control.className=play.className;control.style.cssText=play.style.cssText;control.innerHTML=play.innerHTML;
-   if(desktop){control.type='button';control.setAttribute('aria-label','Play — abrir batalha 4 contra 4');}
+   if(canPlay){control.type='button';control.setAttribute('aria-label','Play — abrir batalha 4 contra 4');}
    play.replaceWith(control);
   }
   const points=desktop?'0,0 985,0 795,202 1145,162 420,1080 0,1080':PANEL_POINTS;

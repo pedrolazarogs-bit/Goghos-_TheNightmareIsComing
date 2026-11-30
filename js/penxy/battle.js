@@ -4,7 +4,7 @@
 const rules=typeof module!=='undefined'&&module.exports?require('../lab/battle'):root.GoghosBattleLab;
 const buildDeck=typeof module!=='undefined'&&module.exports?require('./profiles'):root.GoghosProfileDeck;
 const deck=buildDeck(rules.characters),roster=deck.map(c=>c.name),speed=deck.map(c=>c.speed);
-const SUPPORT_LIMIT=3;
+const SUPPORT_LIMIT=3,SUPPORT_INTERVAL=3;
 const opposite=team=>team==='blue'?'red':'blue';
 function record(s,type,text,now){s.events.unshift({index:++s.sequence,type,text,ms:elapsed(s,now)});s.events.length=Math.min(s.events.length,1000);}
 function elapsed(s,now){return s.startedAt===null?0:Math.max(0,(s.endedAt??now)-s.startedAt);}
@@ -19,6 +19,16 @@ function advance(s,now){
  const actor=current(s);
  tickEffects(s,now);
  if(settleRound(s,now))return;
+ if(++s.classTributeTurns%2===0){
+  for(const c of living(s)){
+   if(c.role==='Mago')c.mana=Math.min(3,c.mana+1);
+   if(c.role==='Suporte'&&c.hp<c.maxHp){
+    const before=c.hp;
+    heal(s,c,Math.round(c.maxHp*0.15),c);
+    record(s,'cura',c.name+' recuperou '+(c.hp-before)+' PV pelo tributo de Suporte.',now);
+   }
+  }
+ }
  s.turnNumber++;
  if(s.haunt){
   if(!s.speedActed.includes(actor.id))s.speedActed.push(actor.id);
@@ -31,7 +41,23 @@ function advance(s,now){
 }
 function pass(s,now){
  if(s.phase!=='active'||s.paused||rules.pendingSupportReward(s)||!Number.isFinite(now))return false;
- record(s,'tempo',current(s).name+' passou a vez.',now);
+ if(automaticTurn(s)){
+  const actor=current(s),target=markedTarget(s,actor);
+  if(target){
+   target.status=target.status.filter(e=>e.type!==actor.skill||e.source!==actor.id);
+   hit(s,actor,target,target.hp,now,{execution:true,stoneExecution:actor.skill==='stone',bookExecution:actor.skill==='book'});
+   s.last=actor.id;
+  }
+  if(!settleRound(s,now)){
+   if(actor.hp){
+    const mark=assignMark(s,actor,now,target);
+    if(mark)moveCollectors.get(s)?.marks.push(mark);
+   }
+   advance(s,now);
+  }
+  s.revision++;return true;
+ }
+ record(s,s.blockedTurn?'controle':'tempo',current(s).name+' passou a vez'+(s.blockedTurn?' · '+s.blockedTurn:'')+'.',now);
  advance(s,now);s.revision++;return true;
 }
 function sortQueue(s,keep){
@@ -45,19 +71,41 @@ function sortQueue(s,keep){
  }
  s.order=sorted.map(c=>c.id);s.cursor=Math.max(0,s.order.indexOf(keep));
 }
-function setupRound(s){
+function assignMark(s,source,now,previous){
+ if(source.skill!=='hunt'&&living(s).some(t=>t.status.some(e=>e.source===source.id&&e.type===source.skill)))return null;
+ const candidates=living(s).filter(t=>t.team!==source.team&&t.skill!=='immune'&&participant(s,t)&&visibleTo(source,t)&&
+  (source.skill!=='stone'||!t.status.some(e=>e.type==='stone')));
+ if(!candidates.length)return null;
+ const pool=previous&&candidates.length>1?candidates.filter(t=>t!==previous):candidates;
+ const target=pool[Math.floor(Math.random()*pool.length)];
+ const mark={type:source.skill,source:source.id,target:target.id};
+ if(source.skill==='hunt')source.link=target.id;
+ else if(source.skill==='book')setStatus(target,'book',source.id,'Escrita Mortal');
+ else{
+  mark.dado=roll(s,source,now);
+  if(mark.dado<=3)setStatus(target,'stone',source.id,'Petrificado');
+ }
+ const label=mark.dado>3?' · resistiu':'';
+ record(s,'habilidade',source.name+' · '+deck[source.art].title+' → '+target.name+label,now);
+ return mark;
+}
+function setupRound(s,now){
+ s.classTributeTurns=0;
+ s.celestialUsed=[];
+ s.zuriUsed=[];
  s.haunt=null;
  s.cards=['blue','red'].flatMap(team=>s.lineups[team].map((art,i)=>{
   const c=deck[art],id=team+'-'+i;
   const baseAtk=c.baseAtk??(c.skill==='sharpen'?120:null);
   return {id,team,slot:i,art,name:c.name,role:c.role,skill:c.skill,speed:c.speed,hp:c.maxHp,maxHp:c.maxHp,
-   baseAtk,hits:c.hits,atk:baseAtk===null?null:baseAtk*c.hits,status:[],souls:0,
+   ...(c.role==='Mago'?{mana:3}:{}),baseAtk,hits:c.hits,atk:baseAtk===null?null:baseAtk*c.hits,status:[],souls:0,
    controller:s.singlePlayer?(id===s.playerId?'player':'bot'):null};
  }));
+ s.openingMarks=s.cards.filter(c=>['hunt','stone','book'].includes(c.skill)).map(c=>assignMark(s,c,now)).filter(Boolean);
  sortQueue(s);s.lastStrike=[];s.blockedTurn='';s.draw=false;
  s.speedActed=[];s.speedCycle=1;s.turnNumber++;s.cursor=0;s.last=null;s.roundWinner=null;s.phase='active';s.paused=false;s.revision++;
 }
-function create(singlePlayer=true){return {...rules.create({seed:Math.floor(Math.random()*4294967296)}),singlePlayer,turnNumber:0,haunt:null};}
+function create(singlePlayer=true){return {...rules.create({seed:Math.floor(Math.random()*4294967296)}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[]};}
 function start(s,now,choice){
  if(s.phase!=='ready'||!Number.isFinite(now))return false;
  let lineups=choice||s.lineups;
@@ -72,21 +120,33 @@ function start(s,now,choice){
   s.playerId='blue-0';
  }
  for(const team of ['blue','red'])if(!Array.isArray(lineups[team])||lineups[team].length!==4||new Set(lineups[team]).size!==4||lineups[team].some(n=>!Number.isInteger(n)||n<0||n>=roster.length))return false;
- s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s);beginTurn(s,now);record(s,'início','Série iniciada: vence quem alcançar 3 pontos.',now);return true;
+ s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);beginTurn(s,now);record(s,'início','Série iniciada: vence quem alcançar 3 pontos.',now);return true;
 }
 function participant(s,c){return !!c&&(!s.haunt||[s.haunt.owner,s.haunt.target].includes(c.id));}
+function markedTarget(s,c){
+ return living(s).find(t=>participant(s,t)&&t.status.some(e=>e.source===c.id&&e.type===c.skill));
+}
+function automaticTurn(s){
+ const c=current(s);
+ return !!(s.phase==='active'&&!s.blockedTurn&&c?.hp&&(c.skill==='book'||c.skill==='stone'&&markedTarget(s,c)));
+}
 function canAct(s,actor,id,controller){
  return s.phase==='active'&&!s.paused&&!rules.pendingSupportReward(s)&&actor&&actor.id===id&&actor.hp>0&&
-  !s.blockedTurn&&(!s.singlePlayer||actor.controller===controller);
+  !s.blockedTurn&&!automaticTurn(s)&&(!s.singlePlayer||actor.controller===controller);
 }
 function effectiveSpeed(c){return c.speed===null?null:Math.min(9,c.speed+(c.starSpeed||0))+(c.status.find(e=>e.type==='slow')?.speedDelta||0);}
 function visibleTo(actor,target){return target.skill!=='aim'||actor.skill==='immune'||effectiveSpeed(actor)<=effectiveSpeed(target);}
-function attackTarget(s,actorId,targetId,controller){
+function attackCandidate(s,actorId,targetId,controller){
  const actor=current(s),target=byId(s,targetId);
  if(!canAct(s,actor,actorId,controller)||!target?.hp||target.team===actor.team||!participant(s,target))return null;
  if(actor.link&&['hypnosis','guitar'].includes(actor.skill))return null;
- if(actor.atk===null)return null;
- return visibleTo(actor,target)?target:null;
+ // Linx has no printed base attack, but his sharpen skill is itself the attack.
+ if(actor.atk===null&&actor.skill!=='sharpen')return null;
+ return target;
+}
+function attackTarget(s,actorId,targetId,controller){
+ const target=attackCandidate(s,actorId,targetId,controller);
+ return target&&visibleTo(current(s),target)?target:null;
 }
 function hauntTarget(s,actorId,targetId,controller){
  const target=attackTarget(s,actorId,targetId,controller);
@@ -112,19 +172,42 @@ const living=s=>s.cards.filter(c=>c.hp>0);
 const die=()=>1+Math.floor(Math.random()*6);
 function roll(s,c,now,n=die()){record(s,'dado',c.name+' tirou '+n+' no d6.',now);return n;}
 function setStatus(c,type,source,name,turns,value){
+ if(type==='burn'){
+  const existing=c.status.find(e=>e.type===type&&e.source===source);
+  if(existing){
+   existing.segments||=[{turns:existing.turns,value:existing.value,firstAttack:!!existing.firstAttack}];
+   existing.segments.push({turns,value,firstAttack:false});
+   existing.turns+=turns;
+   return existing;
+  }
+  const status={type,source,name,turns,value,segments:[{turns,value,firstAttack:false}]};
+  c.status.push(status);
+  return status;
+ }
  c.status=c.status.filter(e=>e.type!==type||e.source!==source);
- c.status.push({type,source,name,turns,value});
+ const status={type,source,name,turns,value};
+ c.status.push(status);
+ return status;
 }
 function allyWith(s,c,skill){return living(s).find(a=>a!==c&&a.team===c.team&&a.skill===skill);}
 function attackPower(s,c){
  const base=rules.attackPower(s,c);
- return base===null?null:base+(c.starDamage||0)+(allyWith(s,c,'oni')&&c.skill!=='immune'?20:0);
+ return base===null?null:base+(c.starDamage||0)+(c.skill==='oni'&&c.lease?30:0);
 }
 function wearLevel(hp){return hp>=180?1:hp>=100?2:3;}
 function updateWear(c){
  if(c.skill==='wear'){const level=wearLevel(c.hp);c.speed=[7,4,2][level-1];c.atk=[300,190,70][level-1];}
 }
-function heal(c,n){if(c.hp){c.hp=Math.min(c.maxHp,c.hp+n);updateWear(c);}}
+function recordHeal(s,c,value,source){
+ if(value>0)moveCollectors.get(s)?.heals.push({target:c.id,value,source:source?.id});
+}
+function heal(s,c,n,source){
+ if(!c.hp)return;
+ const before=c.hp;
+ c.hp=Math.min(c.maxHp,c.hp+n);
+ updateWear(c);
+ recordHeal(s,c,c.hp-before,source);
+}
 function settleRound(s,now){
  if(s.phase!=='active')return true;
  const blue=living(s).some(c=>c.team==='blue'),red=living(s).some(c=>c.team==='red');
@@ -138,19 +221,32 @@ function settleRound(s,now){
  return true;
 }
 function survivesFatal(s,c){
- return c.skill!=='immune'&&(c.lease||allyWith(s,c,'immortal')||allyWith(s,c,'oni'));
+ // A fatal hit must defeat Sarck before Jumpscare can react.
+ return c.skill!=='immune'&&c.skill!=='scare'&&(c.lease||allyWith(s,c,'immortal')||c.skill==='oni');
 }
 function eliminate(s,victim,source,now,expiry=false){
  if(!victim.hp)return;
  if(!expiry&&survivesFatal(s,victim)){
-  if(!victim.lease&&!allyWith(s,victim,'immortal'))victim.lease=s.turnNumber+2;
+  if(!victim.lease&&!allyWith(s,victim,'immortal'))victim.lease=s.turnNumber+(victim.skill==='oni'?4:2);
   victim.hp=1;return;
  }
+ if(expiry&&victim.skill==='oni')moveCollectors.get(s)?.oniDeaths.push(victim.id);
  victim.hp=0;victim.link=null;
  if(s.haunt&&participant(s,victim))leaveHaunt(s,now);
  for(const c of living(s)){
-  if(c.link===victim.id)c.link=null;
-  if(c.skill==='soul'&&c.souls<5){c.souls++;c.maxHp+=30;heal(c,30);}
+  if(c.link===victim.id){
+   const prey=c.skill==='hunt'&&living(s).find(t=>t.team!==c.team&&t.skill!=='immune'&&participant(s,t)&&visibleTo(c,t));
+   c.link=prey?.id||null;
+   if(prey)record(s,'caça',c.name+' marcou '+prey.name+' como nova presa.',now);
+  }
+  if(c.skill==='soul'){
+   const life=40, attack=15;
+   c.souls++;
+   c.maxHp+=life;
+   c.atk+=attack;
+   heal(s,c,life,c);
+   moveCollectors.get(s)?.soulsGained.push({id:c.id,eliminatedId:victim.id,total:c.souls,life,attack});
+  }
   c.status=c.status.filter(e=>!(e.source===victim.id&&['stone','guitar','hypnosis','book'].includes(e.type)));
  }
  record(s,'eliminação',victim.name+' foi eliminado.',now);
@@ -158,10 +254,10 @@ function eliminate(s,victim,source,now,expiry=false){
   eliminate(s,source,victim,now);
 }
 // Capture resolved recipients only for the action being presented, including area and end-of-turn damage.
-const hitCollectors=new WeakMap();
+const moveCollectors=new WeakMap();
 function resolveHits(s,action){
- const hits=[];hitCollectors.set(s,hits);
- try{return {result:action(),hits};}finally{hitCollectors.delete(s);}
+ const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[]};moveCollectors.set(s,move);
+ try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){
  return (target.skill!=='immune'&&living(s).find(c=>c.skill==='protect'&&c.link===target.id&&participant(s,c)))||target;
@@ -175,31 +271,46 @@ function prepareKatana(s,actor,target){
 function finishStrike(s,recipients,now){
  for(const id of recipients){
   const c=byId(s,id);
-  if(c.skill==='book'&&c.hp&&s.lastStrike.includes(id))eliminate(s,c,c,now);
+  if(c.skill==='book'&&c.hp){
+   const event=[...(moveCollectors.get(s)?.hits||[])].reverse().find(hit=>hit.recipient===id);
+   if(s.lastStrike.includes(id)){if(event)event.bookBackfire=true;eliminate(s,c,c,now);}
+   else if(event)event.bookWarn=true;
+  }
  }
  s.lastStrike=[...recipients];
 }
-function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,burn=false,strike}={}){
+function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,burn=false,stoneExecution=false,bookExecution=false,strike,followUp=false}={}){
  if(!target.hp)return 0;
  const victim=recipient(s,target);
+ if(victim.skill==='rearguard'&&source?.role==='Assassin'&&(basic||execution)){
+  moveCollectors.get(s)?.defenses.push({kind:'rearguard',source:source.id,target:victim.id,damage:amount});
+  record(s,'Retaguarda',victim.name+' anulou o ataque de '+source.name+'.',now);
+  return 0;
+ }
  const before=victim.hp;
+ const reduction=victim.skill==='armor'&&!basic?0:deck[victim.art].damageReduction||0;
  let damage=execution?before:Math.max(0,amount);
  if(basic){
-  const strike={...source,atk:amount+(source.starDamage||0)+(allyWith(s,source,'oni')&&source.skill!=='immune'?20:0)};
-  damage=rules.resolveDamage(s,strike,victim).damage;
+  const strike={...source,atk:amount+(followUp?0:source.starDamage||0)+(source.skill==='oni'&&source.lease?30:0)};
+  damage=rules.resolveDamage(s,strike,reduction?{...victim,hp:Infinity}:victim).damage;
  }
+ const incoming=damage;
+ if(!execution&&reduction)damage=Math.round(damage*(100-Math.round(reduction*100))/100);
  if(damage>=before)eliminate(s,victim,source,now);
  else victim.hp-=damage;
  const lost=before-victim.hp;
  if(damage>0)strike?.add(victim.id);
  const event={target:target.id,recipient:victim.id,damage:lost,source:source?.id,burn};
- hitCollectors.get(s)?.push(event);
+ if(victim.skill==='oni'&&damage>=before&&victim.hp===1&&victim.lease)event.oniBlocked=true;
+ if(stoneExecution)event.stoneExecution=true;
+ if(bookExecution)event.bookExecution=true;
+ if(victim.skill==='armor'&&incoming>damage)event.armorBlocked=incoming-damage;
+ moveCollectors.get(s)?.hits.push(event);
  updateWear(victim);
  if(react&&damage>0&&source?.team!==victim.team&&source?.hp&&source.skill!=='immune'){
-  if(victim.skill==='scare'&&victim.hp){event.reaction='jumpscare';eliminate(s,source,victim,now);event.shattered=!source.hp;}
-  if(victim.skill==='fire'&&basic&&!burn){
-   event.reaction='revide';setStatus(source,'burn',victim.id,'Queimadura',3,35);
-   source.status.at(-1).start=s.turnNumber;
+  if(victim.skill==='scare'&&lost>0&&victim.hp){event.reaction='jumpscare';eliminate(s,source,victim,now);event.shattered=!source.hp;}
+  if(victim.skill==='fire'&&basic){
+   event.reaction='revide';setStatus(source,'burn',victim.id,'Queimadura',3,35).start=s.turnNumber;
   }
  }
  return before-victim.hp;
@@ -210,10 +321,15 @@ function tickEffects(s,now){
   for(const e of [...c.status]){
    if(!c.hp)break;
    if(e.start!==s.turnNumber&&(e.type==='guitar'||e.type==='burn')){
-    const strike=e.firstAttack?new Set():null;
-    hit(s,byId(s,e.source),c,e.value,now,{burn:e.type==='burn',basic:!!e.firstAttack,strike});
+    const segment=e.type==='burn'?(e.segments?.[0]||e):e;
+    const strike=segment.firstAttack?new Set():null;
+    hit(s,byId(s,e.source),c,segment.value,now,{burn:e.type==='burn',basic:!!segment.firstAttack,strike});
     if(strike)finishStrike(s,strike,now);
-    e.firstAttack=false;
+    segment.firstAttack=false;e.firstAttack=false;
+    if(e.type==='burn'&&e.segments?.length){
+     if(--segment.turns<=0)e.segments.shift();
+     if(e.segments.length)e.value=e.segments[0].value;
+    }
    }
    if(Number.isInteger(e.turns)&&e.start!==s.turnNumber&&--e.turns===0)c.status=c.status.filter(x=>x!==e);
   }
@@ -222,10 +338,6 @@ function tickEffects(s,now){
 }
 function beginTurn(s,now){
  let c=current(s);s.blockedTurn='';
- for(const target of living(s)){
-  const e=target.status.find(e=>['book','stone'].includes(e.type)&&e.source===c.id);
-  if(e){target.status=target.status.filter(x=>x!==e);hit(s,c,target,target.hp,now,{execution:true});}
- }
  if(settleRound(s,now))return;
  if(!c.hp){advance(s,now);return;}
  const sleep=c.status.find(e=>e.type==='sleep');
@@ -233,7 +345,7 @@ function beginTurn(s,now){
  const blocked=c.status.find(e=>['stone','hypnosis','sleep','stun'].includes(e.type));
  if(blocked){s.blockedTurn=blocked.name;record(s,'controle',c.name+' · '+blocked.name,now);}
 }
-const sharpenFraction=0.45;
+const sharpenFraction=0.35;
 function prepareCombo(actor,target){
  if(actor.skill!=='combo'||target.skill==='immune')return null;
  const faces=[],seen=new Set();
@@ -243,13 +355,44 @@ function prepareCombo(actor,target){
   seen.add(face);
  }
 }
-function attack(s,actorId,targetId,now,controller='player',katana,combo){
+function airNeighbors(s,actor,target){
+ const line=living(s).filter(c=>c.team===target.team&&participant(s,c)).sort((a,b)=>a.slot-b.slot);
+ return [line.filter(c=>c.slot<target.slot).at(-1),line.find(c=>c.slot>target.slot)]
+  .filter(c=>c&&c.skill!=='immune'&&visibleTo(actor,c));
+}
+function fighterParries(s,actor,target,now){
+ const defender=recipient(s,target),limit=deck[defender.art].cardBadge;
+ if(actor.role==='Destroyer'||defender.role!=='Fighter'||!limit)return false;
+ const face=roll(s,defender,now);
+ if(face>limit)return false;
+ moveCollectors.get(s)?.defenses.push({kind:'parry',source:actor.id,target:defender.id});
+ record(s,'parry',defender.name+' bloqueou o ataque de '+actor.name+' com Parry ('+face+' de 1–'+limit+').',now);
+ return true;
+}
+function assassinDodges(s,actor,target,now){
+ const defender=recipient(s,target);
+ if(defender.role!=='Assassin'||actor.role==='Mago'||actor.speed===null||defender.speed===null)return false;
+ const gap=effectiveSpeed(defender)-effectiveSpeed(actor);
+ if(gap<=0)return false;
+ const face=gap<6?roll(s,defender,now):null;
+ if(face!==null&&face>gap)return false;
+ record(s,'esquiva',defender.name+' esquivou de '+actor.name+' · vantagem de '+gap+' VEL'+(face===null?' (automática).':' (d6: '+face+').'),now);
+ return true;
+}
+function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRoll,mana=0){
  const actor=current(s),target=attackTarget(s,actorId,targetId,controller);
  if(!target||!Number.isFinite(now))return null;
+ if(!Number.isInteger(mana)||mana<0||mana>(actor.mana??0))return null;
+ if(mana){actor.mana-=mana;record(s,'mana',actor.name+' gastou '+mana+' de mana (+'+mana*10+'%).',now);}
+ const neighbors=actor.skill==='air'?airNeighbors(s,actor,target):[];
  const before=target.hp,strike=new Set();
- let total=actor.atk;
+ const dodged=assassinDodges(s,actor,target,now);
+ const parried=fighterParries(s,actor,target,now);
+ const missed=dodged||parried;
+ let total=actor.skill==='zuri'?90:actor.atk;
+ if(mana)total=Math.round(total*(10+mana)/10);
  const immune=target.skill==='immune';
- if(actor.skill==='combo'){
+ if(!missed&&actor.skill==='combo'){
   total=actor.baseAtk;
   if(!immune){
    const faces=combo||prepareCombo(actor,target);
@@ -259,30 +402,44 @@ function attack(s,actorId,targetId,now,controller='player',katana,combo){
   }
  }
  let execute=false;
- if(!immune&&actor.skill==='katana'){
+ if(!missed&&!immune&&actor.skill==='katana'){
   const n=roll(s,actor,now,katana?.face);execute=n===6;total=execute?target.hp:Math.round(45+(n-1)*175/4);
  }
  if(!immune&&actor.skill==='sharpen')total=Math.round(target.maxHp*sharpenFraction);
- if(!immune&&actor.skill==='hunt'&&actor.link===target.id)total=220;
- if(actor.skill==='fire'&&!immune){
-  setStatus(target,'burn',actor.id,'Queimadura',6,actor.baseAtk);
-  Object.assign(target.status.at(-1),{start:s.turnNumber,firstAttack:true});
+ const hunted=actor.skill==='hunt'&&!immune&&actor.link===target.id;
+ if(hunted)total=deck[actor.art].huntDamage;
+ if(!missed&&actor.skill==='fire'&&!immune){
+  const burnStatus=setStatus(target,'burn',actor.id,'Queimadura',6,Math.round(actor.baseAtk*(10+mana)/10));
+  burnStatus.start=s.turnNumber;
+  if(burnStatus.segments?.length)burnStatus.segments.at(-1).firstAttack=true;
+  else burnStatus.firstAttack=true;
  }
- else if(total>0)hit(s,actor,target,total,now,{basic:!execute,execution:execute,strike});
- if(actor.skill==='electric'||actor.skill==='air'){
+ else if(!dodged&&actor.skill==='hunt'&&!hunted){
+  const first=Math.ceil(total/2);
+  if(!parried)hit(s,actor,target,first,now,{basic:true,strike});
+  if(actor.hp&&target.hp&&!fighterParries(s,actor,target,now))hit(s,actor,target,total-first,now,{basic:true,strike,followUp:true});
+ }
+ else if(!missed&&total>0)hit(s,actor,target,total,now,{basic:!execute,execution:execute,strike});
+ let rayvilin=null;
+ if(!missed&&actor.skill==='stone'&&actor.hp&&!immune&&target.hp&&!target.status.some(e=>e.type==='stone')&&!living(s).some(c=>c.status.some(e=>e.type==='stone'&&e.source===actor.id))){
+  const face=roll(s,actor,now,stoneRoll);
+  rayvilin={dado:face,petrificado:face<=3};
+  if(rayvilin.petrificado)setStatus(target,'stone',actor.id,'Petrificado');
+ }
+ if(actor.skill==='air'){
+  for(const other of neighbors)if(!assassinDodges(s,actor,other,now)&&!fighterParries(s,actor,other,now))hit(s,actor,other,deck[actor.art].areaDamage,now,{basic:true,strike});
+ }else if(actor.skill==='electric'){
   const line=living(s).filter(c=>c.team===target.team&&participant(s,c)).sort((a,b)=>a.slot-b.slot);
-  const neighbors=[line.filter(c=>c.slot<target.slot).at(-1),line.find(c=>c.slot>target.slot)];
-  const others=actor.skill==='air'?neighbors:line;
-  for(const other of others)if(other&&other!==target&&other.skill!=='immune'&&visibleTo(actor,other))hit(s,actor,other,actor.skill==='air'?50:actor.atk,now,{basic:true,strike});
+  for(const other of line)if(other!==target&&other.skill!=='immune'&&visibleTo(actor,other)&&!assassinDodges(s,actor,other,now)&&!fighterParries(s,actor,other,now))hit(s,actor,other,actor.atk,now,{basic:true,strike});
  }
- const fireball=actor.skill==='fire'&&!immune;
+ const fireball=!missed&&actor.skill==='fire'&&!immune;
  if(!fireball)finishStrike(s,strike,now);
  s.last=actor.id;s.revision++;
  const damage=Math.max(0,before-target.hp);
- const outcome=fireball?'Queimadura: 6 pulsos de '+actor.baseAtk+'.':damage+' PV.';
+ const outcome=parried&&!damage?'Parry.':dodged?'Esquiva.':fireball?'Queimadura: 6 pulsos de '+Math.round(actor.baseAtk*(10+mana)/10)+'.':damage+' PV.';
  record(s,'ataque',actor.name+' → '+target.name+' · '+outcome,now);
  if(!settleRound(s,now))advance(s,now);
- return {actor:actor.id,target:target.id,damage,defeated:!target.hp,roundWinner:s.roundWinner,winner:s.winner};
+ return {actor:actor.id,target:target.id,damage,dodged,parried:parried&&!damage,defeated:!target.hp,rayvilin,roundWinner:s.roundWinner,winner:s.winner};
 }
 function options(s,c,controller){
  if(!canAct(s,current(s),c?.id,controller))return [];
@@ -290,12 +447,13 @@ function options(s,c,controller){
  const add=(action,t,label)=>out.push({action,target:t.id,label});
  for(const t of available.filter(t=>!(c.skill==='hypnosis'&&c.link)&&t.id!==c.id&&t.status.some(e=>e.type==='stone'&&(t.team===c.team||byId(s,e.source)?.team===c.team&&e.source!==c.id))))add('rescue',t,'Libertar '+t.name);
  const self=(action,label)=>add(action,c,label);
- if(c.skill==='celestial')for(const t of available.filter(t=>t.team===c.team&&t!==c&&t.skill!=='immune'))add('celestial',t,'Estrela Celeste em '+t.name);
+ if(c.skill==='celestial'&&!s.celestialUsed.includes(c.id))for(const t of available.filter(t=>t.team===c.team&&t!==c&&t.skill!=='immune'))add('celestial',t,'Estrela Celeste em '+t.name);
+ if(c.skill==='zuri'&&!s.zuriUsed.includes(c.id)&&available.some(t=>t.team===c.team&&t.id!==c.id&&t.hp<t.maxHp))self('zuriHeal','Cura Vitalícia · restaurar aliados');
  if(c.skill==='protect'&&!c.link)for(const t of available.filter(t=>t.team===c.team&&t!==c&&t.skill!=='immune'))add('protect',t,'Proteger '+t.name);
  if(c.skill==='switch')self('switch',c.secondForm?'Voltar à primeira forma':'Ativar Player 2');
- if(c.link&&['hypnosis','guitar','hunt'].includes(c.skill))self('release',c.skill==='guitar'?'Recuperar guitarra':'Encerrar '+deck[c.art].title);
+ if(c.link&&['hypnosis','guitar'].includes(c.skill))self('release',c.skill==='guitar'?'Recuperar guitarra':'Encerrar '+deck[c.art].title);
  if(c.skill==='heal')for(const t of foes.filter(t=>t.hp<t.maxHp))add('heal',t,'Curar '+t.name);
- const labels={stone:'Petrificar',book:'Marcar',hunt:'Caçar',sleep:'Adormecer',guitar:'Cravar guitarra em',hypnosis:'Hipnotizar',kick:'Voadora em',fish:'Cardume em'};
+ const labels={sleep:'Adormecer',guitar:'Cravar guitarra em',hypnosis:'Hipnotizar',kick:'Voadora em',fish:'Cardume em'};
  if(labels[c.skill]&&!(c.link&&['book','guitar','stone'].includes(c.skill)))for(const t of foes.filter(t=>t.id!==c.link))add(c.skill,t,labels[c.skill]+' '+t.name);
  return out;
 }
@@ -303,18 +461,24 @@ function unlink(s,c){
  for(const t of s.cards)t.status=t.status.filter(e=>!(e.source===c.id&&['hypnosis','guitar'].includes(e.type)));
  c.link=null;
 }
-function useSkill(s,id,action,targetId,now,controller='player'){
+function useSkill(s,id,action,targetId,now,controller='player',plannedRoll){
  const c=current(s);
  if(c?.id!==id||!Number.isFinite(now)||!options(s,c,controller).some(o=>o.action===action&&o.target===targetId))return false;
  const t=byId(s,targetId);
  switch(action){
- case 'rescue': if(roll(s,c,now)<=3)t.status=t.status.filter(e=>e.type!=='stone');break;
+ case 'rescue': if(roll(s,c,now,plannedRoll)<=3)t.status=t.status.filter(e=>e.type!=='stone');break;
  case 'celestial':
-  t.maxHp+=90;heal(t,90);
+  s.celestialUsed.push(c.id);
+  t.maxHp+=90;heal(s,t,90);
   if(t.atk!==null)t.starDamage=(t.starDamage||0)+35;
   if(t.speed!==null&&effectiveSpeed(t)<9)t.starSpeed=(t.starSpeed||0)+1;
   setStatus(t,'celestial',id,'Estrela Celeste');break;
- case 'heal': heal(t,c.baseAtk);break;
+ case 'zuriHeal':
+  if(s.zuriUsed.includes(c.id))return false;
+  s.zuriUsed.push(c.id);
+  for(const ally of living(s).filter(ally=>ally.team===c.team&&ally.id!==c.id))heal(s,ally,ally.maxHp,c);
+  break;
+ case 'heal': heal(s,t,c.baseAtk,c);break;
  case 'switch': {
   const outgoing=c.hp;
   c.hp=c.reserveHp??outgoing;
@@ -322,14 +486,13 @@ function useSkill(s,id,action,targetId,now,controller='player'){
   break;
  }
  case 'release': unlink(s,c);break;
- case 'protect': case 'hunt': c.link=t.id;break;
- case 'book': setStatus(t,'book',id,'Escrita Mortal');break;
- case 'stone': if(roll(s,c,now)<=3)setStatus(t,'stone',id,'Petrificado');break;
+ case 'protect': c.link=t.id;break;
  case 'sleep': setStatus(t,'sleep',id,'Dormindo');break;
  case 'hypnosis': unlink(s,c);c.link=t.id;setStatus(t,'hypnosis',id,'Hipnotizado');break;
  case 'guitar': c.link=t.id;setStatus(t,'guitar',id,'Guitarra',null,40);break;
  case 'kick': case 'fish': {
   const strike=new Set();
+  if(assassinDodges(s,c,t,now)||fighterParries(s,c,t,now)){finishStrike(s,strike,now);break;}
   hit(s,c,t,c.atk+(action==='kick'?40:0),now,{basic:true,strike});
   finishStrike(s,strike,now);
   if(action==='kick'&&t.hp&&roll(s,c,now)<=2){
@@ -342,21 +505,35 @@ function useSkill(s,id,action,targetId,now,controller='player'){
  s.revision++;record(s,'habilidade',c.name+' · '+(action==='rescue'?'Libertar aliado':deck[c.art].title)+' · '+t.name,now);
  if(!settleRound(s,now))advance(s,now);return true;
 }
+function supportTurnReason(s){
+ const owner=rules.player(s),actor=current(s);
+ if(!owner||!actor?.hp||actor.team!==owner.team)return 'Aguarde seu turno ou o de um aliado.';
+ const remaining=SUPPORT_INTERVAL-(s.turnNumber-(s.lastSupportTurn??-Infinity));
+ if(remaining>0)return 'Aguarde '+remaining+' '+(remaining===1?'turno corrido':'turnos corridos')+' para usar outro apoio.';
+ return '';
+}
 function supportReason(s,i,id){
  if(id&&!participant(s,byId(s,id)))return 'O alvo está fora do duelo.';
- return s.blockedTurn||((current(s)?.skill==='hypnosis'&&current(s).link)?'Hipnose ativa.':'')||rules.supportReason(s,i,id);}
+ return rules.supportReason(s,i,id,supportTurnReason);
+}
 function activateSupport(s,i,id,now){
- if(supportReason(s,i,id)||!participant(s,byId(s,id)))return null;
+ if(supportReason(s,i,id))return null;
+ const activationTurn=s.turnNumber;
  const result=rules.activateSupport(s,i,id,now,(target,owner,result)=>{
   if(target.skill==='immune'){result.damage=0;result.defeated=false;}
   else{result.damage=hit(s,owner,target,target.hp,now,{execution:true});result.defeated=!target.hp;}
   settleRound(s,now);result.roundWinner=s.roundWinner;result.winner=s.winner;
- });
- if(result){updateWear(byId(s,id));if(!current(s)?.hp&&s.phase==='active')advance(s,now);}
+ },supportTurnReason);
+ if(result){
+  s.lastSupportTurn=activationTurn;
+  const target=byId(s,id);
+  recordHeal(s,target,result.healed);
+  updateWear(target);if(!current(s)?.hp&&s.phase==='active')advance(s,now);
+ }
  return result;
 }
-function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s);beginTurn(s,now);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
+function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s,now);beginTurn(s,now);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
-const api=Object.freeze({...rules,deck,roster,speed,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,sharpenFraction,wearLevel,resolveHits,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,deck,roster,speed,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

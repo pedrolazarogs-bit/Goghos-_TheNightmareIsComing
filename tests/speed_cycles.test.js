@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),M=require('../js/lab/battle');
-const speeds=[4,7,null,9,5,2,7,3,9,3,5,6,7,9,6,3,4,4,5,2,5,2,3,5,4,3,6,2,5,4,6,7];
+const speeds=[7,3,null,9,6,2,7,3,9,3,5,3,7,9,3,3,4,7,5,3,4,2,3,5,4,3,6,2,5,3,6,7];
 assert.deepEqual(M.characters.map(c=>c.speed),speeds);
 const make=(art=0,options={})=>{const s=M.create(options);assert(M.start(s,0,art));return s;};
 const harmless=s=>s.cards.forEach(c=>{if(c.atk!==null)c.atk=0;});

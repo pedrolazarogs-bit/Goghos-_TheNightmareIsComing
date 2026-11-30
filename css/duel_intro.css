@@ -25,25 +25,3 @@
 
 /* Touch continues the title only after its full entrance animation. */
 .duel-intro.intro-title .duel-intro-scene{pointer-events:auto}
-
-/* v0.63.0 — portão “Toque para iniciar” no computador: céu da arte do menu e resposta ao ponteiro.
-   Celular preservado. */
-@media (hover:hover) and (pointer:fine){
- .duel-intro .intro-start-prompt{gap:22px;background:radial-gradient(ellipse 60% 55% at 50% 48%,#3b1f63b8,#160c33db 60%,#07040ff0),url('../assets/menu-v036/bg.jpg') center/cover}
- .duel-intro .intro-start-prompt:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(2px 2px at 18% 30%,#fff8,transparent),radial-gradient(2px 2px at 72% 22%,#fff9,transparent),radial-gradient(3px 3px at 82% 64%,#ffe9b0aa,transparent),radial-gradient(2px 2px at 30% 74%,#fff7,transparent),radial-gradient(2px 2px at 58% 82%,#ffd6efaa,transparent),radial-gradient(3px 3px at 10% 58%,#fff6,transparent);animation:gate-twinkle 4s ease-in-out infinite alternate}
- .duel-intro .intro-kicker{position:relative;font-size:21px;letter-spacing:1.5px;color:#ffe09b;text-shadow:0 3px 0 #0009}
- .duel-intro .intro-start{transition:transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s,opacity .3s}
- .duel-intro .intro-start:not(:disabled){animation:gate-breathe 1.9s ease-in-out infinite}
- .duel-intro .intro-start:not(:disabled):hover{animation:none;transform:translateY(-4px) rotate(-2deg) scale(1.06);filter:brightness(1.06) drop-shadow(0 0 18px #ffdc6a)}
- .duel-intro .intro-start:not(:disabled):active{transform:scale(.95);transition-duration:.08s}
- .duel-intro .intro-loading{color:#fff3c9}
- .duel-intro .intro-loading progress{appearance:none;-webkit-appearance:none;height:8px;border:2px solid #0a0a10;border-radius:999px;background:#ffffff22;overflow:hidden}
- .duel-intro .intro-loading progress::-webkit-progress-bar{background:#ffffff22}
- .duel-intro .intro-loading progress::-webkit-progress-value{background:linear-gradient(90deg,#ffdc6a,#ffb3d6);transition:width .3s}
- .duel-intro .intro-loading progress::-moz-progress-bar{background:linear-gradient(90deg,#ffdc6a,#ffb3d6)}
- @keyframes gate-breathe{50%{filter:brightness(1.08) drop-shadow(0 0 16px #ffdc6acc)}}
- @keyframes gate-twinkle{to{opacity:.35}}
-}
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:reduce){
- .duel-intro .intro-start,.duel-intro .intro-start-prompt:before{animation:none!important;transition:none!important}
-}
