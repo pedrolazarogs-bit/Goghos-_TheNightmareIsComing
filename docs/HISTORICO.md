@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v0.64.0 — Duelo de Penxy na janela da mente
+
+- Assombração: Penxy e o rival saem do campo para uma janela no alto da arena e lutam só entre si. As demais cartas ficam escurecidas até o fim do duelo.
+- Regra: não existe mais **Sair da mente**, nem para o jogador nem para o bot. A Assombração termina somente quando Penxy ou o rival é eliminado, ou quando a rodada acaba.
+
 ## v0.63.0 — Acabamento visual da arena e do menu
 
 Somente apresentação: regras, cartas, efeitos enviados e o celular ficam como estavam. A nova camada `css/arena-theme.css` é carregada por último em arena-batalha.html.
