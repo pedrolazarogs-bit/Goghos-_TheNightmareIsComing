@@ -1,8 +1,10 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.62.0 — Sam, Linix e Unicorn**
+**v0.63.0 — Mike, parry, Oni de quatro turnos e novo acabamento visual**
 
-[Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/v0.62.0/arena-batalha.html?personagem=Sam) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/v0.62.0/index.html)
+[Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html?personagem=Sam) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+Esta versão junta a edição com Mike, o parry dos Fighters e a Oni de quatro turnos ao acabamento visual da v0.63.0. A arena abre no computador e no celular (melhor com o aparelho deitado). Painéis, janelas, dicas e botões usam a fonte German Beauty e a mesma moldura com faixa holográfica. A fila de turnos mostra a faixa inteira, com os nomes ao lado. As duas equipes têm rótulos, a mensagem da vez aparece numa faixa colorida e o contador mostra o tempo restante. As cartas entram em campo com animação. **Efeitos** no menu da arena desliga as animações.
 
 Integração v21: após sofrer dano fatal, Daztirry fica imortal por 3 turnos corridos e recebe +30 ATQ somente durante esse período. O Espeto do Medo usa a animação de fogo enquanto a Adrenalina Oni está ativa. Eletric mostra o 3000 W atingindo toda a equipe adversária com o efeito de trovão. O HTML de teste recebido foi preservado em `testes/referencias/`.
 
@@ -12,7 +14,7 @@ A katana de Nully usa a mesma rolagem para o dano e a animação. O corte brutal
 
 No computador, abra **arena-batalha.html** ou entre pelo **Play**. Escolha seu personagem da equipe azul e clique em **Iniciar batalha**. Na sua vez, clique em um inimigo e use **Atacar**. Três aliados e quatro adversários jogam automaticamente. Se você for eliminado, os aliados continuam até o final da rodada. A faixa sob cada carta mostra a vida restante.
 
-[Experimentar o ataque, o revide e cada pulso do Chama no laboratório](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/v0.62.0/laboratorio-chama.html)
+[Experimentar o ataque, o revide e cada pulso do Chama no laboratório](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/laboratorio-chama.html)
 
 Petra dispara um laser que se enfraquece conforme a carta se desgasta. Chama incendeia o alvo por seis pulsos de 50 e revida com três pulsos de 35. Sarck elimina o agressor com Jumpscare quando sobrevive ao golpe.
 
@@ -28,7 +30,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/tags/v0.62.0/downloads/arena-original-v0.62.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/tags/v0.62.0.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.63.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 
