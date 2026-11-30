@@ -107,7 +107,7 @@ function supportTargets(s,index){
  if(definition.effect==='execute')return s.cards.filter(c=>c.team!==owned.team&&c.hp>0&&c.hp<40);
  return owned.hp>0&&(definition.effect!=='boost'||owned.atk!==null)?[owned]:[];
 }
-function supportReason(s,index,targetId){
+function supportReason(s,index,targetId,turnReason){
  if(!Number.isInteger(index)||index<0||index>2)return 'Espaço de apoio inválido.';
  const slot=s.supports.blue[index],definition=slot&&supportCards.find(c=>c.id===slot.id);
  if(!definition)return 'Nenhum apoio equipado.';
@@ -117,13 +117,15 @@ function supportReason(s,index,targetId){
  if(pendingSupportReward(s))return 'Escolha trocar ou descartar o novo apoio antes de continuar.';
  if(['boost','guard'].includes(definition.effect)&&armedSupport(s,definition.effect,targetId))return 'Este efeito já está ativado. Aguarde o próximo ataque antes de usar outra cópia.';
  if(s.paused)return 'Retome a batalha antes de ativar um apoio.';
- if(!player(s)?.hp)return 'Seu personagem foi eliminado nesta rodada.';
- if(!isPlayerTurn(s))return 'Aguarde a vez do seu personagem.';
+ const reason=turnReason?turnReason(s):
+  !player(s)?.hp?'Seu personagem foi eliminado nesta rodada.':
+  !isPlayerTurn(s)?'Aguarde a vez do seu personagem.':'';
+ if(reason)return reason;
  if(!supportTargets(s,index).some(c=>c.id===targetId))return definition.effect==='execute'?'Escolha um oponente vivo com menos de 40 PV.':definition.effect==='heal'?'Escolha um aliado vivo com vida abaixo do máximo.':'Este apoio precisa do seu personagem vivo e de um ataque definido quando houver bônus de dano.';
  return '';
 }
-function activateSupport(s,index,targetId,now,resolveExecution){
- if(!Number.isFinite(now)||supportReason(s,index,targetId))return null;
+function activateSupport(s,index,targetId,now,resolveExecution,turnReason){
+ if(!Number.isFinite(now)||supportReason(s,index,targetId,turnReason))return null;
  const slot=s.supports.blue[index],definition=supportCards.find(c=>c.id===slot.id),target=s.cards.find(c=>c.id===targetId),owned=player(s);
  const result={supportId:slot.id,actor:owned.id,target:target.id,damage:0,healed:0,defeated:false,roundWinner:null,winner:null};
  slot.targetId=target.id;slot.status=['boost','guard'].includes(definition.effect)?'armed':'spent';slot.activatedRound=s.round;s.revision++;

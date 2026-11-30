@@ -11,6 +11,7 @@ Somente apresentação: regras, cartas, efeitos enviados e o celular ficam como 
 - Animações: entrada das cartas, brilho no piso da carta da vez, resposta ao ponteiro, janelas e avisos com entrada elástica, apoios balançando quando a mão está cheia, troféu e placar animados no resultado e pausa com faixa central. Efeitos reduzidos e a preferência do sistema desligam tudo.
 - Menu de computador: Play com contorno legível, brilho e resposta ao clique; avatar pendente com silhueta e “?”; rodapé junto da versão; fundo do céu fora de 16:9.
 - Tela Toque para iniciar no computador com o céu do menu, brilho no botão e barra de carregamento estilizada.
+- Integrado à edição mobile-oni4 (Mike, parry, Oni de quatro turnos e demais efeitos), que passou a abrir a arena também no celular. Os novos avisos de alvo de apoio, marcas passivas e ficha ilustrada seguem o mesmo estilo.
 
 ## v0.59.0 — Arena Penxy
 

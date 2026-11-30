@@ -7,11 +7,12 @@
  *   await Efeitos.bolaDeFogo(chama, atacante, { tipo: 'revide' });                       // inimigo atacou o Chama: jato de chamas e queima o atacante por 3 turnos (35×3)
  *   await Efeitos.queimar.tick(carta, { dano: 50 });                                     // passou 1 turno: pulso, número "-50", gasta 1 turno; apaga no último
  *   Efeitos.queimar(carta, { turnos: 6 });  Efeitos.queimar.apagar(carta);               // acender / apagar manualmente
+ *   Se a carta já está queimando, os turnos SOMAM (6 restantes + 3 do revide = 9). Use { acumular: false } para reiniciar a contagem.
  *
  * bolaDeFogo — opções: tipo 'ataque' | 'revide' · ponto {x,y} de onde sai o fogo na carta de origem, fração 0–1 (padrão 0.7, 0.45)
  *   mira {x,y} onde acerta no alvo (padrão: centro) · queimar nº de turnos que o alvo queima (padrão 6 no ataque, 3 no revide; 0 = não acende)
  *   onImpacto() · onFim() · som (true) · volume (0.8). Retorna Promise resolvida no fim.
- * queimar — opções: turnos (6) · som · volume. tick: dano (número mostrado), numero (true), som. tick retorna Promise<boolean> (true = ainda queimando).
+ * queimar — opções: turnos (6) · acumular (true: soma aos turnos que faltam; false: substitui) · som · volume. tick: dano (número mostrado), numero (true), som. tick retorna Promise<boolean> (true = ainda queimando).
  * Requisitos de queimar: o elemento contém um <img> com a arte da carta (PNG/WebP com fundo transparente) e sem overflow:hidden.
  * O som só toca depois de um toque/clique do jogador.
  */
@@ -99,7 +100,7 @@
           const d = rev ? -6 : -10;
           origem.animate([{ translate: '0px 0px' }, { translate: Math.cos(ang) * d + 'px ' + Math.sin(ang) * d + 'px', offset: 0.25 }, { translate: '0px 0px' }], { duration: 260, easing: 'ease-out' });
         } catch (e) { /* sem suporte: segue sem o coice */ }
-        if (acender > 0) Efeitos.queimar(op.alvoQueima ? op.alvoQueima(acender) : alvo, { turnos: acender, som: op.som, volume: op.volume * 0.7 });
+        if (acender > 0) Efeitos.queimar(op.alvoQueima ? op.alvoQueima(acender) : alvo, { turnos: acender, acumular: op.acumular !== false, som: op.som, volume: op.volume * 0.7 });
         if (op.onImpacto) { try { op.onImpacto(); } catch (e) { console.error(e); } }
       }
 
@@ -240,11 +241,14 @@
   }
 
   Efeitos.queimar = function (alvo, op) {
-    op = Object.assign({ turnos: 6, som: true, volume: 0.8 }, op);
+    op = Object.assign({ turnos: 6, acumular: true, som: true, volume: 0.8 }, op);
     return preparar(alvo).then(function (E) {
       if (E.parou) return;
-      const novo = E.turnos <= 0;
-      E.turnos = Math.max(1, op.turnos | 0); E.total = E.turnos; E.acende = performance.now(); E.num.textContent = E.turnos; E.badge.style.display = '';
+      const novo = E.turnos <= 0, add = Math.max(1, op.turnos | 0);
+      E.turnos = novo || !op.acumular ? add : E.turnos + add;                                   // já queimando: soma os turnos (6 + 3 = 9)
+      E.total = novo || !op.acumular ? E.turnos : Math.max(E.total, E.turnos);
+      E.acende = performance.now(); E.num.textContent = E.turnos; E.badge.style.display = '';
+      if (!novo && op.acumular) numero(alvo, '+' + add);                                         // mostra quantos turnos foram somados
       if (novo) { try { E.badge.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.25)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 320 }); } catch (e) { /* sem animação */ } }
       if (op.som && audio(op.volume)) somQueimar();
     });
@@ -263,7 +267,7 @@
     }
     return new Promise(r => setTimeout(() => r(E.turnos > 0), 450));
   };
-  Efeitos.queimar.remover = alvo => { const E=mapa.get(alvo); if(E)parar(E); };
+  Efeitos.queimar.remover = alvo => { const E = mapa.get(alvo); if (E) parar(E); };
   Efeitos.queimar.apagar = function (alvo) { const E = mapa.get(alvo); if (E) { E.turnos = 0; E.badge.style.display = 'none'; } };
 
   /* ---------------- SOM (Web Audio, tudo sintetizado) ---------------- */

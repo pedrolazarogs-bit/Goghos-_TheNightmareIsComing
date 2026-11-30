@@ -1,11 +1,11 @@
 /*!
  * Efeito do LINIX v0.1.1 (JS puro, sem áudio externo) — corte de garras estilo anime
- *   Afiação 5 ..... Efeitos.afiacao(cartaLinix, cartaAlvo, opções)   passiva: causa 45% do dano com base na vida TOTAL do alvo
+ *   Afiação 5 ..... Efeitos.afiacao(cartaLinix, cartaAlvo, opções)   passiva: causa 35% do dano com base na vida TOTAL do alvo
  *
  *   const res = await Efeitos.afiacao(linix, inimigo, { vidaTotal: inimigo.vidaMax, onImpacto: (x) => aplicarDano(x.dano) });
- *   // res = { dano, pct }   → dano = round(vidaTotal × 0.45)
+ *   // res = { dano, pct }   → dano = round(vidaTotal × 0.35)
  *
- * Opções: vidaTotal (vida total do alvo, padrão 500) · pct (0.45) · onImpacto({dano, pct}) no instante do dano · onFim() · som (true) · volume (0.8)
+ * Opções: vidaTotal (vida total do alvo, padrão 500) · pct (0.35) · onImpacto({dano, pct}) no instante do dano · onFim() · som (true) · volume (0.8)
  * O dano é calculado aqui só para exibir; aplique o dano real no seu jogo. A intensidade cresce com a vida total do alvo
  * (quanto maior a resistência, maior a destruição), numa faixa de 100 (leve) a 800 (máxima) de vida; a partir de ~550 a tela racha. Durante o efeito as cartas usam translate/scale/rotate CSS.
  * O som só toca depois de um toque/clique do jogador.
@@ -60,7 +60,7 @@
   /* ---------------- MOTOR ---------------- */
   function executar(origem, alvo, op) {
     op = op || {};
-    const pct = op.pct == null ? 0.45 : op.pct, vida = op.vidaTotal > 0 ? op.vidaTotal : 500, dano = Math.round(vida * pct);
+    const pct = op.pct == null ? 0.35 : op.pct, vida = op.vidaTotal > 0 ? op.vidaTotal : 500, dano = Math.round(vida * pct);
     const F = Math.max(0.8, Math.min(2.2, 0.8 + (vida - 100) / 700 * 1.4)), BIG = F >= 1.7;   // vida do jogo: 100 a 800; quanto maior a vida do alvo, maior a destruição
     const tAnt = 380, tCorte = 520, tDano = tCorte + 480, FIM = tDano + (BIG ? 1700 : 1300);
 

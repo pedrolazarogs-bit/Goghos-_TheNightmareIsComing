@@ -4,8 +4,8 @@
 const $=id=>document.getElementById(id);
 let playerTurn=true,cards;
 const fixture=()=>({
- a:{name:'P.ULLYS · oponente A',atk:300,hp:150,maxHp:150,ability:{name:'Ataque vasto',text:'O ataque de P.ULLYS também causa 50 pontos de dano nos oponentes ao lado do alvo.'},status:[{type:'nerf',name:'Envenenado'},{type:'buff',name:'Fortalecido'},{type:'buff',name:'Escudo',value:'5%'}]},
- b:{name:'P.ULLYS · oponente B',atk:300,hp:90,maxHp:150,ability:{name:'Ataque vasto',text:'O ataque de P.ULLYS também causa 50 pontos de dano nos oponentes ao lado do alvo.'},status:[{type:'buff',name:'Escudo',value:'5%'}]}
+ a:{name:'P.ULLYS · oponente A',atk:300,hp:150,maxHp:150,ability:{name:'Ataque Aéreo',text:'O ataque de P.ULLYS também causa 60 pontos de dano nos oponentes ao lado do alvo.'},status:[{type:'nerf',name:'Envenenado'},{type:'buff',name:'Fortalecido'},{type:'buff',name:'Escudo',value:'5%'}]},
+ b:{name:'P.ULLYS · oponente B',atk:300,hp:90,maxHp:150,ability:{name:'Ataque Aéreo',text:'O ataque de P.ULLYS também causa 60 pontos de dano nos oponentes ao lado do alvo.'},status:[{type:'buff',name:'Escudo',value:'5%'}]}
 });
 function report(text){$('opponent-result').textContent=text;document.dispatchEvent(new CustomEvent('goghos:lab-event',{detail:{type:'oponente',text}}));}
 function update(){

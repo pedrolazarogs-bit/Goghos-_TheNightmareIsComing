@@ -20,7 +20,7 @@ for(let choice=0;choice<model.roster.length;choice++){
 console.log('PASS sorteio de aliados e adversários para todo o elenco, cartas únicas e equipes preservadas entre rodadas.');
 const s=M.create();assert(M.start(s,0,M.roster.indexOf('Penxy')));
 const p=M.current(s),target=s.cards.find(c=>c.id==='red-3'),other=s.cards.find(c=>c.id==='red-1');
-assert.equal(p.hp,500);assert.equal(p.atk,140);
+assert.equal(p.hp,230);assert.equal(p.atk,140);
 assert(!M.enterHaunt(s,p.id,target.id,'bot',1));
 assert(M.enterHaunt(s,p.id,target.id,'player',1));
 assert.equal(M.next(s),target);assert.equal(target.status[0].speedDelta,-1);
@@ -33,6 +33,7 @@ assert(!s.haunt);assert.equal(target.status.length,0);
 assert(M.current(s).hp>0);
 // Matchup with two Penxys in opposing lineups exercises a surviving duel target.
 const duel=M.create(false);M.start(duel,0,{blue:[4,5,0,1],red:[5,1,3,4]});const owner=duel.cards.find(c=>c.team==='red'&&c.name==='Penxy'),rival=duel.cards.find(c=>c.team==='blue'&&c.name==='Penxy');
+owner.hp=owner.maxHp=300;
 duel.cursor=duel.order.indexOf(owner.id);
 assert(M.enterHaunt(duel,owner.id,rival.id,'bot',1));
 assert.equal(M.attack(duel,owner.id,rival.id,2,'bot').damage,140);

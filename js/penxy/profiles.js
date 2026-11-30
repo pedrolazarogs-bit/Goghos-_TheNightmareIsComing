@@ -2,32 +2,35 @@
 (function(root){
 'use strict';
 const rows=[
- ['Unicorn','Estrela Celeste','Suporte','celestial','Fortalece outro aliado por esta rodada: +90 PV atuais e máximos, +35 de dano e +1 VEL, até 9.'],
+ ['Mike','Retaguarda','Destroyer','rearguard','Anula o dano dos ataques de Assassin.'],
+ ['Unicorn','Estrela Celeste','Suporte','celestial','Uma vez por rodada, fortalece outro aliado até o fim da rodada: +90 PV atuais e máximos, +35 de dano e +1 VEL, até 9.'],
  ['Zeneerian',"I'm God",'Assassin','immune','Ignora os efeitos das habilidades de outros personagens.'],
- ['Sheriff · roxo','Na Mira','Destroyer','aim','Só personagens com velocidade igual ou menor podem atacá-lo.','Striker'],
- ['Vaglar · preto','Escrita Mortal','Fighter','book','Marca um rival para executá-lo na próxima vez de Vaglar. Se receber dois ataques consecutivos, o livro elimina Vaglar.','Vaglar'],
- ['Linx','Afiação 5','Fighter','sharpen','As garras causam 45% da vida máxima do alvo.','Linix'],
- ['Draktar','Caça-clisma','Assassin','hunt','Escolha um rival. O ataque contra ele causa 220 de dano enquanto a marca durar. Na fila, Draktar ganha prioridade sobre o alvo marcado.'],
+ ['Sheriff · roxo','Na Mira','Destroyer','aim','Entra em campo camuflado. Só atacantes com velocidade igual ou menor que a dele conseguem mirá-lo. Zeneerian ignora a camuflagem.','Striker'],
+ ['Vaglar · preto','Escrita Mortal','Fighter','book','Ao entrar em campo, marca um rival aleatório. Na sua vez, executa o alvo marcado e marca outro para a próxima vez. Se receber dois ataques consecutivos, o livro elimina Vaglar.','Vaglar'],
+ ['Linx','Afiação 5','Fighter','sharpen','As garras causam 35% da vida máxima do alvo.','Linix'],
+ ['Draktar','Caça-clisma','Assassin','hunt','Duble Blade causa dois cortes de 70. Ao entrar em campo, marca automaticamente uma presa aleatória. Contra ela, causa 240 de dano e tem prioridade na fila. Se a presa cair, a marca passa para outro rival disponível.'],
  ['Elish','Def ou Atk?','Suporte','heal','Pode atacar ou gastar a ação para curar um oponente pelo valor do ataque básico.'],
- ['Daztirry','Adrenalina Oni','Fighter','oni','Aliados recebem +20 ATQ e sobrevivem por mais dois turnos corridos ao sofrer dano fatal.'],
- ['Rawlin','Estátua','Fighter','stone','Com 1–3 no dado, petrifica o rival até sua próxima vez. Um aliado pode gastar sua ação para quebrá-la com 1–3 no d6.'],
- ['Sarck','Jumpscare','Assassin','scare','Se sobreviver ao dano inimigo, elimina o agressor com as mandíbulas de aço. A carta não tem iniciativa numérica.'],
- ['Zédia','Imortal','Suporte','immortal','Enquanto Zédia estiver viva, seus aliados não podem ser eliminados.'],
- ['Fomor','Alma Tomada','Suporte','soul','Cada eliminação de aliado ou rival dá +30 de vida atual e máxima. Limite de cinco almas.'],
+ ['Daztirry','Adrenalina Oni','Fighter','oni','Ao sofrer dano fatal, Daztirry permanece imortal por 4 turnos corridos após o turno de ativação e recebe +30 ATQ durante esse período. Ao fim da imortalidade, vira pó.'],
+ ['Zuri','Cura Vitalícia','Suporte','zuri','Ataca com a Espada Primordial (90). Uma vez por rodada, pode restaurar completamente a vida de todos os aliados vivos.'],
+ ['Rawlin','Estátua','Fighter','stone','Ao entrar em campo, tenta petrificar um rival com 1–3 no d6. Na sua vez, despedaça a estátua e tenta petrificar outro rival para a próxima vez. Sem estátua, pode atacar com Oxtail (130) e tentar petrificar o alvo. Um aliado pode libertar a vítima com 1–3 no d6.','Rayvilin'],
+ ['Sarck','Jumpscare','Assassin','scare','Se sobreviver ao dano inimigo, elimina o agressor. Dano letal elimina Sarck antes do Jumpscare, mesmo com efeitos aliados que normalmente o deixariam com 1 PV. A carta não tem iniciativa numérica.'],
+ ['Zédia','Imortal','Suporte','immortal','Enquanto Zédia estiver viva, seus aliados, exceto Sarck, não podem ser eliminados.'],
+ ['Fomor','Alma Tomada','Mago','soul','Cada aliado ou rival eliminado concede a Fonior +40 PV atuais e máximos e +15 ATQ por alma.','Fonior'],
  ['Rayyb','Soninho','Suporte','sleep','Faz um rival dormir. Na vez dele, desperta com 1 ou 2 no dado.'],
  ['Dashow Only','Player 2','Fighter','switch','Na própria vez, troca de forma. A forma que saiu recupera 15 PV a cada turno corrido.'],
- ['Z-Zus','Meu Herói','Tank','protect','Escolhe um aliado e recebe o dano dele até ser derrotado.'],
- ['P.ULLYS','Ataque Aéreo','Destroyer','air','O míssil atinge o alvo e causa 50 de dano aos vizinhos da mesma equipe.'],
+ ['Z-Zus','Meu Herói','Tank','protect','Escolhe um aliado e recebe o dano no lugar dele até ser derrotado. Seu escudo reduz o dano recebido em 20%.'],
+ ['P.ULLYS','Ataque Aéreo','Destroyer','air','O míssil causa 300 de dano ao alvo e 60 ao vizinho vivo de cada lado.'],
  ['Eletric','3000 W','Tank','electric','Um único golpe atinge toda a equipe adversária.'],
- ['Sam','Mega Combo','Fighter','combo','Cada face diferente vale 50 de dano. A primeira repetição encerra o combo. Seis acertos ativam o golpe brutal.'],
+ ['Sam','Mega Combo','Fighter','combo','Role um d6 por golpe. Cada face inédita conta como um acerto e vale 40 de dano. A primeira repetição encerra o combo sem contar como acerto. Máximo de 6 acertos.'],
  ['Endrik','Devorador','Fighter','shark','Ao cair, o tubarão elimina quem derrotou Endrik se o dado mostrar 1 ou 2.'],
  ['Jonh','Rebelde','Fighter','guitar','Crava a guitarra no alvo. Ela causa 40 de dano por turno corrido e impede novos ataques até ser recuperada.'],
  ['Barn','Hipnose','Suporte','hypnosis','Barn e seu alvo ficam impedidos de agir. Barn pode trocar o alvo ou desfazer a hipnose na própria vez.'],
  ['Nully','Corte Preciso','Assassin','katana','Resultados de 1 a 5 causam de 45 a 220 de dano. Com 6, o corte executa o alvo.'],
- ['Chama','Esquentadinho','Destroyer','fire','Ao atacar, incendeia o rival por 6 pulsos de 50. Ao sofrer um ataque, queima o agressor por 3 pulsos de 35.'],
+ ['Chama','Esquentadinho','Mago','fire','Ao atacar, incendeia o rival por 6 pulsos de 50. Ao sofrer um ataque, queima o agressor por 3 pulsos de 35.'],
  ['Vaglar · azul','Voadora','Fighter','kick','O segundo ataque causa +40 de dano. Com 1 ou 2 no dado, atordoa por dois turnos corridos.','Stally'],
  ['Petra','Desgaste','Destroyer','wear','Com 180 PV ou mais, tem 7 VEL e 300 ATQ. De 100 a 179, tem 4 VEL e 190 ATQ. Abaixo de 100, tem 2 VEL e 70 ATQ.'],
- ['DD-X','Cardume','Fighter','fish','Ataca com os peixes, usando o dano e o multiplicador da carta original.']
+ ['DD-X','Cardume','Fighter','fish','Ataca com os peixes, usando o dano e o multiplicador da carta original.'],
+ ['Cavaleiro','Impenetrável','Tank','armor','Sua armadura celestial bloqueia 70% do dano dos ataques.']
 ];
 const absent={
  'Zédia':{maxHp:650,baseAtk:null,hits:1,speed:5,attackName:'—'},
@@ -35,17 +38,35 @@ const absent={
  'Petra':{maxHp:220,baseAtk:300,hits:1,speed:7,breath:2,attackName:'Lazer Descharge'}
 };
 const revised={
- 'Sam':{baseAtk:50,attackName:'Punch'},
- 'Petra':{image:'assets/arena/petra.webp'},
- 'Chama':{image:'assets/arena/chama.webp',maxHp:190,baseAtk:50,breath:1},
- 'Sarck':{image:'assets/arena/sarck.webp',maxHp:260,breath:0,attackName:'Steel Jaw'}
+ 'Jonh':{cardBadge:2},
+ 'Vaglar · azul':{cardBadge:5},
+ 'DD-X':{cardBadge:3},
+ 'Draktar':{huntDamage:240},
+ 'P.ULLYS':{areaDamage:60},
+ 'Fomor':{image:'assets/arena/fonior.webp',maxHp:170,baseAtk:200,speed:4,breath:0},
+ 'Cavaleiro':{maxHp:720,baseAtk:130,speed:2,breath:5,damageReduction:0.7,sheet:'cavaleiro'},
+ 'Unicorn':{maxHp:390,baseAtk:50,speed:7,breath:2,cardBadge:1,sheet:'unicorn'},
+ 'Sam':{maxHp:500,baseAtk:40,hits:1,speed:3,breath:3,attackName:'Punch',cardBadge:5,sheet:'sam'},
+ 'Linx':{maxHp:570,baseAtk:null,speed:3,breath:3,cardBadge:1,sheet:'linix'},
+ 'Vaglar · preto':{cardBadge:3,maxHp:230,baseAtk:null,hits:1,breath:12,speed:4,attackName:'Cursed Book'},
+ 'Z-Zus':{maxHp:870,baseAtk:190,speed:1,breath:4,damageReduction:0.2,sheet:'z-zus'},
+ 'Penxy':{maxHp:230,baseAtk:140,speed:9,breath:2,sheet:'penxy'},
+ 'Rawlin':{cardBadge:2,maxHp:630,baseAtk:130,speed:3,attackName:'Oxtail'},
+ 'Zuri':{maxHp:460,baseAtk:90,speed:7,breath:12,attackName:'Primordial Sword'},
+ 'Daztirry':{cardBadge:3,maxHp:540,baseAtk:150,speed:3},
+ 'Elish':{maxHp:450,baseAtk:90,speed:7},
+ 'Petra':{image:'assets/arena/petra.webp',sheet:'petra'},
+ 'Chama':{image:'assets/arena/chama.webp',maxHp:190,baseAtk:50,hits:6,speed:5,breath:1,cardBadge:3,sheet:'chama'},
+ 'Sarck':{image:'assets/arena/sarck.webp',maxHp:260,baseAtk:null,speed:null,breath:0,attackName:'Steel Jaw',sheet:'sarck'}
 };
 function deck(characters){
  const names=['Unicorn','Sam','Sarck','Nully','Mike','Penxy',...rows.map(row=>row[0])];
  return [...new Set(names)].map(source=>{
   const index=characters.findIndex(c=>c.name===source),base=characters[index]||absent[source];
   const [,title,role,skill,description,alias]=rows.find(row=>row[0]===source)||[];
-  return {...base,...revised[source],index,name:alias||source,title,role:role||({Unicorn:'Suporte',Mike:'Destroyer',Penxy:'Assassin'})[source],skill,description};
+  const sheet=revised[source]?.sheet;
+  const face=sheet&&source!=='Penxy'?'assets/arena/card-faces/'+sheet+'.webp':null;
+  return {...base,...revised[source],face,index,name:alias||source,title,role:role||({Unicorn:'Suporte',Mike:'Destroyer',Penxy:'Assassin'})[source],skill,description};
  });
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=deck;else root.GoghosProfileDeck=deck;

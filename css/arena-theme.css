@@ -75,7 +75,7 @@ body.single-player-arena{
 .single-player-arena .formation-label.team-tag b{font-size:15px;letter-spacing:1.5px;color:var(--team)}
 .single-player-arena .formation-label.team-tag span{font-size:24px;line-height:1;color:#fff}
 .single-player-arena .formation-label.enemies{--team:var(--red);left:auto;right:422px;top:262px}
-.single-player-arena .formation-label.allies{--team:var(--blue);left:46px;top:284px}
+.single-player-arena .formation-label.allies{--team:var(--blue);left:46px;top:262px}
 .single-player-arena[data-phase=ready] .formation-label.team-tag{opacity:0;transform:translateY(10px)}
 
 /* ───────── Cartas no campo ───────── */
@@ -193,6 +193,19 @@ body.single-player-arena{
 .single-player-arena #arena-tip{padding:7px 13px 5px;border-radius:10px 16px 16px 10px;font-size:16px;line-height:1.3;font-weight:400;max-width:min(270px,80vw);animation:panel-pop .3s var(--spring)}
 @keyframes panel-pop{from{opacity:0;transform:translateY(6px) scale(.94)}}
 @keyframes holo-run{to{background-position:200% 0}}
+
+/* Recursos da edição mobile-oni4: alvo de apoio, marcas passivas e ficha ilustrada. */
+.single-player-arena #support-target-hint{margin:0 0 8px;padding:6px 14px 4px;max-width:330px;border:3px solid var(--ink);border-radius:12px 20px 20px 14px;background:var(--panel);box-shadow:var(--panel-edge);color:#eaffef;font:400 17px/1.25 var(--font);pointer-events:none;animation:panel-pop .3s var(--spring)}
+.single-player-arena #support-target-hint[hidden]{display:none}
+.single-player-arena .combat-card.support-target{outline:none}
+.single-player-arena .combat-card.support-target>.original-card{filter:drop-shadow(0 0 4px #7dffa6) drop-shadow(0 0 12px #7dffa6aa);animation:support-target 1s ease-in-out infinite alternate}
+@keyframes support-target{to{filter:drop-shadow(0 0 6px #b4ffcb) drop-shadow(0 0 20px #7dffa6)}}
+.single-player-arena #support-hand .support-ready{outline:none;filter:drop-shadow(0 0 6px #ffe09b)}
+.single-player-arena #support-hand [aria-pressed="true"]{outline:none;filter:drop-shadow(0 0 4px #7dffa6) drop-shadow(0 0 12px #7dffa6);transform:translateY(-8px) scale(1.08)}
+.single-player-arena .combat-card[data-passive-mark]:not([data-passive-mark=""])::after{padding:4px 11px 2px;border:2.5px solid var(--ink);border-radius:999px;background:var(--ink-2);color:var(--gold);font:400 15px/1.1 var(--font);letter-spacing:.5px;box-shadow:0 3px 0 var(--ink),0 0 12px #ffe09b55;z-index:6;animation:panel-pop .35s var(--spring)}
+.single-player-arena #card-info .character-sheet{display:inline-block;margin-top:8px;padding:4px 13px 2px;border:2.5px solid var(--ink);border-radius:999px;background:var(--cream);color:var(--ink);text-decoration:none;font-size:15px;box-shadow:0 3px 0 var(--ink);transition:transform .18s var(--spring)}
+.single-player-arena #card-info .character-sheet:hover{transform:translateY(-2px);background:#fff}
+.single-player-arena #card-info .character-sheet[hidden]{display:none}
 
 /* ───────── Botões de ação sobre a carta ───────── */
 .single-player-arena .tc-actions{gap:8px}

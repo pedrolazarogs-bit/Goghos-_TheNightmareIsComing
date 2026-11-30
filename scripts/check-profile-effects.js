@@ -107,7 +107,7 @@ const {chromium}=require('playwright');
   const before=(await snapshot()).cards.slice(4).map(c=>c.hp);
   await attack('red-1');
   const after=(await snapshot()).cards.slice(4).map(c=>c.hp);
-  assert.deepEqual(before.map((hp,i)=>hp-after[i]),[50,300,50,0]);
+  assert.deepEqual(before.map((hp,i)=>hp-after[i]),[60,300,60,0]);
   // Check the animation actually selected in Chromium, including a normal lethal cut.
   for(const [face,hp,style,remaining] of [[1,45,'normal',0],[5,300,'normal',80],[6,300,'brutal',0]]){
    await start('Nully','Mike',hp);
@@ -131,8 +131,8 @@ const {chromium}=require('playwright');
   }
   await start('Sam','Mike');await page.evaluate(()=>{Math.random=()=>0.45;});await attack();
   assert.deepEqual(await page.evaluate(()=>moves.find(m=>m[0]==='megaCombo')[3]),[3,3]);
-  let model=await snapshot();assert.equal(model.cards[4].maxHp-model.cards[4].hp,50);
-  await start('Sam','Z-Zus');
+  let model=await snapshot();assert.equal(model.cards[4].maxHp-model.cards[4].hp,40);
+  await start('Sam','Nully');
   await page.evaluate(()=>{
    window.fixtureFaces=[4,5,1,2,3,6,5];
    const draw=CanvasRenderingContext2D.prototype.fillText;
@@ -142,11 +142,11 @@ const {chromium}=require('playwright');
    };
   });
   await attack();model=await snapshot();
-  assert.equal(model.cards[4].maxHp-model.cards[4].hp,300);
+  assert.equal(model.cards[4].maxHp-model.cards[4].hp,240);
   assert(await page.evaluate(()=>window.sawBrutal));
   await start('Sam','Zeneerian');await attack();assert(await page.evaluate(()=>moves.some(m=>m[0]==='soco')));
   await start('Linix','Mike');await attack();model=await snapshot();
-  assert.equal(model.cards[4].maxHp-model.cards[4].hp,Math.round(model.cards[4].maxHp*.45));
+  assert.equal(model.cards[4].maxHp-model.cards[4].hp,Math.round(model.cards[4].maxHp*.35));
   assert(await page.evaluate(()=>moves.some(m=>m[0]==='afiacao')));
   await start('Unicorn','Mike');await page.locator('[data-battle-card="blue-1"]').click();await page.locator('.tc-ability').click();
   await page.waitForFunction(()=>!GoghosBattle.snapshot().busy);

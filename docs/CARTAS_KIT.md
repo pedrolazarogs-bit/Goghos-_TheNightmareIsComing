@@ -16,7 +16,7 @@ Por solicitação do usuário, vida e dano vêm dos valores impressos. Multiplic
 | Sam | 530 | 70 × 6 | 420 | 7 | 7 |
 | Sarck | 530 | — | Pendente | 5 | — |
 | Nully | 370 | 80 | 80 | 5 | 9 |
-| Mike | 130 | 170 | 170 | 6 | 5 |
+| Mike | 130 | 270 | 270 | 5 | 6 |
 | Jonh | 270 | 80 | 80 | 3 | 2 |
 | Zeneerian | 1700 | 700 | 700 | 12 | 7 |
 | Eletric | 220 | 100 | 100 | 4 | 3 |
@@ -31,7 +31,7 @@ Por solicitação do usuário, vida e dano vêm dos valores impressos. Multiplic
 | Fomor | 260 | 220 | 220 | 7 | 4 |
 | Elish | 240 | 80 | 80 | 3 | 4 |
 | Sheriff · verde | 190 | — | Pendente | 3 | 5 |
-| Sheriff · roxo | 210 | 220 | 220 | 4 | 2 |
+| Striker (Sheriff · roxo) | 130 | 250 | 250 | 4 | 3 |
 | Vaglar · preto | 590 | — | Pendente | 12 | 5 |
 | Vaglar · azul | 230 | 90 | 90 | 4 | 2 |
 | DD-X | 260 | 45 × 2 | 90 | 6 | 3 |
@@ -43,7 +43,7 @@ Por solicitação do usuário, vida e dano vêm dos valores impressos. Multiplic
 | Zikssy | 160 | 120 | 120 | 1 | 5 |
 | Linx | 660 | — | Pendente | 3 | 4 |
 | Karma | 320 | 120 | 120 | 7 | 6 |
-| Draktar | 310 | 90 × 2 | 180 | 6 | 7 |
+| Draktar | 310 | 70 × 2 | 140 | 6 | 7 |
 
 Na v0.48.0, o usuário confirmou que o losango representa fôlego. Seus valores impressos aparecem no painel e na inspeção. Consumo e recuperação ainda não estão definidos; nenhum ataque gasta esse atributo por enquanto.
 

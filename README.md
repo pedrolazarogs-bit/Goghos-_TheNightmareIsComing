@@ -1,14 +1,14 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.63.0 — Acabamento visual da arena e do menu**
+**v0.63.0 — Mike, parry, Oni de quatro turnos e novo acabamento visual**
 
-[Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html?personagem=Sam) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html)
+[Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html?personagem=Sam) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
 
-Esta versão refina o visual sem mudar regras, cartas, efeitos ou o celular. Na arena de computador, painéis, janelas, dicas e botões usam a fonte German Beauty e a mesma moldura de tinta com faixa holográfica. A fila de turnos mostra a cunha inteira e identifica próximo, vez atual e último ataque ao lado, sem cortar os nomes. As equipes azul e vermelha têm rótulos equivalentes, a mensagem da vez virou uma faixa na cor de quem age e o contador mostra o tempo restante. Apoios e item ficam inteiros na tela, e o painel do jogador só aparece depois da escolha. As cartas entram em campo com animação, a carta da vez ganha um brilho no piso e os controles respondem ao ponteiro. **Efeitos** no menu da arena e a preferência do sistema por menos movimento desligam essas animações.
+Esta versão junta a edição com Mike, o parry dos Fighters e a Oni de quatro turnos ao acabamento visual da v0.63.0. A arena abre no computador e no celular (melhor com o aparelho deitado). Painéis, janelas, dicas e botões usam a fonte German Beauty e a mesma moldura com faixa holográfica. A fila de turnos mostra a faixa inteira, com os nomes ao lado. As duas equipes têm rótulos, a mensagem da vez aparece numa faixa colorida e o contador mostra o tempo restante. As cartas entram em campo com animação. **Efeitos** no menu da arena desliga as animações.
 
-No menu de computador, o Play ganhou contorno legível e resposta ao clique. O avatar sem arte mostra a silhueta com “?” e o rodapé foi para o lado da versão. A tela **Toque para iniciar** usa o céu do menu.
+Integração v21: após sofrer dano fatal, Daztirry fica imortal por 3 turnos corridos e recebe +30 ATQ somente durante esse período. O Espeto do Medo usa a animação de fogo enquanto a Adrenalina Oni está ativa. Eletric mostra o 3000 W atingindo toda a equipe adversária com o efeito de trovão. O HTML de teste recebido foi preservado em `testes/referencias/`.
 
-Sam causa 50 por face diferente no Mega Combo. A primeira repetição encerra a sequência e seis acertos ativam o soco brutal. Linix usa Afiação 5 para causar 45% dos PV máximos do alvo. Unicorn ataca com Stardust e pode usar Estrela Celeste em outro aliado para aumentar a vida em 90, o dano em 35 e a velocidade em 1, até 9, durante a rodada.
+Sam causa 40 por face diferente no Mega Combo. A primeira repetição encerra a sequência e seis acertos ativam o soco brutal. Linix usa Afiação 5 para causar 35% dos PV máximos do alvo. Unicorn ataca com Stardust (50 ATQ) e pode usar Estrela Celeste uma vez por partida em outro aliado para aumentar a vida em 90, o dano em 35 e a velocidade em 1, até 9, durante a rodada.
 
 A katana de Nully usa a mesma rolagem para o dano e a animação. O corte brutal aparece quando o 6 elimina a carta que recebeu o golpe. Um golpe comum que derruba o alvo continua com a animação normal. [Ver a revisão por personagem](docs/REVISAO_HABILIDADES_0617.md)
 
@@ -26,9 +26,9 @@ Depois que você escolhe seu personagem, a arena sorteia três aliados e quatro 
 
 Ao iniciar uma série no computador, a arena sorteia **The Last Gambit** ou **Final Gambit**. A faixa toca em loop durante todas as rodadas até o resultado final. Cada nova série tem seu próprio sorteio.
 
-Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o jogador ou bot que deve agir e destaca os últimos cinco segundos. Quando todos os personagens vivos terminam a vez, a fila retorna ao mais rápido e você ganha um apoio. Clique no ícone para usar a carta e depois ataque. Se os três espaços estiverem ocupados, escolha qual carta trocar ou descarte a nova. Clique em qualquer personagem para consultar a ficha. Pausa, efeitos e registro ficam em **Menu**.
+Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o jogador ou bot que deve agir e destaca os últimos cinco segundos. Quando todos os personagens vivos terminam a vez, a fila retorna ao mais rápido e você ganha um apoio. No seu turno ou no de um aliado, toque no ícone do apoio. Se houver mais de um alvo, toque em uma das cartas destacadas. Depois de ativar um apoio, aguarde três turnos corridos para ativar outro. Se os três espaços estiverem ocupados, escolha qual carta trocar ou descarte a nova. Clique em qualquer personagem para consultar a ficha. Pausa, efeitos e registro ficam em **Menu**.
 
-Escolha **Penxy** para jogar com 500 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
+Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
 [Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.63.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 

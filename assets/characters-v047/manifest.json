@@ -60,15 +60,15 @@
     {
       "id": "kit-Base68_20261023194147",
       "name": "Mike",
-      "image": "assets/characters-v047/Original-Base68_20261023194147.png",
+      "image": "assets/characters-v047/mike-retaguarda.png",
       "maxHp": 130,
-      "baseAtk": 170,
+      "baseAtk": 270,
       "hits": 1,
       "attackName": "AK-47",
       "portrait": "assets/menu-v036/character-4.webp",
       "sourceArchive": "KitCharacters.rar",
       "sourceFile": "Original-Base68_20261023194147.png",
-      "sha256": "1ff5457f86f2eb6e25357f18887940cffe1e74773598401d0fcd31911a747b19"
+      "sha256": "9da842337ba2288560ef56e0d5d98888bf411a415bb704f05ed80271e84b18d3"
     },
     {
       "id": "kit-Base63_20261022170442",
@@ -255,15 +255,18 @@
     {
       "id": "kit-Base77_20261023234212",
       "name": "Sheriff · roxo",
-      "image": "assets/characters-v047/Original-Base77_20261023234212.png",
-      "maxHp": 210,
-      "baseAtk": 220,
+      "image": "assets/characters-v047/striker-130pv.png",
+      "maxHp": 130,
+      "speed": 3,
+      "breath": 4,
+      "baseAtk": 250,
       "hits": 1,
-      "attackName": "Aim",
+      "attackName": "AWM",
       "portrait": null,
       "sourceArchive": "KitCharacters.rar",
       "sourceFile": "Original-Base77_20261023234212.png",
-      "sha256": "b5b899c06f8da54f366725402472e60dc834bceca7ab2e65613980dd74a7648b"
+      "sourceSha256": "b5b899c06f8da54f366725402472e60dc834bceca7ab2e65613980dd74a7648b",
+      "sha256": "01f78a77b01e5e1d7168cdef5439241365697812befc32be610a9440792500ab"
     },
     {
       "id": "kit-Base77_20261023235058",
@@ -413,7 +416,7 @@
       "name": "Draktar",
       "image": "assets/characters-v047/Original-Base77_20261024011138.png",
       "maxHp": 310,
-      "baseAtk": 90,
+      "baseAtk": 70,
       "hits": 2,
       "attackName": "Duble Blade",
       "portrait": null,

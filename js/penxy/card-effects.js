@@ -14,7 +14,8 @@ const ArenaCardEffects=(()=>{
    const frame=document.createElement('span'),art=document.createElement('span'),img=new Image();
    frame.className='card-fx-frame'+(button.querySelector('.revised-face')?' cropped':'');
    frame.setAttribute('aria-hidden','true');art.className='card-fx-art';img.alt='';
-   img.src=GoghosBattleLab.deck[card.art].image||fallback;
+   const profile=GoghosBattleLab.deck[card.art];
+   img.src=profile.face||profile.image||fallback;
    art.append(img);frame.append(art);button.append(frame);
    layer={frame,art,turns:0,level:0};layers.set(button,layer);
   }
@@ -22,12 +23,12 @@ const ArenaCardEffects=(()=>{
  }
  function fireball(source,target,victim,options){
   return E.bolaDeFogo(source,target,{
-   ...options,ponto:{x:0.72,y:0.42},mira:{x:0.5,y:0.42},
-   arteOrigem:source.querySelector('.revised-face image'),
+   ...options,acumular:true,ponto:{x:0.72,y:0.42},mira:{x:0.5,y:0.42},
+   arteOrigem:source.querySelector('.original-card image:not(.card-health image)'),
    arteAlvo:target.querySelector('.original-card image:not(.card-health image)')||target,
    alvoQueima(turns){
     const layer=prepare(victim,target);
-    layer.turns=turns;
+    layer.turns+=turns;
     return layer.art;
    }
   });
@@ -41,7 +42,7 @@ const ArenaCardEffects=(()=>{
   if(level!==layer.level){layer.level=level;E.desgaste(layer.art,level,sound());}
   if(!busy&&turns!==layer.turns){
    layer.turns=turns;
-   if(turns)E.queimar(layer.art,{...sound(),turnos:turns});
+   if(turns)E.queimar(layer.art,{...sound(),turnos:turns,acumular:false});
    else E.queimar.apagar(layer.art);
   }
  }

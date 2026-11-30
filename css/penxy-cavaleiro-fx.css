@@ -1,0 +1,50 @@
+/* GOGHOS · FX do CAVALEIRO · v0.1.0
+   Todas as classes começam com .gfx- para não colidir com o resto do projeto. */
+
+/* camada onde os efeitos são desenhados: cobre o palco inteiro, nunca captura clique */
+.gfx-layer{position:absolute;inset:0;pointer-events:none;z-index:90;overflow:visible}
+.gfx{position:absolute;pointer-events:none;will-change:transform,opacity}
+.gfx svg{display:block;width:100%;height:100%;overflow:visible}
+.gfx-blade-svg{filter:drop-shadow(0 0 0 rgba(253,73,102,0))}
+.gfx-redline{animation:gfxRed .35s ease-in-out infinite alternate}
+@keyframes gfxRed{from{opacity:.65}to{opacity:1}}
+
+/* rastro da espada: cunha que gira junto com a lâmina */
+.gfx-wedge{border-radius:50%;
+ background:conic-gradient(from -75deg,rgba(255,255,255,0) 0deg,rgba(117,135,168,.38) 30deg,rgba(255,255,255,.88) 66deg,rgba(253,73,102,.9) 74deg,rgba(253,73,102,0) 75.6deg,transparent 360deg);
+ -webkit-mask:radial-gradient(circle,transparent 38%,#000 39%,#000 98%,transparent 100%);mask:radial-gradient(circle,transparent 38%,#000 39%,#000 98%,transparent 100%)}
+
+/* brilho holográfico que cruza a carta na ativação */
+.gfx-sweep{background:linear-gradient(105deg,transparent 30%,rgba(143,252,255,.6) 42%,rgba(255,255,255,.96) 50%,rgba(255,179,214,.6) 58%,transparent 70%) no-repeat;background-size:300% 100%}
+
+/* textos de efeito (nome do golpe, 70%, números de dano) */
+.gfx-text{display:grid;place-items:center;place-content:center;width:0;height:0;white-space:nowrap;text-align:center;font-family:'German Beauty',system-ui,sans-serif;line-height:1;color:#fff}
+.gfx-text b,.gfx-text small{--o:.07em;--accent:#0a0a10;font-weight:400;
+ text-shadow:var(--o) 0 #0a0a10,calc(var(--o)*-1) 0 #0a0a10,0 var(--o) #0a0a10,0 calc(var(--o)*-1) #0a0a10,var(--o) var(--o) #0a0a10,calc(var(--o)*-1) calc(var(--o)*-1) #0a0a10,var(--o) calc(var(--o)*-1) #0a0a10,calc(var(--o)*-1) var(--o) #0a0a10,
+ 0 calc(var(--o)*1.9) 0 var(--accent),0 calc(var(--o)*2.9) 0 #0a0a10}
+.gfx-text b{letter-spacing:.02em}
+.gfx-text small{font-size:.34em;margin-top:.5em;--o:.12em;letter-spacing:.04em}
+.gfx-call-red b{color:#fff;--accent:#fd4966}
+.gfx-call-gold b{color:#fff3c8;--accent:#e9a23b}.gfx-call-gold small{color:#fff3c8;--accent:#b97a22}
+.gfx-call-steel b{color:#fff;--accent:#7587a8}.gfx-call-steel small{color:#f6d27a;--accent:#7587a8}
+.gfx-num b{font-weight:400}
+.gfx-num-blocked b{color:#dfe7f7;--accent:#7587a8}
+.gfx-num-taken b{color:#ff7088;--accent:#9a1030}
+
+/* AURA PASSIVA: contorno dourado que acompanha a silhueta da carta, com um brilho correndo ao redor */
+.gfx-aura{position:absolute;left:-1.5%;top:-1%;width:103%;height:102%;pointer-events:none;z-index:2}
+.gfx-aura svg{display:block;width:100%;height:100%;overflow:visible}
+.gfx-aura-glow{fill:none;stroke:#f6d27a;stroke-width:1.6;stroke-linejoin:round;
+ filter:drop-shadow(0 0 3px rgba(246,210,122,.95)) drop-shadow(0 0 9px rgba(143,252,255,.55));animation:gfxAuraPulse 2.6s ease-in-out infinite alternate}
+.gfx-aura-run{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 93;filter:drop-shadow(0 0 3px #fff);animation:gfxAuraRun 3.2s linear infinite}
+@keyframes gfxAuraPulse{from{opacity:.45}to{opacity:1}}
+@keyframes gfxAuraRun{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
+/* selo do escudo com 70% no canto da carta */
+.gfx-badge{position:absolute;right:-9%;top:-6%;width:30%;aspect-ratio:200/240;z-index:3;pointer-events:none;container-type:inline-size;animation:gfxBadge 3.4s ease-in-out infinite}
+.gfx-badge svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gfx-badge b{position:absolute;inset:0;display:grid;place-items:center;padding-bottom:6%;font:400 38cqw/1 'German Beauty',system-ui,sans-serif;color:#fff;
+ text-shadow:.06em 0 #0a0a10,-.06em 0 #0a0a10,0 .06em #0a0a10,0 -.06em #0a0a10,.06em .06em #0a0a10,-.06em -.06em #0a0a10,.06em -.06em #0a0a10,-.06em .06em #0a0a10}
+@keyframes gfxBadge{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3%) rotate(2deg)}}
+
+.reduced .gfx-aura-glow,.reduced .gfx-aura-run,.reduced .gfx-badge,.reduced .gfx-redline{animation:none}
+@media(prefers-reduced-motion:reduce){.gfx-aura-glow,.gfx-aura-run,.gfx-badge,.gfx-redline{animation:none}}

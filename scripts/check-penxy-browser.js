@@ -23,7 +23,7 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   assert.equal(await page.locator('#portrait img').getAttribute('src'),'assets/arena/penxy.webp');
   assert.equal(await page.locator('#support-free').textContent(),'3/3');
   assert.equal(await page.locator('#support-hand button').count(),3);
-  assert.equal(await page.locator('[data-controller=player] .card-health text').textContent(),'500');
+  assert.equal(await page.locator('[data-controller=player] .card-health text').textContent(),'230');
   // Idle glow must animate, stay attached to the painted PNG, and scale with the arena.
   async function auraFrame(){
    return page.evaluate(()=>{

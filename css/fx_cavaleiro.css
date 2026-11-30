@@ -1,0 +1,12 @@
+/* GOGHOS · FX do CAVALEIRO · v0.2.0 (usa fx_core.css) */
+.gfx-blade-svg{filter:drop-shadow(0 0 0 rgba(253,73,102,0))}
+.gfx-redline{animation:gfxRed .35s ease-in-out infinite alternate}
+@keyframes gfxRed{from{opacity:.65}to{opacity:1}}
+
+/* rastro da espada: cunha que gira junto com a lâmina */
+.gfx-wedge{border-radius:50%;
+ background:conic-gradient(from -75deg,rgba(255,255,255,0) 0deg,rgba(117,135,168,.38) 30deg,rgba(255,255,255,.88) 66deg,rgba(253,73,102,.9) 74deg,rgba(253,73,102,0) 75.6deg,transparent 360deg);
+ -webkit-mask:radial-gradient(circle,transparent 38%,#000 39%,#000 98%,transparent 100%);mask:radial-gradient(circle,transparent 38%,#000 39%,#000 98%,transparent 100%)}
+
+.reduced .gfx-redline{animation:none}
+@media(prefers-reduced-motion:reduce){.gfx-redline{animation:none}}

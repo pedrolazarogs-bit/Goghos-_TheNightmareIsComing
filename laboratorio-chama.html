@@ -39,17 +39,17 @@ button:focus-visible{outline:2px solid var(--papel);outline-offset:3px}
 const chama = document.getElementById('chama'), mike = document.getElementById('mike'), info = document.getElementById('info');
 const botoes = document.querySelectorAll('button');
 const PONTO = { x: 0.72, y: 0.42 };   // saída do fogo na carta do Chama
-let vida = 200, queima = null, trava = false;   // queima = { dano, turnos }
+let vida = 200, fila = [], trava = false;   // fila: dano de cada turno de queimadura que ainda falta; ela soma (6 + 3 = 9)
 
 function atualizar() {
-  info.textContent = 'Mike ' + vida + '/200' + (queima ? '  ·  queimando ' + queima.dano + ' × ' + queima.turnos : '');
+  info.textContent = 'Mike ' + vida + '/200' + (fila.length ? '  ·  queimando ' + fila.length + (fila.length > 1 ? ' turnos' : ' turno') + ' (próximo: ' + fila[0] + ')' : '');
 }
 function bloquear(sim) { trava = sim; botoes.forEach(b => b.disabled = sim); }
 atualizar();
 
 document.getElementById('bf').onclick = async () => {   // Chama ataca: Fire Ball, 50 × 6
   if (trava) return; bloquear(true);
-  await Efeitos.bolaDeFogo(chama, mike, { ponto: PONTO, mira: { x: 0.5, y: 0.42 }, queimar: 6, onImpacto: () => { queima = { dano: 50, turnos: 6 }; atualizar(); } });
+  await Efeitos.bolaDeFogo(chama, mike, { ponto: PONTO, mira: { x: 0.5, y: 0.42 }, queimar: 6, onImpacto: () => { for (let i = 0; i < 6; i++) fila.push(50); atualizar(); } });
   bloquear(false);
 };
 document.getElementById('br').onclick = async () => {   // Mike ataca Chama: Esquentadinho revida, 35 × 3
@@ -59,17 +59,16 @@ document.getElementById('br').onclick = async () => {   // Mike ataca Chama: Esq
   await new Promise(r => setTimeout(r, 130));
   try { chama.animate([{ translate: '0 0', filter: 'brightness(1.9)' }, { translate: '-6px 0', filter: 'brightness(1.4)', offset: 0.4 }, { translate: '0 0', filter: 'brightness(1)' }], { duration: 240 }); } catch (e) {}
   await new Promise(r => setTimeout(r, 100));
-  await Efeitos.bolaDeFogo(chama, mike, { tipo: 'revide', ponto: PONTO, mira: { x: 0.5, y: 0.42 }, onImpacto: () => { queima = { dano: 35, turnos: 3 }; atualizar(); } });
+  await Efeitos.bolaDeFogo(chama, mike, { tipo: 'revide', ponto: PONTO, mira: { x: 0.5, y: 0.42 }, onImpacto: () => { for (let i = 0; i < 3; i++) fila.push(35); atualizar(); } });
   bloquear(false);
 };
 document.getElementById('bt').onclick = async () => {   // passa um turno: o fogo causa dano
-  if (trava || !queima) return; bloquear(true);
-  vida = Math.max(0, vida - queima.dano); queima.turnos--;
-  const ainda = await Efeitos.queimar.tick(mike, { dano: queima.dano });
-  if (!ainda) queima = null;
+  if (trava || !fila.length) return; bloquear(true);
+  const dano = fila.shift(); vida = Math.max(0, vida - dano);
+  await Efeitos.queimar.tick(mike, { dano: dano });
   atualizar(); bloquear(false);
 };
-document.getElementById('bz').onclick = () => { Efeitos.queimar.apagar(mike); vida = 200; queima = null; atualizar(); };
+document.getElementById('bz').onclick = () => { Efeitos.queimar.apagar(mike); vida = 200; fila = []; atualizar(); };
 </script>
 </body>
 </html>
