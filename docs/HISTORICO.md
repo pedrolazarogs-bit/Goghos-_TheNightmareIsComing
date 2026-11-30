@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## v0.64.0 — Seleção com banimentos antes da batalha
+
+Nova tela de seleção, feita a partir da referência enviada pelo autor. Ela abre antes de cada série da arena (arena-batalha.html, Play do menu e Reiniciar) e substitui a lista com sorteio dos sete bots.
+
+- Layout da referência: escudo central com as faixas dos personagens e linha divisória, “VEZ DE BotN!” no topo e o contador de 15 s, “Área banidos” nos cantos superiores, Líder acima de cada equipe, RED TEAM à esquerda, BLUE TEAM à direita, VS no centro e um balão de fala com os anúncios.
+- Oito participantes: o jogador e Bot1–Bot7. A equipe vermelha tem Bot1 (Líder), Bot2, Bot3 e Bot4. A equipe azul tem Bot5 (Líder), Bot6, Jogador e Bot7.
+- Banimentos: os oito banem um personagem cada, alternando as equipes e começando pelos Líderes. Escolhas: ordem em serpente (azul, vermelho, vermelho, azul, azul, vermelho, vermelho, azul), com o Líder azul escolhendo primeiro.
+- Cada vez dura 15 s. Os bots preferem os personagens com mais PV, ataque e velocidade impressos, com sorteio entre os primeiros. Se o tempo do jogador acabar, o banimento ou a escolha é sorteado entre os disponíveis.
+- Personagens banidos ficam vermelhos com BANNED; os escolhidos ficam amarelados com ESCOLHIDO e o nome de quem escolheu. A faixa CC é usada quando existe; os demais aparecem com a carta recortada no mesmo formato, como na fila da arena.
+- No seu turno, clique em uma faixa e confirme em Banir/Escolher, ou clique duas vezes na mesma faixa. Fora do seu turno, o clique mostra PV, ATQ, VEL, classe e habilidade.
+- Ao final, Iniciar batalha leva as equipes exatamente como foram escolhidas para a arena, cada uma na posição que tinha na seleção. Se ninguém clicar, a batalha começa sozinha após 15 s. O registro da série lista os banidos.
+- O fundo de ruínas da referência ainda não foi enviado como arquivo separado. Até lá, a tela usa um cenário provisório desenhado em CSS, marcado com “? CENÁRIO DA SELEÇÃO”.
+- Testes: tests/selecao.test.js e scripts/check-selecao-browser.js (npm run test:selecao). Os testes de efeitos abrem a lista antiga com `?selecao=lista`. Também foi corrigida a interceptação de `js/penxy/battle.js?v=…` nesses testes.
+
 ## v0.63.0 — Acabamento visual da arena e do menu
 
 Somente apresentação: regras, cartas, efeitos enviados e o celular ficam como estavam. A nova camada `css/arena-theme.css` é carregada por último em arena-batalha.html.

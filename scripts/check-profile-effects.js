@@ -1,8 +1,9 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+const {executablePath}=require('./lib/selecao');
 
 (async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:800}});
   const errors=[];
@@ -10,7 +11,7 @@ const {chromium}=require('playwright');
   page.on('console',msg=>{if(msg.type()==='warning'&&/combate|ataque/i.test(msg.text()))errors.push(msg.text());});
   const base=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   // Arrange opponents and initiative only. Every action still goes through the arena.
-  await page.route('**/js/penxy/battle.js',async route=>{
+  await page.route(/\/js\/penxy\/battle\.js(\?|$)/,async route=>{
    const file=await route.fetch();
    await route.fulfill({response:file,body:(await file.text())+`
     const model=window.GoghosBattleLab;
@@ -33,7 +34,7 @@ const {chromium}=require('playwright');
    `});
   });
   async function start(name,rival,hp){
-   const url=new URL(base);url.searchParams.set('personagem',name);url.searchParams.set('rival',rival);
+   const url=new URL(base);url.searchParams.set('personagem',name);url.searchParams.set('selecao','lista');url.searchParams.set('rival',rival);
    if(hp)url.searchParams.set('pv',hp);
    await page.goto(url.href);
    await page.evaluate(()=>{

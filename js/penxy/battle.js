@@ -108,8 +108,13 @@ function setupRound(s,now){
 function create(singlePlayer=true){return {...rules.create({seed:Math.floor(Math.random()*4294967296)}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[]};}
 function start(s,now,choice){
  if(s.phase!=='ready'||!Number.isFinite(now))return false;
- let lineups=choice||s.lineups;
- if(s.singlePlayer){
+ let lineups=choice||s.lineups,draft=null;
+ // Equipes vindas da tela de seleção: o jogador ocupa o lugar escolhido na equipe azul.
+ const drafted=s.singlePlayer&&!!choice&&typeof choice==='object'&&!Array.isArray(choice)&&typeof choice.player==='string';
+ if(drafted){
+  if(!/^blue-[0-3]$/.test(choice.player)||!Array.isArray(choice.blue)||!Array.isArray(choice.red)||new Set([...choice.blue,...choice.red]).size!==8)return false;
+  lineups={blue:choice.blue,red:choice.red};draft=choice.draft||null;
+ }else if(s.singlePlayer){
   if(!Number.isInteger(choice)||choice<0||choice>=roster.length)return false;
   const pool=roster.map((_,index)=>index).filter(index=>index!==choice);
   const bots=Array.from({length:7},()=>{
@@ -120,7 +125,10 @@ function start(s,now,choice){
   s.playerId='blue-0';
  }
  for(const team of ['blue','red'])if(!Array.isArray(lineups[team])||lineups[team].length!==4||new Set(lineups[team]).size!==4||lineups[team].some(n=>!Number.isInteger(n)||n<0||n>=roster.length))return false;
- s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);beginTurn(s,now);record(s,'início','Série iniciada: vence quem alcançar 3 pontos.',now);return true;
+ if(drafted){s.playerId=choice.player;s.draft=draft?JSON.parse(JSON.stringify(draft)):null;}
+ s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);beginTurn(s,now);
+ if(s.draft?.bans?.length)record(s,'seleção','Banidos: '+s.draft.bans.map(b=>b.name).join(', ')+'.',now);
+ record(s,'início','Série iniciada: vence quem alcançar 3 pontos.',now);return true;
 }
 function participant(s,c){return !!c&&(!s.haunt||[s.haunt.owner,s.haunt.target].includes(c.id));}
 function markedTarget(s,c){

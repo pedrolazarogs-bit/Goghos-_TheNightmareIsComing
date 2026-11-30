@@ -2,6 +2,23 @@
 
 Abra `batalha.html` ou use **Abrir campo de batalha** no laboratório. No computador, o Play do menu também abre a seleção desta arena. Nesse acesso, o link ← Menu retorna a index.html; quando aberta pelo laboratório, continua exibindo ← Laboratório. A arena não grava progresso.
 
+## Seleção antes da batalha (v0.64.0)
+
+Antes de cada série abre a tela de seleção (`js/selecao/modelo.js`, `js/selecao/tela.js` e `css/selecao.css`). O jogador e os sete bots se dividem em duas equipes de quatro:
+
+| Equipe | Posição 0 (Líder) | Posição 1 | Posição 2 | Posição 3 |
+| --- | --- | --- | --- | --- |
+| Vermelha (RED TEAM, à esquerda) | Bot1 | Bot2 | Bot3 | Bot4 |
+| Azul (BLUE TEAM, à direita) | Bot5 | Bot6 | Jogador | Bot7 |
+
+1. **Banimentos (8):** Bot1, Bot5, Bot2, Bot6, Bot3, Jogador, Bot4, Bot7. Cada um bane um personagem, que vai para a Área banidos da própria equipe.
+2. **Escolhas (8), em serpente:** Bot5, Bot1, Bot2, Bot6, Jogador, Bot3, Bot4, Bot7.
+3. Cada vez dura **15 segundos**. Os bots agem após um curto intervalo e preferem personagens com mais PV, dano total e velocidade impressos, sorteando entre os primeiros colocados. Quando o tempo do jogador acaba, o personagem é sorteado entre os disponíveis.
+4. Banidos e escolhidos não podem ser escolhidos de novo. Os oito personagens em campo são sempre diferentes.
+5. **Iniciar batalha** entrega as equipes à arena; cada personagem ocupa na batalha a mesma posição da seleção (ids `red-0`…`blue-3`). A batalha também começa sozinha 15 s depois da última escolha.
+
+O Líder é o primeiro membro da equipe: abre os banimentos e as escolhas e aparece em destaque. Ele não recebe regra extra em combate. `?personagem=Nome` pré-seleciona esse personagem na sua vez de escolher, se ainda estiver livre. `?selecao=lista` abre a lista antiga com sorteio e existe apenas para os testes de efeitos.
+
 ## Série, rodadas e tempo
 
 Você escolhe um personagem da equipe azul. Seus três aliados e os quatro oponentes são bots. Há exatamente um personagem sob seu controle, identificado por ID durante toda a série. A escolha é preservada entre rodadas; não é o antigo sistema de favorito do menu.

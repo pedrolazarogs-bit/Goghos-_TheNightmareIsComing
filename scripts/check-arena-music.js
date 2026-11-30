@@ -1,9 +1,10 @@
 const fixedMatchups=require('../tests/fixed-arena-matchups');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+const {executablePath,lista}=require('./lib/selecao');
 
 (async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce'});
   const errors=[];
@@ -17,7 +18,7 @@ const {chromium}=require('playwright');
    Math.random=()=>0.1;
   });
   // Shorten each round to one hit while retaining the normal score and result flow.
-  await page.route('**/js/penxy/battle.js',async route=>{
+  await page.route(/\/js\/penxy\/battle\.js(\?|$)/,async route=>{
    const response=await route.fetch();
    await route.fulfill({response,body:(await response.text())+`
     const model=(${fixedMatchups})(window.GoghosBattleLab);
@@ -34,7 +35,7 @@ const {chromium}=require('playwright');
     window.GoghosBattleLab={...model,start:oneHit(model.start),continueRound:oneHit(model.continueRound)};
    `});
   });
-  await page.goto(process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html');
+  await page.goto(lista(process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html'));
   const button=name=>page.getByRole('button',{name,exact:true});
   const music=()=>page.evaluate(()=>GOGHOS.Soundtrack.getDebugState());
   assert.equal((await music()).tracks.length,0);

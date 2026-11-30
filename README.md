@@ -1,10 +1,12 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.63.0 — Mike, parry, Oni de quatro turnos e novo acabamento visual**
+**v0.64.0 — Seleção com banimentos antes da batalha**
 
-[Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html?personagem=Sam) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+[Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
 
-Esta versão junta a edição com Mike, o parry dos Fighters e a Oni de quatro turnos ao acabamento visual da v0.63.0. A arena abre no computador e no celular (melhor com o aparelho deitado). Painéis, janelas, dicas e botões usam a fonte German Beauty e a mesma moldura com faixa holográfica. A fila de turnos mostra a faixa inteira, com os nomes ao lado. As duas equipes têm rótulos, a mensagem da vez aparece numa faixa colorida e o contador mostra o tempo restante. As cartas entram em campo com animação. **Efeitos** no menu da arena desliga as animações.
+**Nova tela de seleção.** Antes de cada série, você e sete bots (Bot1 a Bot7) se dividem em **RED TEAM** e **BLUE TEAM**. Primeiro, cada um bane um personagem; depois, cada um escolhe o seu. Cada vez dura 15 segundos. O personagem banido fica vermelho com **BANNED** na grade e vai para a **Área banidos** da equipe. O escolhido fica marcado com **ESCOLHIDO** e entra na equipe; o Líder de cada lado aparece em destaque. Na sua vez, clique em uma faixa e confirme, ou clique duas vezes nela. Se o tempo acabar, o jogo sorteia por você. No fim, clique em **Iniciar batalha**: a arena usa exatamente essas equipes. [Ver a tela de seleção](docs/previews/selecao-v0.64.0.png) · [Ordem dos banimentos e escolhas](docs/ARENA_4X4.md#seleção-antes-da-batalha-v0640)
+
+A edição v0.63.0 juntou a edição com Mike, o parry dos Fighters e a Oni de quatro turnos ao acabamento visual da v0.63.0. A arena abre no computador e no celular (melhor com o aparelho deitado). Painéis, janelas, dicas e botões usam a fonte German Beauty e a mesma moldura com faixa holográfica. A fila de turnos mostra a faixa inteira, com os nomes ao lado. As duas equipes têm rótulos, a mensagem da vez aparece numa faixa colorida e o contador mostra o tempo restante. As cartas entram em campo com animação. **Efeitos** no menu da arena desliga as animações.
 
 Integração v21: após sofrer dano fatal, Daztirry fica imortal por 3 turnos corridos e recebe +30 ATQ somente durante esse período. O Espeto do Medo usa a animação de fogo enquanto a Adrenalina Oni está ativa. Eletric mostra o 3000 W atingindo toda a equipe adversária com o efeito de trovão. O HTML de teste recebido foi preservado em `testes/referencias/`.
 
@@ -12,7 +14,7 @@ Sam causa 40 por face diferente no Mega Combo. A primeira repetição encerra a 
 
 A katana de Nully usa a mesma rolagem para o dano e a animação. O corte brutal aparece quando o 6 elimina a carta que recebeu o golpe. Um golpe comum que derruba o alvo continua com a animação normal. [Ver a revisão por personagem](docs/REVISAO_HABILIDADES_0617.md)
 
-No computador, abra **arena-batalha.html** ou entre pelo **Play**. Escolha seu personagem da equipe azul e clique em **Iniciar batalha**. Na sua vez, clique em um inimigo e use **Atacar**. Três aliados e quatro adversários jogam automaticamente. Se você for eliminado, os aliados continuam até o final da rodada. A faixa sob cada carta mostra a vida restante.
+No computador, abra **arena-batalha.html** ou entre pelo **Play**. Bana um personagem, escolha o seu na equipe azul e clique em **Iniciar batalha**. Na sua vez, clique em um inimigo e use **Atacar**. Três aliados e quatro adversários jogam automaticamente. Se você for eliminado, os aliados continuam até o final da rodada. A faixa sob cada carta mostra a vida restante.
 
 [Experimentar o ataque, o revide e cada pulso do Chama no laboratório](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/laboratorio-chama.html)
 
@@ -22,7 +24,7 @@ Escolha **Z-Zus** para arremessar a **Pedrinha**. Na sua vez, abra **Meu Herói*
 
 As fichas definem ataques, reações e habilidades. Nesta prévia, Sarck reage ao dano fora da fila de velocidade. Draktar ganha prioridade sobre o alvo marcado. Em Corte Preciso, as faces 1–5 distribuem o dano entre 45 e 220, e 6 executa. As formas de Dashow começam com a mesma vida na primeira troca; a forma em reserva recupera 15 PV por turno. Cardume usa o dano impresso de DD-X (45 × 2). Clique em uma carta para ler o efeito. Na sua vez, a estrela oferece as ações disponíveis, inclusive libertar um aliado petrificado. As cartas de Zédia e Dashow Only aparecem com **?** até a chegada das artes avulsas.
 
-Depois que você escolhe seu personagem, a arena sorteia três aliados e quatro adversários entre os demais personagens, sem repetir cartas. As equipes jogam juntas até o fim da série.
+As equipes saem da seleção, sem repetir cartas, e jogam juntas até o fim da série.
 
 Ao iniciar uma série no computador, a arena sorteia **The Last Gambit** ou **Final Gambit**. A faixa toca em loop durante todas as rodadas até o resultado final. Cada nova série tem seu próprio sorteio.
 
@@ -30,7 +32,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.63.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.64.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

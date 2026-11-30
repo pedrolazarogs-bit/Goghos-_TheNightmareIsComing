@@ -1,8 +1,9 @@
 const fixedMatchups=require('../tests/fixed-arena-matchups');
 const {chromium}=require('playwright');
+const {executablePath,lista}=require('./lib/selecao');
 const assert=require('node:assert/strict');
 (async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));page.on('requestfailed',r=>{
@@ -10,12 +11,12 @@ const assert=require('node:assert/strict');
    if(r.resourceType()==='media'&&r.failure()?.errorText==='net::ERR_ABORTED')return;
    errors.push(r.url()+' '+r.failure()?.errorText);
   });page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
-  await page.route('**/js/penxy/battle.js',async route=>{
+  await page.route(/\/js\/penxy\/battle\.js(\?|$)/,async route=>{
    const response=await route.fetch();
    await route.fulfill({response,body:(await response.text())+`
 window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   });
-  await page.goto(process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html');
+  await page.goto(lista(process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html'));
   await page.locator('#owned-character').selectOption({label:'Penxy'});
   await page.getByRole('button',{name:'Iniciar batalha'}).click();
   const ability=page.locator('[data-slot=ability]');

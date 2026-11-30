@@ -6,6 +6,7 @@ As silhuetas com “?” marcam as peças que ainda precisam da arte definitiva.
 
 | Marcação | Arquivos necessários |
 | --- | --- |
+| CENÁRIO DA SELEÇÃO | Fundo de ruínas da referência da seleção, em 16:9 (1920 × 1080), sem os elementos da interface. Até lá a tela usa um cenário provisório em CSS. |
 | CENÁRIO DA ARENA | Fundo e piso, de preferência separados, com a perspectiva da referência. A composição de referência é 16:9. |
 | ? na ordem de ação | Faltam 14 faixas de personagens: Zeneerian, Eletric, Sheriff · roxo, Vaglar · preto, Vaglar · azul, DD-X, Rayyb, Endrik, Alex, P.ULLYS, Cavaleiro, Zikssy, Linx, Draktar. |
 | ? na carta da máscara | Carta completa, nome oficial e regras; seu ícone já foi recebido. |

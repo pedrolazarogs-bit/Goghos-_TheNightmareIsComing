@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { PNG } = require('pngjs');
+const { acelerarSelecao, concluirSelecao } = require('./lib/selecao');
 
 async function checkCharacter(page){
   await page.waitForFunction(()=>!document.querySelector('.cosmos-character-layer').getAnimations({subtree:true}).length);
@@ -64,6 +65,7 @@ async function checkCharacter(page){
         hasTouch: mobile
       });
       const errors = [];
+      await acelerarSelecao(page);
       page.on('pageerror', error => errors.push(String(error)));
       page.on('response', response => {if(response.status()>=400)errors.push(response.status()+' '+response.url());});
       await page.goto(process.env.TEST_URL || 'http://127.0.0.1:8000');
@@ -151,20 +153,27 @@ async function checkCharacter(page){
           const play=menu.locator('button.cosmos-play');
           if(input==='keyboard'){await play.focus();await page.keyboard.press('Enter');}else await play.click();
           await page.waitForURL(/batalha\.html\?from=menu$/);
-          assert.equal(await page.locator('#owned-character').count(),1);
-          assert.equal(await page.locator('.lab-back').innerText(),'← Menu');
+          await page.locator('#selecao').waitFor();
+          assert.equal(await page.locator('#owned-character').count(),0,'A lista antiga deu lugar à seleção com banimentos.');
+          assert.equal(await page.locator('.sel-back').innerText(),'← Menu');
+          assert.equal(await page.locator('.sel-back').getAttribute('href'),'index.html');
           assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)),storage);
           assert.equal(await page.evaluate(()=>GOGHOS.Soundtrack.getDebugState().tracks.length),0,'A seleção de personagem inicia em silêncio.');
-          await page.locator('#owned-character').selectOption({label:'Nully'});
-          await page.getByRole('button',{name:'Iniciar batalha',exact:true}).click();
+          await concluirSelecao(page,{personagem:'Nully'});
+          assert.equal(await page.locator('.lab-back').innerText(),'← Menu');
           assert.equal(await page.locator('[data-battle-card]').count(),8);
           assert.equal(await page.locator('[data-controller=bot]').count(),7);
+          // O personagem vem da seleção: aguarde a vez dele na ordem de velocidade antes de atacar.
+          const ownTurn=await page.evaluate(()=>{const s=GoghosBattle.snapshot();return s.cards.find(c=>c.id===s.playerId).speed!==null;});
+          if(ownTurn)await page.waitForFunction(()=>{const s=GoghosBattle.snapshot();return s.phase==='active'&&!s.busy&&s.order[s.cursor]===s.playerId;},null,{timeout:90000});
           const target=await page.evaluate(()=>{
             const s=GoghosBattle.snapshot();
-            return s.cards.find(c=>GoghosBattleLab.attackTarget(s,s.playerId,c.id,'player')).id;
+            return s.cards.find(c=>GoghosBattleLab.attackTarget(s,s.playerId,c.id,'player'))?.id||null;
           });
-          await page.locator('[data-battle-card="'+target+'"]').click();await page.locator('.tc-atk').click();
-          await page.waitForFunction(()=>GoghosBattle.snapshot().last===GoghosBattle.snapshot().playerId);
+          if(target){
+            await page.locator('[data-battle-card="'+target+'"]').click();await page.locator('.tc-atk').click();
+            await page.waitForFunction(()=>GoghosBattle.snapshot().last===GoghosBattle.snapshot().playerId);
+          }
           await page.locator('.lab-back').click();await page.locator('[data-act="shell-start"]:enabled').waitFor();
           assert(await page.evaluate(()=>GOGHOS.IntroPresenter.isActive()&&document.getElementById('app').inert));
           assert.equal(await menu.locator('button.cosmos-play').count(),0,'Play só é habilitado após a abertura.');

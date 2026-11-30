@@ -1,0 +1,133 @@
+/* GOGHOS · Seleção antes da batalha (banimento e escolha).
+   Palco de 1600 × 900, escalado com a arena. As posições seguem a referência 1920 × 1080 enviada pelo autor (× 0,8333). */
+.sel{
+ --wedge:polygon(2% 66%,84.7% 0,95% 83%,92.8% 100%,23% 100%,2% 73%);
+ --sel-ink:#0a0a10;--sel-gold:#ffd21f;--sel-red:#ff2b3a;--sel-blue:#9fe2ff;
+ position:absolute;inset:0;z-index:80;overflow:hidden;font-family:'German Beauty',Georgia,serif;color:#fff;user-select:none;
+ background:#5eb0f2;
+}
+.sel :is(h1,h2,p,dl,dd){margin:0;font-weight:400}
+.sel button{font:inherit;color:inherit}
+.sel :is(.sel-title,.sel-timer,.sel-team-name,.sel-seat-name,.sel-leader-tag,.sel-bans h2,.sel-stamp,.sel-name,.sel-vs,.sel-focus-info,.sel-ban-slot small){paint-order:stroke fill}
+
+/* Cenário provisório: aproximação das ruínas da referência até a arte definitiva chegar. */
+.sel-scene,.sel-scene svg{position:absolute;inset:0;width:100%;height:100%}
+.sel-scene svg{filter:blur(2.5px) saturate(1.08)}
+.sel-scene:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 45%,transparent 55%,#0a1a3340)}
+.sel .sel-scene-marker{position:absolute;left:16px;top:196px;display:flex;align-items:center;gap:6px;padding:4px 10px 2px 6px;border:2px solid var(--sel-ink);border-radius:999px;background:#fff6d6e6;color:var(--sel-ink);font-size:11px;letter-spacing:1px;cursor:help;z-index:3;box-shadow:0 2px 0 var(--sel-ink)}
+.sel-scene-marker b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sel-ink);color:#fff;font-size:14px;font-weight:400}
+.sel-back{position:absolute;left:14px;top:12px;z-index:4;padding:5px 13px 2px;border:3px solid var(--sel-ink);border-radius:999px;background:#fff6d6;color:var(--sel-ink);font-size:16px;text-decoration:none;box-shadow:0 3px 0 var(--sel-ink)}
+.sel-back:hover{background:#fff}
+
+/* Áreas de banidos nos cantos superiores. */
+.sel-bans{position:absolute;top:0;width:430px;height:178px;z-index:2}
+.sel-bans.red{left:0;clip-path:polygon(0 0,100% 0,80% 100%,0 100%);background:linear-gradient(160deg,#6c5ad8a6,#5446c08c)}
+.sel-bans.blue{right:0;clip-path:polygon(0 0,100% 0,100% 100%,20% 100%);background:linear-gradient(200deg,#ff7a95a6,#e9506f8c)}
+.sel-bans h2{position:absolute;top:66px;font-size:24px;color:#fff;-webkit-text-stroke:4px var(--sel-ink)}
+.sel-bans.red h2{left:86px}.sel-bans.blue h2{right:86px}
+.sel-ban-slots{position:absolute;top:100px;display:flex;gap:4px}
+.sel-bans.red .sel-ban-slots{left:16px}.sel-bans.blue .sel-ban-slots{right:16px}
+.sel-ban-slot{position:relative;width:80px}
+.sel-ban-slot small{position:absolute;left:0;right:0;top:100%;margin-top:1px;text-align:center;font-size:11px;color:#fff;-webkit-text-stroke:3px var(--sel-ink)}
+.sel-ban-slot:not(.filled) .sel-empty{opacity:.42}
+.sel-ban-slot.is-current .sel-faixa{animation:sel-turn 1s ease-in-out infinite alternate}
+.sel-ban-slot.filled .sel-faixa:after,.sel-pick[data-status=ban] .sel-faixa:after{content:'';position:absolute;inset:0;clip-path:var(--wedge);background:radial-gradient(circle at 62% 58%,transparent 0 17%,#7d000fd9 18% 24%,transparent 25%),#e8142dad}
+.sel-ban-slot .sel-stamp{font-size:15cqw}
+
+/* Escudo central com a linha divisória. */
+.sel-shield{position:absolute;left:440px;top:52px;width:720px;height:800px;z-index:1;overflow:visible}
+.sel-shield-body{fill:#0a1622a3;stroke:#141f2eeb;stroke-width:16;stroke-linejoin:round}
+.sel-shield-line{stroke:#9fdcffa6;stroke-width:2}
+.sel-title{position:absolute;left:300px;right:300px;top:6px;z-index:3;text-align:center;font-size:54px;line-height:1;color:var(--sel-gold);-webkit-text-stroke:4px #1b2160;text-shadow:0 4px 0 #0006;white-space:nowrap}
+.sel-timer{position:absolute;left:640px;width:320px;top:76px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:0}
+.sel-timer time{font-size:44px;line-height:1;color:#e8453c;-webkit-text-stroke:3px #2a0606;font-variant-numeric:tabular-nums}
+.sel-timer small{font-size:13px;letter-spacing:2px;color:#cde9ff;-webkit-text-stroke:2px var(--sel-ink)}
+.sel.sel-hurry .sel-timer time{animation:sel-hurry .5s ease-in-out infinite alternate}
+
+/* Faixas: o PNG original ocupa a cunha inteira. Sem faixa, a carta é recortada no mesmo formato. */
+.sel-faixa{position:relative;display:block;width:100%;aspect-ratio:2048/1357;container-type:inline-size}
+.sel-faixa>*{position:absolute}
+.sel-art{left:0;top:-9.36%;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 3px 0 #0006)}
+.sel-faixa:has(.sel-cut):before{content:'';position:absolute;inset:0;clip-path:var(--wedge);background:var(--sel-ink)}
+.sel-cut{inset:3px;overflow:hidden;clip-path:var(--wedge);background:repeating-linear-gradient(-28deg,#ffffff14 0 6px,transparent 6px 14px),linear-gradient(110deg,#3d3156,#6b5a8e 60%,#c9b6ef)}
+.sel-cut img{position:absolute;left:-6.5%;top:-25%;width:127%;height:auto;pointer-events:none}
+.sel-name{right:9%;bottom:5%;z-index:1;font-size:12cqw;font-weight:400;line-height:1;color:#fff;-webkit-text-stroke:.9cqw var(--sel-ink);white-space:nowrap}
+.sel-empty{inset:0;width:100%;height:100%}
+.sel-slot .sel-name{bottom:30%;right:13%}
+.sel-empty-base{fill:#0b0b0f}
+.sel-empty-figure{fill:#6c6c72}
+.sel-empty text{font-family:'German Beauty',Georgia,serif;font-size:330px;fill:#fff;stroke:#111;stroke-width:26px;paint-order:stroke fill}
+
+/* Grade de personagens. */
+.sel-grid{position:absolute;left:474px;top:150px;width:652px;z-index:3;display:grid;grid-template-columns:repeat(6,1fr);gap:10px 9px}
+.sel-pick{position:relative;display:block;padding:0;border:0;background:none;cursor:default;container-type:inline-size;transition:transform .18s cubic-bezier(.34,1.56,.64,1),filter .18s,opacity .25s}
+.sel-pick:hover{filter:brightness(1.08)}
+.sel-pick.is-selectable{cursor:pointer}
+.sel-pick.is-selectable:hover{transform:translateY(-4px) scale(1.05);filter:brightness(1.1) drop-shadow(0 0 7px #fffa)}
+.sel-pick.is-selected{transform:scale(1.12);z-index:2;filter:drop-shadow(0 0 6px #ffd21f) drop-shadow(0 0 14px #ffd21fb3)}
+.sel-pick.is-selected:before{content:'';position:absolute;inset:-7% -6% -7% -5%;z-index:-1;clip-path:var(--wedge);background:linear-gradient(110deg,#fff6c8,#ffd21f 45%,#ff9f1a);animation:sel-picked .8s ease-in-out infinite alternate}
+.sel-pick:focus-visible{outline:3px solid var(--sel-gold);outline-offset:3px}
+.sel-stamp{position:absolute;left:0;right:6%;top:50%;z-index:2;text-align:center;font-size:17cqw;line-height:1;transform:translateY(-50%) rotate(-8deg);pointer-events:none;white-space:nowrap}
+.sel-stamp:empty{display:none}
+.sel-pick[data-status=ban] .sel-stamp,.sel-ban-slot .sel-stamp{color:#ff2a43;-webkit-text-stroke:1.6cqw #3a0008}
+.sel-pick[data-status=pick] .sel-faixa{opacity:.55;filter:sepia(.85) saturate(2) brightness(1.18)}
+.sel-pick[data-status=pick] .sel-faixa:after{content:'';position:absolute;inset:0;clip-path:var(--wedge);background:#fff1786b}
+.sel-pick[data-status=pick] .sel-stamp{color:#fff6b8;-webkit-text-stroke:1.4cqw #6b5410;opacity:.92}
+.sel-owner{position:absolute;left:4%;bottom:-3%;z-index:2;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;font-size:10cqw;line-height:1.2;color:var(--sel-ink);background:#fff;pointer-events:none}
+.sel-owner:empty{display:none}
+.sel-pick[data-team=red] .sel-owner{background:#ff8fa3}.sel-pick[data-team=blue] .sel-owner{background:var(--sel-blue)}
+
+/* Painel de detalhes e confirmação, dentro da ponta do escudo. */
+.sel-focus{position:absolute;left:570px;top:546px;width:460px;height:214px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;text-align:center}
+.sel-focus-info{display:flex;flex-direction:column;align-items:center;gap:2px;-webkit-text-stroke:3px var(--sel-ink)}
+.sel-focus-info strong{font-size:32px;font-weight:400;line-height:1;color:#fff}
+.sel-focus-info span{font-size:15px;color:#cfe3ff}
+.sel-focus-info p{max-width:380px;font-size:19px;line-height:1.2;color:#e9f3ff}
+.sel-focus-info dl{display:flex;gap:18px;margin-top:4px}
+.sel-focus-info dl div{display:flex;flex-direction:column;align-items:center}
+.sel-focus-info dt{font-size:11px;letter-spacing:2px;color:var(--sel-gold)}
+.sel-focus-info dd{font-size:24px;line-height:1}
+.sel-confirm{min-width:180px;max-width:300px;padding:9px 24px 5px;border:3px solid var(--sel-ink);border-radius:999px;background:var(--sel-gold);color:var(--sel-ink)!important;font-size:22px;line-height:1;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 0 var(--sel-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .15s,box-shadow .15s,filter .15s}
+.sel-confirm:hover{filter:brightness(1.08) drop-shadow(0 0 8px #ffd21f99)}
+.sel-confirm:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sel-ink)}
+.sel[data-phase=ban] .sel-confirm{background:#ff4d68;color:#fff!important}
+.sel[data-phase=done] .sel-confirm{font-size:26px;padding:11px 30px 7px;animation:sel-ready 1.1s ease-in-out infinite alternate}
+
+/* Balão de fala com os anúncios da seleção. */
+.sel-bubble{position:absolute;left:1352px;top:186px;width:232px;min-height:100px;z-index:3;display:flex;align-items:center;padding:10px 14px 8px;border:4px solid var(--sel-ink);border-radius:24px 30px 26px 22px;background:#fff;color:#17131f;box-shadow:0 5px 0 #0004}
+.sel-bubble:after{content:'';position:absolute;left:34px;bottom:-30px;width:42px;height:32px;background:var(--sel-ink);clip-path:polygon(0 0,100% 0,6% 100%)}
+.sel-bubble:before{content:'';position:absolute;left:39px;bottom:-21px;width:31px;height:24px;background:#fff;clip-path:polygon(0 0,100% 0,6% 100%);z-index:1}
+.sel-bubble p{font-size:16px;line-height:1.2;white-space:pre-line}
+
+/* Equipes na parte inferior. */
+.sel-strip{position:absolute;left:0;right:0;top:776px;bottom:0;z-index:1;background:linear-gradient(#0000006b,#000000a6)}
+.sel-band{position:absolute;top:690px;width:380px;height:86px;z-index:1;background:#0000006b}
+.sel-band.red{left:0;clip-path:polygon(0 0,72% 0,100% 100%,0 100%)}
+.sel-band.blue{right:0;clip-path:polygon(28% 0,100% 0,100% 100%,0 100%)}
+.sel-team-name{position:absolute;top:700px;z-index:3;font-size:52px;line-height:1}
+.sel-team-name.red{left:46px;color:var(--sel-red);-webkit-text-stroke:4px #1a0004}
+.sel-team-name.blue{right:30px;color:var(--sel-blue);-webkit-text-stroke:4px #0b2540}
+.sel-leader{position:absolute;top:498px;width:240px;z-index:3}
+.sel-leader.red{left:18px}.sel-leader.blue{right:28px}
+.sel-leader-tag{position:absolute;top:-10px;z-index:2;font-size:36px;line-height:1;color:#f7bb44;-webkit-text-stroke:4px #3a1d00;transform:rotate(-5deg)}
+.sel-leader.red .sel-leader-tag{left:20px}.sel-leader.blue .sel-leader-tag{left:36px}
+.sel-row{position:absolute;top:778px;z-index:3;display:flex;gap:18px}
+.sel-row.red{left:20px}.sel-row.blue{right:20px}
+.sel-slot{position:relative;width:172px}
+.sel-leader .sel-slot{width:100%}
+.sel-seat-name{position:absolute;right:7%;bottom:-6px;z-index:2;font-size:22px;line-height:1;color:#fff;-webkit-text-stroke:4px var(--sel-ink)}
+.sel-slot.is-player .sel-seat-name{color:var(--sel-gold)}
+.sel-slot.is-current .sel-faixa{animation:sel-turn 1s ease-in-out infinite alternate}
+.sel-row.red .sel-slot.is-current .sel-faixa,.sel-leader.red .sel-slot.is-current .sel-faixa{--glow:#ff5a6e}
+.sel-row.blue .sel-slot.is-current .sel-faixa,.sel-leader.blue .sel-slot.is-current .sel-faixa{--glow:#6fd6ff}
+.sel-vs{position:absolute;left:680px;width:240px;top:704px;z-index:2;text-align:center;font-size:100px;line-height:1;color:#ffffff5e;-webkit-text-stroke:2px #ffffff3d;letter-spacing:-2px}
+.just-filled .sel-faixa{animation:sel-fill .45s cubic-bezier(.34,1.56,.64,1)}
+.just-filled.is-current .sel-faixa{animation:sel-fill .45s cubic-bezier(.34,1.56,.64,1)}
+
+@keyframes sel-turn{from{filter:drop-shadow(0 0 2px var(--glow,#ffe09b))}to{filter:drop-shadow(0 0 6px var(--glow,#ffe09b)) drop-shadow(0 0 14px var(--glow,#ffe09b)) brightness(1.12)}}
+@keyframes sel-fill{from{opacity:0;transform:translateY(-14px) scale(.8)}}
+@keyframes sel-hurry{to{transform:scale(1.14);color:#ff2a2a}}
+@keyframes sel-picked{to{filter:brightness(1.25)}}
+@keyframes sel-ready{to{filter:brightness(1.1) drop-shadow(0 0 12px #ffd21fcc)}}
+body.reduced .sel *,body.reduced .sel *:before,body.reduced .sel *:after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.sel *,.sel *:before,.sel *:after{animation:none!important;transition:none!important}}

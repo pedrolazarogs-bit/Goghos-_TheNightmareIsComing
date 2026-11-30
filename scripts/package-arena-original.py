@@ -18,7 +18,8 @@ for code,slug in re.findall(r"\['([0-9_]+)','([a-z]+)'",(root/'js/arena/art.js')
 files += ['arena-toque.html','assets/arena/penxy.webp','assets/arena/mao-vazia.png',
           'assets/characters-v047/Original-Base68_20261023181416.png','assets/turn-order-v050/penxy.png']
 files += [p.relative_to(root).as_posix() for p in sorted((root/'css').glob('penxy-*.css'))]
-files += ['css/arena-theme.css']
+files += ['css/arena-theme.css','css/selecao.css']
+files += [p.relative_to(root).as_posix() for p in sorted((root/'js/selecao').glob('*.js'))]
 files += [p.relative_to(root).as_posix() for p in sorted((root/'css').glob('fx_*.css'))]
 files += [p.relative_to(root).as_posix() for p in sorted((root/'js/penxy').glob('*.js'))]
 files += [p.relative_to(root).as_posix() for p in sorted((root/'assets/arena/card-faces').glob('*.webp'))]
@@ -35,7 +36,7 @@ out.parent.mkdir(exist_ok=True)
 with ZipFile(out,'w',ZIP_DEFLATED) as z:
     z.writestr('batalha.html',(root/'arena-batalha.html').read_text().replace('href="arena-batalha.html"','href="batalha.html"'))
     for name in files:z.write(root/name,name)
-    z.writestr('LEIA-ME.txt','GOGHOS v'+version+'\nExtraia a pasta inteira e abra batalha.html no computador. Escolha o seu personagem e clique em Iniciar batalha.\n')
+    z.writestr('LEIA-ME.txt','GOGHOS v'+version+'\nExtraia a pasta inteira e abra batalha.html. Na seleção, bana um personagem, escolha o seu e clique em Iniciar batalha.\n')
 print(out)
 
 # Standalone download for testing Chama's original controls without the full arena.

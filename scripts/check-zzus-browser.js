@@ -1,15 +1,16 @@
 const fixedMatchups=require('../tests/fixed-arena-matchups');
 const {chromium}=require('playwright');
+const {executablePath}=require('./lib/selecao');
 const assert=require('node:assert/strict');
 
 (async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
   // Only set initial initiative and HP to exercise redirection, including a lethal hit.
-  await page.route('**/js/penxy/battle.js',async route=>{
+  await page.route(/\/js\/penxy\/battle\.js(\?|$)/,async route=>{
    const file=await route.fetch();
    await route.fulfill({response:file,body:(await file.text())+`
     const original=(${fixedMatchups})(window.GoghosBattleLab);
@@ -24,7 +25,7 @@ const assert=require('node:assert/strict');
    `});
   });
   const url=new URL(process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html');
-  url.searchParams.set('personagem','Z-Zus');
+  url.searchParams.set('personagem','Z-Zus');url.searchParams.set('selecao','lista');
   const ready=()=>page.waitForFunction(()=>!GoghosBattle.snapshot().busy);
   async function start(name){
    await page.goto(url.href);

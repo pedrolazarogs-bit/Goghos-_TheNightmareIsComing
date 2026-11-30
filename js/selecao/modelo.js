@@ -1,0 +1,77 @@
+// Seleção antes da batalha 4×4: banimentos e escolhas do jogador e dos sete bots.
+// O modelo não toca no DOM. A tela fica em js/selecao/tela.js.
+(function(root){
+'use strict';
+const TURN_MS=15000;
+const TEAM_SIZE=4;
+// Cada lugar corresponde ao id da carta na arena (equipe-posição). A posição 0 é o Líder.
+const SEATS=Object.freeze([
+ {id:'red-0',team:'red',slot:0,name:'Bot1',leader:true,controller:'bot'},
+ {id:'red-1',team:'red',slot:1,name:'Bot2',leader:false,controller:'bot'},
+ {id:'red-2',team:'red',slot:2,name:'Bot3',leader:false,controller:'bot'},
+ {id:'red-3',team:'red',slot:3,name:'Bot4',leader:false,controller:'bot'},
+ {id:'blue-0',team:'blue',slot:0,name:'Bot5',leader:true,controller:'bot'},
+ {id:'blue-1',team:'blue',slot:1,name:'Bot6',leader:false,controller:'bot'},
+ {id:'blue-2',team:'blue',slot:2,name:'Jogador',leader:false,controller:'player'},
+ {id:'blue-3',team:'blue',slot:3,name:'Bot7',leader:false,controller:'bot'}
+].map(Object.freeze));
+// Todos banem um personagem, alternando as equipes e começando pelos Líderes.
+// As escolhas seguem a ordem em serpente 1-2-2-2-1: a equipe que bane por último escolhe primeiro.
+const ORDER=Object.freeze([
+ ...['red-0','blue-0','red-1','blue-1','red-2','blue-2','red-3','blue-3'].map(seat=>Object.freeze({type:'ban',seat})),
+ ...['blue-0','red-0','red-1','blue-1','blue-2','red-2','red-3','blue-3'].map(seat=>Object.freeze({type:'pick',seat}))
+]);
+const seatById=id=>SEATS.find(seat=>seat.id===id)||null;
+// Força impressa usada só para orientar os bots: vida, dano total e velocidade.
+function power(c){
+ const atk=c.baseAtk===null||c.baseAtk===undefined?120:c.baseAtk*(c.hits||1);
+ return Math.round((c.maxHp||300)/4+atk+(c.speed??4)*20);
+}
+function create(deck){
+ if(!Array.isArray(deck)||deck.length<ORDER.length)throw new Error('A seleção precisa de pelo menos '+ORDER.length+' personagens.');
+ return {phase:'draft',step:0,names:deck.map(c=>c.name),power:deck.map(power),bans:[],picks:{},history:[]};
+}
+function current(s){
+ if(s.phase!=='draft')return null;
+ const entry=ORDER[s.step];
+ return {...entry,index:s.step,seat:seatById(entry.seat),number:ORDER.slice(0,s.step+1).filter(o=>o.type===entry.type).length,total:ORDER.filter(o=>o.type===entry.type).length};
+}
+function statusOf(s,index){
+ const ban=s.bans.find(b=>b.index===index);
+ if(ban)return {type:'ban',seat:seatById(ban.seat)};
+ const seat=Object.keys(s.picks).find(id=>s.picks[id]===index);
+ return seat?{type:'pick',seat:seatById(seat)}:null;
+}
+function available(s){return s.names.map((_,i)=>i).filter(i=>!statusOf(s,i));}
+function act(s,seatId,index,how='jogador'){
+ const turn=current(s);
+ if(!turn||turn.seat.id!==seatId||!Number.isInteger(index)||index<0||index>=s.names.length||statusOf(s,index))return false;
+ if(turn.type==='ban')s.bans.push({seat:seatId,index});else s.picks[seatId]=index;
+ s.history.push({step:s.step,type:turn.type,seat:seatId,index,name:s.names[index],how});
+ s.step++;
+ if(s.step>=ORDER.length)s.phase='done';
+ return true;
+}
+// Os bots preferem os personagens mais fortes, com sorteio entre os primeiros colocados.
+function botChoice(s,random=Math.random){
+ const turn=current(s);if(!turn)return null;
+ const ranked=available(s).sort((a,b)=>s.power[b]-s.power[a]||a-b).slice(0,turn.type==='ban'?5:8);
+ const weights=ranked.map((_,rank)=>ranked.length-rank),total=weights.reduce((a,b)=>a+b,0);
+ let roll=random()*total;
+ for(let i=0;i<ranked.length;i++){roll-=weights[i];if(roll<0)return ranked[i];}
+ return ranked.at(-1)??null;
+}
+// Tempo esgotado: o personagem é sorteado entre os disponíveis.
+function autoChoice(s,random=Math.random){
+ const list=available(s);
+ return list.length?list[Math.min(list.length-1,Math.floor(random()*list.length))]:null;
+}
+function lineups(s){
+ if(s.phase!=='done')return null;
+ const team=name=>SEATS.filter(seat=>seat.team===name).sort((a,b)=>a.slot-b.slot).map(seat=>s.picks[seat.id]);
+ return {blue:team('blue'),red:team('red'),player:SEATS.find(seat=>seat.controller==='player').id};
+}
+const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,seatById,power,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
+ playerSeat:()=>SEATS.find(seat=>seat.controller==='player')});
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosSelecao=api;
+})(globalThis);

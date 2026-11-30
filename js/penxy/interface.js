@@ -404,17 +404,26 @@ function openDialog(kind,title,body,actions=[]){
  syncTurnClock();
  if(compact && kind==='info')$('dialog-close').focus({preventScroll:true});
 }
+function beginSeries(choice){
+  if(!M.start(state,now(),choice))return false;
+  music.startArenaSeries();
+  if(state.cards.some(c=>c.skill==='hunt')){draktarAudio();DraktarFX.unlock();}
+  window.Efeitos?.prepararSom();FX.unlock();if(state.cards.some(c=>c.skill==='celestial')){unicornAudio();UnicornFX.unlock();}if(state.cards.some(c=>c.skill==='protect'))ZFX.unlock();
+  selected=state.playerId;closeDialog();showOpening();
+  return true;
+}
 function showSetup(){
+  const params=new URLSearchParams(location.search),name=params.get('personagem');
+  const wanted=name==='Linx'?'Linix':name;
+  // A seleção com banimentos abre antes de toda série. ?selecao=lista mantém a lista antiga só para os testes de efeitos.
+  if(params.get('selecao')!=='lista'&&window.GoghosSelecaoTela){
+   dialog.close();dialogKind='';
+   GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:beginSeries});
+   return;
+  }
   const options=M.roster.map((name,i)=>'<option value="'+i+'">'+escape(name)+(M.speed[i]===null?' · reação ao dano':'')+'</option>').join('');
-  openDialog('setup','Escolha seu personagem','<label class="character-pick">Seu personagem<select id="owned-character">'+options+'</select></label><p>Você joga pela equipe azul. A cada nova série, três aliados e quatro adversários são sorteados e jogam como bots.</p>',[{label:'Iniciar batalha',primary:true,run:()=>{
-   if(!M.start(state,now(),Number($('owned-character').value)))return;
-   music.startArenaSeries();
-   if(state.cards.some(c=>c.skill==='hunt')){draktarAudio();DraktarFX.unlock();}
-   window.Efeitos?.prepararSom();FX.unlock();if(state.cards.some(c=>c.skill==='celestial')){unicornAudio();UnicornFX.unlock();}if(state.cards.some(c=>c.skill==='protect'))ZFX.unlock();
-   selected=state.playerId;closeDialog();showOpening();
-  }}]);
-  const name=new URLSearchParams(location.search).get('personagem');
-  const requested=M.roster.indexOf(name==='Linx'?'Linix':name);
+  openDialog('setup','Escolha seu personagem','<label class="character-pick">Seu personagem<select id="owned-character">'+options+'</select></label><p>Você joga pela equipe azul. A cada nova série, três aliados e quatro adversários são sorteados e jogam como bots.</p>',[{label:'Iniciar batalha',primary:true,run:()=>beginSeries(Number($('owned-character').value))}]);
+  const requested=M.roster.indexOf(wanted);
   if(requested>=0)$('owned-character').value=String(requested);
 }
 function renderTeam(team){
@@ -1061,6 +1070,6 @@ const menu=$('arena-menu');
 document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))menu.open=false;});
 menu.addEventListener('click',e=>{if(e.target.closest('button'))menu.open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(selectedSupport!==null)selectSupport(null);if(menu.open)menu.querySelector('summary').focus();menu.open=false;closeInfo();}});
-window.GoghosBattle=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify({...state,elapsedMs:M.elapsed(state,now()),control:'single-player',busy})),destroy(){music.destroy();cancelTimers();CardTouch.destroy();}});
+window.GoghosBattle=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify({...state,elapsedMs:M.elapsed(state,now()),control:'single-player',busy})),destroy(){window.GoghosSelecaoTela?.close();music.destroy();cancelTimers();CardTouch.destroy();}});
 fit();document.body.classList.toggle('reduced',reduced);$('motion').setAttribute('aria-pressed',String(reduced));render();showSetup();
 })();

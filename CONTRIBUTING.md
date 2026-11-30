@@ -47,3 +47,9 @@ Na v0.55.0, `card_values.js` sobrepõe vida e ataque atuais nas artes somente na
 ## Camada visual da arena (v0.63.0)
 
 O acabamento da arena de computador fica em `css/arena-theme.css`, carregado por último em arena-batalha.html. Ajuste ali cores, molduras, tipografia e animações, sem alterar regras, posições de acerto das cartas ou os efeitos enviados. Animações contínuas de botões clicáveis devem usar brilho ou sombra, não deslocamento, para não atrasar cliques. Cada animação nova precisa respeitar `.reduced` e `prefers-reduced-motion`. O script em `js/penxy/interface.js` só expõe estados para o CSS: `data-phase` no body, `data-tone` na mensagem, `data-team` na ficha e `--turn-left` no contador.
+
+## Seleção antes da batalha (v0.64.0)
+
+A tela de banimento e escolha segue a referência enviada pelo autor e abre antes de cada série em arena-batalha.html. O modelo fica em `js/selecao/modelo.js`, sem DOM. A tela fica em `js/selecao/tela.js` e o estilo em `css/selecao.css`, com palco de 1600 × 900. São oito participantes, o jogador e Bot1–Bot7, em duas equipes de quatro; a posição 0 de cada equipe é o Líder. Os ids da seleção (`red-0`…`blue-3`) viram os ids das cartas na batalha. O Líder não tem regra de combate; não invente uma sem pedido.
+
+Use somente as faixas CC e as cartas recebidas. O cenário de ruínas ainda está pendente e é marcado com “? CENÁRIO DA SELEÇÃO” (docs/ARTES_PENDENTES.md). Execute `node tests/selecao.test.js` e `npm run test:selecao` ao alterar esta parte. Os testes podem acelerar os bots com `window.GOGHOS_SELECAO_TESTE={pensar:ms,turno:ms}` via addInitScript. Os testes de efeitos que montam equipes fixas usam `?selecao=lista`, que mantém a lista antiga; não ligue esse atalho a nenhum botão do jogo.

@@ -1,8 +1,9 @@
 const fixedMatchups=require('../tests/fixed-arena-matchups');
 const {chromium}=require('playwright');
+const {executablePath,acelerarSelecao,concluirSelecao,lista}=require('./lib/selecao');
 const assert=require('node:assert/strict');
 (async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
   const failures=[];
@@ -12,8 +13,9 @@ const assert=require('node:assert/strict');
    if(r.resourceType()==='media'&&r.failure()?.errorText==='net::ERR_ABORTED')return;
    failures.push(r.url()+' '+r.failure()?.errorText);
   });
-  // Exercise the real draw through both the setup screen and the restart button.
+  // Exercise the real selection through both the first screen and the restart button.
   const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
+  await acelerarSelecao(page);
   await page.goto(arena);
   const allies=new Set(),opponents=new Set();
   for(let series=0;series<4;series++){
@@ -21,24 +23,23 @@ const assert=require('node:assert/strict');
     await page.locator('summary').click();await page.locator('#restart').click();
     await page.locator('#dialog-actions').getByRole('button',{name:'Reiniciar',exact:true}).click();
    }
-   await page.locator('#owned-character').selectOption({label:'Petra'});
-   await page.getByRole('button',{name:'Iniciar batalha'}).click();
+   const draft=await concluirSelecao(page,{personagem:'Petra'});
    const cards=await page.evaluate(()=>GoghosBattle.snapshot().cards);
-   assert.equal(cards.find(c=>c.controller==='player').name,'Petra');
+   assert.equal(cards.find(c=>c.controller==='player').art,draft.picks['blue-2']);
    assert.equal(new Set(cards.map(c=>c.name)).size,8);
    allies.add(cards.filter(c=>c.team==='blue'&&c.controller==='bot').map(c=>c.name).sort().join(','));
    opponents.add(cards.filter(c=>c.team==='red').map(c=>c.name).sort().join(','));
   }
   assert(allies.size>1&&opponents.size>1);
-  console.log('PASS reiniciar quatro séries com Petra sorteia novos aliados e adversários.');
+  console.log('PASS reiniciar quatro séries abre novas seleções com aliados e adversários diferentes.');
   await page.clock.install();
   await page.addInitScript(()=>{Math.random=()=>.01;});
-  await page.route('**/js/penxy/battle.js',async route=>{
+  await page.route(/\/js\/penxy\/battle\.js(\?|$)/,async route=>{
    const response=await route.fetch();
    await route.fulfill({response,body:(await response.text())+`
 window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   });
-  await page.goto(process.env.ARENA_URL || 'http://127.0.0.1:8000/arena-batalha.html');
+  await page.goto(lista(arena));
   await page.clock.pauseAt(new Date(Date.now()+1000));
   assert.equal(await page.locator('#turn-time').count(),0);
   await page.locator('#owned-character').selectOption('3');

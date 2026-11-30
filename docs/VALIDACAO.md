@@ -1,3 +1,14 @@
+# Seleção v0.64.0
+
+Revisão em 30/11/2026 (America/Sao_Paulo), com Node.js e Chromium.
+
+- `node tests/selecao.test.js`: ordem dos 16 turnos, validação das ações, preferência dos bots, sorteio por tempo esgotado e 50 seleções completas entregues à arena (posições, controle do jogador, banidos fora de campo e registro).
+- `npm run test:selecao`: banir e escolher pela interface, BANNED/ESCOLHIDO, início da batalha com as equipes escolhidas e a trilha da arena, reinício com nova seleção, tempo esgotado com início automático, celular deitado com toque e atalho `?selecao=lista`. Também aprovado no pacote extraído `arena-original-v0.64.0.zip`.
+- `scripts/check-menu-only-browser.js` (computador): Play por mouse e teclado abre a seleção com ← Menu, conclui a escolha e entra na batalha.
+- Falhas anteriores a esta versão e sem relação com a seleção continuam em battle_lab, supports, live_card_values, penxy_arena e profile_skills (`npm test`), e nos testes de efeitos de `npm run test:arena`, por valores de regras revisados depois que esses testes foram escritos.
+
+[Imagem da seleção](previews/selecao-v0.64.0.png)
+
 # Arena Penxy v0.59.0
 
 O pacote extraído foi aberto em Chromium, com efeitos ativos e com movimento reduzido. O fluxo conferido inclui escolher Penxy, entrar e sair da mente, bloquear o ataque a um terceiro personagem, eliminar o rival e reiniciar como Nully para testar a katana. O teste do modelo também cobre um duelo em que o alvo sobrevive, a alternância de turnos e a remoção de −1 VEL ao sair. A entrada pelo Play e o retorno ao menu foram exercitados por mouse e teclado.
