@@ -633,7 +633,7 @@ function abilityText(c){
  const p=M.deck[c.art];
  if(c.skill==='hunt'&&c.link)return p.title+' · '+p.description+' Presa atual: '+state.cards.find(t=>t.id===c.link).name+'.';
  if(p.title)return p.title+' · '+p.description;
- if(c.name==='Penxy')return 'Garra Fantasma · 140 de ataque. Assombração leva um rival à mente de Penxy. Os dois alternam ataques e o rival recebe −1 VEL até a saída. Penxy pode usar Assombração novamente assim que sair.';
+ if(c.name==='Penxy')return 'Garra Fantasma · 140 de ataque. Assombração leva um rival à mente de Penxy. Os dois vão para a janela da mente e alternam ataques só entre eles, com −1 VEL para o rival. Não há saída: o duelo termina quando um dos dois cai.';
  return 'Ataque impresso: '+ArenaArt.printedAttack(c)+'. As regras de ativação da habilidade ainda aguardam definição.';
 }
 function updateInspector(){

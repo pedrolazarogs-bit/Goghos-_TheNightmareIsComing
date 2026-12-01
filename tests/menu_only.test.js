@@ -11,7 +11,7 @@ assert.doesNotMatch(html,/data-cosmos-favorite|aria-haspopup|Favorito|Toque ou c
 assert.doesNotMatch(html,/<a\b|data-act=|role="button"|tabindex="0"/);
 for(const label of ['Loja','Deck','Ranked','Play','GOGHOS'])assert(html.includes(label));
 for(const file of ['js/core/battle.js','js/core/arena_five.js','js/ui/arena_five.js','js/ui/shop.js','js/ui/visual_shell.js','js/ui/sanctuary.js','js/ui/ui.js','js/data/characters.js'])assert(!fs.existsSync(path.join(root,file)),file+' não deve acompanhar esta edição');
-for(const match of index.matchAll(/(?:src|href)="([^"]+)"/g))assert(fs.existsSync(path.join(root,match[1])),match[1]);
+for(const match of index.matchAll(/(?:src|href)="([^"]+)"/g))assert(fs.existsSync(path.join(root,match[1].split('?')[0])),match[1]);
 assert.doesNotMatch(read('js/ui/menu_shell.js'),/data-act|location\.|pushState|VictoryPresenter|addEventListener/);
 context.localStorage.getItem=key=>key==='goghos.menu-favorite.v036'?'sam':null;
 assert.match(G.CosmosMenu.html(),/character-0.webp/);
