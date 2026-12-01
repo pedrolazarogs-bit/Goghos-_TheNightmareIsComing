@@ -394,7 +394,7 @@ function clearStoneEffects(){
  for(const card of stage.querySelectorAll('[data-battle-card]')) Efeitos.estatua.remover(card);
 }
 function clearOniAuras(){for(const item of oniAuras.values())item.aura.parar();oniAuras.clear();}
-function cancelTimers(){clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
+function cancelTimers(){stopRoundTransition();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
 function say(text){
  const message=$('battle-message');if(message.textContent===text)return;
  message.textContent=text;
@@ -1016,6 +1016,61 @@ function schedule(){
  const prey=actor.skill==='hunt'&&targets.find(t=>t.id===actor.link);
  actor.lastAiAction='attack';perform((prey||targets[0]).id,'bot');},3200);
 }
+// Transição entre rodadas (v0.68.0): placar da rodada e contagem regressiva, sem botão para prosseguir.
+// O tempo só corre com a aba visível e sem janela aberta; a nova rodada começa no "LUTE!".
+const ROUND_STEPS=Object.freeze([{key:'result',ms:1900},{key:'count',n:3,ms:900},{key:'count',n:2,ms:900},{key:'count',n:1,ms:900},{key:'go',ms:700}]);
+let roundTransition=null,countdownAudio=null;
+function stopRoundTransition(){const active=roundTransition;roundTransition=null;active?.stop();}
+function beginNextRound(){
+ dialog.close();dialogKind='';ZFX.clear();Efeitos.almaTomada.clear();clearStoneEffects();clearOniAuras();clearHunts();clearBookMarks();clearCloaks();
+ M.continueRound(state,now());manualPause=hiddenPause=false;selected=state.playerId||M.current(state).id;showOpening();
+}
+function countdownTone(n){
+ const {som,volume}=ArenaCardEffects.sound();if(!som||!volume)return;
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  countdownAudio??=new C();const ac=countdownAudio;if(ac.state==='suspended')ac.resume().catch(()=>{});
+  const t=ac.currentTime+.01,notes=n?[n===1?880:660]:[523,659,784,1047];
+  notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=n?'triangle':'square';o.frequency.value=f;
+   const at=t+(n?0:i*.06),len=n?.16:.42;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.12*volume*(n?1:.45),at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+len);
+   o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+len+.02);});
+ }catch(error){console.warn('Contagem regressiva',error);}
+}
+function startRoundTransition(){
+ if(roundTransition&&state.phase==='round-end')return;
+ stopRoundTransition();dialog.close();dialogKind='';
+ const winner=state.roundWinner,next=state.round+1,layer=document.createElement('div');
+ layer.id='round-transition';layer.className='round-transition';layer.dataset.team=state.draw?'draw':winner;
+ layer.setAttribute('role','status');layer.setAttribute('aria-live','assertive');
+ const title=state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner);
+ layer.innerHTML='<div class="rt-shade"></div><div class="rt-panel"><img class="rt-trophy" src="assets/menu-v036/trophy.webp" alt="">'+
+  '<p class="rt-title">'+escape(title)+'</p><div class="rt-score" aria-label="Placar: azul '+state.score.blue+', vermelho '+state.score.red+'"><b class="blue">'+state.score.blue+'</b><span>×</span><b class="red">'+state.score.red+'</b></div>'+
+  '<p class="rt-next">Rodada '+next+'</p><strong class="rt-count"></strong><small class="rt-note">'+(state.draw?'As equipes voltam com vida cheia.':'As duas equipes voltam com vida cheia. O cronômetro continua.')+'</small></div>';
+ stage.append(layer);
+ const count=layer.querySelector('.rt-count');
+ let index=-1,left=0,last=performance.now(),raf=0,done=false;
+ function enter(i){
+  index=i;const step=ROUND_STEPS[i];left=step.ms;layer.dataset.step=step.key;
+  if(step.key==='result')say(title+' · '+state.score.blue+' × '+state.score.red);
+  if(step.key==='count'){count.textContent=String(step.n);say('Rodada '+next+' em '+step.n+'…');countdownTone(step.n);}
+  if(step.key==='go'){count.textContent='LUTE!';countdownTone(0);beginNextRound();}
+  count.classList.remove('rt-pop');void count.offsetWidth;count.classList.add('rt-pop');
+ }
+ function finish(){
+  done=true;cancelAnimationFrame(raf);if(roundTransition===control)roundTransition=null;
+  layer.classList.add('rt-leaving');setTimeout(()=>layer.remove(),reduced||matchMedia('(prefers-reduced-motion: reduce)').matches?0:360);
+ }
+ function frame(time){
+  if(done)return;
+  const dt=Math.min(250,time-last);last=time;
+  if(!document.hidden&&!dialog.open)left-=dt;
+  if(left<=0){if(index+1<ROUND_STEPS.length)enter(index+1);else{finish();return;}}
+  raf=requestAnimationFrame(frame);
+ }
+ const control={stop(){done=true;cancelAnimationFrame(raf);layer.remove();}};
+ roundTransition=control;
+ enter(0);raf=requestAnimationFrame(frame);
+}
 function showResult(){const finished=state.phase==='finished',winner=state.roundWinner;
  if(finished){
   music.setContext('silent',{immediate:true});
@@ -1034,7 +1089,8 @@ function showResult(){const finished=state.phase==='finished',winner=state.round
    return;
   }
  }
- openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?'Três vitórias conquistadas. Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}dialog.close();dialogKind='';ZFX.clear();Efeitos.almaTomada.clear();clearStoneEffects();clearOniAuras();clearHunts();clearBookMarks();clearCloaks();M.continueRound(state,now());manualPause=hiddenPause=false;selected=state.playerId||M.current(state).id;showOpening();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
+ if(!finished){startRoundTransition();return;}
+ openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?'Três vitórias conquistadas. Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}beginNextRound();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
 function exportState(){const data={version:'0.63.0',mode:'single-player',elapsedMs:M.elapsed(state,now()),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='goghos-batalha-0.63.0.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function restart(){
  if(!recarga){resetSeries();return;}

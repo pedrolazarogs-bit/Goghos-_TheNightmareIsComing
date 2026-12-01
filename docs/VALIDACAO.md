@@ -1,3 +1,7 @@
+# Rodadas v0.68.0
+
+`npm run test:rodadas` confere o placar da rodada sem janela, a contagem 3-2-1 com a rodada ainda encerrada, a pausa com o Registro aberto, o “LUTE!” com a rodada 2 ativa, a equipe com vida cheia e o cancelamento ao reiniciar. `scripts/check-arena-music.js` passa com três rodadas seguidas sem clique e com a tela de vitória no fim.
+
 # Efeitos v0.67.0
 
 - `node tests/efeitos_v067.test.js`: confere a esquiva automática de Penxy contra Sam, registrada como defesa, o Lazer Descharge com os valores atuais de Dashow e os ganchos de cancelamento, pausa e moldura nos três arquivos.

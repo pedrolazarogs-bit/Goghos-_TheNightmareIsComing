@@ -60,7 +60,7 @@ O losango indica o fôlego impresso na carta, conforme confirmado pelo usuário.
 
 O jogador só pode atacar na vez do personagem escolhido, com ele vivo e com valor de ataque definido. Cartas com “—” não recebem dano inventado: o jogador pode passar a vez e os bots passam automaticamente após a espera normal. Se no futuro restarem apenas cartas sem ataque definido, a série para sem atribuir vencedor ou ponto. O modelo expõe ações separadas para jogador e bot e rejeita o controle de aliados ou adversários pelo caminho do jogador. Se ele for eliminado, a batalha prossegue entre os bots; não há transferência de controle.
 
-Cada um dos sete bots escolhe um adversário vivo com menor vida, sem bônus ocultos. Há espera de **3,2 segundos** antes de cada decisão automática, inclusive a dos aliados, além da transição de impacto de 650 ms (200 ms com efeitos reduzidos). O turno humano aguarda uma ação sem limite de tempo. Entre rodadas, o teste aguarda **Próxima rodada**.
+Cada um dos sete bots escolhe um adversário vivo com menor vida, sem bônus ocultos. Há espera de **3,2 segundos** antes de cada decisão automática, inclusive a dos aliados, além da transição de impacto de 650 ms (200 ms com efeitos reduzidos). O turno humano aguarda uma ação sem limite de tempo. Entre rodadas não há botão: desde a v0.68.0, o placar da rodada e a contagem 3, 2, 1 e “LUTE!” levam sozinhos à próxima rodada, e a contagem para enquanto uma janela está aberta.
 
 Esta versão não implementa conexões online. A distinção de controlador fica explícita no estado e no registro exportado para futura evolução.
 

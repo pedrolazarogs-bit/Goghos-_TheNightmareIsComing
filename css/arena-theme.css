@@ -288,3 +288,35 @@ body.single-player-arena{
 .single-player-arena .sky{background:linear-gradient(#0000 55%,#ffe0f640),url("../assets/cenarios-v066/cristais.webp") center 38%/cover}
 .single-player-arena #battle-viewport:before{background-image:url("../assets/cenarios-v066/cristais.webp")}
 .ability-icon{object-fit:contain}
+
+/* v0.68.0 · Transição entre rodadas: placar da rodada e contagem regressiva, sem botão. */
+.single-player-arena .round-transition{position:absolute;inset:0;z-index:70;pointer-events:none;display:grid;place-items:center}
+.single-player-arena .rt-shade{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 46%,#0a061a66,#0a061ad9);animation:rt-fade .35s ease-out both}
+.single-player-arena .rt-panel{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:70px;text-align:center;animation:rt-in .5s var(--spring) both}
+.single-player-arena .rt-trophy{width:96px;filter:drop-shadow(0 5px 0 #0008);animation:float 4s ease-in-out infinite}
+.single-player-arena .rt-title{margin:4px 0 0;padding:8px 34px 4px;font-size:34px;line-height:1;color:#fff;background:var(--ink);border:3px solid var(--rt-team,var(--gold));border-radius:4px;transform:skewX(-10deg);box-shadow:0 6px 0 #0008,0 0 26px color-mix(in srgb,var(--rt-team,var(--gold)) 55%,transparent);-webkit-text-stroke:0}
+.single-player-arena .round-transition[data-team=blue]{--rt-team:var(--blue)}
+.single-player-arena .round-transition[data-team=red]{--rt-team:var(--red)}
+.single-player-arena .rt-score{display:flex;align-items:center;gap:26px;margin:6px 0 0;font-size:96px;line-height:1}
+.single-player-arena .rt-score b{font-weight:400;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 #0009}
+.single-player-arena .rt-score b.blue{color:var(--blue)}.single-player-arena .rt-score b.red{color:var(--red)}
+.single-player-arena .rt-score span{font-size:46px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+.single-player-arena .round-transition[data-team=blue] .rt-score b.blue,.single-player-arena .round-transition[data-team=red] .rt-score b.red{animation:rt-point .7s .25s var(--spring) both}
+.single-player-arena .rt-next{margin:2px 0 0;font-size:26px;letter-spacing:4px;color:var(--gold);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s var(--spring)}
+.single-player-arena .rt-count{display:block;min-height:150px;font-size:150px;font-weight:400;line-height:1;color:var(--gold);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;text-shadow:0 8px 0 #0009,0 0 40px #ffe09b88}
+.single-player-arena .rt-note{font-size:15px;color:#e9e1ff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+.single-player-arena .round-transition:not([data-step=result]) .rt-next{opacity:1;transform:none}
+.single-player-arena .round-transition[data-step=result] .rt-count{visibility:hidden}
+.single-player-arena .round-transition[data-step=go] .rt-count{color:#fff;font-size:132px;text-shadow:0 8px 0 #0009,0 0 46px var(--rt-team,var(--gold))}
+.single-player-arena .round-transition[data-step=go] .rt-shade{animation:rt-out .7s ease-in both}
+.single-player-arena .rt-count.rt-pop{animation:rt-pop .62s var(--spring) both}
+.single-player-arena .round-transition.rt-leaving{animation:rt-out .36s ease-in both}
+/* A mensagem da vez some enquanto a transição ocupa o centro. */
+.single-player-arena:has(#round-transition) .battle-message{opacity:0;transition:opacity .2s}
+@keyframes rt-fade{from{opacity:0}}
+@keyframes rt-out{to{opacity:0}}
+@keyframes rt-in{from{opacity:0;transform:translateY(-18px) scale(.9)}}
+@keyframes rt-pop{from{opacity:0;transform:scale(1.9)}60%{opacity:1}}
+@keyframes rt-point{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
+.single-player-arena.reduced .round-transition *,.single-player-arena.reduced .round-transition{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.single-player-arena .round-transition,.single-player-arena .round-transition *{animation:none!important;transition:none!important}}

@@ -52,17 +52,18 @@ const {executablePath,lista}=require('./lib/selecao');
   for(let round=1;round<=3;round++){
    await page.locator('[data-battle-card="red-0"]').click();
    await page.locator('.tc-atk').click();
-   const next=button(round===3?'Nova série':'Próxima rodada');
-   await next.waitFor();
    if(round<3){
+    // v0.68.0: sem botão; o placar e a contagem regressiva abrem a próxima rodada sozinhos.
+    await page.locator('#round-transition').waitFor();
     assert(await page.evaluate(()=>!seriesAudio.paused&&seriesAudio.loop));
-    await next.click();
+    await page.waitForFunction(r=>GoghosBattle.snapshot().round===r+1&&GoghosBattle.snapshot().phase==='active',round,{timeout:20000});
     assert.equal((await music()).playCount,1);
-   }else{
-    assert.equal((await music()).tracks.length,0);
-    assert(await page.evaluate(()=>seriesAudio.paused));
-    await next.click();
+    continue;
    }
+   // A vitória do jogador encerra a série na tela de vitória; a trilha da arena para antes da troca de página.
+   await page.waitForURL(/vitoria\.html/,{timeout:20000});
+   await page.goto(lista(process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html'));
+   assert.equal((await music()).tracks.length,0);
   }
   await page.evaluate(()=>Math.random=()=>0.9);
   await button('Iniciar batalha').click();

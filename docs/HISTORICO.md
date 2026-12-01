@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v0.68.0 — Transição automática entre rodadas
+
+- Não há mais a janela com **Próxima rodada**. Quando uma rodada termina, o centro da arena mostra o troféu, quem fez o ponto (ou o empate) e o placar, com o ponto novo pulsando na cor da equipe.
+- Em seguida aparece “Rodada N” e a contagem regressiva 3, 2, 1, com um bipe a cada número, e depois “LUTE!”. A nova rodada começa sozinha no “LUTE!”, com as equipes de vida cheia. Ao todo são cerca de 5,5 s.
+- A contagem para enquanto uma janela está aberta (Registro, Como jogar) ou a aba está oculta, e continua de onde parou. **Reiniciar** durante a contagem cancela a transição.
+- O fim da série continua como antes: tela de vitória ou janela com **Nova série**.
+- Com “Efeitos” desligado ou movimento reduzido, a contagem acontece sem animações.
+- Teste novo: `scripts/check-rodadas-browser.js` (`npm run test:rodadas`). `scripts/check-arena-music.js` passou a esperar a contagem e a tela de vitória e voltou a passar.
+
 ## v0.67.0 — Efeitos de Dashow, Daztirry v3 e esquiva do Assassin
 
 Integrados os três arquivos de efeitos enviados. Os números continuam os da versão atual do jogo: os efeitos só exibem os valores, como dizem os próprios arquivos.
