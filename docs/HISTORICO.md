@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## v0.64.1 — Seleção mais viva
+
+Improvisos sobre a referência da v0.64.0, sem mudar a ordem, o tempo ou as regras da seleção.
+
+- Os bots “pensam” à vista: durante a vez, uma marca na cor da equipe passa por dois personagens fortes e depois trava na escolha, com o nome do bot.
+- Um balão de fala para cada equipe: o vermelho à esquerda e o azul à direita, como na referência. Os bots comentam o que baniram ou escolheram com falas variadas.
+- Na sua vez, o Líder azul (Bot5) sugere um personagem no balão e o marca com **DICA**; a sugestão não é selecionada sozinha.
+- BANNED cai sobre a faixa com impacto; o título salta a cada troca de vez; com as equipes prontas, a grade recua, as equipes brilham e o VS ganha cor.
+- Setas do teclado percorrem a grade.
+- Cenário provisório refeito com aqueduto, torre, viga com trepadeiras, muro com janelas, nuvens e aves. A marcação “? CENÁRIO DA SELEÇÃO” foi para o centro inferior; a arte definitiva continua pendente.
+- Efeitos reduzidos e a preferência do sistema desligam as novas animações.
+- O ZIP da arena passa a incluir `assets/arena/fonior.webp`, que faltava desde a carta revisada de Fonior e gerava erro quando ele entrava em campo.
+
 ## v0.64.0 — Seleção com banimentos antes da batalha
 
 Nova tela de seleção, feita a partir da referência enviada pelo autor. Ela abre antes de cada série da arena (arena-batalha.html, Play do menu e Reiniciar) e substitui a lista com sorteio dos sete bots.

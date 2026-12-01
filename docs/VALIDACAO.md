@@ -1,3 +1,9 @@
+# Seleção v0.64.1
+
+`npm run test:selecao` também confere a marca do bot que está pensando, os dois balões, a DICA do Líder na sua vez e o destaque final das equipes. O pacote `arena-original-v0.64.1.zip` foi extraído e aprovado no mesmo teste.
+
+[Imagem da seleção](previews/selecao-v0.64.1.png)
+
 # Seleção v0.64.0
 
 Revisão em 30/11/2026 (America/Sao_Paulo), com Node.js e Chromium.

@@ -12,9 +12,9 @@
 
 /* Cenário provisório: aproximação das ruínas da referência até a arte definitiva chegar. */
 .sel-scene,.sel-scene svg{position:absolute;inset:0;width:100%;height:100%}
-.sel-scene svg{filter:blur(2.5px) saturate(1.08)}
+.sel-scene svg{filter:blur(1.4px) saturate(1.08)}
 .sel-scene:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 45%,transparent 55%,#0a1a3340)}
-.sel .sel-scene-marker{position:absolute;left:16px;top:196px;display:flex;align-items:center;gap:6px;padding:4px 10px 2px 6px;border:2px solid var(--sel-ink);border-radius:999px;background:#fff6d6e6;color:var(--sel-ink);font-size:11px;letter-spacing:1px;cursor:help;z-index:3;box-shadow:0 2px 0 var(--sel-ink)}
+.sel .sel-scene-marker{position:absolute;left:50%;top:862px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 10px 2px 6px;border:2px solid var(--sel-ink);border-radius:999px;background:#fff6d6e6;color:var(--sel-ink);font-size:11px;letter-spacing:1px;cursor:help;z-index:3;box-shadow:0 2px 0 var(--sel-ink)}
 .sel-scene-marker b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sel-ink);color:#fff;font-size:14px;font-weight:400}
 .sel-back{position:absolute;left:14px;top:12px;z-index:4;padding:5px 13px 2px;border:3px solid var(--sel-ink);border-radius:999px;background:#fff6d6;color:var(--sel-ink);font-size:16px;text-decoration:none;box-shadow:0 3px 0 var(--sel-ink)}
 .sel-back:hover{background:#fff}
@@ -77,6 +77,16 @@
 .sel-owner:empty{display:none}
 .sel-pick[data-team=red] .sel-owner{background:#ff8fa3}.sel-pick[data-team=blue] .sel-owner{background:var(--sel-blue)}
 
+/* O bot da vez passa o olho pelas faixas antes de travar; o Líder azul sugere um nome na sua vez. */
+.sel-pick.is-eyed{z-index:2;transform:translateY(-3px) scale(1.06)}
+.sel-pick.is-eyed:before,.sel-pick.is-hint:before{content:'';position:absolute;inset:-7% -6% -7% -5%;z-index:-1;clip-path:var(--wedge);background:var(--eye,#6fd6ff)}
+.sel-pick.is-eyed[data-eye-team=red]{--eye:#ff5a6e}.sel-pick.is-eyed[data-eye-team=blue]{--eye:#6fd6ff}
+.sel-pick.is-eyed:after{content:attr(data-eye);position:absolute;right:2%;top:-14%;z-index:3;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;background:var(--eye);color:var(--sel-ink);font-size:10cqw;line-height:1.2;pointer-events:none;animation:sel-eye .25s cubic-bezier(.34,1.56,.64,1)}
+.sel-pick.is-hint:before{background:repeating-linear-gradient(110deg,#6fd6ff 0 8px,#ffffff 8px 14px);opacity:.85}
+.sel-pick.is-hint:after{content:'DICA';position:absolute;right:2%;top:-14%;z-index:3;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;background:#fff;color:#1675b6;font-size:10cqw;line-height:1.2;pointer-events:none}
+.sel-pick.just-locked .sel-stamp{animation:sel-slam .42s cubic-bezier(.2,1.6,.4,1)}
+.sel-pick.just-locked .sel-faixa{animation:sel-shake .36s ease-out}
+
 /* Painel de detalhes e confirmação, dentro da ponta do escudo. */
 .sel-focus{position:absolute;left:570px;top:546px;width:460px;height:214px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;text-align:center}
 .sel-focus-info{display:flex;flex-direction:column;align-items:center;gap:2px;-webkit-text-stroke:3px var(--sel-ink)}
@@ -94,10 +104,17 @@
 .sel[data-phase=done] .sel-confirm{font-size:26px;padding:11px 30px 7px;animation:sel-ready 1.1s ease-in-out infinite alternate}
 
 /* Balão de fala com os anúncios da seleção. */
-.sel-bubble{position:absolute;left:1352px;top:186px;width:232px;min-height:100px;z-index:3;display:flex;align-items:center;padding:10px 14px 8px;border:4px solid var(--sel-ink);border-radius:24px 30px 26px 22px;background:#fff;color:#17131f;box-shadow:0 5px 0 #0004}
-.sel-bubble:after{content:'';position:absolute;left:34px;bottom:-30px;width:42px;height:32px;background:var(--sel-ink);clip-path:polygon(0 0,100% 0,6% 100%)}
-.sel-bubble:before{content:'';position:absolute;left:39px;bottom:-21px;width:31px;height:24px;background:#fff;clip-path:polygon(0 0,100% 0,6% 100%);z-index:1}
-.sel-bubble p{font-size:16px;line-height:1.2;white-space:pre-line}
+.sel-bubble{position:absolute;top:186px;width:232px;min-height:100px;z-index:3;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:9px 14px 8px;border:4px solid var(--sel-ink);border-radius:24px 30px 26px 22px;background:#fff;color:#17131f;box-shadow:0 5px 0 #0004;transform-origin:50% 100%}
+.sel-bubble.blue{left:1352px}.sel-bubble.red{left:16px}
+.sel-bubble:after{content:'';position:absolute;bottom:-30px;width:42px;height:32px;background:var(--sel-ink)}
+.sel-bubble:before{content:'';position:absolute;bottom:-21px;width:31px;height:24px;background:#fff;z-index:1}
+.sel-bubble.blue:after{left:34px;clip-path:polygon(0 0,100% 0,6% 100%)}.sel-bubble.blue:before{left:39px;clip-path:polygon(0 0,100% 0,6% 100%)}
+.sel-bubble.red:after{right:34px;clip-path:polygon(0 0,100% 0,94% 100%)}.sel-bubble.red:before{right:39px;clip-path:polygon(0 0,100% 0,94% 100%)}
+.sel-speaker{font-size:13px;font-weight:400;letter-spacing:1px;line-height:1}
+.sel-bubble.red .sel-speaker{color:#c8102e}.sel-bubble.blue .sel-speaker{color:#1675b6}
+.sel-bubble p{font-size:16px;line-height:1.2}
+.sel[data-actor=bot][data-team=red] .sel-bubble.red,.sel[data-team=blue] .sel-bubble.blue{box-shadow:0 5px 0 #0004,0 0 0 3px #fff8,0 0 18px #fff9}
+.sel-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* Equipes na parte inferior. */
 .sel-strip{position:absolute;left:0;right:0;top:776px;bottom:0;z-index:1;background:linear-gradient(#0000006b,#000000a6)}
@@ -124,6 +141,16 @@
 .just-filled .sel-faixa{animation:sel-fill .45s cubic-bezier(.34,1.56,.64,1)}
 .just-filled.is-current .sel-faixa{animation:sel-fill .45s cubic-bezier(.34,1.56,.64,1)}
 
+/* Equipes prontas: a grade recua, as equipes brilham e o VS ganha cor. */
+.sel.sel-ready .sel-grid{opacity:.5;filter:saturate(.55);transition:opacity .5s,filter .5s}
+.sel.sel-ready :is(.sel-row,.sel-leader) .sel-faixa{animation:sel-turn 1.1s ease-in-out infinite alternate}
+.sel.sel-ready :is(.sel-row.red,.sel-leader.red) .sel-faixa{--glow:#ff5a6e}.sel.sel-ready :is(.sel-row.blue,.sel-leader.blue) .sel-faixa{--glow:#6fd6ff}
+.sel.sel-ready .sel-vs{color:#fff;-webkit-text-stroke:4px var(--sel-ink);text-shadow:-7px 0 0 var(--sel-red),7px 0 0 #6fd6ff,0 6px 0 #0006;animation:sel-vs .6s cubic-bezier(.34,1.56,.64,1),sel-vs-beat 1.3s ease-in-out .6s infinite alternate}
+@keyframes sel-eye{from{transform:scale(.4);opacity:0}}
+@keyframes sel-slam{from{transform:translateY(-50%) rotate(-8deg) scale(2.6);opacity:0}60%{opacity:1}}
+@keyframes sel-shake{20%{transform:translateX(-4px) rotate(-1.5deg)}45%{transform:translateX(4px) rotate(1.5deg)}70%{transform:translateX(-2px)}}
+@keyframes sel-vs{from{transform:scale(2.4);opacity:0}}
+@keyframes sel-vs-beat{to{transform:scale(1.08)}}
 @keyframes sel-turn{from{filter:drop-shadow(0 0 2px var(--glow,#ffe09b))}to{filter:drop-shadow(0 0 6px var(--glow,#ffe09b)) drop-shadow(0 0 14px var(--glow,#ffe09b)) brightness(1.12)}}
 @keyframes sel-fill{from{opacity:0;transform:translateY(-14px) scale(.8)}}
 @keyframes sel-hurry{to{transform:scale(1.14);color:#ff2a2a}}

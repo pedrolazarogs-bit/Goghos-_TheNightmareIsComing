@@ -17,7 +17,7 @@ Antes de cada série abre a tela de seleção (`js/selecao/modelo.js`, `js/selec
 4. Banidos e escolhidos não podem ser escolhidos de novo. Os oito personagens em campo são sempre diferentes.
 5. **Iniciar batalha** entrega as equipes à arena; cada personagem ocupa na batalha a mesma posição da seleção (ids `red-0`…`blue-3`). A batalha também começa sozinha 15 s depois da última escolha.
 
-O Líder é o primeiro membro da equipe: abre os banimentos e as escolhas e aparece em destaque. Ele não recebe regra extra em combate. `?personagem=Nome` pré-seleciona esse personagem na sua vez de escolher, se ainda estiver livre. `?selecao=lista` abre a lista antiga com sorteio e existe apenas para os testes de efeitos.
+O Líder é o primeiro membro da equipe: abre os banimentos e as escolhas e aparece em destaque. Na sua vez, o Líder azul sugere um personagem (DICA) no balão da equipe. Ele não recebe regra extra em combate. Durante a vez de um bot, a grade mostra os personagens que ele está considerando antes de travar a escolha. `?personagem=Nome` pré-seleciona esse personagem na sua vez de escolher, se ainda estiver livre. `?selecao=lista` abre a lista antiga com sorteio e existe apenas para os testes de efeitos.
 
 ## Série, rodadas e tempo
 

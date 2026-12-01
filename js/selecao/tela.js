@@ -9,29 +9,62 @@ const clock=()=>performance.now();
 // Ajustes de ritmo usados somente pelos testes automatizados.
 const testing=()=>root.GOGHOS_SELECAO_TESTE||{};
 const turnMs=()=>testing().turno??S.TURN_MS;
-const thinkMs=()=>testing().pensar??(900+Math.random()*900);
+const thinkMs=()=>testing().pensar??(1200+Math.random()*1000);
+const calm=()=>document.body.classList.contains('reduced')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 const BLUE_ROW=['blue-3','blue-2','blue-1'],RED_ROW=['red-1','red-2','red-3'];
+const LINES={
+ ban:['Nada de {n} hoje!','{n} está fora!','Esse não passa: {n}.','Banido! Tchau, {n}.','{n}? Nem pensar.'],
+ pick:['Vou de {n}!','{n} é meu!','Escolho {n}!','Com {n} a gente ganha!','{n}, bora!']
+};
+const line=(type,name)=>{const list=LINES[type];return list[Math.floor(Math.random()*list.length)].replace('{n}',name);};
 const SILHOUETTE='<svg class="sel-empty" viewBox="0 0 2048 1357" aria-hidden="true"><path class="sel-empty-base" d="M41 900 1735 0 1946 1124 1900 1357H471L41 990Z"/>'+
  '<path class="sel-empty-figure" d="M760 1357C790 1120 900 990 1040 940 930 860 880 740 900 610L860 330 1040 420C1120 380 1240 370 1330 400L1540 260 1520 560C1560 700 1520 830 1430 920 1590 980 1700 1120 1730 1357Z"/>'+
  '<text x="1250" y="760" text-anchor="middle">?</text></svg>';
-const SCENE='<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+
- '<defs><linearGradient id="sel-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a74d4"/><stop offset=".45" stop-color="#5eb0f2"/><stop offset=".72" stop-color="#bfe6ff"/></linearGradient>'+
- '<linearGradient id="sel-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7bb653"/><stop offset=".4" stop-color="#4f8d38"/><stop offset="1" stop-color="#25481d"/></linearGradient>'+
- '<linearGradient id="sel-stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9caa4"/><stop offset="1" stop-color="#9d8d6c"/></linearGradient>'+
- '<linearGradient id="sel-warm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c79a7c"/><stop offset="1" stop-color="#8e6a55"/></linearGradient>'+
- '<filter id="sel-soft"><feGaussianBlur stdDeviation="6"/></filter></defs>'+
- '<rect width="1600" height="900" fill="url(#sel-sky)"/>'+
- '<g fill="#fff" opacity=".92" filter="url(#sel-soft)"><ellipse cx="160" cy="250" rx="150" ry="55"/><ellipse cx="250" cy="220" rx="90" ry="60"/><ellipse cx="690" cy="150" rx="170" ry="50"/><ellipse cx="1240" cy="310" rx="200" ry="60"/><ellipse cx="1330" cy="280" rx="90" ry="55"/><ellipse cx="1500" cy="140" rx="160" ry="48"/><ellipse cx="940" cy="520" rx="260" ry="55"/><ellipse cx="420" cy="540" rx="220" ry="45"/></g>'+
- '<g fill="#cfdde0" opacity=".85"><path d="M980 600V430h26v-30h30v30h24v170zM1080 600V470h40v130zM420 600V455h30v-20h40v165zM330 600V500h44v100z"/></g>'+
- '<path fill="url(#sel-stone)" fill-rule="evenodd" d="M1120 720V170h480v550zM1215 720V360a85 85 0 0 1 170 0v360zM1435 720V350a80 80 0 0 1 160 0v370z"/>'+
- '<path fill="#8d7f62" opacity=".55" d="M1120 170h480v38h-480zM1120 520h480v22h-480z"/>'+
- '<path fill="url(#sel-warm)" d="M170 720V120l40-40 30 24 30-46 50 40v622z"/>'+
- '<path fill="url(#sel-warm)" d="M0 40h520l-20 62H0z"/>'+
- '<path fill="#9e9a86" fill-rule="evenodd" d="M330 720V470l60-30 70 20 60-36v296zM380 560h40v60h-40zM460 540h36v70h-36z"/>'+
- '<g fill="#3f7f31"><circle cx="70" cy="70" r="60"/><circle cx="170" cy="40" r="55"/><circle cx="300" cy="60" r="70"/><circle cx="430" cy="90" r="50"/><circle cx="250" cy="150" r="40"/><circle cx="1180" cy="190" r="60"/><circle cx="1290" cy="160" r="70"/><circle cx="1420" cy="175" r="55"/><circle cx="1560" cy="190" r="60"/><circle cx="600" cy="470" r="80"/><circle cx="700" cy="430" r="70"/><circle cx="900" cy="440" r="90"/><circle cx="1040" cy="470" r="70"/></g>'+
- '<g fill="#5ea544" opacity=".9"><circle cx="110" cy="60" r="32"/><circle cx="330" cy="40" r="38"/><circle cx="1250" cy="150" r="36"/><circle cx="1500" cy="170" r="34"/><circle cx="660" cy="430" r="40"/><circle cx="960" cy="420" r="44"/></g>'+
- '<path fill="url(#sel-grass)" d="M0 650C300 610 520 640 800 630S1300 600 1600 640V900H0z"/>'+
- '<g fill="#2f6a26"><circle cx="140" cy="690" r="70"/><circle cx="380" cy="700" r="56"/><circle cx="1180" cy="700" r="64"/><circle cx="1500" cy="690" r="76"/></g></svg>';
+// Cenário provisório inspirado nas ruínas da referência, gerado com sementes fixas até a arte definitiva chegar.
+const SCENE=(()=>{
+ let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const n=v=>Math.round(v);
+ const cloud=(x,y,s)=>{
+  let puffs='';
+  for(let i=0;i<7;i++){const k=i-3,r=(30+rnd()*20)*s*(1-Math.abs(k)/6);puffs+='<circle cx="'+n(x+k*30*s)+'" cy="'+n(y-r*.45)+'" r="'+n(r)+'"/>';}
+  const shade=puffs.replace(/cy="(\d+)"/g,(_,v)=>'cy="'+(Number(v)+n(12*s))+'"');
+  return '<ellipse cx="'+x+'" cy="'+n(y+8*s)+'" rx="'+n(118*s)+'" ry="'+n(20*s)+'" fill="#cfe5fa"/><g fill="#d6e9fb">'+shade+'</g><g fill="#fff">'+puffs+'</g>';
+ };
+ const greens=['#2c6427','#367a2f','#47913a','#5aa646','#6cb852'];
+ const foliage=(x,y,w,h,count)=>{let out='';for(let i=0;i<count;i++)out+='<circle cx="'+n(x+rnd()*w)+'" cy="'+n(y+rnd()*h)+'" r="'+n(12+rnd()*24)+'" fill="'+greens[Math.floor(rnd()*greens.length)]+'"/>';return out;};
+ const vines=(x,w,y,count,max)=>{let out='';for(let i=0;i<count;i++){const vx=n(x+rnd()*w),len=n(30+rnd()*max);out+='<path d="M'+vx+' '+y+'q'+n(rnd()*14-7)+' '+n(len/2)+' '+n(rnd()*10-5)+' '+len+'" stroke="#3a7a2e" stroke-width="'+n(3+rnd()*3)+'" fill="none" stroke-linecap="round"/><circle cx="'+vx+'" cy="'+(y+len)+'" r="5" fill="#4f9a3c"/>';}return out;};
+ const courses=(x,y,w,h,step,joint)=>{let d='';for(let row=0,yy=y+step;yy<y+h;row++,yy+=step){d+='M'+x+' '+yy+'h'+w;for(let xx=x+(row%2?joint/2:joint);xx<x+w;xx+=joint)d+='M'+xx+' '+(yy-step)+'v'+step;}return '<path d="'+d+'" stroke="#0000002e" stroke-width="2" fill="none"/>';};
+ const birds=[[690,95,1],[722,118,.8],[1118,64,.9],[860,150,.7],[300,120,.6]].map(([x,y,s])=>'<path d="M'+x+' '+y+'q'+n(9*s)+' '+n(-8*s)+' '+n(18*s)+' 0q'+n(9*s)+' '+n(-8*s)+' '+n(18*s)+' 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>').join('');
+ const aqueduct='M1110 730V150H1600V730ZM1195 730V385A95 95 0 0 1 1385 385V730ZM1430 730V380A90 90 0 0 1 1610 380V730Z'+
+  [1150,1230,1310,1390,1470,1550].map(x=>'M'+(x-26)+' 262V222A26 26 0 0 1 '+(x+26)+' 222V262Z').join('');
+ return '<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+
+  '<defs><linearGradient id="sel-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c68d0"/><stop offset=".42" stop-color="#4aa2ef"/><stop offset=".68" stop-color="#a6dbff"/><stop offset=".8" stop-color="#e2f4ff"/></linearGradient>'+
+  '<radialGradient id="sel-sun" cx=".18" cy=".05" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
+  '<linearGradient id="sel-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86c25a"/><stop offset=".35" stop-color="#57973d"/><stop offset="1" stop-color="#22451c"/></linearGradient>'+
+  '<linearGradient id="sel-stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ead9b0"/><stop offset=".55" stop-color="#c5ad80"/><stop offset="1" stop-color="#94805d"/></linearGradient>'+
+  '<linearGradient id="sel-warm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d6a283"/><stop offset=".6" stop-color="#b07c62"/><stop offset="1" stop-color="#7d5544"/></linearGradient>'+
+  '<linearGradient id="sel-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3bba0"/><stop offset="1" stop-color="#8b8670"/></linearGradient></defs>'+
+  '<rect width="1600" height="900" fill="url(#sel-sky)"/><rect width="1600" height="900" fill="url(#sel-sun)"/>'+
+  cloud(170,270,1.5)+cloud(470,175,1)+cloud(780,95,.85)+cloud(1160,115,1.25)+cloud(1440,330,1.35)+cloud(960,540,1.6)+cloud(380,545,1.3)+birds+
+  // Ruínas distantes e linha de árvores, com a névoa do horizonte.
+  '<g fill="#a9c6d3"><path d="M960 610V470H1010V440H1040V470H1090V610ZM1120 610V500A30 30 0 0 1 1180 500V610ZM1190 610V480H1236V610ZM360 610V450H392V425H430V610ZM450 610V500H496V610Z"/></g>'+
+  '<g fill="#73a383">'+foliage(0,560,1600,60,60)+'</g>'+
+  // Muro arruinado com janelas em arco.
+  '<path fill="url(#sel-wall)" fill-rule="evenodd" d="M300 730V470L360 448 420 462 470 430 530 452 600 440V730ZM350 620V560A22 22 0 0 1 394 560V620ZM450 610V545A24 24 0 0 1 498 545V610ZM540 640V575A20 20 0 0 1 580 575V640Z"/>'+
+  courses(300,470,300,260,34,58)+'<g>'+foliage(300,420,300,50,16)+'</g>'+
+  // Aqueduto à direita, com o céu visto pelos arcos.
+  '<path fill="url(#sel-stone)" fill-rule="evenodd" d="'+aqueduct+'"/>'+courses(1110,150,490,580,36,64)+
+  '<path fill="#00000026" d="M1110 262H1600V280H1110ZM1195 385A95 95 0 0 1 1385 385H1370A80 80 0 0 0 1210 385ZM1430 380A90 90 0 0 1 1610 380H1595A75 75 0 0 0 1445 380Z"/>'+
+  '<g>'+foliage(1100,120,500,50,30)+vines(1120,470,160,12,120)+'</g>'+
+  // Torre e viga à esquerda, cobertas de folhagem.
+  '<path fill="url(#sel-warm)" d="M160 730V120L196 84 232 104 268 62 330 96V730Z"/>'+courses(160,90,170,640,40,56)+
+  '<path fill="#b47e65" d="M0 26H560L540 100H0Z"/><path fill="#00000030" d="M0 86H544L540 100H0Z"/>'+
+  '<g>'+foliage(0,-10,560,60,40)+foliage(150,60,190,60,12)+vines(10,520,98,16,150)+'</g>'+
+  // Chão de grama com pedras soltas e arbustos.
+  '<path fill="url(#sel-grass)" d="M0 650C260 612 520 640 800 628S1320 600 1600 642V900H0Z"/>'+
+  '<g fill="#a69e86"><rect x="640" y="690" width="70" height="26" rx="10"/><rect x="900" y="702" width="52" height="22" rx="9"/><rect x="250" y="760" width="64" height="24" rx="10"/><rect x="1240" y="748" width="58" height="22" rx="9"/></g>'+
+  '<g>'+foliage(40,660,260,70,14)+foliage(1300,660,300,70,16)+'</g></svg>';
+})();
 let active=null;
 function figureFor(c){
  if(c.queueArt)return '<img class="sel-art" src="'+esc(c.queueArt)+'" alt="">';
@@ -52,8 +85,10 @@ function open(options){
  screen.id='selecao';screen.className='sel';screen.setAttribute('aria-label','Seleção de personagens: banimento e escolha');
  const back=options.back;
  const seatName=id=>S.seatById(id).name;
+ const leaderOf=team=>S.SEATS.find(seat=>seat.team===team&&seat.leader);
  const slot=(id,leader)=>'<div class="sel-slot'+(leader?' sel-leader-faixa':'')+'" data-seat="'+id+'"><div class="sel-faixa"></div><span class="sel-seat-name">'+esc(seatName(id))+'</span></div>';
  const banSlots=team=>S.ORDER.filter(o=>o.type==='ban'&&S.seatById(o.seat).team===team).map(o=>'<div class="sel-ban-slot" data-seat="'+o.seat+'"><div class="sel-faixa"></div><small>'+esc(seatName(o.seat))+'</small></div>').join('');
+ const bubble=team=>'<div class="sel-bubble '+team+'" aria-hidden="true"><b class="sel-speaker"></b><p></p></div>';
  screen.innerHTML='<div class="sel-scene">'+SCENE+'</div>'+
   '<button type="button" class="sel-scene-marker" data-art-needed="selecao" aria-label="Arte pendente: cenário da seleção"><b>?</b><small>CENÁRIO DA SELEÇÃO</small></button>'+
   (back?'<a class="sel-back" href="'+esc(back.getAttribute('href')||'')+'">'+esc(back.textContent)+'</a>':'')+
@@ -64,7 +99,7 @@ function open(options){
   '<div class="sel-timer"><time id="sel-time">15s</time><small id="sel-phase"></small></div>'+
   '<div class="sel-grid" role="group" aria-label="Personagens disponíveis">'+deck.map((c,i)=>'<button type="button" class="sel-pick" data-index="'+i+'"><span class="sel-faixa">'+figureFor(c)+'</span><span class="sel-stamp" aria-hidden="true"></span><span class="sel-owner" aria-hidden="true"></span></button>').join('')+'</div>'+
   '<div class="sel-focus" id="sel-focus"><div class="sel-focus-info" id="sel-info"></div><button type="button" class="sel-confirm" id="sel-confirm" hidden></button></div>'+
-  '<div class="sel-bubble"><p id="sel-say" role="status" aria-live="polite"></p></div>'+
+  bubble('red')+bubble('blue')+'<p class="sel-live" id="sel-say" role="status" aria-live="polite"></p>'+
   '<div class="sel-strip" aria-hidden="true"></div><div class="sel-band red" aria-hidden="true"></div><div class="sel-band blue" aria-hidden="true"></div>'+
   '<div class="sel-leader red"><span class="sel-leader-tag">Líder</span>'+slot('red-0',true)+'</div>'+
   '<div class="sel-leader blue"><span class="sel-leader-tag">Líder</span>'+slot('blue-0',true)+'</div>'+
@@ -75,19 +110,23 @@ function open(options){
  host.append(screen);
  const $=selector=>screen.querySelector(selector);
  const picks=[...screen.querySelectorAll('.sel-pick')];
- let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),lastLine='',finished=false;
+ let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null;
  const ctl={screen,state:st};
  function turn(){return S.current(st);}
  function playerTurn(){const t=turn();return !!t&&t.seat.controller==='player';}
- function info(index,prefix=''){
+ function info(index){
   if(index===null||index===undefined)return '';
   const c=deck[index];
-  return prefix+'<strong>'+esc(c.name)+'</strong><span>'+esc([c.role,c.title].filter(Boolean).join(' · '))+'</span>'+
+  return '<strong>'+esc(c.name)+'</strong><span>'+esc([c.role,c.title].filter(Boolean).join(' · '))+'</span>'+
    '<dl><div><dt>PV</dt><dd>'+c.maxHp+'</dd></div><div><dt>ATQ</dt><dd>'+attackText(c)+'</dd></div><div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div></dl>';
  }
- function say(text){
-  const t=turn(),prompt=t&&t.seat.controller==='player'?(t.type==='ban'?'Sua vez: escolha quem banir.':'Sua vez: escolha seu personagem.'):'';
-  $('#sel-say').textContent=[text,prompt].filter(Boolean).join('\n');
+ // Cada equipe fala no seu balão; o texto completo também vai para a região anunciada aos leitores de tela.
+ function speak(team,speaker,text,announce=speaker+': '+text){
+  const box=$('.sel-bubble.'+team);
+  box.querySelector('.sel-speaker').textContent=speaker;
+  box.querySelector('p').textContent=text;
+  if(!calm())box.animate([{transform:'scale(.82)',opacity:.4},{transform:'scale(1)',opacity:1}],{duration:260,easing:'cubic-bezier(.34,1.56,.64,1)'});
+  $('#sel-say').textContent=announce;
  }
  function fillFaixa(box,index,stamp){
   const key=index===null||index===undefined?'':String(index);
@@ -96,23 +135,41 @@ function open(options){
   box.innerHTML=key===''?SILHOUETTE:figureFor(deck[index])+(stamp?'<span class="sel-stamp" aria-hidden="true">'+stamp+'</span>':'');
   return key!=='';
  }
+ // O bot da vez passa o olho por alguns personagens antes de travar a escolha.
+ function markEye(index){
+  if(eyed===index)return;
+  picks[eyed]?.classList.remove('is-eyed');
+  eyed=index;
+  const button=picks[index];
+  if(!button)return;
+  const t=turn();
+  button.dataset.eye=t?t.seat.name:'';
+  button.dataset.eyeTeam=t?t.seat.team:'';
+  button.classList.add('is-eyed');
+ }
  function render(){
   const t=turn();
   screen.dataset.phase=t?t.type:'done';
   screen.dataset.actor=t?t.seat.controller:'';
   screen.dataset.team=t?t.seat.team:'';
-  $('#sel-title').textContent=!t?'EQUIPES PRONTAS!':t.seat.controller==='player'?'SUA VEZ!':'VEZ DE '+t.seat.name+'!';
+  screen.classList.toggle('sel-ready',!t);
+  const title=$('#sel-title'),heading=!t?'EQUIPES PRONTAS!':t.seat.controller==='player'?'SUA VEZ!':'VEZ DE '+t.seat.name+'!';
+  if(title.textContent!==heading){
+   title.textContent=heading;
+   if(!calm())title.animate([{transform:'scale(.7) rotate(-3deg)',opacity:.3},{transform:'scale(1.06)',opacity:1,offset:.7},{transform:'none'}],{duration:380,easing:'ease-out'});
+  }
   $('#sel-phase').textContent=!t?'TUDO PRONTO':(t.type==='ban'?'BANIMENTO ':'ESCOLHA ')+t.number+'/'+t.total;
   picks.forEach((button,index)=>{
    const status=S.statusOf(st,index),c=deck[index];
    button.dataset.status=status?status.type:'';
    button.classList.toggle('is-selected',selected===index);
    button.classList.toggle('is-selectable',!status&&playerTurn());
+   button.classList.toggle('is-hint',playerTurn()&&hint===index&&selected!==index&&!status);
    button.setAttribute('aria-pressed',String(selected===index));
    button.querySelector('.sel-stamp').textContent=status?(status.type==='ban'?'BANNED':'ESCOLHIDO'):'';
    button.querySelector('.sel-owner').textContent=status?status.seat.name:'';
    button.dataset.team=status?status.seat.team:'';
-   button.setAttribute('aria-label',c.name+(status?(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name:', disponível')+(selected===index?', selecionado':''));
+   button.setAttribute('aria-label',c.name+(status?(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name:', disponível')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&!status?', sugerido pelo Líder':''));
   });
   for(const box of screen.querySelectorAll('.sel-ban-slot')){
    const ban=st.bans.find(b=>b.seat===box.dataset.seat);
@@ -151,22 +208,40 @@ function open(options){
   screen.classList.toggle('sel-hurry',left<=5);
  }
  function startStep(){
-  const t=turn();
-  selected=null;
-  deadline=clock()+turnMs();
-  botAt=t&&t.seat.controller==='bot'?clock()+thinkMs():null;
-  if(t&&t.seat.controller==='player'&&t.type==='pick'&&requested>=0&&!S.statusOf(st,requested))selected=requested;
-  say(lastLine);
+  const t=turn(),now=clock();
+  selected=null;hint=null;plan=null;markEye(null);
+  deadline=now+turnMs();
+  botAt=t&&t.seat.controller==='bot'?now+thinkMs():null;
+  if(t&&t.seat.controller==='bot'){
+   // A escolha do bot é decidida no início da vez; os outros dois olhares são despistes entre os mais fortes.
+   const final=S.botChoice(st);
+   const pool=S.available(st).filter(i=>i!==final).sort((a,b)=>st.power[b]-st.power[a]).slice(0,10);
+   const decoy=()=>pool.length?pool.splice(Math.floor(Math.random()*pool.length),1)[0]:final;
+   plan={final,hops:[decoy(),decoy(),final],from:now,to:botAt};
+   markEye(plan.hops[0]);
+  }
+  if(t&&t.seat.controller==='player'){
+   hint=S.botChoice(st);
+   if(t.type==='pick'&&requested>=0&&!S.statusOf(st,requested))selected=requested;
+   const leader=leaderOf('blue').name,name=deck[hint].name;
+   speak('blue',leader,t.type==='ban'?'Sua vez! Sugiro banir '+name+'.':'Sua vez! Que tal '+name+'?',
+    (t.type==='ban'?'Sua vez: escolha quem banir.':'Sua vez: escolha seu personagem.')+' '+leader+' sugere '+name+'.');
+  }
+  if(!t){
+   speak('red',leaderOf('red').name,'Vamos ver quem vence!');
+   speak('blue',leaderOf('blue').name,'Equipes prontas! Boa sorte!','Equipes prontas! Clique em Iniciar batalha.');
+  }
   render();
   if(!t)$('#sel-confirm').focus({preventScroll:true});
  }
  function perform(index,how){
   const t=turn();
   if(!t||!S.act(st,t.seat.id,index,how))return false;
-  const name=deck[index].name,verb=t.type==='ban'?'banido':'escolhido';
-  lastLine=how==='tempo'?'Tempo esgotado! '+name+' foi '+verb+' automaticamente.':
-   t.seat.controller==='player'?(t.type==='ban'?'Você baniu ':'Você escolheu ')+name+(t.type==='ban'?'.':'!'):
-   t.seat.name+(t.type==='ban'?' baniu ':' escolheu ')+name+'!';
+  const name=deck[index].name,leader=leaderOf('blue').name;
+  if(how==='tempo')speak('blue',leader,'Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' para você.','Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' automaticamente.');
+  else if(t.seat.controller==='player')speak('blue',leader,t.type==='ban'?'Boa! '+name+' está fora.':'Boa escolha! '+name+' no time.',(t.type==='ban'?'Você baniu ':'Você escolheu ')+name+'.');
+  else speak(t.seat.team,t.seat.name,line(t.type,name),t.seat.name+(t.type==='ban'?' baniu ':' escolheu ')+name+'.');
+  picks[index].classList.add('just-locked');
   inspected=null;
   startStep();
   return true;
@@ -181,16 +256,19 @@ function open(options){
  }
  function tick(){
   const now=clock(),dt=now-last;last=now;
-  if(document.hidden){deadline+=dt;if(botAt!==null)botAt+=dt;return;}
+  if(document.hidden){deadline+=dt;if(botAt!==null){botAt+=dt;plan.from+=dt;plan.to+=dt;}return;}
   const t=turn();
   if(!t){if(now>=deadline)begin();else updateTimer();return;}
-  if(botAt!==null&&now>=botAt){perform(S.botChoice(st),'bot');return;}
+  if(plan){
+   if(now>=plan.to){perform(plan.final,'bot');return;}
+   const progress=(now-plan.from)/Math.max(1,plan.to-plan.from);
+   markEye(plan.hops[progress<.38?0:progress<.72?1:2]);
+  }
   if(now>=deadline){perform(S.autoChoice(st),'tempo');return;}
   updateTimer();
  }
  screen.addEventListener('click',event=>{
-  const marker=event.target.closest('.sel-scene-marker');
-  if(marker){say('Arte pendente: envie o cenário de ruínas da referência em 16:9 para substituir o fundo provisório.');return;}
+  if(event.target.closest('.sel-scene-marker')){speak('blue','Arte pendente','Envie o cenário de ruínas da referência em 16:9 para substituir este fundo provisório.');return;}
   const button=event.target.closest('.sel-pick');
   if(!button)return;
   const index=Number(button.dataset.index);
@@ -204,12 +282,21 @@ function open(options){
  const grid=$('.sel-grid');
  grid.addEventListener('pointerover',look);grid.addEventListener('focusin',look);
  grid.addEventListener('pointerout',unlook);grid.addEventListener('focusout',unlook);
- screen.addEventListener('animationend',event=>event.target.closest?.('.just-filled')?.classList.remove('just-filled'));
+ // Setas percorrem a grade de seis colunas.
+ grid.addEventListener('keydown',event=>{
+  const step={ArrowRight:1,ArrowLeft:-1,ArrowDown:6,ArrowUp:-6}[event.key],from=picks.indexOf(event.target.closest('.sel-pick'));
+  if(!step||from<0)return;
+  const to=from+step;
+  if(to<0||to>=picks.length)return;
+  event.preventDefault();picks[to].focus();
+ });
+ screen.addEventListener('animationend',event=>event.target.closest?.('.just-filled,.just-locked')?.classList.remove('just-filled','just-locked'));
  const timer=setInterval(tick,100);
  ctl.close=()=>{clearInterval(timer);screen.remove();};
- ctl.snapshot=()=>({...JSON.parse(JSON.stringify(st)),turn:turn(),selected,remainingMs:Math.max(0,deadline-clock())});
+ ctl.snapshot=()=>({...JSON.parse(JSON.stringify(st)),turn:turn(),selected,hint,eyed,remainingMs:Math.max(0,deadline-clock())});
  active=ctl;
- lastLine='A seleção começou! Cada participante bane um personagem.';
+ speak('red',leaderOf('red').name,'Eu começo banindo!');
+ speak('blue',leaderOf('blue').name,'Fique de olho no tempo: 15 s por vez.','A seleção começou! Cada participante bane um personagem.');
  startStep();
  return ctl;
 }
