@@ -38,7 +38,11 @@ assert(Math.abs(box.width-1218*s)<1e-6&&Math.abs(box.top-(250-2230*s+14*s))<1e-6
 // Estrelas de habilidade.
 for(const c of M.deck){const icon=I.forCard(c);if(icon)assert(fs.existsSync(path.join(root,icon)),icon);}
 assert.equal(I.forCard(M.deck.find(c=>c.name==='Penxy')),'assets/icones-v066/habilidades/penxy.png');
-assert.equal(I.forCard(M.deck.find(c=>c.name==='Unicorn')),null,'Sem estrela avulsa, continua o recorte da carta');
+// v0.69.0: todo personagem da arena com carta tem estrela própria; a de cada um combina com a estrela impressa na carta.
+for(const c of M.deck)if(c.name!=='Zédia')assert(I.forCard(c),c.name+' tem estrela de habilidade própria');
+assert.equal(I.forCard(M.deck.find(c=>c.name==='Zédia')),null,'Zédia ainda sem carta');
+const iconOf=n=>I.forCard(M.deck.find(c=>c.name===n)).split('/').pop();
+assert.deepEqual(['Nully','Stally','Dashow Only','Unicorn','Sam','Eletric','Petra','Zeneerian'].map(iconOf),['katana.png','kick.png','switch.png','celestial.png','combo.png','electric.png','wear.png','immune.png']);
 const icons=JSON.parse(fs.readFileSync(path.join(root,'assets/icones-v066/manifest.json'),'utf8'));
 for(const f of icons.files)assert(fs.existsSync(path.join(root,'assets',f.file)),f.file);
 const reload=JSON.parse(fs.readFileSync(path.join(root,'assets/recarregamento-v065/manifest.json'),'utf8')).files[0];

@@ -1,9 +1,9 @@
 {
- "version": "0.66.0",
- "note": "Ícones e cenários exclusivos enviados pelo autor. Estrelas de habilidade recortadas pela transparência; os nomes de arquivo usam a chave da habilidade em js/penxy/profiles.js. extra-* ainda sem personagem definido.",
+ "version": "0.69.0",
+ "note": "Ícones e cenários exclusivos enviados pelo autor. Cada estrela usa a chave da habilidade de js/penxy/profiles.js; zikssy, alex, sheriff-verde, trucc e karma são de personagens fora da arena. Seis estrelas (celestial, combo, electric, wear, switch, immune) juntam a moldura enviada ao símbolo impresso na carta, porque não vieram avulsas.",
  "files": [
   {
-   "file": "icones-v066/habilidades/switch.png",
+   "file": "icones-v066/habilidades/karma.png",
    "sourceSha256": "286327355a1c441f9571fc0c11cf977af26d049b54e9a2e032941edc084cba74",
    "size": [
     300,
@@ -115,7 +115,7 @@
    ]
   },
   {
-   "file": "icones-v066/habilidades/kick.png",
+   "file": "icones-v066/habilidades/katana.png",
    "sourceSha256": "e68c7dc72e0a7a6cdef4c938b44902975bb78628522ec5177da770b54af33170",
    "size": [
     300,
@@ -187,7 +187,7 @@
    ]
   },
   {
-   "file": "icones-v066/habilidades/extra-rosto-irritado.png",
+   "file": "icones-v066/habilidades/zikssy.png",
    "sourceSha256": "06dfd6bf81ba754b0d7abd1d4f070ddb92a0b84bb4a7799daf0f8bdeec13da38",
    "size": [
     300,
@@ -195,7 +195,7 @@
    ]
   },
   {
-   "file": "icones-v066/habilidades/extra-caveira.png",
+   "file": "icones-v066/habilidades/alex.png",
    "sourceSha256": "f28e0819c4a5a356d19fa582ff7911f82271f7331ccc554460d0793c4bd55e41",
    "size": [
     300,
@@ -203,7 +203,7 @@
    ]
   },
   {
-   "file": "icones-v066/habilidades/extra-orbita.png",
+   "file": "icones-v066/habilidades/kick.png",
    "sourceSha256": "d9b80bb3aaf965d204a5fede943c832a6e6c36f68bf38aa37e99c937c76f605c",
    "size": [
     300,
@@ -211,7 +211,7 @@
    ]
   },
   {
-   "file": "icones-v066/habilidades/extra-x1.png",
+   "file": "icones-v066/habilidades/sheriff-verde.png",
    "sourceSha256": "a45b3a96310d0c0ab799d4de2761c1079c7bb4d51c083c926429b38d4e8a9a31",
    "size": [
     300,
@@ -219,7 +219,7 @@
    ]
   },
   {
-   "file": "icones-v066/habilidades/extra-max.png",
+   "file": "icones-v066/habilidades/trucc.png",
    "sourceSha256": "f27b105578efff8aa58eb2cdef989277dea85f8b78457bba62f692b2d8d2f449",
    "size": [
     300,
@@ -298,6 +298,36 @@
     1536,
     1024
    ]
+  },
+  {
+   "file": "icones-v066/habilidades/celestial.png",
+   "sha256": "725b4649b5e516b150082d400b68a29694052f93ada7f53c373c6c4893bc0361",
+   "note": "moldura de uma estrela enviada (62d738db) com o símbolo impresso na carta de unicorn; sem estrela avulsa recebida"
+  },
+  {
+   "file": "icones-v066/habilidades/combo.png",
+   "sha256": "b1fc4602117864421dc8e532eed66a18bc59e18c6c9596788d9591181dac1396",
+   "note": "moldura de uma estrela enviada (62d738db) com o símbolo impresso na carta de sam; sem estrela avulsa recebida"
+  },
+  {
+   "file": "icones-v066/habilidades/electric.png",
+   "sha256": "743884e0367e262f2168350ed80750aed5bc0757205a037fb6b7d465c8c6c023",
+   "note": "moldura de uma estrela enviada (62d738db) com o símbolo impresso na carta de eletric; sem estrela avulsa recebida"
+  },
+  {
+   "file": "icones-v066/habilidades/wear.png",
+   "sha256": "ac180c39dc25e948eb4ee313c24579d0ea3e4c5dc2621d99b1a8a7dd7f6e3d64",
+   "note": "moldura de uma estrela enviada (62d738db) com o símbolo impresso na carta de petra; sem estrela avulsa recebida"
+  },
+  {
+   "file": "icones-v066/habilidades/switch.png",
+   "sha256": "f28d38b5a97edda8c81b98a7170c222d65f6b54ea630be1ff3a5bb5682b1b347",
+   "note": "moldura de uma estrela enviada (62d738db) com o símbolo impresso na carta de dashow-only; sem estrela avulsa recebida"
+  },
+  {
+   "file": "icones-v066/habilidades/immune.png",
+   "sha256": "fd9003401126d856cd1b54bf06aafc53a218f227f0d3c572359b2fcc7e3c318d",
+   "note": "moldura de uma estrela enviada (62d738db) com o símbolo impresso na carta de zeneerian (carta impressa do kit); sem estrela avulsa recebida"
   }
  ]
 }

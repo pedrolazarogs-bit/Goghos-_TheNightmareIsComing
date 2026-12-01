@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## v0.69.0 — Estrelas de habilidade com arte própria para todos
+
+- A estrela da habilidade agora usa sempre a arte individual, nunca o recorte da carta: no botão de habilidade, no painel, na ficha e na seleção.
+- Conferi cada estrela enviada com a estrela impressa na carta e corrigi três trocas da v0.66.0:
+  - o golpe de katana é do Nully (estava no Stally);
+  - a órbita com estrelas é do Stally (Voadora);
+  - a seta de troca é do Karma, não do Dashow.
+- Cinco estrelas enviadas são de personagens que não estão na arena e ficaram guardadas com o nome deles: Zikssy, Alex, Sheriff · verde, Trucc e Karma.
+- Unicorn, Sam, Eletric, Petra, Dashow Only e Zeneerian não tinham estrela avulsa. As estrelas deles usam a moldura de uma estrela enviada com o símbolo impresso na própria carta (escudo com flor, soco, raio, bateria, lua e mariposa). A montagem foi conferida refazendo a do DD-X e comparando com a estrela enviada.
+- Só Zédia, que ainda não tem carta, continua com a marcação “?”.
+
 ## v0.68.0 — Transição automática entre rodadas
 
 - Não há mais a janela com **Próxima rodada**. Quando uma rodada termina, o centro da arena mostra o troféu, quem fez o ponto (ou o empate) e o placar, com o ponto novo pulsando na cor da equipe.

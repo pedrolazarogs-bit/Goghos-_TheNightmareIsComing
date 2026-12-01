@@ -1,3 +1,9 @@
+# Estrelas v0.69.0
+
+- Grade de conferência: estrela impressa em cada carta lado a lado com a estrela usada. Todas combinam, inclusive as de Nully, Stally e Dashow, que estavam trocadas.
+- `node tests/cartas_virgens.test.js` confere que todo personagem com carta tem estrela própria e os arquivos de Nully, Stally, Dashow, Unicorn, Sam, Eletric, Petra e Zeneerian.
+- No navegador, o botão de habilidade mostra as estrelas novas de Nully (Corte Preciso), Unicorn (Estrela Celeste) e Sam (Mega Combo), sem erros.
+
 # Rodadas v0.68.0
 
 `npm run test:rodadas` confere o placar da rodada sem janela, a contagem 3-2-1 com a rodada ainda encerrada, a pausa com o Registro aberto, o “LUTE!” com a rodada 2 ativa, a equipe com vida cheia e o cancelamento ao reiniciar. `scripts/check-arena-music.js` passa com três rodadas seguidas sem clique e com a tela de vitória no fim.
