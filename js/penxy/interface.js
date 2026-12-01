@@ -476,7 +476,7 @@ function renderTeam(team){
   const wearSpeed=button.querySelector('.printed-speed');if(wearSpeed)wearSpeed.textContent=M.effectiveSpeed(c)??'—';
   const speedLabel=button.querySelector('.placeholder-speed');if(speedLabel)speedLabel.textContent=M.effectiveSpeed(c)+' VEL';
   const power=M.attackPower(state,c);
-  button.querySelector('.printed-attack').textContent=c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':power===null?'—':c.hits>1&&power===c.atk?c.baseAtk+'×'+c.hits:power;
+  ArenaArt.setAttack(button,c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':power===null?'—':c.hits>1&&power===c.atk?c.baseAtk+'×'+c.hits:power);
  });
 }
 const supportById=id=>M.supportCards.find(card=>card.id===id);
@@ -586,7 +586,7 @@ function renderQueue(){
   face.setAttribute('aria-hidden','true');
   // Supplied ribbons fill the wedge; a card without one shows its own art cut to the same wedge.
   const ribbon=card&&ArenaArt.ribbon(card),wedge=card&&(card.name==='Penxy'||!!M.deck[card.art]?.queueArt);
-  face.innerHTML=(ribbon&&wedge?'<img class="q-art" src="'+ribbon+'" alt="">':ribbon?'<span class="q-cut"><img class="q-card" src="'+ribbon+'" alt=""></span>':card?'<b class="q-missing">?</b>':'')+'<span class="queue-chip"><small>'+labels[index]+'</small>'+(card?escape(card.name):'—')+'</span>';
+  face.innerHTML=(ribbon&&wedge?'<img class="q-art" src="'+ribbon+'" alt="">':ribbon?'<span class="q-cut"><img class="q-card" src="'+ribbon+'" alt=""></span>':card?'<img class="q-art q-empty" src="assets/icones-v066/faixa-vazia.png" alt="">':'')+'<span class="queue-chip"><small>'+labels[index]+'</small>'+(card?escape(card.name):'—')+'</span>';
   // Only a change of occupant animates. Pauses and redraws retain the same buttons.
   button.replaceChildren(face);
   if(!previous||!card||reduced||matchMedia('(prefers-reduced-motion: reduce)').matches)return;

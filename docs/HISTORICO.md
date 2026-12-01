@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## v0.66.0 — Cartas virgens, contornos na forma da carta e ícones exclusivos
+
+- **Cartas virgens:** 23 das 24 cartas recebidas entram na arena; a Sheriff · verde fica guardada, porque não está no elenco da arena. Os arquivos ficam em `assets/cartas-virgens-v066/`, com o hash de cada original no manifesto. Todas usam a mesma moldura, recortada por uma silhueta comum, sem sobras nem fundo. O jogo escreve velocidade, fôlego, parry, mana, nome, ataque e vida no lugar e no estilo das cartas impressas: nome à esquerda, nome do ataque com “|”, multiplicador e “Atk” menores e vida grande com “Life”. Não há mais retângulos tapando os números antigos.
+- **Classes pelo losango inferior:** Vaglar · preto e Eletric passam a Mago (lua), Endrik a Destroyer (mira) e Dashow Only a Tank (raio). Dashow recebe o escudo de −5% impresso na carta; Z-Zus mantém −20%.
+- **Contornos das habilidades:** auras e marcas usavam a caixa inteira do botão da carta, faixa de vida incluída, e desenhavam um retângulo arredondado. Agora usam o formato real da moldura (`js/penxy/card-shape.js`). Isso vale para as auras de Mike e Cavaleiro, a mente de Penxy, a estrela da Unicorn, as marcas de Draktar e Vaglar, o vínculo de Z-Zus, a barreira e as rachaduras de Daztirry e o brilho recortado de Mike e Cavaleiro.
+- **Ícones exclusivos:** 23 estrelas de habilidade substituem o recorte da carta no painel, no botão de habilidade e na ficha. A seleção mostra a estrela, o coração (PV), a espada (ATQ) e o fôlego. A faixa vazia com “?” enviada substitui as silhuetas desenhadas na seleção e na fila.
+- **Cenários:** o céu de cristais fica atrás do piso da arena e o céu azul atrás das ruínas provisórias da seleção.
+
 ## v0.65.0 — Tela de recarregamento e transições em fade
 
 - Nova tela de recarregamento com a arte enviada pelo autor (`assets/recarregamento-v065/tela.png`, hash no manifesto). A faixa de dica impressa é coberta por uma faixa viva com a mesma forma, a fonte German Beauty e um círculo girando; dicas longas alongam a faixa.

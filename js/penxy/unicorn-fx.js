@@ -805,7 +805,8 @@
       draw(g) {
         const out = this.closing ? clamp((this.t - this.closeAt) / 0.4, 0, 1) : 0;
         if (out >= 1) { this.dead = true; return; }
-        const R = rectOf(ally), a = clamp(this.t / 0.4, 0, 1) * (1 - out);
+        const R = (global.GoghosCardShape && global.GoghosCardShape.bounds(ally)) || rectOf(ally), a = clamp(this.t / 0.4, 0, 1) * (1 - out);
+        const outline = pad => global.GoghosCardShape ? global.GoghosCardShape.path(g, R, pad) : rrPath(g, R.x - pad, R.y - pad, R.w + pad * 2, R.h + pad * 2, 16);
         let st;
         if (g.createConicGradient) {
           st = g.createConicGradient(this.t * 1.2, R.cx, R.cy);
@@ -817,9 +818,9 @@
         const pulse = 0.65 + 0.25 * Math.sin(this.t * 3);
         g.globalCompositeOperation = 'lighter'; g.strokeStyle = st; g.lineJoin = 'round';
         g.shadowColor = C.pink; g.shadowBlur = 24; g.globalAlpha = a * 0.3; g.lineWidth = 14;
-        rrPath(g, R.x - 5, R.y - 5, R.w + 10, R.h + 10, 18); g.stroke();
+        outline(5); g.stroke();
         g.globalAlpha = a * pulse; g.lineWidth = 5; g.shadowBlur = 14;
-        rrPath(g, R.x - 4, R.y - 4, R.w + 8, R.h + 8, 16); g.stroke();
+        outline(4); g.stroke();
       }
     };
   }

@@ -6,6 +6,19 @@ O catálogo mantém as 32 cartas, usando a busca ou o seletor. No computador, 31
 
 `js/ui/card_values.js` usa coordenadas específicas das 32 artes, a fonte original do jogo e as duas cores do fundo sob os dígitos. As camadas seguem o mesmo enquadramento proporcional da imagem, inclusive no retrato que usa a carta completa. Nenhum PNG foi editado; os valores de base do catálogo também não são modificados. Fôlego e velocidade permanecem nos valores atuais, sem criar regras de consumo ou bônus.
 
+## Cartas virgens (v0.66.0)
+
+O autor enviou as cartas sem números. Hoje 23 personagens da arena usam essas cartas (`assets/cartas-virgens-v066/`), e o jogo escreve os valores vigentes de `js/penxy/profiles.js` sobre elas. Nully, Zeneerian, Zédia, Rayyb, Jonh, Barn e Stally continuam com as cartas impressas e as camadas de `card_values.js` até chegarem as versões virgens.
+
+| Losango inferior | Classe | Personagens com carta virgem |
+| --- | --- | --- |
+| Olho de X | Assassin | Sarck, Penxy, Draktar |
+| Espada | Fighter | Sam, Linix, Daztirry, Rayvilin, DD-X |
+| Raio | Tank | Z-Zus (−20%), Dashow Only (−5%), Cavaleiro |
+| + | Suporte | Unicorn, Elish, Zuri |
+| Lua | Mago | Vaglar · preto, Fonior, Eletric, Chama |
+| Mira | Destroyer | Mike, Striker, P.ULLYS, Endrik, Petra |
+
 ## Atributos aplicados
 
 Por solicitação do usuário, vida e dano vêm dos valores impressos. Multiplicadores explícitos são aplicados ao dano total: 70 × 6 = 420, 55 × 6 = 330, 45 × 2 = 90 e 90 × 2 = 180. Não foram inferidos escudos, cura, críticos, efeitos de classe ou habilidades a partir dos desenhos. O nome escrito junto do ataque é apenas informativo.

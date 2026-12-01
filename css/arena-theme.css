@@ -283,3 +283,8 @@ body.single-player-arena{
 @media(prefers-reduced-motion:reduce){
  .single-player-arena *,.single-player-arena *:before,.single-player-arena *:after{animation:none!important;transition:none!important}
 }
+
+/* v0.66.0 · Cenário de cristais enviado pelo autor atrás do piso e estrelas de habilidade avulsas. */
+.single-player-arena .sky{background:linear-gradient(#0000 55%,#ffe0f640),url("../assets/cenarios-v066/cristais.webp") center 38%/cover}
+.single-player-arena #battle-viewport:before{background-image:url("../assets/cenarios-v066/cristais.webp")}
+.ability-icon{object-fit:contain}

@@ -1,0 +1,246 @@
+{
+ "version": "0.66.0",
+ "note": "Cartas virgens enviadas pelo autor. Fundo e sobras fora da moldura removidos pela silhueta comum (silhueta.png); valores escritos pelo jogo.",
+ "files": [
+  {
+   "character": "dashow-only",
+   "file": "dashow-only.webp",
+   "sourceFile": "b83cd7a6",
+   "sourceSha256": "76715381fd2c9f017a329a05bc562ccf9f51a351544b72dfb59339126a9e8207",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "sheriff-verde",
+   "file": "sheriff-verde.webp",
+   "sourceFile": "15496354",
+   "sourceSha256": "1e763cc496abba6244df9dd9707c0d8ee9f59c75bc7396013cda5f6e119affdb",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "dd-x",
+   "file": "dd-x.webp",
+   "sourceFile": "3679cacf",
+   "sourceSha256": "144f8a5da1b2f19d55c6fd90a34232a54d8e92f18d3f3f2c4ff5b70028b50a6e",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "elish",
+   "file": "elish.webp",
+   "sourceFile": "15d27f11",
+   "sourceSha256": "66090bae76deadecfda7dfd908966465b5c22dcb2b9dc26d1b7d68898ab635b9",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "striker",
+   "file": "striker.webp",
+   "sourceFile": "f6cce351",
+   "sourceSha256": "b2f4e6b21ab59564541b41e845dcd20db69098f913899e5773e221943f8b071f",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "draktar",
+   "file": "draktar.webp",
+   "sourceFile": "8b65789d",
+   "sourceSha256": "b60cd070e9d46bca11a41ffe1331928bea6c19d0814bb2aae271b3f8cbf4e557",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "pullys",
+   "file": "pullys.webp",
+   "sourceFile": "4b2b3802",
+   "sourceSha256": "c9f51acf6a1af7a863c3bfcac267ab95011cd4cc2d6287de93431b9a3610a0fc",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "mike",
+   "file": "mike.webp",
+   "sourceFile": "76c9804d",
+   "sourceSha256": "a06595f5d9345efdeb5c5b77c791aa3379dd30c20753e683d3f89a728b92b33e",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "fonior",
+   "file": "fonior.webp",
+   "sourceFile": "ae026503",
+   "sourceSha256": "33c8baa4887333178e97665f27c0e04703c86d5e56909f39779470eea377beec",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "eletric",
+   "file": "eletric.webp",
+   "sourceFile": "acf65657",
+   "sourceSha256": "02504c8dfce13b514b140c70112feebc85dc4b7cb1508b98da6d7d197ddb7644",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "endrik",
+   "file": "endrik.webp",
+   "sourceFile": "c64a2db7",
+   "sourceSha256": "e663f54ee689b38a11614380a06a5e96552746e0825a6a6d6e476c13d9dd3108",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "vaglar-preto",
+   "file": "vaglar-preto.webp",
+   "sourceFile": "48b3aec4",
+   "sourceSha256": "02291fa39419a88f7d7f1eac324436f142bb6c6785393afe110653cb3b1c61a9",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "zuri",
+   "file": "zuri.webp",
+   "sourceFile": "7fd9d1bc",
+   "sourceSha256": "f7d386013eb54fe1ee314c27c356b5c1be330c9b53517f1bfb2d1e4d12d5bb6e",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "rayvilin",
+   "file": "rayvilin.webp",
+   "sourceFile": "13f0349e",
+   "sourceSha256": "27dfc655965963633caa1e30888bbfb5c880fe89f005781065c3274adc627ef0",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "daztirry",
+   "file": "daztirry.webp",
+   "sourceFile": "477f1528",
+   "sourceSha256": "a450a06e8ac9e2d7495a151c57c36d3b27586b1a739b42bb9c22bbc1b7181ebf",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "linix",
+   "file": "linix.webp",
+   "sourceFile": "3952f260",
+   "sourceSha256": "3251b417623918b136d2b423e768a4f83fee45764bcaf672ac4146847a7da936",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "unicorn",
+   "file": "unicorn.webp",
+   "sourceFile": "0d5a9908",
+   "sourceSha256": "6f75a163360563fbb4b723ec1332c60c04719a5f90ebb9c6b5bce14a7c86e441",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "cavaleiro",
+   "file": "cavaleiro.webp",
+   "sourceFile": "a701c434",
+   "sourceSha256": "e3926afc08f5b96befeb16b010c4992bea3fc3a1c45a49cba45a324421ebf4ea",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "sam",
+   "file": "sam.webp",
+   "sourceFile": "f955e8f3",
+   "sourceSha256": "c5a4fef88b3421db81195bc3c822f3be04efce0a4c9267adbdc755bbe9361168",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "sarck",
+   "file": "sarck.webp",
+   "sourceFile": "16497e09",
+   "sourceSha256": "177fb847a732b749d32b06ac776df81dcbb9170c78f5aa2144ef9ccf6e5089cf",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "chama",
+   "file": "chama.webp",
+   "sourceFile": "c3a4f0e9",
+   "sourceSha256": "b6afe0006c6b35ceb2a12a6d4d508e04ff0053d0bd7f7564a92c2e4c49c93df1",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "petra",
+   "file": "petra.webp",
+   "sourceFile": "ea846d52",
+   "sourceSha256": "9463ecec625ae008bdd0b5c4a25f4f4db98d75629abf934880ea587d7d18c686",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "z-zus",
+   "file": "z-zus.webp",
+   "sourceFile": "19b94f5e",
+   "sourceSha256": "dcc3c8b22760188adc8dbcda627ac78934496d898af72c159c5da8ad9788766f",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "penxy",
+   "file": "penxy.webp",
+   "sourceFile": "9fdf5824",
+   "sourceSha256": "28e4930b734d6f3906bb1f096ea98888f945e62b9cf7edf68524961baa71a5f5",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  }
+ ]
+}

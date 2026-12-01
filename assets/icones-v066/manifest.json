@@ -1,0 +1,303 @@
+{
+ "version": "0.66.0",
+ "note": "Ícones e cenários exclusivos enviados pelo autor. Estrelas de habilidade recortadas pela transparência; os nomes de arquivo usam a chave da habilidade em js/penxy/profiles.js. extra-* ainda sem personagem definido.",
+ "files": [
+  {
+   "file": "icones-v066/habilidades/switch.png",
+   "sourceSha256": "286327355a1c441f9571fc0c11cf977af26d049b54e9a2e032941edc084cba74",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/sharpen.png",
+   "sourceSha256": "35701960fc757d508de89cda9ae30f8c1f001c48fcf71c1996c2202d4c0a025d",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/hunt.png",
+   "sourceSha256": "9a2da4244b830687effdf607ad25e023fe21c743b3ff5bc850ab18d3c0a831e1",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/armor.png",
+   "sourceSha256": "46cd82e3e74d121b60a2d8749e839d5561fca00b65ac3a591f74912f2579b79a",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/air.png",
+   "sourceSha256": "f8cfbca0ca8bd1fdc5bae83109679d1c9a63e6bcb3069d32e2abacf33ff9288a",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/shark.png",
+   "sourceSha256": "67f9645ad2df5a5fbb94049a0ecd2ef6c4279abfdbfeca0de44492501ac67478",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/sleep.png",
+   "sourceSha256": "96625c06af907d28fe7d3378f3329bf6fbf8b3a896f326a08304fbf08891ac6a",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/fish.png",
+   "sourceSha256": "58ea0d49d52c59786e0078c50cc2f9cceea747db27f4058f3483bea9b7c12e49",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/book.png",
+   "sourceSha256": "7189714af655522f50eb3929d66f365c6e69d4280ff241bc768f49f380b234ed",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/aim.png",
+   "sourceSha256": "3aebc510837fc7358e24cf3805f2fdcb084847692a6e23d13d8bb2fb2ff40662",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/heal.png",
+   "sourceSha256": "633eb27d41417354c79ef1648fde9a016051735c741854d9c4917ab0c809e0bd",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/soul.png",
+   "sourceSha256": "78feab8f0e8f987d4e37c9bf684a3cb44fd266e16b212053a5a6c07b728d4c97",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/hypnosis.png",
+   "sourceSha256": "c223ab6f15a00cfe18caf81e91a94205f185f39fd49153339d1f535ed6876d92",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/stone.png",
+   "sourceSha256": "92c0c83110bd9527ec9a18d1e98cbbbd9218f1a7400f76510dc9c2376af5cd05",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/kick.png",
+   "sourceSha256": "e68c7dc72e0a7a6cdef4c938b44902975bb78628522ec5177da770b54af33170",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/zuri.png",
+   "sourceSha256": "955def59560987d73f4bb0149dca8139ff3278851a644c6b094456182e2a6778",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/oni.png",
+   "sourceSha256": "469d380806b614f730cfb21288b44f7f01dcdc9a5a5b4a8a0e606b27f8050f5f",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/rearguard.png",
+   "sourceSha256": "1d3d9f35ea1dc38bcd1bc02a908f3460f37e0a8b419b413fe39eea42486ef4a1",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/fire.png",
+   "sourceSha256": "6f83d7cce2148b000dddcc982c0cd942ccf26633d9bec1e53e6dfc2d3b34b582",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/protect.png",
+   "sourceSha256": "f651cf259d202c15e3153760188c11a6c31c933aa2c2cf3408e5152dbfd8755b",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/penxy.png",
+   "sourceSha256": "fe4daa972366ae357a021e673e8a69fb2a21e844c8254c28b11a713b1002f81c",
+   "size": [
+    154,
+    300
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/guitar.png",
+   "sourceSha256": "25c8a6f7cd311a4a12261263ca2c0c33300d3ac9352a427f571fc4cacf915ab5",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/scare.png",
+   "sourceSha256": "bf6fc09364646acd0734cdfa9f5cb676cd2193e2e0e2aa3af821775b577961f1",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/extra-rosto-irritado.png",
+   "sourceSha256": "06dfd6bf81ba754b0d7abd1d4f070ddb92a0b84bb4a7799daf0f8bdeec13da38",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/extra-caveira.png",
+   "sourceSha256": "f28e0819c4a5a356d19fa582ff7911f82271f7331ccc554460d0793c4bd55e41",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/extra-orbita.png",
+   "sourceSha256": "d9b80bb3aaf965d204a5fede943c832a6e6c36f68bf38aa37e99c937c76f605c",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/extra-x1.png",
+   "sourceSha256": "a45b3a96310d0c0ab799d4de2761c1079c7bb4d51c083c926429b38d4e8a9a31",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/habilidades/extra-max.png",
+   "sourceSha256": "f27b105578efff8aa58eb2cdef989277dea85f8b78457bba62f692b2d8d2f449",
+   "size": [
+    300,
+    252
+   ]
+  },
+  {
+   "file": "icones-v066/espada.png",
+   "sourceSha256": "643abd01e54e91a0d5ff38086394417fd69a1aba2c7fafd23a77b72a73d1645a",
+   "size": [
+    148,
+    240
+   ]
+  },
+  {
+   "file": "icones-v066/coracao.png",
+   "sourceSha256": "65a887447f8b38a3e163bf07b2ce917d3e076a99d369b4a71aede005520f0ab5",
+   "size": [
+    104,
+    99
+   ]
+  },
+  {
+   "file": "icones-v066/escudo.png",
+   "sourceSha256": "fcff743f08cbafaaf0e95f149dcd65c17a95586bf097af2abedc795ac73905d2",
+   "size": [
+    188,
+    217
+   ]
+  },
+  {
+   "file": "icones-v066/folego.png",
+   "sourceSha256": "9fd67e1de9a766399908b8e1d7e974f16eb4ecc7f58ad91b24fc7514c55b59cd",
+   "size": [
+    180,
+    192
+   ]
+  },
+  {
+   "file": "icones-v066/moeda.png",
+   "sourceSha256": "dc8715eda7b0574ee468af81daa7806cb069ac35d9dc1123d1d73d838d8627a7",
+   "size": [
+    199,
+    240
+   ]
+  },
+  {
+   "file": "icones-v066/max.png",
+   "sourceSha256": "610d898caf021f36a187aa734a7a5e8c278e5e842c78e204159b3ec7c97cd085",
+   "size": [
+    240,
+    120
+   ]
+  },
+  {
+   "file": "icones-v066/faixa-vazia.png",
+   "sourceSha256": "36e4b7f47fc601df4ed7e97258bdcbcafb4285f8e4dbf376f4955328b3b7f2ca",
+   "size": [
+    1024,
+    1024
+   ],
+   "note": "mesmo enquadramento das faixas de 2048 (alfa 0,127–1945,1484), reduzido à metade"
+  },
+  {
+   "file": "cenarios-v066/cristais.webp",
+   "sourceSha256": "5870b775ddad6c5da16d328626bc764c3188cc824bd5df98bfd48af284039c93",
+   "size": [
+    1672,
+    941
+   ]
+  },
+  {
+   "file": "cenarios-v066/ceu.webp",
+   "sourceSha256": "e337c7c72ffccf9b6e203982a08789636495c94a93102abd99a47603198cb0af",
+   "size": [
+    1536,
+    1024
+   ]
+  }
+ ]
+}

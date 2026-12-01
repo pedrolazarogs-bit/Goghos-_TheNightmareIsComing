@@ -760,10 +760,11 @@
       draw(g) {
         const out = this.closing ? clamp((this.t - this.closeAt) / 0.4, 0, 1) : 0;
         if (out >= 1) { this.dead = true; return; }
-        const R = rectOf(target), a = clamp(this.t / 0.3, 0, 1) * (1 - out), pulse = 0.55 + 0.35 * Math.sin(this.t * 5), br = 6 + 3 * Math.sin(this.t * 5);
+        const R = (global.GoghosCardShape && global.GoghosCardShape.bounds(target)) || rectOf(target), a = clamp(this.t / 0.3, 0, 1) * (1 - out), pulse = 0.55 + 0.35 * Math.sin(this.t * 5), br = 6 + 3 * Math.sin(this.t * 5);
         g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.shadowColor = C.red; g.shadowBlur = 16;
-        g.strokeStyle = C.red; g.globalAlpha = a * 0.22; g.lineWidth = 8; rrPath(g, R.x - 3, R.y - 3, R.w + 6, R.h + 6, 16); g.stroke();
-        g.globalAlpha = a * 0.55; g.lineWidth = 1.5; g.strokeStyle = C.rose; rrPath(g, R.x - 3, R.y - 3, R.w + 6, R.h + 6, 16); g.stroke();
+        const outline = () => global.GoghosCardShape ? global.GoghosCardShape.path(g, R, 3) : rrPath(g, R.x - 3, R.y - 3, R.w + 6, R.h + 6, 16);
+        g.strokeStyle = C.red; g.globalAlpha = a * 0.22; g.lineWidth = 8; outline(); g.stroke();
+        g.globalAlpha = a * 0.55; g.lineWidth = 1.5; g.strokeStyle = C.rose; outline(); g.stroke();
         g.shadowBlur = 0;
         brackets(g, R.x - br, R.y - br, R.w + br * 2, R.h + br * 2, Math.min(R.w, R.h) * 0.2, a * (0.7 + 0.3 * pulse), C.rose, 3.5);
         const sy = R.y + ((this.t * 0.5) % 1) * R.h; // linha de varredura

@@ -11,7 +11,7 @@
   var INK = '#0a0a10';
 
   /* silhueta exata da carta (extraída da arte), em 0–100 de largura */
-  var CARD_PATH = 'M49.8 0 L28.2 16.3 L12.5 17.7 L8.5 26.6 L0.1 35.5 L8 53.2 L8 103.4 L2.5 115.3 L5.6 121.2 L1.9 137.4 L15.5 138.9 L22.5 146.3 L31.9 147.8 L49.6 166.9 L50.3 166.9 L68.1 147.8 L77.4 146.3 L84.4 138.9 L98 137.4 L94.3 121.2 L97.4 115.3 L92 103.4 L92.7 93.1 L91.9 54.7 L92.8 50.2 L99.8 35.5 L91.4 26.6 L87.4 17.7 L71.7 16.3 Z';
+  var CARD_PATH = root.GoghosCardShape ? root.GoghosCardShape.svgPath(100, 167) : 'M49.8 0 L28.2 16.3 L12.5 17.7 L8.5 26.6 L0.1 35.5 L8 53.2 L8 103.4 L2.5 115.3 L5.6 121.2 L1.9 137.4 L15.5 138.9 L22.5 146.3 L31.9 147.8 L49.6 166.9 L50.3 166.9 L68.1 147.8 L77.4 146.3 L84.4 138.9 L98 137.4 L94.3 121.2 L97.4 115.3 L92 103.4 L92.7 93.1 L91.9 54.7 L92.8 50.2 L99.8 35.5 L91.4 26.6 L87.4 17.7 L71.7 16.3 Z';
   var CARD_POLY = (function () {
     var n = CARD_PATH.replace(/[MLZ]/g, ' ').trim().split(/\s+/).map(Number), out = [];
     for (var i = 0; i < n.length; i += 2) out.push((n[i]).toFixed(1) + '% ' + (n[i + 1] / 1.67).toFixed(1) + '%');
@@ -27,7 +27,18 @@
   function scaleOf(stage) { var w = stage.offsetWidth || 1; return stage.getBoundingClientRect().width / w || 1; }
   function metrics(stage, el) {
     var k = scaleOf(stage), s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
-    return { x: (r.left + r.width / 2 - s.left) / k, y: (r.top + r.height / 2 - s.top) / k, w: r.width / k, h: r.height / k, k: k };
+    var m = { x: (r.left + r.width / 2 - s.left) / k, y: (r.top + r.height / 2 - s.top) / k, w: r.width / k, h: r.height / k, k: k };
+    // Moldura pintada da carta (sem a faixa de vida): usada por brilhos recortados no formato da carta.
+    var f = root.GoghosCardShape && root.GoghosCardShape.bounds(el);
+    m.frame = f ? { x: (f.cx - s.left) / k, y: (f.cy - s.top) / k, w: f.w / k, h: f.h / k } : { x: m.x, y: m.y, w: m.w, h: m.h };
+    return m;
+  }
+  /* Caixa da aura em px de layout: a moldura da carta mais a margem do viewBox -3…103 × -3…170. */
+  function placeAura(card) {
+    var span = card.querySelector(':scope > .gfx-aura'), shape = root.GoghosCardShape;
+    if (!span || !shape) return;
+    var b = shape.layoutBox(card);
+    span.style.cssText = 'left:' + (b.left - b.width * 0.03) + 'px;top:' + (b.top - b.height * 3 / 167) + 'px;width:' + (b.width * 1.06) + 'px;height:' + (b.height * 173 / 167) + 'px';
   }
   function unit(m) { return Math.max(0.55, Math.min(1.9, m.h / 280)); }
   function seeded(seed) {
@@ -174,6 +185,7 @@
     if (!on) return;
     if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
     card.insertAdjacentHTML('beforeend', auraHTML(opts.cls, opts.badge));
+    placeAura(card);
   }
 
   /* ═════════ versão simples (movimento reduzido) ═════════ */
@@ -207,7 +219,7 @@
   G.forCard = G.forCard || function (c) { return c ? this.forName(c.name || c.character || c.id) : null; };
   G.stopAll = function () { active.slice().forEach(function (t) { t.stop(); }); };
   G.lunge = lunge;
-  G.core = { version: VERSION, INK: INK, CARD_PATH: CARD_PATH, CARD_POLY: CARD_POLY, reduced: reduced, stageOf: stageOf, scaleOf: scaleOf, metrics: metrics, unit: unit,
+  G.core = { placeAura: placeAura, version: VERSION, INK: INK, CARD_PATH: CARD_PATH, CARD_POLY: CARD_POLY, reduced: reduced, stageOf: stageOf, scaleOf: scaleOf, metrics: metrics, unit: unit,
     seeded: seeded, rad: rad, ensureDefs: ensureDefs, addDefs: addDefs, Timeline: Timeline, starPts: starPts, SVG: SVG, pop: pop, fade: fade, sparkle: sparkle,
     shards: shards, numberText: numberText, simple: simple, lunge: lunge, aura: aura, auraHTML: auraHTML };
 })(typeof window !== 'undefined' ? window : this);

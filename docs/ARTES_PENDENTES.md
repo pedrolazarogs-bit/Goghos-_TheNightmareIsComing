@@ -1,4 +1,4 @@
-# Artes pendentes — arena v0.55.0
+# Artes pendentes — arena v0.66.0
 
 As 32 cartas completas recebidas já substituem as molduras provisórias. [Lista de cartas e atributos](CARTAS_KIT.md).
 
@@ -6,8 +6,11 @@ As silhuetas com “?” marcam as peças que ainda precisam da arte definitiva.
 
 | Marcação | Arquivos necessários |
 | --- | --- |
-| CENÁRIO DA SELEÇÃO | Fundo de ruínas da referência da seleção, em 16:9 (1920 × 1080), sem os elementos da interface. Até lá a tela usa um cenário provisório em CSS. |
-| CENÁRIO DA ARENA | Fundo e piso, de preferência separados, com a perspectiva da referência. A composição de referência é 16:9. |
+| CENÁRIO DA SELEÇÃO | Ruínas da referência da seleção sem a interface. O céu azul enviado na v0.66.0 já está no fundo; as ruínas ainda são provisórias. |
+| CENÁRIO DA ARENA | O céu de cristais enviado na v0.66.0 já está atrás do piso. Falta somente o piso, se houver uma versão definitiva. |
+| Cartas virgens | Nully, Zeneerian, Zédia, Rayyb, Jonh, Barn e Stally. |
+| Estrelas de habilidade | Unicorn, Sam, Eletric, Petra, Zédia, Zeneerian e Nully ainda usam o recorte da carta. Estrelas recebidas sem personagem definido: rosto irritado, caveira, órbita, x1 e MAX. |
+| Valores nas cartas | Rank de Daztirry (o espaço da carta está vazio). Fôlego de Dashow Only e Zédia. |
 | ? na ordem de ação | Faltam 14 faixas de personagens: Zeneerian, Eletric, Sheriff · roxo, Vaglar · preto, Vaglar · azul, DD-X, Rayyb, Endrik, Alex, P.ULLYS, Cavaleiro, Zikssy, Linx, Draktar. |
 | ? na carta da máscara | Carta completa, nome oficial e regras; seu ícone já foi recebido. |
 | ? no item | Ícone do item ou do espaço vazio de itens. |

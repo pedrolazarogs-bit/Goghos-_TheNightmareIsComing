@@ -119,18 +119,24 @@
     gema(g, -len * 1.03, 0, w * 0.3, Math.PI / 2, 1, 1);
     g.restore();
   }
-  function hexCarta(g, cx, cy, w, h, k) {   // contorno hexagonal da carta (para recortar rachaduras e desenhar a barreira)
+  // Caixa da moldura pintada da carta (sem a faixa de vida), no formato de getBoundingClientRect.
+  function caixa(el) {
+    const f = global.GoghosCardShape && global.GoghosCardShape.bounds(el);
+    return f ? { left: f.x, top: f.y, width: f.w, height: f.h } : el.getBoundingClientRect();
+  }
+  function hexCarta(g, cx, cy, w, h, k) {   // contorno da carta (para recortar rachaduras e desenhar a barreira); w × h é a moldura
+    if (global.GoghosCardShape) { global.GoghosCardShape.path(g, { x: cx - w / 2, y: cy - h / 2, w: w, h: h }, 0, k || 1); return; }
     const hx = w * 0.485 * k, hy = h * 0.5 * k;
     g.beginPath(); g.moveTo(cx, cy - hy); g.lineTo(cx + hx, cy - hy * 0.8); g.lineTo(cx + hx, cy + hy * 0.8); g.lineTo(cx, cy + hy); g.lineTo(cx - hx, cy + hy * 0.8); g.lineTo(cx - hx, cy - hy * 0.8); g.closePath();
   }
   function escudo(g, cx, cy, w, h, a, cor, t, k) {   // barreira de imortalidade
     if (a <= 0.01) return;
     k = k || 1; g.save(); g.globalAlpha = clamp(a); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round';
-    hexCarta(g, cx, cy, w * 1.12, h * 1.08, k);
+    hexCarta(g, cx, cy, w * 1.06, h * 1.04, k);
     const gr = g.createRadialGradient(cx, cy, h * 0.25, cx, cy, h * 0.62 * k); gr.addColorStop(0, 'rgba(255,90,40,0)'); gr.addColorStop(1, 'rgba(255,130,50,.42)'); g.fillStyle = gr; g.fill();
     g.strokeStyle = cor; g.lineWidth = 3; g.stroke();
-    hexCarta(g, cx, cy, w * 1.12, h * 1.08, k * 0.94); g.lineWidth = 1.2; g.globalAlpha = clamp(a) * 0.5; g.stroke();
-    g.save(); g.globalAlpha = clamp(a); hexCarta(g, cx, cy, w * 1.12, h * 1.08, k); g.clip();
+    hexCarta(g, cx, cy, w * 1.06, h * 1.04, k * 0.95); g.lineWidth = 1.2; g.globalAlpha = clamp(a) * 0.5; g.stroke();
+    g.save(); g.globalAlpha = clamp(a); hexCarta(g, cx, cy, w * 1.06, h * 1.04, k); g.clip();
     const bx = lerp(-w * 0.9, w * 0.9, (t / 1500) % 1), lg = g.createLinearGradient(cx + bx - w * 0.25, cy - h * 0.5, cx + bx + w * 0.25, cy + h * 0.5);
     lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,225,170,.5)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = lg; g.fillRect(cx - w, cy - h, w * 2, h * 2);
     g.restore(); g.restore();
@@ -598,7 +604,7 @@
     op = Object.assign({ som: true, volume: 0.8, turnos: 4, bonus: 30, aura: true, titulo: true }, op);
     if (!origem) return Promise.resolve(null);
     const calmo = op.calmo != null ? !!op.calmo : calmoSistema, snd = sonoriza(op);
-    const ro = origem.getBoundingClientRect(), W = global.innerWidth, H = global.innerHeight, C0 = { x: ro.left + ro.width / 2, y: ro.top + ro.height / 2 };
+    const ro = caixa(origem), W = global.innerWidth, H = global.innerHeight, C0 = { x: ro.left + ro.width / 2, y: ro.top + ro.height / 2 };
     const esc = clamp(Math.sqrt(ro.width * ro.height) / 260, 0.5, 1.6), eb = clamp(esc, 0.8, 1.4), nT = clamp(op.turnos | 0, 1, 6), bonus = op.bonus;
     const Tb = []; { let a = 600, d = 520; for (let i = 0; i < nT; i++) { Tb.push(a); a += d; d *= 0.88; } }   // batimentos: um por turno de imortalidade, cada vez mais rápidos
     const T_INSP = Tb[nT - 1] + 380, T_EXP = T_INSP + 340, FIM = T_EXP + 2150;
@@ -734,7 +740,7 @@
       const dt = Math.min(0.05, Math.max(0, (agora - ult) / 1000)); ult = agora; t += dt * 1000;
       if (!carta.isConnected) { parar(); return; }
       if (W !== global.innerWidth || H !== global.innerHeight) { W = global.innerWidth; H = global.innerHeight; dpr = Math.min(global.devicePixelRatio || 1, 2); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
-      const r = carta.getBoundingClientRect(), c = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }; cL = c; esc = clamp(Math.sqrt(r.width * r.height) / 260, 0.5, 1.6);
+      const r = caixa(carta), c = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }; cL = c; esc = clamp(Math.sqrt(r.width * r.height) / 260, 0.5, 1.6);
       const sai = fim ? clamp((t - fim.t0) / 700) : 0, ramp = clamp(t / 600) * (1 - sai);
       fase += dt * 1.9; kick = Math.max(0, kick - dt * 1.6); bloq = Math.max(0, bloq - dt * 2.2);
       if (r.width > 0) chamas(L, c, 70 * (0.4 + 0.6 * ramp) * (1 - sai), dt, esc);
@@ -784,7 +790,7 @@
     op = Object.assign({ som: true, volume: 0.8, manter: true }, op);
     if (!carta) return Promise.resolve(null);
     const calmo = op.calmo != null ? !!op.calmo : calmoSistema, snd = sonoriza(op), ro = carta.getBoundingClientRect(), W = global.innerWidth, H = global.innerHeight, C0 = { x: ro.left + ro.width / 2, y: ro.top + ro.height / 2 };
-    const esc = clamp(Math.sqrt(ro.width * ro.height) / 260, 0.5, 1.6), vis0 = carta.style.visibility, fO0 = carta.style.filter, bfO = filtroBase(carta);
+    const F0 = caixa(carta), esc = clamp(Math.sqrt(ro.width * ro.height) / 260, 0.5, 1.6), vis0 = carta.style.visibility, fO0 = carta.style.filter, bfO = filtroBase(carta);
     const ang = typeof op.vento === 'number' ? op.vento : op.vento === 'esquerda' ? Math.PI - 0.2 : op.vento === 'direita' ? -0.2 : (C0.x < W / 2 ? -0.2 : Math.PI - 0.2);   // o vento sopra para onde a carta tem mais espaço
     const wx = Math.cos(ang), wy = Math.sin(ang), px = pixelar(carta, ro), d = px.dados.data, dpr = px.dpr;
     const step = clamp(Math.sqrt(ro.width * ro.height / (calmo ? 2600 : 5200)), 3, 8), nx = Math.ceil(ro.width / step), ny = Math.ceil(ro.height / step);
@@ -825,7 +831,7 @@
       }
       if (t > 250 && t < T_C + 450) {   // rachaduras de luz
         const u = ease(clamp((t - 250) / 650)), al = (t < T_C ? 1 : 1 - (t - T_C) / 450) * (0.75 + 0.25 * Math.sin(t / 60));
-        g.save(); hexCarta(g, C0.x, C0.y, ro.width, ro.height, 1); g.clip(); g.translate(C0.x, C0.y + ro.height * 0.05); g.globalCompositeOperation = 'lighter'; g.globalAlpha = al;
+        g.save(); hexCarta(g, F0.left + F0.width / 2, F0.top + F0.height / 2, F0.width, F0.height, 1); g.clip(); g.translate(C0.x, C0.y + ro.height * 0.05); g.globalCompositeOperation = 'lighter'; g.globalAlpha = al;
         desenharRachaduras(g, veias, u, 2 * esc, 'rgba(255,40,60,.55)', '#ffe2d0'); g.restore();
       }
       if (t >= T_C && dt > 0 && t < FIM - 1200) for (let i = 0; i < 2; i++) {   // linhas de vento

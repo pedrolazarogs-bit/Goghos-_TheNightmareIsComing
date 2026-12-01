@@ -787,12 +787,13 @@
       draw(g) {
         const out = this.closing ? clamp((this.t - this.closeAt) / 0.4, 0, 1) : 0;
         if (out >= 1) { this.dead = true; return; }
-        const R = rectOf(target), a = clamp(this.t / 0.4, 0, 1) * (1 - out);
+        const R = (global.GoghosCardShape && global.GoghosCardShape.bounds(target)) || rectOf(target), a = clamp(this.t / 0.4, 0, 1) * (1 - out);
         const pulse = 0.6 + 0.3 * Math.sin(this.t * 3.2);
+        const outline = pad => global.GoghosCardShape ? global.GoghosCardShape.path(g, R, pad) : rrPath(g, R.x - pad, R.y - pad, R.w + pad * 2, R.h + pad * 2, 15);
         g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round';
         g.strokeStyle = C.violet; g.shadowColor = C.glow; g.shadowBlur = 16;
-        g.globalAlpha = a * 0.3; g.lineWidth = 10; rrPath(g, R.x - 4, R.y - 4, R.w + 8, R.h + 8, 16); g.stroke();
-        g.globalAlpha = a * pulse; g.lineWidth = 3; g.strokeStyle = C.lav; rrPath(g, R.x - 3, R.y - 3, R.w + 6, R.h + 6, 14); g.stroke();
+        g.globalAlpha = a * 0.3; g.lineWidth = 10; outline(4); g.stroke();
+        g.globalAlpha = a * pulse; g.lineWidth = 3; g.strokeStyle = C.lav; outline(3); g.stroke();
         g.shadowBlur = 0;
         sigil(g, R.x + R.w * 0.84, R.y + R.h * 0.15, Math.min(R.w, R.h) * 0.13, this.t, a * (0.75 + 0.2 * Math.sin(this.t * 4)), C.lav, 1);
       }

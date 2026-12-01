@@ -2,7 +2,8 @@
 const ArenaArt=(()=>{
  const entry=c=>GoghosBattleLab.deck[c.art];
  function emblem(c){
-  const profile=entry(c),source=profile.image;
+  const profile=entry(c),source=profile.image,icon=globalThis.GoghosAbilityIcons?.forCard(profile);
+  if(icon)return '<img class="ability-emblem ability-icon" src="'+icon+'" alt="" aria-hidden="true">';
   if(profile.face)return '<svg viewBox="812 1060 440 392" aria-hidden="true" class="ability-emblem"><image width="1536" height="2048" href="'+profile.face+'"/></svg>';
   if(['wear','fire','scare','soul'].includes(c.skill))return '<svg viewBox="260 454 184 132" aria-hidden="true" class="ability-emblem"><image width="480" height="804" href="'+source+'"/></svg>';
   if(!source)return '<b aria-hidden="true">?</b>';
@@ -41,7 +42,8 @@ const ArenaArt=(()=>{
   ribbon.querySelector('text').textContent=String(c.hp);
   const printed=element.querySelector('.printed-life');
   printed.textContent=String(c.hp);
-  if(!printed.closest('.revised-face'))printed.setAttribute('textLength',Math.min((GoghosCardValues.layoutFor(entry(c).index)?.hp[2]||336)-5,String(c.hp).length*(GoghosCardValues.layoutFor(entry(c).index)?.hp[3]||180)*.5));
+  if(printed.closest('.face-card')){/* a vida cresce para a direita, junto com o rótulo Life */
+  }else if(!printed.closest('.revised-face'))printed.setAttribute('textLength',Math.min((GoghosCardValues.layoutFor(entry(c).index)?.hp[2]||336)-5,String(c.hp).length*(GoghosCardValues.layoutFor(entry(c).index)?.hp[3]||180)*.5));
  }
  function healthRibbon(c){
   // Coordinates are relative to the card tip. Both faces share the same live fill.
@@ -59,23 +61,44 @@ const ArenaArt=(()=>{
    '<text x="537" y="145" text-anchor="end" fill="white" font-size="160">'+c.hp+'</text>'+
    '<image href="'+('assets/player-panel-v048/heart.png')+'" x="562" y="27" width="162" height="154"/></g>';
  }
+ const INK='#19131a';
+ const escapeText=v=>String(v).replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
+ // "45×2" vira número principal e multiplicador pequeno, como nas cartas impressas.
+ function attackParts(label){const [main,mult]=String(label).split('×');return [main,mult?'×'+mult:''];}
+ /** Atualiza o ataque mostrado na carta (o multiplicador fica menor nas cartas virgens). */
+ function setAttack(element,label){
+  const main=element.querySelector('.printed-attack');if(!main)return;
+  const mult=element.querySelector('.printed-mult');
+  if(!mult){main.textContent=label;return;}
+  const [a,b]=attackParts(label);main.textContent=a;mult.textContent=b;
+ }
  function card(c,withHealth=false){
   const profile=entry(c),layout=GoghosCardValues.layoutFor(profile.index);
+  if(profile.face){
+   // Carta virgem: a moldura traz os ícones e o jogo escreve os valores no lugar e no estilo das cartas impressas
+   // (nome à esquerda, ataque com multiplicador e "Atk", vida grande com "Life"), sem recortes sobre a arte.
+   const badge=c.role==='Mago'?svgText(420,902,105,86,c.mana??3,'printed-mana'):profile.cardBadge===undefined?'':svgText(420,profile.skill==='celestial'?549:902,116,86,profile.cardBadge,'printed-badge');
+   const [atkMain,atkMult]=attackParts(c.skill==='sharpen'?Math.round(GoghosBattleLab.sharpenFraction*100)+'%':c.atk===null?'—':c.hits>1&&c.atk===c.baseAtk*c.hits?String(c.baseAtk)+'×'+c.hits:String(c.atk));
+   const name=profile.name.toLocaleUpperCase('pt-BR'),attackName=profile.attackName&&profile.attackName!=='—'?profile.attackName:'';
+   const nameFit=name.length*100*.62>430?' textLength="430" lengthAdjust="spacingAndGlyphs"':'';
+   const words=attackName.split(' '),half=Math.ceil(words.length/2),lines=attackName.length>9&&words.length>1?[words.slice(0,half).join(' '),words.slice(half).join(' ')]:[attackName];
+   const stats=svgText(768,167,152,138,c.speed??'—','printed-speed','#58435f')+
+    (profile.breath===undefined?'':svgText(420,701,105,82,profile.breath,'printed-breath'))+badge+
+    '<g fill="'+INK+'" stroke="'+INK+'" stroke-linejoin="round" paint-order="stroke fill">'+
+     '<text class="printed-name" x="318" y="1124" font-size="100" stroke-width="2"'+nameFit+'>'+escapeText(name)+'</text>'+
+     (attackName?'<text class="printed-attack-name" x="748" y="'+(lines.length>1?1176:1206)+'" font-size="31" stroke-width=".6">'+lines.map((l,i)=>'<tspan x="'+(i?772:748)+'"'+(i?' dy="31"':'')+'>'+(i?'':'| ')+escapeText(l)+'</tspan>').join('')+'</text>':'')+
+     '<text class="printed-attack-line" x="496" y="1284" font-size="90" stroke-width="5"><tspan class="printed-attack">'+atkMain+'</tspan>'+
+      '<tspan class="printed-mult" y="1310" dx="8" font-size="46" stroke-width="2">'+atkMult+'</tspan><tspan class="printed-label" y="1310" dx="10" font-size="40" stroke-width="1">Atk</tspan></text>'+
+     '<text class="printed-life-line" x="460" y="1524" font-size="198" stroke-width="6"><tspan class="printed-life">'+c.hp+'</tspan>'+
+      '<tspan class="printed-label" y="1532" dx="14" font-size="48" stroke-width="1">Life</tspan></text>'+
+    '</g>';
+   return '<svg viewBox="0 0 1536 '+(withHealth?2230:2048)+'" class="original-card face-card" preserveAspectRatio="xMidYMax meet" aria-hidden="true">'+
+    '<image class="card-art" width="1536" height="2048" href="'+profile.face+'"/>'+
+    '<g class="card-values-ink">'+stats+'</g>'+(withHealth?healthRibbon(c):'')+'</svg>';
+  }
   if(c.skill==='rearguard'){
    const face='<svg class="revised-face" x="120" width="1296" height="2048" viewBox="0 0 648 1024"><image width="648" height="1024" href="'+profile.image+'"/><rect x="145" y="595" width="133" height="69" fill="#fefbeb"/>'+svgText(212,630,129,67,c.atk,'printed-attack')+'<rect x="152" y="673" width="155" height="91" fill="#fefbeb"/>'+svgText(229,718,150,95,c.hp,'printed-life')+'<path d="M324 48l30 29-30 34-30-34z" fill="#fadfa1"/>'+svgText(324,77,53,55,c.speed,'printed-speed')+'</svg>';
    return '<svg class="original-card" viewBox="0 0 1536 '+(withHealth?2230:2048)+'">'+face+(withHealth?healthRibbon(c):'')+'</svg>';
-  }
-  if(profile.face){
-   const badge=c.role==='Mago'?svgText(420,902,105,86,c.mana,'printed-mana'):profile.cardBadge===undefined?'':svgText(420,profile.skill==='celestial'?549:902,116,86,profile.cardBadge);
-   const attackLabel=c.atk===null?'—':c.hits>1&&c.atk===c.baseAtk*c.hits?String(c.baseAtk)+'×'+c.hits:c.atk;
-   const stats=svgText(768,167,152,138,c.speed??'—','printed-speed','#58435f')+
-    svgText(420,701,105,82,profile.breath)+badge+
-    svgText(501,1093,425,94,profile.name.toLocaleUpperCase('pt-BR'))+
-    svgText(612,1246,355,116,attackLabel,'printed-attack')+
-    svgText(612,1413,384,164,c.hp,'printed-life');
-   return '<svg viewBox="0 0 1536 '+(withHealth?2230:2048)+'" class="original-card" preserveAspectRatio="xMidYMax meet" aria-hidden="true">'+
-    '<image width="1536" height="2048" href="'+profile.face+'" style="clip-path:polygon(50% 0%,71% 12%,80% 11%,90% 22%,84% 31%,84% 62%,88% 69%,88% 82%,75% 92%,50% 100%,25% 92%,12% 82%,12% 69%,16% 62%,16% 31%,10% 22%,20% 11%,29% 12%)"/>'+
-    stats+(withHealth?healthRibbon(c):'')+'</svg>';
   }
   if(['wear','fire','scare','soul'].includes(c.skill)){
    const petra=c.skill==='wear';
@@ -95,5 +118,5 @@ const ArenaArt=(()=>{
    '<g class="printed-speed-badge" aria-hidden="true"><defs><linearGradient id="speed-bg-'+c.id+'" x1="0" x2="1"><stop stop-color="#ffb6dc"/><stop offset=".48" stop-color="#b9ddff"/><stop offset="1" stop-color="#d9ffbe"/></linearGradient></defs><rect x="381" y="669" width="78" height="62" rx="16" fill="url(#speed-bg-'+c.id+')" stroke="#fff8e8" stroke-width="5"/><text class="printed-speed" x="420" y="701" text-anchor="middle" dominant-baseline="central" fill="#58435f" font-size="70">'+(c.speed??'—')+'</text></g>';
   return '<svg viewBox="0 0 1536 '+(withHealth?2230:2048)+'" class="original-card" preserveAspectRatio="xMidYMax meet" aria-hidden="true">'+artwork+speed+correctedName+digits(hp,c.hp,true)+digits(attack,c.atk??'—',false)+(withHealth?healthRibbon(c):'')+'</svg>';
  }
- return Object.freeze({card,emblem,setMeterState,updateHealth,isCritical,missingFraction,printedAttack:c=>entry(c).attackName,ribbon:c=>entry(c).queueArt||entry(c).image});
+ return Object.freeze({card,setAttack,emblem,setMeterState,updateHealth,isCritical,missingFraction,printedAttack:c=>entry(c).attackName,ribbon:c=>entry(c).queueArt||entry(c).face||entry(c).image});
 })();

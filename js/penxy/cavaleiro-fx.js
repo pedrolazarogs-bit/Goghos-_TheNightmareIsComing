@@ -11,7 +11,7 @@
   var RULE = { blockRate: 0.7 };
 
   /* silhueta exata da carta (extraída da arte), em 0–100 de largura */
-  var CARD_PATH = 'M49.8 0 L28.2 16.3 L12.5 17.7 L8.5 26.6 L0.1 35.5 L8 53.2 L8 103.4 L2.5 115.3 L5.6 121.2 L1.9 137.4 L15.5 138.9 L22.5 146.3 L31.9 147.8 L49.6 166.9 L50.3 166.9 L68.1 147.8 L77.4 146.3 L84.4 138.9 L98 137.4 L94.3 121.2 L97.4 115.3 L92 103.4 L92.7 93.1 L91.9 54.7 L92.8 50.2 L99.8 35.5 L91.4 26.6 L87.4 17.7 L71.7 16.3 Z';
+  var CARD_PATH = root.GoghosCardShape ? root.GoghosCardShape.svgPath(100, 167) : 'M49.8 0 L28.2 16.3 L12.5 17.7 L8.5 26.6 L0.1 35.5 L8 53.2 L8 103.4 L2.5 115.3 L5.6 121.2 L1.9 137.4 L15.5 138.9 L22.5 146.3 L31.9 147.8 L49.6 166.9 L50.3 166.9 L68.1 147.8 L77.4 146.3 L84.4 138.9 L98 137.4 L94.3 121.2 L97.4 115.3 L92 103.4 L92.7 93.1 L91.9 54.7 L92.8 50.2 L99.8 35.5 L91.4 26.6 L87.4 17.7 L71.7 16.3 Z';
   var CARD_POLY = (function () {
     var n = CARD_PATH.replace(/[MLZ]/g, ' ').trim().split(/\s+/).map(Number), out = [];
     for (var i = 0; i < n.length; i += 2) out.push((n[i]).toFixed(1) + '% ' + (n[i + 1] / 1.67).toFixed(1) + '%');

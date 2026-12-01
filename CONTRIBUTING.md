@@ -48,6 +48,10 @@ Na v0.55.0, `card_values.js` sobrepõe vida e ataque atuais nas artes somente na
 
 O acabamento da arena de computador fica em `css/arena-theme.css`, carregado por último em arena-batalha.html. Ajuste ali cores, molduras, tipografia e animações, sem alterar regras, posições de acerto das cartas ou os efeitos enviados. Animações contínuas de botões clicáveis devem usar brilho ou sombra, não deslocamento, para não atrasar cliques. Cada animação nova precisa respeitar `.reduced` e `prefers-reduced-motion`. O script em `js/penxy/interface.js` só expõe estados para o CSS: `data-phase` no body, `data-tone` na mensagem, `data-team` na ficha e `--turn-left` no contador.
 
+## Cartas virgens, molde e ícones (v0.66.0)
+
+As cartas virgens ficam em `assets/cartas-virgens-v066/` e são ligadas em `faces` de `js/penxy/profiles.js`. Os valores são escritos em `ArenaArt.card` (ramo `profile.face`) com a fonte German Beauty; não volte a tapar números impressos com retângulos. Para atualizar um ataque em campo, use `ArenaArt.setAttack`. A classe segue o losango inferior da carta. Efeitos que contornam cartas devem usar `GoghosCardShape` (`bounds`, `path`, `layoutBox`, `svgPath`) em vez da caixa do botão, que inclui a faixa de vida. As estrelas de habilidade ficam em `assets/icones-v066/habilidades/<habilidade>.png` e são escolhidas por `GoghosAbilityIcons.forCard`. Execute `node tests/cartas_virgens.test.js` ao mexer nessas partes.
+
 ## Tela de recarregamento (v0.65.0)
 
 `js/ui/recarregamento.js` e `css/recarregamento.css` mostram a arte de `assets/recarregamento-v065/` entre telas, com fade. Carregue o script como primeiro elemento do `<body>`: `data-inicio="sempre"` cobre a página desde o início (arena), e `data-inicio="continuar"` só cobre quando a página anterior saiu por `GoghosRecarga.ir(url)` (menu). Links com `data-recarga` saem com fade. Use `mostrar()`, `carregar(urls)` e `ocultar()` para trocas dentro da mesma página. Não altere os bytes da arte: a faixa de dica viva cobre a faixa impressa. As dicas precisam seguir as fichas atuais. Nos testes, `window.GOGHOS_RECARGA_TESTE={minimo:ms}` muda o tempo mínimo na tela.

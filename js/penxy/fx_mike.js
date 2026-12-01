@@ -249,7 +249,7 @@
     /* brilho que atravessa a carta + pulso azul-gelo */
     var sh = document.createElement('div');
     sh.className = 'gfx gfx-sweep';
-    sh.style.cssText = 'opacity:0;left:' + (C.x - C.w / 2) + 'px;top:' + (C.y - C.h / 2) + 'px;width:' + C.w + 'px;height:' + C.h + 'px;clip-path:' + CARD_POLY;
+    var F0 = C.frame || C; sh.style.cssText = 'opacity:0;left:' + (F0.x - F0.w / 2) + 'px;top:' + (F0.y - F0.h / 2) + 'px;width:' + F0.w + 'px;height:' + F0.h + 'px;clip-path:' + CARD_POLY;
     tl.layer.appendChild(sh); tl.nodes.push(sh);
     tl.add(sh, [{ opacity: 0, backgroundPosition: '160% 0' }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0, backgroundPosition: '-60% 0' }], 700, 560, 'ease-in-out');
     tl.add(card, [{ scale: '1', filter: 'drop-shadow(0 0 0 rgba(170,255,255,0))' }, { scale: '1.05', filter: 'drop-shadow(0 0 18px #aaffff) drop-shadow(0 0 5px #fff)', offset: .4 }, { scale: '1', filter: 'drop-shadow(0 0 0 rgba(170,255,255,0))' }], 740, 600, 'ease-in-out', true);

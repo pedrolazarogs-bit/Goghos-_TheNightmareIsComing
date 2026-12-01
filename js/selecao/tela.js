@@ -17,9 +17,8 @@ const LINES={
  pick:['Vou de {n}!','{n} é meu!','Escolho {n}!','Com {n} a gente ganha!','{n}, bora!']
 };
 const line=(type,name)=>{const list=LINES[type];return list[Math.floor(Math.random()*list.length)].replace('{n}',name);};
-const SILHOUETTE='<svg class="sel-empty" viewBox="0 0 2048 1357" aria-hidden="true"><path class="sel-empty-base" d="M41 900 1735 0 1946 1124 1900 1357H471L41 990Z"/>'+
- '<path class="sel-empty-figure" d="M760 1357C790 1120 900 990 1040 940 930 860 880 740 900 610L860 330 1040 420C1120 380 1240 370 1330 400L1540 260 1520 560C1560 700 1520 830 1430 920 1590 980 1700 1120 1730 1357Z"/>'+
- '<text x="1250" y="760" text-anchor="middle">?</text></svg>';
+// Faixa vazia enviada pelo autor: mesmo enquadramento das faixas de 2048.
+const SILHOUETTE='<img class="sel-art sel-empty" src="assets/icones-v066/faixa-vazia.png" alt="">';
 // Cenário provisório inspirado nas ruínas da referência, gerado com sementes fixas até a arte definitiva chegar.
 const SCENE=(()=>{
  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -44,8 +43,8 @@ const SCENE=(()=>{
   '<linearGradient id="sel-stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ead9b0"/><stop offset=".55" stop-color="#c5ad80"/><stop offset="1" stop-color="#94805d"/></linearGradient>'+
   '<linearGradient id="sel-warm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d6a283"/><stop offset=".6" stop-color="#b07c62"/><stop offset="1" stop-color="#7d5544"/></linearGradient>'+
   '<linearGradient id="sel-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3bba0"/><stop offset="1" stop-color="#8b8670"/></linearGradient></defs>'+
-  '<rect width="1600" height="900" fill="url(#sel-sky)"/><rect width="1600" height="900" fill="url(#sel-sun)"/>'+
-  cloud(170,270,1.5)+cloud(470,175,1)+cloud(780,95,.85)+cloud(1160,115,1.25)+cloud(1440,330,1.35)+cloud(960,540,1.6)+cloud(380,545,1.3)+birds+
+  '<image href="assets/cenarios-v066/ceu.webp" width="1600" height="1067" y="-60" preserveAspectRatio="xMidYMid slice"/><rect width="1600" height="900" fill="url(#sel-sun)"/>'+
+  cloud(960,540,1.6)+cloud(380,545,1.3)+birds+
   // Ruínas distantes e linha de árvores, com a névoa do horizonte.
   '<g fill="#a9c6d3"><path d="M960 610V470H1010V440H1040V470H1090V610ZM1120 610V500A30 30 0 0 1 1180 500V610ZM1190 610V480H1236V610ZM360 610V450H392V425H430V610ZM450 610V500H496V610Z"/></g>'+
   '<g fill="#73a383">'+foliage(0,560,1600,60,60)+'</g>'+
@@ -68,8 +67,9 @@ const SCENE=(()=>{
 let active=null;
 function figureFor(c){
  if(c.queueArt)return '<img class="sel-art" src="'+esc(c.queueArt)+'" alt="">';
- // Faixa ainda não recebida: a carta aparece recortada no mesmo formato, como na fila da arena.
- if(c.image)return '<span class="sel-cut"><img src="'+esc(c.image)+'" alt=""></span><b class="sel-name">'+esc(c.name)+'</b>';
+ // Faixa ainda não recebida: a carta (de preferência a virgem, sem números) aparece recortada no mesmo formato, como na fila da arena.
+ const art=c.face||c.image;
+ if(art)return '<span class="sel-cut"><img src="'+esc(art)+'" alt=""></span><b class="sel-name">'+esc(c.name)+'</b>';
  return SILHOUETTE+'<b class="sel-name">'+esc(c.name)+'</b>';
 }
 function attackText(c){
@@ -117,8 +117,9 @@ function open(options){
  function info(index){
   if(index===null||index===undefined)return '';
   const c=deck[index];
-  return '<strong>'+esc(c.name)+'</strong><span>'+esc([c.role,c.title].filter(Boolean).join(' · '))+'</span>'+
-   '<dl><div><dt>PV</dt><dd>'+c.maxHp+'</dd></div><div><dt>ATQ</dt><dd>'+attackText(c)+'</dd></div><div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div></dl>';
+  const icon=root.GoghosAbilityIcons?.forCard(c);
+  return '<strong>'+(icon?'<img class="sel-skill" src="'+esc(icon)+'" alt="">':'')+esc(c.name)+'</strong><span>'+esc([c.role,c.title].filter(Boolean).join(' · '))+'</span>'+
+   '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+c.maxHp+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+attackText(c)+'</dd></div><div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div>'+(c.breath===undefined?'':'<div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+c.breath+'</dd></div>')+'</dl>';
  }
  // Cada equipe fala no seu balão; o texto completo também vai para a região anunciada aos leitores de tela.
  function speak(team,speaker,text,announce=speaker+': '+text){

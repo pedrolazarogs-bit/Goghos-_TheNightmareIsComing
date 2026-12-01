@@ -1,3 +1,11 @@
+# Cartas virgens v0.66.0
+
+- `node tests/cartas_virgens.test.js`: 23 faces, classe de cada carta pelo losango, escudos de −5% e −20%, molde da moldura (`path`, `layoutBox`, `svgPath`) e existência das estrelas e dos ícones. `tests/striker_profile.test.js` passou a conferir a carta virgem, sem retângulos sobre a arte.
+- Revisão visual das 23 cartas em grade: valores dentro do losango, da gota, do escudo e da área de texto, sem recortes ([imagem](previews/cartas-virgens-v0.66.0.png)). Auras de Mike e Cavaleiro, marcas de Draktar e Vaglar e a mente de Penxy conferidas em campo ([arena](previews/arena-v0.66.0.png)).
+- `npm run test:selecao` e `scripts/check-menu-only-browser.js` (computador) aprovados com as novas cartas e ícones.
+- Uma partida longa só com bots registrou uma vez um raio negativo em `arc` no canvas. O erro não se repetiu em três novas partidas nem passa pelas linhas alteradas; fica anotado para acompanhar.
+- Continuam as falhas anteriores e sem relação com esta versão: battle_lab, supports, live_card_values, penxy_arena (depende do sorteio) e profile_skills em `npm test`, e os testes de efeitos de `npm run test:arena`.
+
 # Recarregamento v0.65.0
 
 `npm run test:selecao` confere a recarga na abertura da arena (arte, dica e fade até a seleção), antes da batalha (dica de um personagem da partida e fim do fade), ao reiniciar (a seleção só começa depois do fade) e ao sair pelo link (fade, página seguinte coberta e marca da sessão consumida). `scripts/check-menu-only-browser.js` (computador) passa com o fade do Play e da volta ao menu, mantendo a abertura obrigatória. O pacote extraído `arena-original-v0.65.0.zip` foi aprovado no mesmo teste.

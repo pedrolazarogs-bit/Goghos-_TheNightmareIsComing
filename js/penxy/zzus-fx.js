@@ -914,7 +914,9 @@
         g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
         // moldura pulsante no aliado e brilho no cristal do Z-ZUS
         g.globalAlpha = alpha * (0.25 + 0.15 * Math.sin(t * 2.6)); g.strokeStyle = C.violet; g.lineWidth = 4; g.shadowColor = C.violet; g.shadowBlur = 20;
-        roundRectPath(g, G.B.x - 3, G.B.y - 3, G.B.w + 6, G.B.h + 6, 14); g.stroke();
+        const FB = global.GoghosCardShape && G.B.el && global.GoghosCardShape.bounds(G.B.el);
+        if (FB) global.GoghosCardShape.path(g, FB, 3); else roundRectPath(g, G.B.x - 3, G.B.y - 3, G.B.w + 6, G.B.h + 6, 14);
+        g.stroke();
         const R = G.A.w * 0.3, gr = g.createRadialGradient(G.p0.x, G.p0.y, 0, G.p0.x, G.p0.y, R);
         gr.addColorStop(0, 'rgba(201,162,255,.8)'); gr.addColorStop(1, 'rgba(165,107,255,0)');
         g.shadowBlur = 0; g.globalAlpha = alpha * (0.3 + 0.2 * Math.sin(t * 3)); g.fillStyle = gr; g.fillRect(G.p0.x - R, G.p0.y - R, R * 2, R * 2);

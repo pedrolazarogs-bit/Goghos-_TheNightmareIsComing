@@ -21,11 +21,17 @@ const context = {GoghosBattleLab: arena};
 for (const script of ['../js/ui/card_values', '../js/penxy/art']) {
  vm.runInNewContext(fs.readFileSync(require.resolve(script), 'utf8'), context);
 }
+// v0.66.0: a carta virgem enviada pelo autor recebe os números escritos pelo jogo, sem recortes sobre a arte.
 const face = vm.runInNewContext('ArenaArt', context).card(striker, true);
-assert(face.includes(profile.image));
-assert.match(face, /y="162" class="printed-speed"[^>]*>3</);
-assert.match(face, /class="printed-attack"[^>]*>250</);
-assert.match(face, /class="printed-life"[^>]*>130</);
+assert.equal(profile.face, 'assets/cartas-virgens-v066/striker.webp');
+assert(face.includes(profile.face));
+assert(!face.includes(profile.image), 'A carta antiga com números impressos não é usada');
+assert(!/<rect[^>]*fill="#fefbeb"/.test(face), 'Sem retângulos tapando números impressos');
+assert.match(face, /class="printed-speed"[^>]*>3</);
+assert.match(face, /class="printed-attack">250</);
+assert.match(face, /class="printed-life">130</);
+assert.match(face, /class="printed-name"[^>]*>STRIKER</);
+assert.match(face, /\| AWM/);
 
 const linix = state.cards[4];
 state.cursor = state.order.indexOf(linix.id);

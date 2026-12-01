@@ -6,7 +6,7 @@ const rows=[
  ['Unicorn','Estrela Celeste','Suporte','celestial','Uma vez por rodada, fortalece outro aliado até o fim da rodada: +90 PV atuais e máximos, +35 de dano e +1 VEL, até 9.'],
  ['Zeneerian',"I'm God",'Assassin','immune','Ignora os efeitos das habilidades de outros personagens.'],
  ['Sheriff · roxo','Na Mira','Destroyer','aim','Entra em campo camuflado. Só atacantes com velocidade igual ou menor que a dele conseguem mirá-lo. Zeneerian ignora a camuflagem.','Striker'],
- ['Vaglar · preto','Escrita Mortal','Fighter','book','Ao entrar em campo, marca um rival aleatório. Na sua vez, executa o alvo marcado e marca outro para a próxima vez. Se receber dois ataques consecutivos, o livro elimina Vaglar.','Vaglar'],
+ ['Vaglar · preto','Escrita Mortal','Mago','book','Ao entrar em campo, marca um rival aleatório. Na sua vez, executa o alvo marcado e marca outro para a próxima vez. Se receber dois ataques consecutivos, o livro elimina Vaglar.','Vaglar'],
  ['Linx','Afiação 5','Fighter','sharpen','As garras causam 35% da vida máxima do alvo.','Linix'],
  ['Draktar','Caça-clisma','Assassin','hunt','Duble Blade causa dois cortes de 70. Ao entrar em campo, marca automaticamente uma presa aleatória. Contra ela, causa 240 de dano e tem prioridade na fila. Se a presa cair, a marca passa para outro rival disponível.'],
  ['Elish','Def ou Atk?','Suporte','heal','Pode atacar ou gastar a ação para curar um oponente pelo valor do ataque básico.'],
@@ -17,12 +17,12 @@ const rows=[
  ['Zédia','Imortal','Suporte','immortal','Enquanto Zédia estiver viva, seus aliados, exceto Sarck, não podem ser eliminados.'],
  ['Fomor','Alma Tomada','Mago','soul','Cada aliado ou rival eliminado concede a Fonior +40 PV atuais e máximos e +15 ATQ por alma.','Fonior'],
  ['Rayyb','Soninho','Suporte','sleep','Faz um rival dormir. Na vez dele, desperta com 1 ou 2 no dado.'],
- ['Dashow Only','Player 2','Fighter','switch','Na própria vez, troca de forma. A forma que saiu recupera 15 PV a cada turno corrido.'],
+ ['Dashow Only','Player 2','Tank','switch','Na própria vez, troca de forma. A forma que saiu recupera 15 PV a cada turno corrido.'],
  ['Z-Zus','Meu Herói','Tank','protect','Escolhe um aliado e recebe o dano no lugar dele até ser derrotado. Seu escudo reduz o dano recebido em 20%.'],
  ['P.ULLYS','Ataque Aéreo','Destroyer','air','O míssil causa 300 de dano ao alvo e 60 ao vizinho vivo de cada lado.'],
- ['Eletric','3000 W','Tank','electric','Um único golpe atinge toda a equipe adversária.'],
+ ['Eletric','3000 W','Mago','electric','Um único golpe atinge toda a equipe adversária.'],
  ['Sam','Mega Combo','Fighter','combo','Role um d6 por golpe. Cada face inédita conta como um acerto e vale 40 de dano. A primeira repetição encerra o combo sem contar como acerto. Máximo de 6 acertos.'],
- ['Endrik','Devorador','Fighter','shark','Ao cair, o tubarão elimina quem derrotou Endrik se o dado mostrar 1 ou 2.'],
+ ['Endrik','Devorador','Destroyer','shark','Ao cair, o tubarão elimina quem derrotou Endrik se o dado mostrar 1 ou 2.'],
  ['Jonh','Rebelde','Fighter','guitar','Crava a guitarra no alvo. Ela causa 40 de dano por turno corrido e impede novos ataques até ser recuperada.'],
  ['Barn','Hipnose','Suporte','hypnosis','Barn e seu alvo ficam impedidos de agir. Barn pode trocar o alvo ou desfazer a hipnose na própria vez.'],
  ['Nully','Corte Preciso','Assassin','katana','Resultados de 1 a 5 causam de 45 a 220 de dano. Com 6, o corte executa o alvo.'],
@@ -39,6 +39,7 @@ const absent={
 };
 const revised={
  'Jonh':{cardBadge:2},
+ 'Dashow Only':{damageReduction:0.05},
  'Vaglar · azul':{cardBadge:5},
  'DD-X':{cardBadge:3},
  'Draktar':{huntDamage:240},
@@ -59,13 +60,16 @@ const revised={
  'Chama':{image:'assets/arena/chama.webp',maxHp:190,baseAtk:50,hits:6,speed:5,breath:1,cardBadge:3,sheet:'chama'},
  'Sarck':{image:'assets/arena/sarck.webp',maxHp:260,baseAtk:null,speed:null,breath:0,attackName:'Steel Jaw',sheet:'sarck'}
 };
+// Cartas virgens enviadas pelo autor (v0.66.0): a moldura já traz os ícones; o jogo escreve os valores.
+const faces={'Unicorn':'unicorn','Sam':'sam','Sarck':'sarck','Mike':'mike','Penxy':'penxy','Sheriff · roxo':'striker','Vaglar · preto':'vaglar-preto','Linx':'linix',
+ 'Draktar':'draktar','Elish':'elish','Daztirry':'daztirry','Zuri':'zuri','Rawlin':'rayvilin','Fomor':'fonior','Dashow Only':'dashow-only','Z-Zus':'z-zus','P.ULLYS':'pullys',
+ 'Eletric':'eletric','Endrik':'endrik','Chama':'chama','Petra':'petra','DD-X':'dd-x','Cavaleiro':'cavaleiro'};
 function deck(characters){
  const names=['Unicorn','Sam','Sarck','Nully','Mike','Penxy',...rows.map(row=>row[0])];
  return [...new Set(names)].map(source=>{
   const index=characters.findIndex(c=>c.name===source),base=characters[index]||absent[source];
   const [,title,role,skill,description,alias]=rows.find(row=>row[0]===source)||[];
-  const sheet=revised[source]?.sheet;
-  const face=sheet&&source!=='Penxy'?'assets/arena/card-faces/'+sheet+'.webp':null;
+  const face=faces[source]?'assets/cartas-virgens-v066/'+faces[source]+'.webp':null;
   return {...base,...revised[source],face,index,name:alias||source,title,role:role||({Unicorn:'Suporte',Mike:'Destroyer',Penxy:'Assassin'})[source],skill,description};
  });
 }

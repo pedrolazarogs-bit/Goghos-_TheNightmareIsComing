@@ -941,6 +941,11 @@
     g.restore();
   }
 
+  // Contorno no formato da moldura; sem o molde carregado, volta ao retângulo arredondado.
+  function cardOutline(g, r, pad, radius) {
+    if (global.GoghosCardShape) return global.GoghosCardShape.path(g, r, pad);
+    roundRectPath(g, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2, radius);
+  }
   function roundRectPath(g, x, y, w, h, r) {
     g.beginPath();
     if (w <= 0 || h <= 0) return;
@@ -1025,7 +1030,7 @@
         [[A, C.gold], [B, C.violet]].forEach(([r, col]) => {
           g.globalAlpha = alpha * (0.5 + 0.3 * Math.sin(this.t * 3 + r.x));
           g.strokeStyle = col; g.lineWidth = r.w*.015; g.shadowColor = col; g.shadowBlur = r.w*.04;
-          roundRectPath(g, r.x, r.y, r.w, r.h, r.w*.1); g.stroke();
+          cardOutline(g, r, 0, r.w*.1); g.stroke();
         });
         g.shadowBlur = 0;
         // marcador -1 VEL sobre o oponente
@@ -1211,10 +1216,10 @@
         g.globalCompositeOperation = 'lighter';
         g.globalAlpha = a * (0.35 + 0.2 * Math.sin(this.t * 2.4));
         g.strokeStyle = C.violet; g.lineWidth = 2; g.shadowColor = C.violet; g.shadowBlur = 6;
-        roundRectPath(g, r.x, r.y, r.w, r.h, 12); g.stroke();
+        cardOutline(g, r, 0, 12); g.stroke();
         g.globalAlpha = a * (0.25 + 0.15 * Math.sin(this.t * 2.4 + 1.6));
         g.strokeStyle = C.cyan; g.lineWidth = 2; g.shadowColor = C.cyan; g.shadowBlur = 3;
-        roundRectPath(g, r.x + 3, r.y + 3, r.w - 6, r.h - 6, 12); g.stroke();
+        cardOutline(g, r, -3, 12); g.stroke();
         g.shadowBlur = 0;
         for (const m of motes) {
           g.globalAlpha = a * Math.sin((m.age / m.life) * Math.PI) * 0.8;
