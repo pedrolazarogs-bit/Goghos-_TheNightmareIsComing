@@ -150,7 +150,7 @@ async function checkCharacter(page){
           const storage=await page.evaluate(()=>JSON.stringify(localStorage));
           const play=menu.locator('button.cosmos-play');
           if(input==='keyboard'){await play.focus();await page.keyboard.press('Enter');}else await play.click();
-          await page.waitForURL(/batalha\.html\?from=menu$/);
+          await page.waitForURL(/batalha\.html\?v=[\d.]+&from=menu$/);
           assert.equal(await page.locator('#owned-character').count(),1);
           assert.equal(await page.locator('.lab-back').innerText(),'← Menu');
           assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)),storage);
