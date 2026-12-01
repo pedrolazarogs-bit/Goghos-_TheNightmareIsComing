@@ -31,7 +31,11 @@ async function concluirSelecao(page,{personagem=null,iniciar=true}={}){
   await page.waitForFunction(step=>{const s=window.GoghosSelecaoTela?.snapshot();return !s||s.step>step;},turn.step);
  }
  const result=await page.evaluate(()=>window.GoghosSelecaoTela.snapshot());
- if(iniciar)await page.getByRole('button',{name:'Iniciar batalha',exact:true}).click();
+ if(iniciar){
+  await page.getByRole('button',{name:'Iniciar batalha',exact:true}).click();
+  // A batalha começa depois do fade para a tela de recarregamento.
+  await page.waitForFunction(()=>window.GoghosBattle?.snapshot().phase==='active'&&!document.querySelector('#recarga.visivel'),null,{timeout:30000});
+ }
  return result;
 }
 // Os testes de efeitos montam as equipes por conta própria e usam a lista antiga.

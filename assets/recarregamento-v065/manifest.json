@@ -1,0 +1,15 @@
+{
+  "version": "0.65.0",
+  "files": [
+    {
+      "file": "tela.png",
+      "sourceFile": "1000163896.png",
+      "sha256": "fd58879cbdfe163744af8b505208f85530bb1fd4b9bfdaeac442aee6df2b284c",
+      "size": [
+        1280,
+        720
+      ],
+      "use": "Tela de recarregamento entre telas. A faixa de dica impressa no canto inferior esquerdo é coberta pela faixa dinâmica (dica e indicador giratório) em css/recarregamento.css."
+    }
+  ]
+}

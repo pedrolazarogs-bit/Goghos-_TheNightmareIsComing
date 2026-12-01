@@ -91,7 +91,7 @@ function open(options){
  const bubble=team=>'<div class="sel-bubble '+team+'" aria-hidden="true"><b class="sel-speaker"></b><p></p></div>';
  screen.innerHTML='<div class="sel-scene">'+SCENE+'</div>'+
   '<button type="button" class="sel-scene-marker" data-art-needed="selecao" aria-label="Arte pendente: cenário da seleção"><b>?</b><small>CENÁRIO DA SELEÇÃO</small></button>'+
-  (back?'<a class="sel-back" href="'+esc(back.getAttribute('href')||'')+'">'+esc(back.textContent)+'</a>':'')+
+  (back?'<a class="sel-back" href="'+esc(back.getAttribute('href')||'')+'"'+(back.hasAttribute('data-recarga')?' data-recarga':'')+'>'+esc(back.textContent)+'</a>':'')+
   '<section class="sel-bans red" aria-label="Área de banidos da equipe vermelha"><h2>Área banidos</h2><div class="sel-ban-slots">'+banSlots('red')+'</div></section>'+
   '<section class="sel-bans blue" aria-label="Área de banidos da equipe azul"><h2>Área banidos</h2><div class="sel-ban-slots">'+banSlots('blue')+'</div></section>'+
   '<svg class="sel-shield" viewBox="0 0 720 800" aria-hidden="true"><path class="sel-shield-body" d="M10 81 360 10 710 81V531L360 781 10 531Z"/><path class="sel-shield-line" d="M360 14V776"/></svg>'+
@@ -110,7 +110,7 @@ function open(options){
  host.append(screen);
  const $=selector=>screen.querySelector(selector);
  const picks=[...screen.querySelectorAll('.sel-pick')];
- let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null;
+ let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null,waiting=!!options.aguardar;
  const ctl={screen,state:st};
  function turn(){return S.current(st);}
  function playerTurn(){const t=turn();return !!t&&t.seat.controller==='player';}
@@ -250,12 +250,13 @@ function open(options){
   if(finished||turn())return;
   const result=S.lineups(st);
   finished=true;
-  const ok=options.onStart?.({...result,draft:{bans:st.bans.map(b=>({seat:b.seat,name:deck[b.index].name,index:b.index})),history:st.history.map(h=>({...h}))}});
-  if(ok===false){finished=false;return;}
-  close();
+  // onStart pode devolver uma promessa (fade para a recarga); a seleção fica na tela até ela terminar.
+  Promise.resolve(options.onStart?.({...result,draft:{bans:st.bans.map(b=>({seat:b.seat,name:deck[b.index].name,index:b.index})),history:st.history.map(h=>({...h}))}}))
+   .then(ok=>{if(ok===false){finished=false;return;}if(active===ctl)close();},error=>{finished=false;console.error('Início da batalha',error);});
  }
  function tick(){
   const now=clock(),dt=now-last;last=now;
+  if(waiting)return;
   if(document.hidden){deadline+=dt;if(botAt!==null){botAt+=dt;plan.from+=dt;plan.to+=dt;}return;}
   const t=turn();
   if(!t){if(now>=deadline)begin();else updateTimer();return;}
@@ -297,7 +298,11 @@ function open(options){
  active=ctl;
  speak('red',leaderOf('red').name,'Eu começo banindo!');
  speak('blue',leaderOf('blue').name,'Fique de olho no tempo: 15 s por vez.','A seleção começou! Cada participante bane um personagem.');
- startStep();
+ // Com aguardar (fim do fade da recarga), a tela aparece parada e o relógio só começa depois.
+ if(waiting){
+  deadline=clock()+turnMs();render();
+  Promise.resolve(options.aguardar).catch(()=>{}).then(()=>{if(active!==ctl)return;waiting=false;last=clock();startStep();});
+ }else startStep();
  return ctl;
 }
 function close(){if(active){const ctl=active;active=null;ctl.close();}}

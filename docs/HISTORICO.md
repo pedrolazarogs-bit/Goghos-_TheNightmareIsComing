@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v0.65.0 — Tela de recarregamento e transições em fade
+
+- Nova tela de recarregamento com a arte enviada pelo autor (`assets/recarregamento-v065/tela.png`, hash no manifesto). A faixa de dica impressa é coberta por uma faixa viva com a mesma forma, a fonte German Beauty e um círculo girando; dicas longas alongam a faixa.
+- Fade para a recarga e de volta: Play do menu → arena, abertura da arena (até as faixas da seleção carregarem), seleção → batalha (até as cartas das oito escolhas carregarem, no mínimo 1,6 s), Reiniciar/Nova série e ← Menu/← Nova sessão. Voltar ao menu mostra a recarga e depois a abertura obrigatória, que continua igual.
+- Dicas conferidas com as fichas atuais. Antes da batalha, a dica escolhida fala de um personagem da partida quando houver; elas trocam a cada 4,5 s se o carregamento demorar.
+- O relógio da seleção só começa depois que a recarga termina de sair.
+- Fora de 16:9, a própria arte desfocada preenche as bordas; no celular em pé, a dica se repete embaixo em tamanho legível.
+- Efeitos reduzidos e a preferência do sistema desligam o zoom da arte, encurtam o fade e deixam o círculo mais lento.
+
 ## v0.64.1 — Seleção mais viva
 
 Improvisos sobre a referência da v0.64.0, sem mudar a ordem, o tempo ou as regras da seleção.

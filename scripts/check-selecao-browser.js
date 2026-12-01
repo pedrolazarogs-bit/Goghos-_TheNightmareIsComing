@@ -13,8 +13,13 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   page.on('response',r=>{if(r.status()>=400)failures.push(r.status()+' '+r.url());});
   await acelerarSelecao(page,{pensar:4000});
   await page.goto(arena);
+  // A arena abre coberta pela tela de recarregamento e revela a seleção em fade.
+  assert.equal(await page.locator('#recarga.visivel').count(),1);
+  assert.match(await page.locator('#recarga .recarga-dica p').textContent(),/^Dica: \S/);
+  assert.equal(await page.locator('#recarga .recarga-arte').getAttribute('src'),'assets/recarregamento-v065/tela.png');
   const screen=page.locator('#selecao');
   await screen.waitFor();
+  await page.locator('#recarga').waitFor({state:'detached'});
   // Elementos da referência.
   assert.match(await page.locator('#sel-title').textContent(),/^VEZ DE Bot[1-7]!$/);
   assert.equal(await page.locator('#sel-time').textContent(),'15s');
@@ -81,7 +86,13 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   snap=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
   assert.equal(snap.history.filter(h=>h.how==='jogador').length,2);
   await page.getByRole('button',{name:'Iniciar batalha',exact:true}).click();
+  await page.locator('#recarga.visivel').waitFor();
+  const names=Object.values(snap.picks).map(i=>snap.names[i]);
+  const tip=await page.locator('#recarga .recarga-dica p').textContent();
+  assert.match(tip,/^Dica: /);
+  assert(names.some(n=>tip.includes(n))||!(await page.evaluate(n=>GoghosRecarga.dicas().some(t=>n.some(name=>t.includes(name))),names)),'A dica fala de um personagem da partida quando houver uma');
   await screen.waitFor({state:'detached'});
+  await page.locator('#recarga').waitFor({state:'detached'});
   let battle=await page.evaluate(()=>GoghosBattle.snapshot());
   assert.equal(battle.phase,'active');
   assert.equal(battle.playerId,'blue-2');
@@ -95,12 +106,14 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   await page.waitForFunction(()=>/Gambit/.test(GOGHOS.Soundtrack.getDebugState().activeTrack||''));
   console.log('PASS banir, escolher e iniciar a batalha com as equipes da seleção.');
 
-  // Reiniciar a série abre uma nova seleção.
+  // Reiniciar a série abre uma nova seleção, que só começa depois do fade.
+  await page.evaluate(()=>{window.GOGHOS_SELECAO_TESTE.pensar=4000;});
   await page.locator('summary').click();await page.locator('#restart').click();
   const confirm=page.locator('#dialog-actions').getByRole('button',{name:'Reiniciar',exact:true});
   if(await confirm.count())await confirm.click();
   await screen.waitFor();
   assert.equal(await page.evaluate(()=>GoghosSelecaoTela.snapshot().step),0);
+  await page.evaluate(()=>{window.GOGHOS_SELECAO_TESTE.pensar=40;});
   const second=await concluirSelecao(page);
   battle=await page.evaluate(()=>GoghosBattle.snapshot());
   assert.equal(battle.phase,'active');
@@ -124,6 +137,7 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   phone.on('pageerror',e=>failures.push(String(e)));
   await acelerarSelecao(phone,{pensar:20});
   await phone.goto(arena);
+  await phone.locator('#selecao').waitFor();
   const box=await phone.locator('#selecao').boundingBox();
   assert(box.x>=-1&&box.y>=-1&&box.x+box.width<=845&&box.y+box.height<=391,'A seleção cabe na tela');
   await phone.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.turn?.seat.controller==='player');
@@ -135,6 +149,21 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   assert.equal(await phone.evaluate(()=>GoghosBattle.snapshot().phase),'active');
   console.log('PASS seleção no celular deitado.');
   await phone.close();
+
+  // Voltar pelo link faz fade para a recarga antes de sair e a próxima página começa coberta.
+  const back=await browser.newPage({viewport:{width:1280,height:720}});
+  back.on('pageerror',e=>failures.push(String(e)));
+  await acelerarSelecao(back,{pensar:5000});
+  await back.goto(arena);
+  await back.locator('#selecao').waitFor();
+  await back.locator('.sel-back').click();
+  await back.locator('#recarga.visivel').waitFor();
+  await back.waitForEvent('load');
+  assert.equal(await back.locator('#recarga.visivel').count(),1);
+  await back.locator('#selecao').waitFor();
+  assert.equal(await back.evaluate(()=>sessionStorage.getItem('goghos.recarga')),null);
+  await back.close();
+  console.log('PASS recarga com fade na entrada, antes da batalha e ao sair pelo link.');
 
   // Os testes de efeitos ainda podem abrir a lista antiga.
   const list=await browser.newPage();

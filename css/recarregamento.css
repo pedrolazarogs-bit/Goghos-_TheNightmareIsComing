@@ -1,0 +1,27 @@
+/* GOGHOS · Tela de recarregamento (arte enviada pelo autor, 1280 × 720) e fade entre telas. */
+@font-face{font-family:'German Beauty';src:url('../assets/menu-v036/german_beauty.ttf') format('truetype');font-display:swap}
+.recarga{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#000;opacity:0;pointer-events:none;transition:opacity .42s ease;font-family:'German Beauty',Georgia,serif;color:#fff}
+.recarga.visivel{opacity:1;pointer-events:auto}
+.recarga.saindo{transition-duration:.52s}
+.recarga.instantaneo{transition:none}
+/* Fora de 16:9, a própria arte desfocada preenche as bordas em vez de cortar a dica. */
+.recarga-fundo{position:absolute;inset:-48px;background:url('../assets/recarregamento-v065/tela.png') center/cover no-repeat;filter:blur(22px) grayscale(1) brightness(.4)}
+.recarga-palco{position:absolute;left:50%;top:50%;width:1280px;height:720px;overflow:hidden;background:#fff;transform:translate(-50%,-50%) scale(var(--recarga-escala,1));box-shadow:0 0 60px #000}
+.recarga-arte{position:absolute;inset:0;width:100%;height:100%;transform-origin:0 100%;animation:recarga-zoom 9s ease-out both;user-select:none;-webkit-user-drag:none}
+/* Faixa viva sobre a faixa impressa: cobre o texto e o círculo da arte e cresce com dicas maiores. */
+.recarga-dica{position:absolute;left:0;bottom:0;min-width:500px;height:124px;display:flex;align-items:flex-end;gap:26px;padding:0 56px 22px 28px;background:#000;clip-path:polygon(0 24%,calc(100% - 52px) 0,100% 100%,0 100%)}
+.recarga-dica p{margin:0;max-width:640px;font-size:22px;line-height:1.15;letter-spacing:.3px;color:#fff}
+.recarga-giro{flex:none;width:72px;height:72px;border-radius:50%;background:conic-gradient(from 300deg,transparent 0 62deg,#fff 62deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));animation:recarga-giro .9s linear infinite}
+.recarga-legenda{display:none}
+/* Celular em pé: a arte fica pequena, então a dica também aparece embaixo, em tamanho legível. */
+@media (max-aspect-ratio:1/1){
+ .recarga-legenda{position:absolute;left:16px;right:16px;bottom:max(24px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;padding:14px 16px;background:#000;border:2px solid #fff;border-radius:6px 14px 6px 14px}
+ .recarga-legenda p{margin:0;flex:1;font-size:18px;line-height:1.2}
+ .recarga-legenda .recarga-giro{width:34px;height:34px;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+}
+.recarga-texto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@keyframes recarga-zoom{from{transform:scale(1)}to{transform:scale(1.03)}}
+@keyframes recarga-giro{to{transform:rotate(360deg)}}
+.recarga.calmo .recarga-arte{animation:none}
+.recarga.calmo .recarga-giro{animation-duration:2.6s}
+@media (prefers-reduced-motion:reduce){.recarga{transition-duration:.15s}.recarga-arte{animation:none}.recarga-giro{animation-duration:2.6s}}

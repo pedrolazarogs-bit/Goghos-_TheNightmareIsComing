@@ -1,3 +1,9 @@
+# Recarregamento v0.65.0
+
+`npm run test:selecao` confere a recarga na abertura da arena (arte, dica e fade até a seleção), antes da batalha (dica de um personagem da partida e fim do fade), ao reiniciar (a seleção só começa depois do fade) e ao sair pelo link (fade, página seguinte coberta e marca da sessão consumida). `scripts/check-menu-only-browser.js` (computador) passa com o fade do Play e da volta ao menu, mantendo a abertura obrigatória. O pacote extraído `arena-original-v0.65.0.zip` foi aprovado no mesmo teste.
+
+[Imagem da recarga](previews/recarregamento-v0.65.0.png)
+
 # Seleção v0.64.1
 
 `npm run test:selecao` também confere a marca do bot que está pensando, os dois balões, a DICA do Líder na sua vez e o destaque final das equipes. O pacote `arena-original-v0.64.1.zip` foi extraído e aprovado no mesmo teste.

@@ -1,8 +1,10 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.64.1 — Seleção com banimentos antes da batalha**
+**v0.65.0 — Tela de recarregamento e transições em fade**
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+**Tela de recarregamento.** Entre uma tela e outra, a imagem fica na frente com uma dica no canto e o círculo girando, e tudo entra e sai em fade: ao abrir a arena pelo Play, antes da batalha começar (enquanto as cartas das oito escolhas carregam), ao reiniciar ou começar uma nova série e ao voltar ao menu. Antes da batalha, a dica fala de um personagem que está na partida. [Ver a tela de recarregamento](docs/previews/recarregamento-v0.65.0.png)
 
 **Nova tela de seleção.** Antes de cada série, você e sete bots (Bot1 a Bot7) se dividem em **RED TEAM** e **BLUE TEAM**. Primeiro, cada um bane um personagem; depois, cada um escolhe o seu. Cada vez dura 15 segundos. O personagem banido fica vermelho com **BANNED** na grade e vai para a **Área banidos** da equipe. O escolhido fica marcado com **ESCOLHIDO** e entra na equipe; o Líder de cada lado aparece em destaque. Na sua vez, clique em uma faixa e confirme, ou clique duas vezes nela. Se o tempo acabar, o jogo sorteia por você. No fim, clique em **Iniciar batalha**: a arena usa exatamente essas equipes. Cada bot marca alguns personagens na cor da equipe antes de decidir, as duas equipes comentam nos balões e, na sua vez, o seu Líder (Bot5) sugere um nome com **DICA**. Quando as equipes ficam prontas, o **VS** se acende. [Ver a tela de seleção](docs/previews/selecao-v0.64.1.png) · [Ordem dos banimentos e escolhas](docs/ARENA_4X4.md#seleção-antes-da-batalha-v0640)
 
@@ -32,7 +34,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.64.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.65.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

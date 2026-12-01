@@ -48,6 +48,10 @@ Na v0.55.0, `card_values.js` sobrepõe vida e ataque atuais nas artes somente na
 
 O acabamento da arena de computador fica em `css/arena-theme.css`, carregado por último em arena-batalha.html. Ajuste ali cores, molduras, tipografia e animações, sem alterar regras, posições de acerto das cartas ou os efeitos enviados. Animações contínuas de botões clicáveis devem usar brilho ou sombra, não deslocamento, para não atrasar cliques. Cada animação nova precisa respeitar `.reduced` e `prefers-reduced-motion`. O script em `js/penxy/interface.js` só expõe estados para o CSS: `data-phase` no body, `data-tone` na mensagem, `data-team` na ficha e `--turn-left` no contador.
 
+## Tela de recarregamento (v0.65.0)
+
+`js/ui/recarregamento.js` e `css/recarregamento.css` mostram a arte de `assets/recarregamento-v065/` entre telas, com fade. Carregue o script como primeiro elemento do `<body>`: `data-inicio="sempre"` cobre a página desde o início (arena), e `data-inicio="continuar"` só cobre quando a página anterior saiu por `GoghosRecarga.ir(url)` (menu). Links com `data-recarga` saem com fade. Use `mostrar()`, `carregar(urls)` e `ocultar()` para trocas dentro da mesma página. Não altere os bytes da arte: a faixa de dica viva cobre a faixa impressa. As dicas precisam seguir as fichas atuais. Nos testes, `window.GOGHOS_RECARGA_TESTE={minimo:ms}` muda o tempo mínimo na tela.
+
 ## Seleção antes da batalha (v0.64.0)
 
 A tela de banimento e escolha segue a referência enviada pelo autor e abre antes de cada série em arena-batalha.html. O modelo fica em `js/selecao/modelo.js`, sem DOM. A tela fica em `js/selecao/tela.js` e o estilo em `css/selecao.css`, com palco de 1600 × 900. São oito participantes, o jogador e Bot1–Bot7, em duas equipes de quatro; a posição 0 de cada equipe é o Líder. Os ids da seleção (`red-0`…`blue-3`) viram os ids das cartas na batalha. O Líder não tem regra de combate; não invente uma sem pedido.

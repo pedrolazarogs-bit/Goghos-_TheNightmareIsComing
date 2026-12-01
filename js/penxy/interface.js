@@ -412,13 +412,28 @@ function beginSeries(choice){
   selected=state.playerId;closeDialog();showOpening();
   return true;
 }
-function showSetup(){
+const recarga=window.GoghosRecarga;
+const artOf=i=>{const c=M.deck[i];return [c.queueArt,c.image,c.face];};
+// Seleção → batalha: fade para a tela de recarregamento enquanto as cartas das oito escolhas carregam.
+function startFromSelection(choice){
+  if(!recarga)return beginSeries(choice);
+  const chosen=[...choice.blue,...choice.red];
+  return recarga.mostrar({contexto:'batalha',nomes:chosen.map(i=>M.deck[i].name)})
+   .then(()=>recarga.carregar(chosen.flatMap(artOf),{minimo:1600}))
+   .then(()=>{const ok=beginSeries(choice);recarga.ocultar();return ok;});
+}
+// Primeira tela da arena: a recarga cobre a página até as faixas da seleção estarem prontas.
+function openFirstScreen(){
+  if(!recarga?.ativo()){showSetup();return;}
+  recarga.carregar(M.deck.map(c=>c.queueArt||c.image)).then(()=>{const fading=recarga.ocultar();showSetup(fading);});
+}
+function showSetup(aguardar){
   const params=new URLSearchParams(location.search),name=params.get('personagem');
   const wanted=name==='Linx'?'Linix':name;
   // A seleção com banimentos abre antes de toda série. ?selecao=lista mantém a lista antiga só para os testes de efeitos.
   if(params.get('selecao')!=='lista'&&window.GoghosSelecaoTela){
    dialog.close();dialogKind='';
-   GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:beginSeries});
+   GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:startFromSelection,aguardar});
    return;
   }
   const options=M.roster.map((name,i)=>'<option value="'+i+'">'+escape(name)+(M.speed[i]===null?' · reação ao dano':'')+'</option>').join('');
@@ -976,7 +991,12 @@ function showResult(){const finished=state.phase==='finished',winner=state.round
  }
  openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?'Três vitórias conquistadas. Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}dialog.close();dialogKind='';ZFX.clear();Efeitos.almaTomada.clear();clearStoneEffects();clearOniAuras();clearHunts();clearBookMarks();clearCloaks();M.continueRound(state,now());manualPause=hiddenPause=false;selected=state.playerId||M.current(state).id;showOpening();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
 function exportState(){const data={version:'0.63.0',mode:'single-player',elapsedMs:M.elapsed(state,now()),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='goghos-batalha-0.63.0.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function restart(){music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();selectedSupport=null;clockTurn=-1;inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup();}
+function restart(){
+ if(!recarga){resetSeries();return;}
+ music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();
+ recarga.mostrar({contexto:'selecao'}).then(()=>{const fading=recarga.ocultar();resetSeries(fading);});
+}
+function resetSeries(aguardar){music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();selectedSupport=null;clockTurn=-1;inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup(aguardar);}
 function setPaused(){const value=manualPause||hiddenPause;if(state.phase==='active'){M.pause(state,value,now());CardTouch.close();clearTimeout(aiTimer);render();schedule();}}
 CardTouch.init({inlineDetails:inform,selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackCandidate(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>state.haunt?.owner===state.playerId?'Sair da mente':'Habilidade',onAbility:c=>{
  const choices=playerChoices(player()).filter(o=>o.target===c.id);
@@ -1071,5 +1091,5 @@ document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))menu.ope
 menu.addEventListener('click',e=>{if(e.target.closest('button'))menu.open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(selectedSupport!==null)selectSupport(null);if(menu.open)menu.querySelector('summary').focus();menu.open=false;closeInfo();}});
 window.GoghosBattle=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify({...state,elapsedMs:M.elapsed(state,now()),control:'single-player',busy})),destroy(){window.GoghosSelecaoTela?.close();music.destroy();cancelTimers();CardTouch.destroy();}});
-fit();document.body.classList.toggle('reduced',reduced);$('motion').setAttribute('aria-pressed',String(reduced));render();showSetup();
+fit();document.body.classList.toggle('reduced',reduced);$('motion').setAttribute('aria-pressed',String(reduced));render();openFirstScreen();
 })();
