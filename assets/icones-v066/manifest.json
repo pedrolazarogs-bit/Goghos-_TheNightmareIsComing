@@ -166,9 +166,10 @@
    "file": "icones-v066/habilidades/penxy.png",
    "sourceSha256": "fe4daa972366ae357a021e673e8a69fb2a21e844c8254c28b11a713b1002f81c",
    "size": [
-    154,
-    300
-   ]
+    300,
+    252
+   ],
+   "note": "recortada só na estrela (o arquivo enviado tem uma marca solta abaixo dela)"
   },
   {
    "file": "icones-v066/habilidades/guitar.png",

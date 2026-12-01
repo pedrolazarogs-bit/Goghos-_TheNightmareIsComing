@@ -10,6 +10,7 @@
 - Cinco estrelas enviadas são de personagens que não estão na arena e ficaram guardadas com o nome deles: Zikssy, Alex, Sheriff · verde, Trucc e Karma.
 - Unicorn, Sam, Eletric, Petra, Dashow Only e Zeneerian não tinham estrela avulsa. As estrelas deles usam a moldura de uma estrela enviada com o símbolo impresso na própria carta (escudo com flor, soco, raio, bateria, lua e mariposa). A montagem foi conferida refazendo a do DD-X e comparando com a estrela enviada.
 - Só Zédia, que ainda não tem carta, continua com a marcação “?”.
+- A estrela de Penxy foi recortada só na estrela: o arquivo enviado tem uma marca solta abaixo dela, que a deixava menor que as outras.
 
 ## v0.68.0 — Transição automática entre rodadas
 
