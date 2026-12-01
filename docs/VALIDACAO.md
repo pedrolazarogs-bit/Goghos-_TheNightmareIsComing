@@ -1,3 +1,14 @@
+# Perspectiva v0.70.0
+
+- `npm run test:perspectiva` confere:
+  - as quatro profundidades de cada equipe, com cartas de trás menores, mais altas e atrás, e a fila avançando para o centro;
+  - a equipe vermelha mais distante e o clique no centro de uma carta de trás selecionando essa carta;
+  - o avanço das demais quando a carta da frente cai;
+  - os apoios em zigue-zague sem cobrir a vida da carta da frente e o contador “1/3”.
+- `npm run test:selecao`, `test:rodadas`, `scripts/check-arena-music.js` e `scripts/check-zzus-browser.js` passam com o novo campo.
+- `check-arena-original.js` voltou a parar no mesmo ponto anterior a esta versão. Antes da área de clique no formato da carta, a carta de trás ficava inacessível.
+- Falhas anteriores e sem relação: `check-supports-browser.js` (valor de cura) e os testes de efeitos de Penxy e perfis.
+
 # Estrelas v0.69.0
 
 - Grade de conferência: estrela impressa em cada carta lado a lado com a estrela usada. Todas combinam, inclusive as de Nully, Stally e Dashow, que estavam trocadas.

@@ -1,8 +1,10 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.69.0 — Estrelas de habilidade com arte própria**
+**v0.70.0 — Perspectiva do campo e nova mão de apoios**
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+**Perspectiva.** As cartas formam filas em profundidade, como na referência: a da frente é a maior e as outras diminuem rumo ao centro. A equipe vermelha fica espelhada, mais ao fundo. Quando uma carta cai, as de trás avançam. Os apoios ficam em losangos em zigue-zague sobre a faixa preta, com o contador “3/3” ao lado.
 
 **Estrelas de habilidade.** Todos os personagens da arena mostram a estrela da habilidade com a arte individual, sem o recorte da carta. Nully, Stally e Dashow estavam com estrelas trocadas e foram corrigidos.
 
@@ -42,7 +44,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.69.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.70.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

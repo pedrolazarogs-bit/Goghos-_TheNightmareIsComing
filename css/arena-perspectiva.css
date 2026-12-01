@@ -1,0 +1,52 @@
+/* GOGHOS · Perspectiva do campo e mão de apoios (v0.70.0), conforme a referência enviada pelo autor.
+   Cada equipe forma uma fila em profundidade: a carta da frente é a maior e as seguintes diminuem e sobem rumo ao centro.
+   Azul: frente à esquerda. Vermelha: espelhada e mais distante, com a frente à direita.
+   A profundidade (data-depth) é a ordem entre as cartas vivas; quando uma cai, as de trás avançam.
+   Os tamanhos mudam por largura/altura (não por transform), para os efeitos medirem a carta como ela aparece. */
+.single-player-arena .team,.single-player-arena .team.blue,.single-player-arena .team.red{display:block;transform:none;justify-content:initial}
+.single-player-arena .team .combat-card,.single-player-arena .team .combat-card+.combat-card{position:absolute;margin:0;transform-origin:50% 100%;
+ transition:transform .35s var(--spring),filter .25s,left .5s var(--ease-out),top .5s var(--ease-out),width .5s var(--ease-out),height .5s var(--ease-out)}
+.single-player-arena .team.blue{left:15.2px;top:331.0px;width:495.2px;height:399.3px}
+.single-player-arena .team.blue .combat-card[data-depth="0"]{left:0.0px;top:0.0px;width:239.6px;height:399.3px;z-index:14}
+.single-player-arena .team.blue .combat-card[data-depth="1"]{left:129.0px;top:26.9px;width:210.6px;height:351.0px;z-index:13}
+.single-player-arena .team.blue .combat-card[data-depth="2"]{left:257.7px;top:69.2px;width:165.2px;height:275.3px;z-index:12}
+.single-player-arena .team.blue .combat-card[data-depth="3"]{left:356.4px;top:86.2px;width:138.7px;height:231.2px;z-index:11}
+.single-player-arena .team.red{left:886.3px;top:295.4px;width:406.1px;height:327.9px}
+.single-player-arena .team.red .combat-card[data-depth="0"]{left:209.4px;top:0.0px;width:196.7px;height:327.9px;z-index:14}
+.single-player-arena .team.red .combat-card[data-depth="1"]{left:127.9px;top:22.1px;width:172.8px;height:287.9px;z-index:13}
+.single-player-arena .team.red .combat-card[data-depth="2"]{left:59.8px;top:57.7px;width:134.9px;height:224.9px;z-index:12}
+.single-player-arena .team.red .combat-card[data-depth="3"]{left:0.0px;top:71.9px;width:113.5px;height:189.2px;z-index:11}
+/* Área de clique no formato da carta (o botão em si não recebe o ponteiro). Teclado e leitores de tela continuam no botão. */
+.single-player-arena .team .combat-card{pointer-events:none}
+.single-player-arena .team .combat-card>.card-hit{position:absolute;left:10.35%;top:13.44%;width:79.30%;height:79.45%;clip-path:polygon(50.0% 0.0%,74.1% 10.8%,86.9% 10.1%,92.0% 16.5%,99.9% 21.3%,91.9% 31.0%,91.9% 50.0%,91.9% 62.6%,97.5% 69.0%,94.3% 72.2%,98.1% 82.3%,96.8% 82.5%,86.5% 81.8%,76.2% 88.4%,69.3% 87.8%,50.3% 100.0%,48.9% 99.6%,30.9% 87.8%,23.7% 88.4%,13.4% 81.8%,2.0% 82.4%,5.8% 72.2%,2.5% 69.0%,8.1% 62.6%,8.1% 50.0%,8.1% 31.0%,0.2% 21.2%,8.1% 16.4%,13.1% 10.1%,25.8% 10.8%);pointer-events:auto;cursor:pointer}
+.single-player-arena .team .combat-card:disabled>.card-hit{pointer-events:none;cursor:default}
+/* Ao apontar ou escolher, a carta sai da fila e fica à frente das vizinhas. */
+.single-player-arena .team .combat-card:is(:hover,.tc-sel):not(.dead){z-index:30}
+.single-player-arena .team .combat-card:hover:not(.dead):not(.is-selected):not(.tc-sel){transform:translateY(-8px)}
+/* A carta selecionada (por padrão, a sua) não sai da fila; só ganha destaque ao ser apontada ou escolhida como alvo. */
+.single-player-arena .team.blue .combat-card.is-selected,.single-player-arena .team.red .combat-card.is-selected{transform:none}
+.single-player-arena .team.blue .combat-card.tc-sel,.single-player-arena .team.red .combat-card.tc-sel{transform:translateY(-10px) scale(1.04)}
+.single-player-arena .team.blue .combat-card.is-selected.tc-sel,.single-player-arena .team.red .combat-card.is-selected.tc-sel{transform:translateY(-10px) scale(1.08)}
+.single-player-arena .team.red .combat-card.is-current:not(.haunt-opponent):before{bottom:-14px;height:30px;left:2%;right:2%}
+/* Rótulos das equipes acima da carta da frente de cada fila. */
+.single-player-arena .formation-label.allies{left:40px;top:236px}
+.single-player-arena .formation-label.enemies{left:auto;right:328px;top:212px}
+
+/* ───────── Mão de apoios: losangos em zigue-zague sobre a faixa preta, com o contador ao lado ───────── */
+.single-player-arena .hud-bar.left{width:400px;height:100px}
+.single-player-arena #support-hand{left:0;bottom:0;width:240px;height:180px;display:block}
+.single-player-arena #support-hand button{position:absolute;width:110px;height:110px;--outline:var(--ink)}
+.single-player-arena #support-hand button:nth-child(1){left:4px;bottom:4px;z-index:2}
+.single-player-arena #support-hand button:nth-child(2){left:60px;bottom:62px;z-index:1}
+.single-player-arena #support-hand button:nth-child(3){left:116px;bottom:4px;z-index:2}
+.single-player-arena #support-hand button[data-status=empty]{--outline:#7d6fa3}
+.single-player-arena #support-hand button img{filter:drop-shadow(2.5px 0 0 var(--outline)) drop-shadow(-2.5px 0 0 var(--outline)) drop-shadow(0 2.5px 0 var(--outline)) drop-shadow(0 -2.5px 0 var(--outline)) drop-shadow(0 5px 0 #0009)}
+.single-player-arena #support-hand button[data-status=empty] img{opacity:.75}
+.single-player-arena #support-hand [data-status=spent] img{filter:grayscale(1) drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink));opacity:.5}
+.single-player-arena #support-hand button:hover{z-index:3;transform:translateY(-16px) scale(1.06)}
+.single-player-arena #support-hand [aria-pressed="true"]{z-index:3;transform:translateY(-20px) scale(1.1)}
+/* Contador "3/3" na ponta da faixa, como na referência; o título fica só para leitores de tela. */
+.single-player-arena .formation-label.support-count{left:286px;top:836px;width:auto;flex-direction:row;align-items:baseline}
+.single-player-arena .formation-label.support-count b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.single-player-arena .formation-label.support-count span{font-size:46px;color:#fff;-webkit-text-stroke:5px var(--stroke);text-shadow:0 3px 0 #0008}
+.single-player-arena #support-offer{bottom:184px}

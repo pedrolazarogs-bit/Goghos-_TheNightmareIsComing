@@ -1,6 +1,6 @@
 {
   "name": "goghos-tcg",
-  "version": "0.69.0",
+  "version": "0.70.0",
   "private": true,
   "description": "GOGHOS — abertura, menu e batalha 4×4",
   "scripts": {
@@ -20,7 +20,8 @@
     "package:supports": "python3 scripts/package-supports.py",
     "test:selecao": "node scripts/check-selecao-browser.js",
     "test:rodadas": "node scripts/check-rodadas-browser.js",
-    "test:arena": "node scripts/check-selecao-browser.js && node scripts/check-rodadas-browser.js && node scripts/check-arena-original.js && node scripts/check-penxy-browser.js && node scripts/check-zzus-browser.js && node scripts/check-arena-music.js && node scripts/check-profile-effects.js",
+    "test:perspectiva": "node scripts/check-perspectiva-browser.js",
+    "test:arena": "node scripts/check-selecao-browser.js && node scripts/check-rodadas-browser.js && node scripts/check-perspectiva-browser.js && node scripts/check-arena-original.js && node scripts/check-penxy-browser.js && node scripts/check-zzus-browser.js && node scripts/check-arena-music.js && node scripts/check-profile-effects.js",
     "package:arena": "python3 scripts/package-arena-original.py"
   },
   "engines": {

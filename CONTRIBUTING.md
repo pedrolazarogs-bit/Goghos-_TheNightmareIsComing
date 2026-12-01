@@ -48,6 +48,10 @@ Na v0.55.0, `card_values.js` sobrepõe vida e ataque atuais nas artes somente na
 
 O acabamento da arena de computador fica em `css/arena-theme.css`, carregado por último em arena-batalha.html. Ajuste ali cores, molduras, tipografia e animações, sem alterar regras, posições de acerto das cartas ou os efeitos enviados. Animações contínuas de botões clicáveis devem usar brilho ou sombra, não deslocamento, para não atrasar cliques. Cada animação nova precisa respeitar `.reduced` e `prefers-reduced-motion`. O script em `js/penxy/interface.js` só expõe estados para o CSS: `data-phase` no body, `data-tone` na mensagem, `data-team` na ficha e `--turn-left` no contador.
 
+## Perspectiva do campo (v0.70.0)
+
+A disposição das cartas fica em `css/arena-perspectiva.css`, carregado depois de `arena-theme.css`. `renderTeam` grava `data-depth` com a ordem entre as cartas vivas, e o CSS dá a cada profundidade posição, largura, altura e camada. Mantenha a proporção 0,6 do botão: auras e áreas de clique usam porcentagem dessa caixa. Não escale as cartas com `transform` para criar profundidade; use largura e altura, para os efeitos medirem a carta corretamente. O botão não recebe o ponteiro; quem recebe é `.card-hit`, recortado na moldura.
+
 ## Efeitos recebidos (v0.67.0)
 
 Ao integrar um arquivo de efeitos enviado, mantenha a API original. Acrescente só os ganchos da arena: o motor de cena (`rodar`) recebe as opções e para com `signal`/`encerrar`, espera com `pausado`; posições na arte usam a caixa da moldura (`caixa(el)` com `GoghosCardShape`); clones de carta continuam usando a caixa do botão. Os números exibidos pelos efeitos vêm do jogo (`dano`, `hp`, `turnos`), nunca dos valores padrão dos arquivos.

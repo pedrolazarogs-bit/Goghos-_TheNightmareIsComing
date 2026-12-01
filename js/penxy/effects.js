@@ -1168,7 +1168,7 @@
           g.globalAlpha = (1 - kk) * 0.9;
           g.lineWidth = 6 * (1 - kk) + 1;
           g.strokeStyle = i ? C.cyan : C.violet; g.shadowColor = C.violet; g.shadowBlur = 6;
-          roundRectPath(g, r.x - kk * 3, r.y - kk * 3, r.w + kk * 6, r.h + kk * 6, 10 + kk * 2); g.stroke();
+          cardOutline(g, r, kk * 3, 10 + kk * 2); g.stroke();
         }
         g.shadowBlur = 0;
         const pop = easeOut(clamp(k * 3, 0, 1)) * (1 - clamp((k - 0.6) / 0.4, 0, 1));

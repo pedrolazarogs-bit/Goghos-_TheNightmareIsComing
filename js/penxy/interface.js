@@ -469,12 +469,16 @@ function renderTeam(team){
    button.className='combat-card a'+c.art;
    button.dataset.battleCard=c.id;
    button.dataset.controller=c.controller;
-   button.innerHTML=ArenaArt.card(c,true);
+   // A área de clique segue a moldura da carta: na perspectiva, as cartas se sobrepõem e a caixa retangular roubaria o clique da vizinha.
+   button.innerHTML=ArenaArt.card(c,true)+'<span class="card-hit" aria-hidden="true"></span>';
    return button;
   }));
  }
+ // Perspectiva (v0.70.0): a profundidade é a ordem entre as cartas ainda em campo; quando uma cai, as de trás avançam.
+ let depth=0;
  cards.forEach((c,i)=>{
   const button=row.children[i],active=state.phase==='active'&&M.current(state)?.id===c.id;
+  if(c.hp>0||button.classList.contains('falling'))button.dataset.depth=String(depth++);
   button.classList.toggle('is-current',active);
   button.classList.toggle('is-selected',selected===c.id);
   button.classList.toggle('dead',c.hp===0);

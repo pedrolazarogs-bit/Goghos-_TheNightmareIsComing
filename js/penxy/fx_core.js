@@ -38,7 +38,9 @@
     var span = card.querySelector(':scope > .gfx-aura'), shape = root.GoghosCardShape;
     if (!span || !shape) return;
     var b = shape.layoutBox(card);
-    span.style.cssText = 'left:' + (b.left - b.width * 0.03) + 'px;top:' + (b.top - b.height * 3 / 167) + 'px;width:' + (b.width * 1.06) + 'px;height:' + (b.height * 173 / 167) + 'px';
+    // Em porcentagem da carta: a aura acompanha a carta quando ela muda de tamanho na perspectiva.
+    var W = card.offsetWidth || 1, H = card.offsetHeight || 1, pc = function (v, d) { return (v / d * 100).toFixed(3) + '%'; };
+    span.style.cssText = 'left:' + pc(b.left - b.width * 0.03, W) + ';top:' + pc(b.top - b.height * 3 / 167, H) + ';width:' + pc(b.width * 1.06, W) + ';height:' + pc(b.height * 173 / 167, H);
   }
   function unit(m) { return Math.max(0.55, Math.min(1.9, m.h / 280)); }
   function seeded(seed) {

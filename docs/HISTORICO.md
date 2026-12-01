@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## v0.70.0 — Perspectiva do campo e nova mão de apoios
+
+Feito a partir da referência enviada pelo autor. Só mudaram a disposição das cartas e a área dos apoios (`css/arena-perspectiva.css`).
+
+- **Perspectiva:** cada equipe forma uma fila em profundidade. A carta da frente é a maior e as três seguintes diminuem, sobem rumo ao horizonte e ficam atrás da anterior, como na referência. A equipe azul tem a frente à esquerda. A vermelha é espelhada, com a frente à direita, e fica um pouco menor e mais alta, para parecer mais distante. As duas filas convergem para o centro.
+- A profundidade é a ordem entre as cartas vivas. Quando uma cai, as de trás avançam e crescem até o lugar vago, com animação.
+- Ao apontar ou escolher uma carta como alvo, ela sai da fila e fica à frente das vizinhas. A sua carta continua no lugar dela na fila.
+- A área de clique segue a moldura da carta, para que a caixa retangular da carta da frente não roube o clique da carta de trás.
+- Os tamanhos mudam por largura e altura, não por `transform`. Assim os efeitos e contornos medem a carta como ela aparece. As auras de Mike e Cavaleiro passaram a usar porcentagem e acompanham a carta quando ela muda de tamanho. O pulso da passiva da Penxy também segue a moldura.
+- **Mão de apoios:** os três losangos ficam em zigue-zague sobre a faixa preta, com o do meio mais alto, contorno escuro e destaque ao apontar. A faixa ficou com o tamanho da referência. O contador aparece só como “3/3”; o título “Vagas de apoio” continua para leitores de tela. O aviso de recebimento subiu para não cobrir os losangos.
+- Teste novo: `scripts/check-perspectiva-browser.js` (`npm run test:perspectiva`).
+
 ## v0.69.0 — Estrelas de habilidade com arte própria para todos
 
 - A estrela da habilidade agora usa sempre a arte individual, nunca o recorte da carta: no botão de habilidade, no painel, na ficha e na seleção.
