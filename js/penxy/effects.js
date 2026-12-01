@@ -383,6 +383,7 @@
       it.t += dt;
       if (it.update) it.update(dt);
       g.save();
+      if (it.owner && global.GoghosCardShape) global.GoghosCardShape.behind(g, it.owner);   // perspectiva: não pinta sobre as cartas da frente
       it.draw(g);
       g.restore();
       if (it.dead || it.t >= it.dur) {
@@ -429,6 +430,7 @@
   const localCard = { x: 0, y: 0, w: 120, h: 200, cx: 60, cy: 100 };
   function addCardItem(target, item) {
     const draw = item.draw;
+    item.owner = target;
     item.draw = function (g) {
       const r = cardBounds(target);
       if (!r.w || !r.h || r.el?.isConnected === false) { this.dead = true; return; }
@@ -1229,7 +1231,8 @@
         }
         g.globalCompositeOperation = 'source-over';
         const R = Math.min(r.w, r.h) * 0.11;
-        starFace(g, r.x + r.w - R * 1.1, r.y + R * 1.1, R * (1 + 0.06 * Math.sin(this.t * 3)), this.t, a * 0.95);
+        const left = (global.GoghosCardShape ? global.GoghosCardShape.freeSide(target) : 0) < 0;   // selo no lado que a carta da frente não cobre
+        starFace(g, left ? r.x + R * 1.1 : r.x + r.w - R * 1.1, r.y + R * 1.1, R * (1 + 0.06 * Math.sin(this.t * 3)), this.t, a * 0.95);
       }
     };
     addCardItem(target, item);

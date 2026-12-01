@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## v0.71.0 — Efeitos coerentes com a perspectiva
+
+Verificação dos efeitos depois da perspectiva da v0.70.0. As marcas de uma carta de trás eram desenhadas numa camada acima de todas as cartas e pintavam sobre a carta da frente: de 2% a 13% da carta da frente, conforme o efeito.
+
+- **Marcas atrás das cartas da frente:** o desenho de cada marca é recortado pela silhueta das cartas à frente (moldura e faixa de vida), com a mesma ordem de camadas do CSS (`GoghosCardShape.behind`). Vale para:
+  - presa do Draktar (inclusive a mira que trava);
+  - livro do Vaglar (inclusive o selo que se forma);
+  - Estrela Celeste da Unicorn;
+  - aura e lentidão da Penxy;
+  - moldura do aliado protegido pelo Z-Zus (o fio de luz continua por cima, ligando as cartas);
+  - aura da Adrenalina Oni.
+- **Selos no lado visível:** a mira do Draktar, o selo do Vaglar, a estrela da Penxy, o selo da Unicorn e o escudo do Z-Zus vão para o lado da carta que a carta da frente não cobre. Pelo mesmo motivo, os selos de Mike e Cavaleiro nas cartas de trás vermelhas, as bolinhas de buff/nerf nas cartas de trás azuis e os rótulos de marca com efeitos reduzidos também mudam de lado.
+- Golpes, projéteis e explosões de ataque continuam à frente de tudo, como ação do momento.
+- Teste novo: `scripts/check-sobreposicao-browser.js` (`npm run test:sobreposicao`). Em 14 casos (sete efeitos, nas duas equipes), ele mede pixel a pixel, com e sem as camadas de efeito, que nada pinta sobre as cartas da frente e que a marca continua visível na parte descoberta da carta.
+
 ## v0.70.0 — Perspectiva do campo e nova mão de apoios
 
 Feito a partir da referência enviada pelo autor. Só mudaram a disposição das cartas e a área dos apoios (`css/arena-perspectiva.css`).

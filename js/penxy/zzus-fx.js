@@ -373,6 +373,7 @@
       it.t += dt;
       if (it.update) it.update(dt);
       g.save();
+      if (it.owner && global.GoghosCardShape) global.GoghosCardShape.behind(g, it.owner);   // perspectiva: não pinta sobre as cartas da frente
       it.draw(g);
       g.restore();
       if (it.dead || it.t >= it.dur) {
@@ -844,7 +845,10 @@
 
   function bondGeometry(opt) {
     const A = rectOf(opt.zzus), B = rectOf(opt.ally);
-    const p0 = pt(A, opt.crystal), p1 = pt(B, opt.shield);
+    // Arena: o escudo do aliado vai para o lado que a carta da frente não cobre.
+    const free = opt.shield === ANCH.shield && global.GoghosCardShape && opt.ally?.closest ? global.GoghosCardShape.freeSide(opt.ally) : 0;
+    const shield = free > 0 ? { x: 1 - opt.shield.x, y: opt.shield.y } : opt.shield;
+    const p0 = pt(A, opt.crystal), p1 = pt(B, shield);
     const dx = p1.x - p0.x, dy = p1.y - p0.y, L = Math.hypot(dx, dy) || 1;
     const c = { x: (p0.x + p1.x) / 2 - (dy / L) * L * 0.16, y: (p0.y + p1.y) / 2 + (dx / L) * L * 0.16 - 50 };
     return { A, B, p0, p1, c, L };
@@ -915,8 +919,11 @@
         // moldura pulsante no aliado e brilho no cristal do Z-ZUS
         g.globalAlpha = alpha * (0.25 + 0.15 * Math.sin(t * 2.6)); g.strokeStyle = C.violet; g.lineWidth = 4; g.shadowColor = C.violet; g.shadowBlur = 20;
         const FB = global.GoghosCardShape && G.B.el && global.GoghosCardShape.bounds(G.B.el);
+        g.save();
+        if (FB) global.GoghosCardShape.behind(g, G.B.el);   // a moldura do aliado fica atrás das cartas da frente; o fio de luz continua por cima
         if (FB) global.GoghosCardShape.path(g, FB, 3); else roundRectPath(g, G.B.x - 3, G.B.y - 3, G.B.w + 6, G.B.h + 6, 14);
         g.stroke();
+        g.restore();
         const R = G.A.w * 0.3, gr = g.createRadialGradient(G.p0.x, G.p0.y, 0, G.p0.x, G.p0.y, R);
         gr.addColorStop(0, 'rgba(201,162,255,.8)'); gr.addColorStop(1, 'rgba(165,107,255,0)');
         g.shadowBlur = 0; g.globalAlpha = alpha * (0.3 + 0.2 * Math.sin(t * 3)); g.fillStyle = gr; g.fillRect(G.p0.x - R, G.p0.y - R, R * 2, R * 2);

@@ -355,6 +355,7 @@
       it.t += dt;
       if (it.update) it.update(dt);
       g.save();
+      if (it.owner && global.GoghosCardShape) global.GoghosCardShape.behind(g, it.owner);   // perspectiva: não pinta sobre as cartas da frente
       it.draw(g);
       g.restore();
       if (it.dead || it.t >= it.dur) {
@@ -801,6 +802,7 @@
   /** Aura arco-íris que contorna a carta do aliado melhorado (gira devagar e pulsa). */
   function rainbowAura(ally) {
     return {
+      owner: ally,
       dur: Infinity, closing: false, closeAt: 0,
       draw(g) {
         const out = this.closing ? clamp((this.t - this.closeAt) / 0.4, 0, 1) : 0;
@@ -961,10 +963,12 @@
     let badge = null;
     if (o.badge) {
       badge = {
+        owner: ally,
         dur: Infinity,
         draw(g) {
           const R = rectOf(ally);
-          bigStar(g, R.x + R.w * 0.88, R.y + R.h * 0.1, Math.min(R.w, R.h) * (0.06 + 0.008 * Math.sin(this.t * 3)), this.t * 0.8, 1);
+          const left = (global.GoghosCardShape ? global.GoghosCardShape.freeSide(ally) : 0) < 0;
+          bigStar(g, R.x + R.w * (left ? 0.12 : 0.88), R.y + R.h * 0.1, Math.min(R.w, R.h) * (0.06 + 0.008 * Math.sin(this.t * 3)), this.t * 0.8, 1);
         }
       };
       addItem(badge);

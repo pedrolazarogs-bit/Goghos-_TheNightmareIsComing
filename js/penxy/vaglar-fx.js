@@ -361,8 +361,11 @@
    * item = { dur (s, ou Infinity), update?(dt), draw(g), onEnd?() }
    * Devolve uma Promise que resolve quando o item termina; item.stop() encerra antes.
    */
+  // Arena: enquanto ownerScope aponta para uma carta, os efeitos criados pertencem a ela e ficam atrás das cartas da frente.
+  let ownerScope = null;
   function addItem(item) {
     ensureLayers();
+    if (item.owner === undefined && ownerScope) item.owner = ownerScope;
     item.t = 0;
     item.dead = false;
     const p = new Promise((res) => { item._res = res; });
@@ -386,6 +389,7 @@
       it.t += dt;
       if (it.update) it.update(dt);
       g.save();
+      if (it.owner && global.GoghosCardShape) global.GoghosCardShape.behind(g, it.owner);   // perspectiva: não pinta sobre as cartas da frente
       it.draw(g);
       g.restore();
       if (it.dead || it.t >= it.dur) {
@@ -783,6 +787,7 @@
   /** Marca persistente na carta: contorno de tinta pulsando + selo girando no canto. */
   function markItem(target) {
     return {
+      owner: target,
       dur: Infinity, closing: false, closeAt: 0,
       draw(g) {
         const out = this.closing ? clamp((this.t - this.closeAt) / 0.4, 0, 1) : 0;
@@ -795,7 +800,8 @@
         g.globalAlpha = a * 0.3; g.lineWidth = 10; outline(4); g.stroke();
         g.globalAlpha = a * pulse; g.lineWidth = 3; g.strokeStyle = C.lav; outline(3); g.stroke();
         g.shadowBlur = 0;
-        sigil(g, R.x + R.w * 0.84, R.y + R.h * 0.15, Math.min(R.w, R.h) * 0.13, this.t, a * (0.75 + 0.2 * Math.sin(this.t * 4)), C.lav, 1);
+        const left = (global.GoghosCardShape ? global.GoghosCardShape.freeSide(target) : 0) < 0;   // selo no lado que a carta da frente não cobre
+        sigil(g, R.x + R.w * (left ? 0.16 : 0.84), R.y + R.h * 0.15, Math.min(R.w, R.h) * 0.13, this.t, a * (0.75 + 0.2 * Math.sin(this.t * 4)), C.lav, 1);
       }
     };
   }
@@ -817,8 +823,9 @@
     await wait(750);
     await runeStream(rectOf(vaglar), rectOf(target));
 
-    // chegada: o selo se forma no alvo
+    // chegada: o selo se forma no alvo (pertence à carta marcada)
     const r = rectOf(target);
+    ownerScope = target;
     SFX.mark();
     ring(r.cx, r.cy, Math.max(r.w, r.h) * 0.6, C.violet, 0.5, 6);
     ring(r.cx, r.cy, Math.max(r.w, r.h) * 0.4, C.lav, 0.65, 3);
@@ -832,6 +839,7 @@
         sigil(g, rr.cx, rr.cy, Math.min(rr.w, rr.h) * (0.42 + 0.1 * (1 - easeOut(clamp(k * 2, 0, 1)))), this.t * 1.5, 1 - clamp((k - 0.55) / 0.45, 0, 1), C.glow, easeOut(clamp(k / 0.45, 0, 1)));
       }
     });
+    ownerScope = null;
     floatText(r, 'MARCADO', { color: C.lav, glow: C.violet, stroke: '#1a0f3a', size: 36, rise: 60, dy: -r.h * 0.1, dur: 1500 });
 
     const item = o.persist === false ? null : markItem(target);

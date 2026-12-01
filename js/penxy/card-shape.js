@@ -38,6 +38,50 @@ function path(g,r,pad=0,k=1){
 }
 /** Mesmo contorno como caminho SVG numa caixa w × h (para auras em SVG). */
 function svgPath(w=100,h=167){return 'M'+POLY.map(([x,y])=>(x*w).toFixed(1)+' '+(y*h).toFixed(1)).join(' L')+' Z';}
+// Cartas visíveis com a ordem de empilhamento (camada da equipe, camada da carta); recalculado no máximo uma vez por quadro.
+let stackCache={t:-1,list:[]};
+function stacked(){
+ const now=performance.now();
+ if(now-stackCache.t<12)return stackCache.list;
+ const z=e=>+getComputedStyle(e).zIndex||0;
+ stackCache={t:now,list:[...document.querySelectorAll('[data-battle-card]')].filter(e=>e.offsetParent!==null&&getComputedStyle(e).visibility!=='hidden')
+  .map(e=>({el:e,z:[z(e.parentElement),z(e)],r:bounds(e)}))};
+ return stackCache.list;
+}
+/** Cartas desenhadas à frente da carta do efeito (mesma regra de camadas do CSS) e próximas o bastante para cruzar o efeito. */
+function occluders(target){
+ const el=typeof target==='string'?document.querySelector(target):target,card=el?.closest?.('[data-battle-card]');
+ if(!card)return [];
+ const list=stacked(),me=list.find(c=>c.el===card);
+ if(!me)return [];
+ const m=me.r,near=c=>c.r.x<m.x+m.w*2&&c.r.x+c.r.w>m.x-m.w&&c.r.y<m.y+m.h*2&&c.r.y+c.r.h>m.y-m.h;
+ return list.filter(c=>c!==me&&(c.z[0]>me.z[0]||c.z[0]===me.z[0]&&c.z[1]>me.z[1])&&near(c));
+}
+/**
+ * Recorta o canvas para que o efeito de uma carta não pinte por cima das cartas à frente dela (perspectiva).
+ * Chame dentro de save()/restore(), com o canvas em px da janela. Cobre a moldura e a faixa de vida de cada carta da frente.
+ */
+function behind(g,target){
+ const list=occluders(target);
+ for(const {r} of list){
+  for(const shape of ['frame','ribbon']){
+   g.beginPath();g.rect(-1e4,-1e4,3e4,3e4);
+   if(shape==='frame')POLY.forEach(([px,py],i)=>{const x=r.x+px*r.w,y=r.y+py*r.h;i?g.lineTo(x,y):g.moveTo(x,y);});
+   else{g.moveTo(r.x+r.w*.2,r.y+r.h*.95);g.lineTo(r.x+r.w*.86,r.y+r.h*.95);g.lineTo(r.x+r.w*.86,r.y+r.h*1.1);g.lineTo(r.x+r.w*.2,r.y+r.h*1.1);}
+   g.closePath();g.clip('evenodd');
+  }
+ }
+ return list.length>0;
+}
+/** Lado da carta que nenhuma carta da frente cobre: 1 = direita, -1 = esquerda, 0 = nada à frente. Para posicionar selos e escudos. */
+function freeSide(target){
+ const el=typeof target==='string'?document.querySelector(target):target,card=el?.closest?.('[data-battle-card]');
+ const list=occluders(card);
+ if(!list.length)return 0;
+ const me=stacked().find(c=>c.el===card).r,cx=me.x+me.w/2;
+ const near=list.reduce((a,b)=>Math.abs(b.r.x+b.r.w/2-cx)<Math.abs(a.r.x+a.r.w/2-cx)?b:a);
+ return near.r.x+near.r.w/2>cx?-1:1;
+}
 function clipPolygon(){return 'polygon('+POLY.map(([x,y])=>(x*100).toFixed(1)+'% '+(y*100).toFixed(1)+'%').join(',')+')';}
-root.GoghosCardShape=Object.freeze({POLY,FRAME,bounds,layoutBox,path,svgPath,clipPolygon});
+root.GoghosCardShape=Object.freeze({POLY,FRAME,bounds,layoutBox,path,svgPath,clipPolygon,occluders,behind,freeSide});
 })(globalThis);

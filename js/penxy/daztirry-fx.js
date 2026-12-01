@@ -922,6 +922,7 @@
       if (r.width > 0) { chamas(L, c, 70 * (0.4 + 0.6 * ramp) * (1 - sai), dt, esc); chamasChifre(L, c, ramp * 0.9, dt * 0.6, esc, t); }
       passoPt(L, dt);
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      g.save(); if (global.GoghosCardShape) global.GoghosCardShape.behind(g, carta);   // arena: a aura fica atrás das cartas da frente
       estadoOni(g, c, esc, t, fase, gm, (0.3 + 0.7 * bloq) * (1 - sai), kick, ramp, aneis, ramp * 0.9);
       if (trinca) {   // a barreira racha com o golpe e se fecha de novo
         const u = (t - trinca.t0) / 650;
@@ -933,6 +934,7 @@
         }
       }
       desenharPt(g, L); passoAneis(g, aneis, dt); desenharPops(g, pops, t);
+      g.restore();
       carta.style.filter = sai < 0.98 ? bf + (bloq > 0.02 ? 'brightness(' + (1 + 0.55 * bloq).toFixed(3) + ') ' : '') + 'drop-shadow(0 0 ' + (10 + 4 * Math.sin(t / 160) + 14 * bloq).toFixed(1) + 'px rgba(255,70,30,' + (0.8 * (1 - sai)).toFixed(2) + '))' : f0;
       if (fim && sai >= 1) { parar(op.morte !== false ? morteDoDaztirry(carta, { som: op.som, volume: op.volume, calmo: op.calmo }) : undefined); return; }
       global.requestAnimationFrame(quadro);

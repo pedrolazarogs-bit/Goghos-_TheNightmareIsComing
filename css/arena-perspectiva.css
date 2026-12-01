@@ -28,6 +28,13 @@
 .single-player-arena .team.blue .combat-card.tc-sel,.single-player-arena .team.red .combat-card.tc-sel{transform:translateY(-10px) scale(1.04)}
 .single-player-arena .team.blue .combat-card.is-selected.tc-sel,.single-player-arena .team.red .combat-card.is-selected.tc-sel{transform:translateY(-10px) scale(1.08)}
 .single-player-arena .team.red .combat-card.is-current:not(.haunt-opponent):before{bottom:-14px;height:30px;left:2%;right:2%}
+/* Selos de Mike e Cavaleiro (dentro da carta): na fila vermelha, espelhada, o canto direito das cartas de trás fica coberto. */
+.single-player-arena .team.red .combat-card:not([data-depth="0"])>.gfx-badge{right:auto;left:-9%}
+/* Indicadores dentro da carta vão para o lado que a carta da frente não cobre:
+   na azul, o lado direito das cartas de trás; na vermelha (espelhada), o esquerdo. */
+.single-player-arena .team.blue .combat-card:not([data-depth="0"])>.tc-badges{left:auto;right:-7%}
+.single-player-arena .team.blue .combat-card:not([data-depth="0"])[data-passive-mark]:not([data-passive-mark=""])::after{left:auto;right:3%;transform:none}
+.single-player-arena .team.red .combat-card:not([data-depth="0"])[data-passive-mark]:not([data-passive-mark=""])::after{left:3%;transform:none}
 /* Rótulos das equipes acima da carta da frente de cada fila. */
 .single-player-arena .formation-label.allies{left:40px;top:236px}
 .single-player-arena .formation-label.enemies{left:auto;right:328px;top:212px}

@@ -323,8 +323,11 @@
    * item = { dur (s, ou Infinity), update?(dt), draw(g), onEnd?() }
    * Devolve uma Promise que resolve quando o item termina; item.stop() encerra antes.
    */
+  // Arena: enquanto ownerScope aponta para uma carta, os efeitos criados pertencem a ela e ficam atrás das cartas da frente.
+  let ownerScope = null;
   function addItem(item) {
     ensureLayers();
+    if (item.owner === undefined && ownerScope) item.owner = ownerScope;
     item.t = 0;
     item.dead = false;
     const p = new Promise((res) => { item._res = res; });
@@ -348,6 +351,7 @@
       it.t += dt;
       if (it.update) it.update(dt);
       g.save();
+      if (it.owner && global.GoghosCardShape) global.GoghosCardShape.behind(g, it.owner);   // perspectiva: não pinta sobre as cartas da frente
       it.draw(g);
       g.restore();
       if (it.dead || it.t >= it.dur) {
@@ -756,6 +760,7 @@
 
   function markItem(target) {
     return {
+      owner: target,
       dur: Infinity, closing: false, closeAt: 0,
       draw(g) {
         const out = this.closing ? clamp((this.t - this.closeAt) / 0.4, 0, 1) : 0;
@@ -770,7 +775,8 @@
         const sy = R.y + ((this.t * 0.5) % 1) * R.h; // linha de varredura
         const lg = g.createLinearGradient(R.x, 0, R.x + R.w, 0); lg.addColorStop(0, 'rgba(255,122,154,0)'); lg.addColorStop(0.5, 'rgba(255,122,154,.9)'); lg.addColorStop(1, 'rgba(255,122,154,0)');
         g.globalAlpha = a * 0.5; g.fillStyle = lg; g.fillRect(R.x, sy - 1, R.w, 2);
-        reticle(g, R.x + R.w * 0.84, R.y + R.h * 0.15, Math.min(R.w, R.h) * 0.11, this.t * 0.8, a * (0.8 + 0.2 * Math.sin(this.t * 6)), C.rose);
+        const left = (global.GoghosCardShape ? global.GoghosCardShape.freeSide(target) : 0) < 0;   // mira no lado que a carta da frente não cobre
+        reticle(g, R.x + R.w * (left ? 0.16 : 0.84), R.y + R.h * 0.15, Math.min(R.w, R.h) * 0.11, this.t * 0.8, a * (0.8 + 0.2 * Math.sin(this.t * 6)), C.rose);
       }
     };
   }
@@ -792,6 +798,7 @@
     const base = Math.min(T0.w, T0.h) * 0.45, big = Math.max(T0.w, T0.h) * 1.1;
     const c = start ? { x: (start.cx + T0.cx) / 2, y: Math.min(start.cy, T0.cy) - 120 } : null;
     await addItem({ // a mira se aproxima e trava
+      owner: target,
       dur,
       draw(g) {
         const T = rectOf(target), k = clamp(this.t / dur, 0, 1), e = easeOut(k);
@@ -805,8 +812,10 @@
       }
     });
     const r = rectOf(target);
+    ownerScope = target;   // o travamento da mira pertence à presa
     impactBurst(r, { col: C.rose, scale: 0.9 });
     ring(r.cx, r.cy, Math.max(r.w, r.h) * 0.4, C.gold, 0.6, 3);
+    ownerScope = null;
     hitFlash(r.el, C.red, 380);
     shake(r.el, 5, 240);
     floatText(r, 'PRESA', { color: C.rose, glow: C.red, stroke: '#2a1030', size: 38, rise: 60, dy: -r.h * 0.1, dur: 1400 });

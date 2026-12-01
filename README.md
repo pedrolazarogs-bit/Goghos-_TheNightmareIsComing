@@ -1,8 +1,10 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.70.0 — Perspectiva do campo e nova mão de apoios**
+**v0.71.0 — Efeitos coerentes com a perspectiva**
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+**Efeitos e perspectiva.** As marcas que ficam numa carta (presa do Draktar, livro do Vaglar, Estrela Celeste, aura da Penxy, proteção do Z-Zus e Adrenalina Oni) não pintam mais por cima da carta que está à frente. Os selos aparecem no lado da carta que fica à mostra.
 
 **Perspectiva.** As cartas formam filas em profundidade, como na referência: a da frente é a maior e as outras diminuem rumo ao centro. A equipe vermelha fica espelhada, mais ao fundo. Quando uma carta cai, as de trás avançam. Os apoios ficam em losangos em zigue-zague sobre a faixa preta, com o contador “3/3” ao lado.
 
@@ -44,7 +46,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.70.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.71.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

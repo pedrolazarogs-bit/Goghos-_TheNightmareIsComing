@@ -52,6 +52,8 @@ O acabamento da arena de computador fica em `css/arena-theme.css`, carregado por
 
 A disposição das cartas fica em `css/arena-perspectiva.css`, carregado depois de `arena-theme.css`. `renderTeam` grava `data-depth` com a ordem entre as cartas vivas, e o CSS dá a cada profundidade posição, largura, altura e camada. Mantenha a proporção 0,6 do botão: auras e áreas de clique usam porcentagem dessa caixa. Não escale as cartas com `transform` para criar profundidade; use largura e altura, para os efeitos medirem a carta corretamente. O botão não recebe o ponteiro; quem recebe é `.card-hit`, recortado na moldura.
 
+Efeitos desenhados numa camada global que pertencem a uma carta (marcas, auras, selos) devem ficar atrás das cartas da frente. Nos módulos com lista de itens, defina `owner` no item, e o laço de quadros chama `GoghosCardShape.behind`. Em laços próprios, chame `behind(g, carta)` dentro de `save()`/`restore()`. Posicione selos com `GoghosCardShape.freeSide(carta)`. Execute `npm run test:sobreposicao` ao criar ou alterar uma marca.
+
 ## Efeitos recebidos (v0.67.0)
 
 Ao integrar um arquivo de efeitos enviado, mantenha a API original. Acrescente só os ganchos da arena: o motor de cena (`rodar`) recebe as opções e para com `signal`/`encerrar`, espera com `pausado`; posições na arte usam a caixa da moldura (`caixa(el)` com `GoghosCardShape`); clones de carta continuam usando a caixa do botão. Os números exibidos pelos efeitos vêm do jogo (`dano`, `hp`, `turnos`), nunca dos valores padrão dos arquivos.

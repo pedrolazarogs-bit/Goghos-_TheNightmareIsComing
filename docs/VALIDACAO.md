@@ -1,3 +1,9 @@
+# Sobreposição v0.71.0
+
+- `npm run test:sobreposicao` passou nos 14 casos, com 0,00% pintado sobre as cartas da frente e a marca visível na parte descoberta (de 2% a 70% da área).
+- Antes da correção, o mesmo teste falhou em 8 dos 10 casos iniciais, com 2,4% a 13,1% de pintura sobre a carta da frente.
+- Regressão aprovada: `test:perspectiva`, `test:rodadas`, `check-zzus-browser`, `check-arena-music` e os testes de unidade das cartas, efeitos, seleção, menu e Striker. Duas partidas só com bots e personagens com marcas rodaram sem erro de página.
+
 # Perspectiva v0.70.0
 
 - `npm run test:perspectiva` confere:
