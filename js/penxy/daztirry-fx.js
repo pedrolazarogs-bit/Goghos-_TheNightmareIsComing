@@ -1,16 +1,17 @@
+/* Integrado à arena GOGHOS (v0.67.0): cancelamento e pausa da arena no motor de cena e posições pela moldura real da carta (GoghosCardShape). */
 /*!
  * Efeitos do DAZTIRRY (JS puro, sem áudio externo, tudo desenhado em canvas e sintetizado com Web Audio)
  *   Espeto do Medo ... Efeitos.espetoDoMedo(cartaDaztirry, cartaAlvo, opções)   ataque "Skewer of fear" (150)
- *   Adrenalina Oni ... Efeitos.adrenalinaOni(cartaDaztirry, opções)             passiva: ao ser derrotado fica imortal por 4 turnos e causa +30
+ *   Adrenalina Oni ... Efeitos.adrenalinaOni(cartaDaztirry, opções)             passiva: ao ser derrotado fica imortal por 3 turnos e causa +30
  *
  *   const res = await Efeitos.espetoDoMedo(daztirry, inimigo, { dano: 150, onImpacto: (x) => aplicarDano(x.dano) });
  *   // res = { dano }          com a Adrenalina ativa:  { oni: true }  (dano padrão 180, fogo e laranja no lugar do vermelho)
  *
- *   const r = await Efeitos.adrenalinaOni(daztirry, { turnos: 4, bonus: 30 });
+ *   const r = await Efeitos.adrenalinaOni(daztirry, { turnos: 3, bonus: 30 });
  *   // r = { turnos, bonus, aura }   a aura continua acesa na carta durante a imortalidade:
  *   r.aura.turno(2);      // um turno passou: restam 2 (uma gema se quebra)       r.aura.turno(0) encerra a imortalidade
  *   r.aura.bloquear();    // tentaram eliminá-lo e não conseguiram (IMORTAL!)      r.aura.parar() remove tudo na hora
- *   Efeitos.adrenalinaOni.aura(carta, { turnos: 4 })   // só a aura, sem a cena (ex.: restaurar um jogo salvo)
+ *   Efeitos.adrenalinaOni.aura(carta, { turnos: 3 })   // só a aura, sem a cena (ex.: restaurar um jogo salvo)
  *
  *   Morte (vira pó e o vento leva): acontece sozinha quando a aura chega a turno(0); `await r.aura.fim` espera até acabar e devolve { restaurar }.
  *   Também dá para chamar direto:  const m = await Efeitos.morteDoDaztirry(carta, { vento: 'direita' });   // 'esquerda' | 'direita' | ângulo em rad
@@ -19,12 +20,17 @@
  *
  * Opções (ataque): dano (150, só o número exibido; o cálculo real é do seu jogo) · oni (false) · titulo (true: faixa "ESPETO DO MEDO")
  *   onImpacto({dano}) quando o espeto acerta · onFim() · som (true) · volume (0.8) · calmo (segue prefers-reduced-motion)
- * Opções (habilidade): turnos (4) · bonus (30) · aura (true) · titulo (true) · onDespertar({turnos, bonus}) na explosão · onFim() · som · volume · calmo
+ * Opções (habilidade): turnos (3) · bonus (30) · aura (true) · titulo (true) · onDespertar({turnos, bonus}) na explosão · onFim() · som · volume · calmo
  *
  * Use com <script src="daztirry-efeitos.js"></script> (ou cole no seu código). Compartilha o namespace `Efeitos` com o script do Sam.
  * O espeto aponta sozinho para o alvo (esquerda, direita, cima ou baixo). Com a Adrenalina ativa, use { oni: true } no ataque.
  * As cartas usam as propriedades CSS translate/scale/rotate/filter durante o efeito (como no Sam) e voltam ao normal no fim.
  * O som só toca depois de um toque/clique do jogador (regra dos navegadores).
+ *
+ * Versão 3 (mesma API): câmera lenta e mundo em preto e branco no golpe (só o vermelho fica), o espeto atravessa a carta e sai do outro lado,
+ *   o alvo perde a cor, sua frio e ouve "ZAWA"; na Adrenalina, monitor cardíaco que volta a bater, faixas de cinema, coluna de fogo e chifres de fogo
+ *   que continuam na aura (aura.turno(n) mostra quantos turnos faltam, aura.bloquear() racha a barreira e ela se fecha);
+ *   na morte, a borda que se desfaz fica em brasa e os olhos são a última coisa a sumir, levados pelo vento como duas brasas.
  */
 (function (global) {
   'use strict';
@@ -119,15 +125,21 @@
     gema(g, -len * 1.03, 0, w * 0.3, Math.PI / 2, 1, 1);
     g.restore();
   }
-  // Caixa da moldura pintada da carta (sem a faixa de vida), no formato de getBoundingClientRect.
+  // Arena GOGHOS: caixa da moldura pintada da carta (sem a faixa de vida), no formato de getBoundingClientRect.
   function caixa(el) {
     const f = global.GoghosCardShape && global.GoghosCardShape.bounds(el);
-    return f ? { left: f.x, top: f.y, width: f.w, height: f.h } : el.getBoundingClientRect();
+    if (!f) return el.getBoundingClientRect();
+    return { left: f.x, top: f.y, width: f.w, height: f.h, right: f.x + f.w, bottom: f.y + f.h, x: f.x, y: f.y };
   }
-  function hexCarta(g, cx, cy, w, h, k) {   // contorno da carta (para recortar rachaduras e desenhar a barreira); w × h é a moldura
-    if (global.GoghosCardShape) { global.GoghosCardShape.path(g, { x: cx - w / 2, y: cy - h / 2, w: w, h: h }, 0, k || 1); return; }
+  function hexCarta(g, cx, cy, w, h, k, junta) {   // contorno da carta (para recortar rachaduras e desenhar a barreira); junta = soma ao caminho atual
+    if (global.GoghosCardShape) {   // arena: contorno real da moldura; w × h é a caixa da moldura
+      const P0 = global.GoghosCardShape.POLY, kk = k || 1;
+      if (!junta) g.beginPath();
+      P0.forEach(function (p, i) { const x = cx + (p[0] - 0.5) * w * kk, y = cy + (p[1] - 0.5) * h * kk; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.closePath(); return;
+    }
     const hx = w * 0.485 * k, hy = h * 0.5 * k;
-    g.beginPath(); g.moveTo(cx, cy - hy); g.lineTo(cx + hx, cy - hy * 0.8); g.lineTo(cx + hx, cy + hy * 0.8); g.lineTo(cx, cy + hy); g.lineTo(cx - hx, cy + hy * 0.8); g.lineTo(cx - hx, cy - hy * 0.8); g.closePath();
+    if (!junta) g.beginPath(); g.moveTo(cx, cy - hy); g.lineTo(cx + hx, cy - hy * 0.8); g.lineTo(cx + hx, cy + hy * 0.8); g.lineTo(cx, cy + hy); g.lineTo(cx - hx, cy + hy * 0.8); g.lineTo(cx - hx, cy - hy * 0.8); g.closePath();
   }
   function escudo(g, cx, cy, w, h, a, cor, t, k) {   // barreira de imortalidade
     if (a <= 0.01) return;
@@ -135,7 +147,7 @@
     hexCarta(g, cx, cy, w * 1.06, h * 1.04, k);
     const gr = g.createRadialGradient(cx, cy, h * 0.25, cx, cy, h * 0.62 * k); gr.addColorStop(0, 'rgba(255,90,40,0)'); gr.addColorStop(1, 'rgba(255,130,50,.42)'); g.fillStyle = gr; g.fill();
     g.strokeStyle = cor; g.lineWidth = 3; g.stroke();
-    hexCarta(g, cx, cy, w * 1.06, h * 1.04, k * 0.95); g.lineWidth = 1.2; g.globalAlpha = clamp(a) * 0.5; g.stroke();
+    hexCarta(g, cx, cy, w * 1.06, h * 1.04, k * 0.94); g.lineWidth = 1.2; g.globalAlpha = clamp(a) * 0.5; g.stroke();
     g.save(); g.globalAlpha = clamp(a); hexCarta(g, cx, cy, w * 1.06, h * 1.04, k); g.clip();
     const bx = lerp(-w * 0.9, w * 0.9, (t / 1500) % 1), lg = g.createLinearGradient(cx + bx - w * 0.25, cy - h * 0.5, cx + bx + w * 0.25, cy + h * 0.5);
     lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,225,170,.5)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = lg; g.fillRect(cx - w, cy - h, w * 2, h * 2);
@@ -210,6 +222,67 @@
     if (sub) { g.font = '800 ' + (h * 0.22) + 'px "Arial Black",Impact,sans-serif'; g.fillStyle = '#7b5a86'; g.fillText(sub, -h * 0.12, h * 0.27); }
     g.restore();
   }
+  function gota(g, x, y, s, a, rot) {   // gota de suor de anime (o alvo com medo)
+    if (a <= 0.01 || s <= 0.5) return;
+    g.save(); g.translate(x, y); g.rotate(rot || 0); g.globalAlpha = clamp(a); g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(0, -s * 1.6); g.bezierCurveTo(s * 0.3, -s * 0.85, s, -s * 0.15, s, s * 0.35); g.arc(0, s * 0.35, s, 0, Math.PI); g.bezierCurveTo(-s, -s * 0.15, -s * 0.3, -s * 0.85, 0, -s * 1.6); g.closePath();
+    const gr = g.createLinearGradient(0, -s * 1.6, 0, s * 1.35); gr.addColorStop(0, '#e4f6ff'); gr.addColorStop(1, '#5aaeff'); g.fillStyle = gr; g.fill();
+    g.lineWidth = Math.max(1.2, s * 0.22); g.strokeStyle = '#13324f'; g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-s * 0.38, s * 0.2, s * 0.17, s * 0.32, 0.3, 0, PI2); g.fill();
+    g.restore();
+  }
+  function barras(g, W, H, a) {   // faixas pretas de cinema (em cima e embaixo)
+    if (a <= 0.01) return;
+    const h = Math.min(H * 0.11, 70) * ease(clamp(a)); g.fillStyle = '#050208';
+    g.fillRect(-40, -40, W + 80, h + 40); g.fillRect(-40, H - h, W + 80, h + 40);
+  }
+  function pontaChifre(c, s, a, t) {   // base, curva e ponta de um chifre de fogo (s = -1 esquerda, 1 direita)
+    const bx = c.cx + s * c.w * 0.26, by = c.cy - c.h * 0.43, L = c.h * 0.3 * a, wob = Math.sin(t / 90 + s) * c.w * 0.014 + Math.sin(t / 37 + s * 2) * c.w * 0.007;
+    return { bx: bx, by: by, qx: bx + s * c.w * 0.24 * a, qy: by - L * 0.3, x: bx + s * c.w * 0.12 * a + wob, y: by - L, bw: c.w * 0.075 * (0.55 + 0.45 * Math.min(1, a)) };
+  }
+  function chifres(g, c, a, t) {   // os chifres do Oni, feitos de fogo, saindo do topo da carta
+    if (a <= 0.01) return;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round';
+    for (const s of [-1, 1]) {
+      const p = pontaChifre(c, s, a, t), fl = 0.85 + 0.15 * Math.sin(t / 45 + s * 3);
+      for (let k = 0; k < 2; k++) {   // halo largo e núcleo
+        const e = k ? 0.6 : 1.5, al = (k ? 0.95 : 0.35) * Math.min(1, a) * fl;
+        const gr = g.createLinearGradient(p.bx, p.by, p.x, p.y);
+        gr.addColorStop(0, 'rgba(255,245,215,' + al.toFixed(3) + ')'); gr.addColorStop(0.35, 'rgba(255,170,60,' + (al * 0.9).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,50,30,' + (al * 0.15).toFixed(3) + ')');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(p.bx - p.bw * e, p.by + 3);
+        g.quadraticCurveTo(p.qx - p.bw * 0.7 * e, p.qy - p.bw * 0.3 * e, p.x, p.y);
+        g.quadraticCurveTo(p.qx + p.bw * 0.7 * e, p.qy + p.bw * 0.5 * e, p.bx + p.bw * e, p.by + 3); g.closePath(); g.fill();
+      }
+    }
+    g.restore();
+  }
+  function pilar(g, c, u, t) {   // coluna de fogo que sobe da carta no despertar (u = 0..1 da vida dela)
+    if (u >= 1 || u < 0) return;
+    const a = Math.pow(1 - u, 1.4), y0 = c.cy + c.h * 0.3, topo = -60, N = 22;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 2; k++) {
+      const wid = c.w * lerp(0.7, 0.36, easeOut(u)) * (k ? 0.4 : 1), al = a * (k ? 0.5 : 0.38);
+      const gr = g.createLinearGradient(0, y0, 0, topo); gr.addColorStop(0, 'rgba(255,' + (k ? 235 : 150) + ',' + (k ? 190 : 60) + ',' + al.toFixed(3) + ')'); gr.addColorStop(0.35, 'rgba(255,120,40,' + (al * 0.8).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,50,30,0)');
+      g.fillStyle = gr; g.beginPath();
+      for (let i = 0; i <= N; i++) { const q = i / N, y = lerp(y0, topo, q), hw = wid * (1 - 0.4 * q) * (1 + 0.16 * Math.sin(y * 0.045 + t * 0.025 + k)); i ? g.lineTo(c.cx + hw, y) : g.moveTo(c.cx + hw, y); }
+      for (let i = N; i >= 0; i--) { const q = i / N, y = lerp(y0, topo, q), hw = wid * (1 - 0.4 * q) * (1 + 0.16 * Math.sin(y * 0.05 - t * 0.03 + 2 + k)); g.lineTo(c.cx - hw, y); }
+      g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+  function olhosBrilho(g, c, ei, pulso, fecha) {   // os olhos vermelhos do Daztirry acesos sobre a arte (fecha = 0..1 piscando até sumir)
+    const f = 1 - clamp(fecha || 0);
+    if (ei <= 0.02 || f <= 0.02) return;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    OLHOS.forEach(function (e, k) {
+      const ex = c.cx + (e[0] - 0.5) * c.w, ey = c.cy + (e[1] - 0.5) * c.h, gr = g.createRadialGradient(ex, ey, 0, ex, ey, c.w * 0.2 * (0.8 + 0.5 * ei));
+      gr.addColorStop(0, 'rgba(255,50,70,' + clamp(0.55 * ei * (0.4 + 0.6 * f)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,50,70,0)'); g.fillStyle = gr; g.fillRect(ex - c.w * 0.3, ey - c.w * 0.3, c.w * 0.6, c.w * 0.6);
+      g.fillStyle = 'rgba(255,95,75,' + clamp(0.55 * ei).toFixed(3) + ')'; g.beginPath(); g.ellipse(ex, ey, c.w * 0.085, c.w * 0.04 * f, k ? -0.3 : 0.3, 0, PI2); g.fill();
+      if (ei > 1) { g.fillStyle = 'rgba(255,225,200,' + clamp((ei - 1) * 2.5).toFixed(3) + ')'; g.beginPath(); g.ellipse(ex, ey, c.w * 0.04, c.w * 0.016 * f, k ? -0.3 : 0.3, 0, PI2); g.fill(); }
+      if (pulso > 0.3) faisca(g, ex, ey, c.w * 0.11 * pulso * f, '#fff');
+    });
+    g.restore();
+  }
 
   /* ---------------- PARTÍCULAS ---------------- */
   function corFogo(u, a) { u = clamp(u); return 'rgba(255,' + Math.round(lerp(205, 35, Math.pow(u, 0.75))) + ',' + Math.round(lerp(80, 10, Math.min(1, u * 2))) + ',' + clamp(a).toFixed(3) + ')'; }
@@ -264,12 +337,25 @@
     const th = fase + i * PI2 / n, z = Math.sin(th);
     return { x: c.cx + Math.cos(th) * c.w * (0.68 + 0.5 * kick), y: c.cy + c.h * 0.08 + z * c.h * (0.12 + 0.1 * kick), z: z };
   }
-  function estadoOni(g, c, esc, t, fase, gm, escudoA, kick, calor, A) {   // o "estado Oni": calor, barreira e gemas orbitando (usado na cena e na aura)
+  function chamasChifre(L, c, a, dt, esc, t) {   // fagulhas e labaredas soltando das pontas dos chifres
+    if (a <= 0.05 || dt <= 0) return;
+    for (const s of [-1, 1]) {
+      let n = 34 * a * dt; n = Math.floor(n) + (Math.random() < n - Math.floor(n) ? 1 : 0);
+      const p = pontaChifre(c, s, a, t);
+      for (let i = 0; i < n; i++) {
+        const u = Math.random() * 0.5, x = lerp(p.x, p.bx, u), y = lerp(p.y, p.by, u);
+        pt(L, Math.random() < 0.75 ? { f: 'chama', x: x, y: y, vx: s * rnd(0, 30) * esc, vy: -rnd(60, 150) * esc, ay: -40 * esc, atr: 0.8, s: rnd(5, 11) * esc, fim: 0.1, life: rnd(350, 650) }
+          : { f: 'ponto', cor: '#ffd35a', x: x, y: y, vx: rnd(-30, 30) * esc, vy: -rnd(90, 200) * esc, atr: 0.5, s: rnd(1, 2.2) * esc, fim: 0.3, life: rnd(500, 900) });
+      }
+    }
+  }
+  function estadoOni(g, c, esc, t, fase, gm, escudoA, kick, calor, A, chifre) {   // o "estado Oni": calor, chifres de fogo, barreira e gemas orbitando (usado na cena e na aura)
     if (calor > 0.01) {
       g.save(); g.globalCompositeOperation = 'lighter';
       const gr = g.createRadialGradient(c.cx, c.cy + c.h * 0.1, c.h * 0.1, c.cx, c.cy + c.h * 0.1, c.h * 0.85); gr.addColorStop(0, 'rgba(255,110,40,' + (0.26 * calor * (0.85 + 0.15 * Math.sin(t / 70))).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,60,30,0)');
       g.fillStyle = gr; g.fillRect(c.cx - c.w * 1.4, c.cy - c.h, c.w * 2.8, c.h * 2); g.restore();
     }
+    chifres(g, c, chifre || 0, t);
     escudo(g, c.cx, c.cy, c.w, c.h, escudoA * (0.85 + 0.15 * Math.sin(t / 130)), '#ffb060', t);
     const n = gm.length, gr0 = Math.max(6, c.w * 0.06);
     for (let i = 0; i < n; i++) {
@@ -342,6 +428,12 @@
     for (let x = 0; x < dur; x += 0.18) { const u = x / dur, e = Math.sin(Math.PI * Math.min(1, u * 1.15)), raj = 0.55 + 0.45 * Math.random(); g.gain.linearRampToValueAtTime(Math.max(0.0001, vol * e * raj), t + x + 0.18); f.frequency.linearRampToValueAtTime(rnd(450, 1700), t + x + 0.18); }
     g.gain.linearRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random()); s.stop(t + dur + 0.05);
   }
+  function murmurio(t, dur, freq, vol, am) {   // "zawa zawa": ruído que treme (tensão, medo no ar)
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), tr = ac.createGain(), o = ac.createOscillator(), og = ac.createGain();
+    s.buffer = bufRuido(); s.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 3; tr.gain.value = 0.5; o.frequency.value = am; og.gain.value = 0.5;
+    o.connect(og); og.connect(tr.gain); env(g, t, dur * 0.4, dur, vol); s.connect(f); f.connect(tr); tr.connect(g); g.connect(bus);
+    s.start(t, Math.random()); o.start(t); s.stop(t + dur + 0.02); o.stop(t + dur + 0.02);
+  }
   function duck(t, dur, resto) {   // "silêncio" antes do golpe: abaixa tudo por um instante
     bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(volAtual, t); bus.gain.linearRampToValueAtTime(volAtual * resto, t + 0.015);
     bus.gain.setValueAtTime(volAtual * resto, t + dur); bus.gain.linearRampToValueAtTime(volAtual, t + dur + 0.03);
@@ -362,6 +454,11 @@
     dano: function (t) { tom(t, 'triangle', 330, 150, 0.5, 0.3); sopro(t, 0.35, 1800, 300, 0.8, 0.2, 0.1); },
     puxa: function (t) { sopro(t, 0.22, 800, 5200, 2, 0.35, 0.3); tom(t, 'sine', 300, 110, 0.2, 0.4); tom(t + 0.16, 'sine', 90, 35, 0.3, 0.6); sopro(t + 0.16, 0.3, 2500, 200, 0.7, 0.35, 0.05, 'lowpass'); },
     quebra: function (t) { for (let k = 0; k < 6; k++) cristal(t + k * 0.02, 1600 + rnd(0, 3000), 0.1, 0.4); tom(t, 'sine', 120, 50, 0.3, 0.35); sopro(t, 0.15, 5000, 1500, 1, 0.25, 0.1); },
+    zawa: function (t) { murmurio(t, 1.1, 420, 0.2, 11); murmurio(t + 0.12, 0.9, 760, 0.1, 7); },
+    gota: function (t) { tom(t, 'sine', 700, 1500, 0.09, 0.11); tom(t + 0.05, 'sine', 1500, 2300, 0.06, 0.04); },
+    panico: function (t) { tom(t, 'sine', 58, 40, 0.16, 0.42); tom(t + 0.19, 'sine', 62, 42, 0.14, 0.3); },
+    saida: function (t) { sopro(t, 0.3, 4200, 900, 0.9, 0.32, 0.03); for (let k = 0; k < 4; k++) cristal(t + 0.01 + k * 0.03, 2000 + rnd(0, 3000), 0.06, 0.3); },
+    lento: function (t) { sopro(t, 0.75, 2600, 160, 0.8, 0.3, 0.1, 'lowpass'); tom(t, 'sine', 190, 46, 0.8, 0.28); },
     // — Adrenalina Oni —
     queda: function (t) { tom(t, 'sine', 90, 35, 0.5, 0.7); sopro(t, 0.3, 800, 100, 0.7, 0.4, 0.05, 'lowpass'); tom(t + 0.05, 'sine', 2800, 2800, 1.3, 0.03); },
     batida: function (t, i) { const v = 0.7 + 0.12 * i; tom(t, 'sine', 68, 38, 0.2, v); sopro(t, 0.12, 300, 90, 0.7, v * 0.5, 0.1, 'lowpass'); tom(t + 0.17, 'sine', 82, 44, 0.18, v * 0.7); sopro(t + 0.17, 0.1, 260, 90, 0.7, v * 0.35, 0.1, 'lowpass'); cristal(t + 0.03, 520 * Math.pow(1.26, i), 0.12, 0.7); },
@@ -376,7 +473,13 @@
     faixaOni: function (t) { sopro(t, 0.28, 400, 3500, 1.2, 0.35, 0.6); },
     mais30: function (t) { cristal(t, 880, 0.2, 0.7); cristal(t + 0.09, 1320, 0.2, 0.9); tom(t, 'sine', 140, 60, 0.3, 0.3); },
     escudo: function (t) { tom(t, 'sine', 200, 800, 0.4, 0.22); cristal(t + 0.1, 1800, 0.12, 0.8); sopro(t, 0.4, 600, 4500, 2, 0.18, 0.6); },
-    bloqueia: function (t) { sopro(t, 0.25, 3200, 2800, 8, 0.4, 0.02); tom(t, 'triangle', 1250, 900, 0.22, 0.3); tom(t, 'sine', 140, 60, 0.2, 0.5); cristal(t + 0.01, 1500, 0.15, 0.7); },
+    monitor: function (t, dur) { tom(t, 'sine', 988, 988, dur, 0.045); tom(t, 'sine', 1976, 1976, dur, 0.01); },   // linha reta do monitor cardíaco
+    bip: function (t) { tom(t, 'sine', 988, 988, 0.09, 0.06); },
+    pilar: function (t) { sopro(t, 0.9, 300, 2600, 0.8, 0.3, 0.2); fogo(t, 1.1, 0.22, 1500); },
+    chifres: function (t) { fogo(t, 0.55, 0.16, 3200); tom(t, 'sawtooth', 90, 180, 0.4, 0.05, [400, 1600]); },
+    bloqueia: function (t) { sopro(t, 0.25, 3200, 2800, 8, 0.4, 0.02); tom(t, 'triangle', 1250, 900, 0.22, 0.3); tom(t, 'sine', 140, 60, 0.2, 0.5); cristal(t + 0.01, 1500, 0.15, 0.7); [1200, 1600, 2100].forEach(function (f, i) { cristal(t + 0.22 + i * 0.05, f, 0.05, 0.4); }); },
+    olhosFecham: function (t) { tom(t, 'sine', 1318, 880, 0.25, 0.05); sopro(t, 0.18, 2500, 700, 2, 0.08, 0.2); },
+    brasa: function (t) { cristal(t, 2637, 0.05, 0.8); },
     ultima: function (t) { tom(t, 'sine', 62, 36, 0.35, 0.8); sopro(t, 0.2, 280, 80, 0.7, 0.45, 0.1, 'lowpass'); tom(t + 0.32, 'sine', 70, 40, 0.3, 0.55); tom(t + 0.5, 'sine', 110, 40, 1.4, 0.25); },
     estala: function (t) { sopro(t, 0.05, 6500, 2500, 2, 0.35, 0.05); cristal(t, 2200 + rnd(0, 1500), 0.08, 0.3); },
     poeira: function (t, dur) { fogo(t, dur, 0.22, 5200); },
@@ -401,22 +504,32 @@
     }
     g.restore();
   }
-  function rodar(FIM, evs, desenhar, limpar, calmo, op) {   // linha do tempo + hit-stop + quadros de impacto
+  function rodar(FIM, evs, desenhar, limpar, calmo, op) {   // op: opções da arena (signal, encerrar, pausado)
+    op = op || {};   // linha do tempo + hit-stop + câmera lenta + quadros de impacto + tela em preto e branco
     return new Promise(function (resolve) {
       const W = global.innerWidth, H = global.innerHeight, dpr = Math.min(global.devicePixelRatio || 1, 2);
       const cv = document.createElement('canvas'); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       Object.assign(cv.style, { position: 'fixed', left: '0', top: '0', width: W + 'px', height: H + 'px', pointerEvents: 'none', zIndex: 99999 });
       document.body.appendChild(cv);
-      const g = cv.getContext('2d'), P = { g: g, cv: cv, W: W, H: H, t: 0, r: 0, dt: 0, hs: 0, tremor: 0, sx: 0, sy: 0, imps: [], calmo: calmo };
+      const g = cv.getContext('2d'), P = { g: g, cv: cv, W: W, H: H, t: 0, r: 0, dt: 0, hs: 0, tremor: 0, sx: 0, sy: 0, imps: [], calmo: calmo, l0: 0, l1: 0, lf: 1, cinza: 0 };
       P.hit = function (ms) { if (!calmo) P.hs = Math.max(P.hs, ms); };
+      P.lento = function (ms, f, atraso) { if (!calmo) { P.l0 = P.r + (atraso || 0); P.l1 = P.l0 + ms; P.lf = f; } };   // câmera lenta que volta ao normal suavemente
       P.impacto = function (seq, fx, fy, extra) { let a = P.r; seq.forEach(function (s) { P.imps.push({ tipo: s[0], r0: a, r1: a + s[1], fx: fx, fy: fy, extra: extra, seed: (Math.random() * 1e6) | 0 }); a += s[1]; }); };
+      let tela = null;   // P.cinza (0..1): deixa a página em preto e branco por baixo dos efeitos (só o vermelho do golpe continua colorido)
+      function pintaTela() {
+        const v = clamp(P.cinza || 0);
+        if (v > 0.01 && !tela) { tela = document.createElement('div'); Object.assign(tela.style, { position: 'fixed', left: '0', top: '0', width: W + 'px', height: H + 'px', pointerEvents: 'none', zIndex: 99998 }); document.body.appendChild(tela); }
+        if (!tela) return;
+        const f = v > 0.01 ? 'grayscale(' + v.toFixed(3) + ') contrast(' + (1 + 0.3 * v).toFixed(3) + ') brightness(' + (1 - 0.12 * v).toFixed(3) + ')' : 'none';
+        if (f !== tela._f) { tela._f = f; tela.style.backdropFilter = f; tela.style.webkitBackdropFilter = f; }
+      }
       evs.sort(function (a, b) { return a.t - b.t; });
       let pi = 0, ult = performance.now(), mb = 'normal';
       function quadro(agora) {
-        if(op.signal?.aborted||op.encerrar?.()){limpar(P);cv.remove();resolve();return;}
-        if(op.pausado?.()){ult=agora;global.requestAnimationFrame(quadro);return;}
+        if (op.signal?.aborted || op.encerrar?.()) { try { limpar(P); } catch (e) { console.error(e); } cv.remove(); resolve(); return; }   // arena: ação cancelada ou efeitos desligados
+        if (op.pausado?.()) { ult = agora; global.requestAnimationFrame(quadro); return; }   // arena: pausa, janela aberta ou aba oculta
         const real = Math.min(0.05, Math.max(0, (agora - ult) / 1000)); ult = agora; P.r += real * 1000;
-        let dt = real; if (P.hs > 0) { P.hs -= real * 1000; dt = 0; }
+        let dt = real; if (P.hs > 0) { P.hs -= real * 1000; dt = 0; } else if (P.r >= P.l0 && P.r < P.l1) dt = real * lerp(P.lf, 1, ease((P.r - P.l0) / (P.l1 - P.l0)));
         P.dt = dt; P.t += dt * 1000;
         try { while (pi < evs.length && P.t >= evs[pi].t) evs[pi++].fn(P); } catch (e) { console.error(e); }
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
@@ -427,8 +540,9 @@
           else { g.save(); g.translate(P.sx, P.sy); desenhar(P); g.restore(); }
         } catch (e) { console.error(e); }
         if (m !== mb) { cv.style.mixBlendMode = m; mb = m; }
+        try { pintaTela(); } catch (e) {}
         if (P.t < FIM) global.requestAnimationFrame(quadro);
-        else { try { limpar(P); } catch (e) { console.error(e); } cv.remove(); resolve(); }
+        else { try { limpar(P); } catch (e) { console.error(e); } cv.remove(); if (tela) tela.remove(); resolve(); }
       }
       global.requestAnimationFrame(quadro);
     });
@@ -451,24 +565,27 @@
     const ro = origem.getBoundingClientRect(), rt = alvo.getBoundingClientRect(), W = global.innerWidth, H = global.innerHeight;
     const S = { x: ro.left + ro.width / 2, y: ro.top + ro.height / 2 }, T = { x: rt.left + rt.width / 2, y: rt.top + rt.height / 2 };
     const dx = T.x - S.x, dy = T.y - S.y, dist = Math.hypot(dx, dy) || 1, ux = dx / dist, uy = dy / dist, px = -uy, py = ux, ang = Math.atan2(uy, ux);
+    const qx = py > 0 ? -px : px, qy = py > 0 ? -py : py;   // perpendicular ao golpe apontando para cima (onde ficam as onomatopeias)
     const esc = clamp(Math.sqrt(rt.width * rt.height) / 260, 0.5, 1.6), eb = clamp(esc, 0.8, 1.4);
     const ext = Math.abs(ux) * ro.width / 2 + Math.abs(uy) * ro.height / 2, extT = Math.abs(ux) * rt.width / 2 + Math.abs(uy) * rt.height / 2;
     const reach = clamp(dist * 0.42, 30 * esc, dist * 0.75), rec = clamp(dist * 0.1, 12, 40 * esc), pierce = 0.1 * Math.sqrt(rt.width * rt.height), tailOff = ext * 0.35;
     const lenC = Math.max(dist + pierce - reach - tailOff, 110 * esc), sw = 30 * esc;
     const E = { x: T.x - ux * extT * 0.4, y: T.y - uy * extT * 0.4 };   // onde a ponta entra na carta
+    const X = { x: T.x + ux * extT * 0.95, y: T.y + uy * extT * 0.95 }, Lx = extT * 1.15;   // por onde a ponta sai (atravessa a carta) e quanto o espeto cresce no golpe
     const T_OLHO = 140, T_CARGA = 520, T_SIL = 1180, T_AV = 1260, T_IMP = 1410, T_DMG = T_IMP + 160, T_PUXA = 1960, FIM = 2900;
     const off = t => t < T_AV ? -rec * ease(clamp(t / 450)) : t < T_IMP ? lerp(-rec, reach, Math.pow((t - T_AV) / (T_IMP - T_AV), 2.2)) : t < T_PUXA ? reach : reach * (1 - ease(clamp((t - T_PUXA) / 420)));
+    const xl = t => t < T_AV ? 0 : t < T_IMP ? Lx * Math.pow((t - T_AV) / (T_IMP - T_AV), 2.2) : t < T_PUXA ? Lx : Lx * (1 - ease(clamp((t - T_PUXA) / 380)));
 
     const bfO = filtroBase(origem), bfA = filtroBase(alvo), pos0 = origem.style.position, z0 = origem.style.zIndex, fO0 = origem.style.filter, fA0 = alvo.style.filter;
     if (global.getComputedStyle(origem).position === 'static') origem.style.position = 'relative';
     origem.style.zIndex = 99997;
 
-    let L = [], LF = [], aneis = [], pops = [], fant = [], gT = -999, kb = 0, tilt = 0, flash = 0, rach = null, cur = { C: S, tail: S, tip: S };
+    let L = [], LF = [], aneis = [], pops = [], fant = [], gotas = [], gT = -999, kb = 0, tilt = 0, flash = 0, rach = null, cur = { C: S, tail: S, tip: S };
     const gemasO = [0, 1, 2].map(i => ({ a0: i * 2.094 + 0.6 }));
 
     const extra = function (g, tipo) {   // o que aparece dentro dos quadros de impacto
       const pos = tipo === 'pos', cc = pos ? '#0b0408' : '#fff', ce = pos ? '#d6203c' : '#fff';
-      g.fillStyle = ce; estrelaImpacto(g, E.x, E.y, 105 * esc, 12, 0.3, 5); g.fill();
+      g.fillStyle = ce; estrelaImpacto(g, E.x, E.y, 105 * esc, 12, 0.3, 5); g.fill(); estrelaImpacto(g, X.x, X.y, 62 * esc, 9, 0.1, 9); g.fill();
       g.strokeStyle = cc; g.lineCap = 'round'; g.lineWidth = sw * 0.55; g.beginPath(); g.moveTo(cur.tail.x, cur.tail.y); g.lineTo(cur.tip.x, cur.tip.y); g.stroke();
       g.lineWidth = sw * 0.14; g.beginPath(); g.moveTo(cur.tail.x - ux * 220 * esc, cur.tail.y - uy * 220 * esc); g.lineTo(cur.tip.x + ux * 120 * esc, cur.tip.y + uy * 120 * esc); g.stroke();
     };
@@ -477,10 +594,21 @@
       { t: T_OLHO, fn: () => snd('olhos') },
       { t: 200, fn: () => { if (op.titulo !== false) snd('faixa'); } },
       { t: T_CARGA, fn: () => snd('carga', (T_SIL - T_CARGA) / 1000) },
+      { t: 480, fn: () => snd('zawa') },
+      { t: 650, fn: () => snd('panico') }, { t: 960, fn: () => snd('panico') },
+      { t: 430, fn: P => { gotas.push({ t0: P.t, s: 1, k: 0 }); snd('gota'); } },
+      { t: 740, fn: P => { gotas.push({ t0: P.t, s: -1, k: 1 }); snd('gota'); } },
+      { t: 1020, fn: P => { gotas.push({ t0: P.t, s: 1, k: 2 }); snd('gota'); } },
+      { t: 560, fn: P => pops.push({ t0: P.t, x: clamp(T.x + (rt.width * 0.5 + 6 * esc) * (ux < -0.3 ? -1 : 1), 34 * esc, W - 34 * esc), y: T.y + rt.height * 0.06, txt: 'ZAWA', tam: 22 * esc, rot: 0.22, fill: '#3a1a50', stroke: '#f5dfa8', life: 760, rise: 8 * esc, sk: 0.2 }) },
+      { t: 860, fn: P => pops.push({ t0: P.t, x: clamp(T.x + (rt.width * 0.5 - 4 * esc) * (ux < -0.3 ? -1 : 1), 34 * esc, W - 34 * esc), y: T.y + rt.height * 0.26, txt: 'ZAWA', tam: 20 * esc, rot: -0.18, fill: '#3a1a50', stroke: '#f5dfa8', life: 700, rise: 8 * esc, sk: -0.2 }) },
       { t: T_SIL, fn: () => snd('silencio') },
       { t: T_AV, fn: () => { snd('lanca'); anel(aneis, cur.tail.x, cur.tail.y, 520 * esc, '#fff', 4 * esc, 0.9); for (let i = 0; i < 18; i++) pt(L, { f: 'risco', cor: i % 2 ? '#fff' : corG, x: cur.tail.x, y: cur.tail.y, vx: rnd(-1, 1) * 500 * esc, vy: rnd(-1, 1) * 500 * esc, s: 2.4, life: 260, len: 0.06 }); } },
       { t: T_IMP, fn: P => {
-        snd('perfura'); P.hit(130); P.impacto([['pos', 45], ['neg', 45], ['inv', 40]], E.x, E.y, extra);
+        snd('perfura'); snd('saida'); P.hit(130); P.lento(480, 0.28, 130); P.impacto([['pos', 45], ['neg', 45], ['inv', 40]], E.x, E.y, extra);
+        anel(aneis, X.x, X.y, 380 * esc, corG, 4 * esc, 0.85, 4);   // a ponta sai do outro lado da carta
+        for (let i = 0; i < 16; i++) { const a = ang + rnd(-0.6, 0.6), v = rnd(400, 1200) * esc; pt(L, { f: 'risco', cor: i % 2 ? '#fff' : corG, x: X.x, y: X.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, atr: 2.4, s: 2.4 * esc, life: rnd(260, 460), len: 0.04 }); }
+        for (let i = 0; i < 12; i++) { const a = ang + rnd(-0.75, 0.75), v = rnd(220, 700) * esc; pt(L, { f: 'caco', add: false, cor: Math.random() < 0.7 ? '#d6203c' : '#f5dfa8', x: X.x, y: X.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80 * esc, ay: 900 * esc, atr: 0.6, s: rnd(3, 7) * esc, fim: 0.6, rot: rnd(0, PI2), vr: rnd(-12, 12), life: rnd(500, 900) }); }
+        if (oni) for (let i = 0; i < 12; i++) pt(L, { f: 'chama', x: X.x, y: X.y, vx: Math.cos(ang) * rnd(80, 300) * esc, vy: Math.sin(ang) * rnd(80, 300) * esc - rnd(60, 200) * esc, ay: -60, atr: 1.2, s: rnd(8, 18) * esc, fim: 0.1, life: rnd(400, 800) });
         P.tremor = 17; kb = 30 * esc; tilt = (Math.random() < 0.5 ? -1 : 1) * 5; flash = 1;
         anel(aneis, E.x, E.y, 900 * esc, '#fff', 9 * esc, 1); anel(aneis, E.x, E.y, 520 * esc, corG, 6 * esc, 0.9, 4);
         for (let i = 0; i < 26; i++) { const a = rnd(0, PI2), v = rnd(180, 760) * esc; pt(L, { f: 'caco', add: false, cor: Math.random() < 0.7 ? '#d6203c' : '#f5dfa8', x: E.x, y: E.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120 * esc, ay: 900 * esc, atr: 0.6, s: rnd(4, 9) * esc, fim: 0.7, rot: rnd(0, PI2), vr: rnd(-12, 12), life: rnd(500, 1000) }); }
@@ -488,13 +616,14 @@
         for (let i = 0; i < 8; i++) pt(LF, { f: 'fumaca', add: false, cor: 'rgba(44,14,66,A)', x: E.x + rnd(-14, 14) * esc, y: E.y + rnd(-14, 14) * esc, vx: rnd(-60, 60) * esc, vy: -rnd(40, 90) * esc, atr: 1.2, s: rnd(10, 20) * esc, fim: 2, life: rnd(600, 1000) });
         if (oni) for (let i = 0; i < 24; i++) pt(L, { f: 'chama', x: E.x + rnd(-20, 20) * esc, y: E.y, vx: rnd(-120, 120) * esc, vy: -rnd(100, 340) * esc, ay: -60, atr: 1, s: rnd(10, 24) * esc, fim: 0.1, life: rnd(500, 900) });
         rach = { L: gerarRachaduras(0, 0, rt.height * 0.6, 9, (Math.random() * 1e6) | 0), t0: P.t };
-        pops.push({ t0: P.t, x: E.x + px * -56 * esc, y: E.y + py * -56 * esc - 22 * esc, txt: 'ZUK!', tam: 74 * esc, rot: -0.18, fill: '#fff2cf', stroke: '#b3122b', life: 560, rise: 0, sk: -0.15 });
+        pops.push({ t0: P.t, x: clamp(E.x - ux * 24 * esc + qx * 56 * esc, 70 * esc, W - 70 * esc), y: Math.max(36 * esc, E.y + qy * 56 * esc - 26 * esc), txt: 'ZUK!', tam: 62 * esc, rot: -0.18, fill: '#fff2cf', stroke: '#b3122b', life: 460, rise: 0, sk: -0.15 });
       } },
+      { t: T_IMP + 1, fn: () => snd('lento') },
       { t: T_DMG, fn: () => {
-        snd('dano'); pops.push({ t0: T_DMG, x: T.x, y: T.y - rt.height * 0.2, txt: '-' + dano, tam: 58 * esc, rot: 0, fill: '#fff', stroke: '#c0152f', life: 1300, rise: 46 * esc });
+        snd('dano'); pops.push({ t0: T_DMG, x: clamp(T.x + ux * rt.width * 0.2, 60 * esc, W - 60 * esc), y: T.y + rt.height * 0.16, txt: '-' + dano, tam: 58 * esc, rot: 0, fill: '#fff', stroke: '#c0152f', life: 1300, rise: 46 * esc });
         if (op.onImpacto) { try { op.onImpacto({ dano: dano }); } catch (x) { console.error(x); } }
       } },
-      { t: T_PUXA, fn: P => { snd('puxa'); P.tremor = 8; kb = -16 * esc; tilt = -3; pops.push({ t0: T_PUXA, x: E.x + px * 50 * esc, y: E.y + py * 50 * esc, txt: 'SHUUK', tam: 34 * esc, rot: 0.2, fill: '#fff2cf', stroke: '#3a3342', life: 520, rise: 0, sk: 0.15 }); } },
+      { t: T_PUXA, fn: P => { snd('puxa'); P.tremor = 8; kb = -16 * esc; tilt = -3; pops.push({ t0: T_PUXA, x: E.x - qx * 50 * esc, y: E.y - qy * 50 * esc, txt: 'SHUUK', tam: 34 * esc, rot: 0.2, fill: '#fff2cf', stroke: '#3a3342', life: 520, rise: 0, sk: 0.15 }); } },
       { t: T_PUXA + 150, fn: P => { kb = 40 * esc; tilt = 6; flash = 0.8; P.tremor = 10; anel(aneis, E.x, E.y, 420 * esc, corG, 5 * esc, 0.8); for (let i = 0; i < 10; i++) pt(LF, { f: 'fumaca', add: false, cor: 'rgba(44,14,66,A)', x: E.x, y: E.y, vx: rnd(-90, 90) * esc, vy: rnd(-90, 20) * esc, atr: 1.5, s: rnd(8, 18) * esc, fim: 2, life: rnd(500, 900) }); } },
       { t: T_PUXA + 420, fn: () => { snd('quebra'); for (let i = 0; i < 18; i++) { const u = Math.random(); pt(L, { f: 'caco', add: false, cor: '#d6203c', x: lerp(cur.tail.x, cur.tip.x, u), y: lerp(cur.tail.y, cur.tip.y, u), vx: rnd(-160, 160) * esc, vy: rnd(-220, 60) * esc, ay: 700 * esc, atr: 0.6, s: rnd(3, 7) * esc, fim: 0.5, rot: rnd(0, PI2), vr: rnd(-10, 10), life: rnd(500, 900) }); } } }
     ];
@@ -503,7 +632,7 @@
       const g = P.g, t = P.t, dt = P.dt;
       const o = off(t), ch = ease(clamp((t - T_CARGA) / 640)), jt = (t >= T_CARGA && t < T_SIL && !calmo) ? 1.5 + 3.5 * ch : 0, jx = rnd(-jt, jt), jy = rnd(-jt, jt);
       const C = { x: S.x + ux * o + jx, y: S.y + uy * o + jy }, tail = { x: C.x + ux * tailOff, y: C.y + uy * tailOff };
-      const mat = ease(clamp((t - T_CARGA) / 480)), len = lenC * lerp(0.6, 1, mat), tip = { x: tail.x + ux * len, y: tail.y + uy * len };
+      const mat = ease(clamp((t - T_CARGA) / 480)), len = lenC * lerp(0.6, 1, mat) + xl(t), tip = { x: tail.x + ux * len, y: tail.y + uy * len };
       cur = { C: C, tail: tail, tip: tip };
       const volta = 1 - ease(clamp((t - T_PUXA) / 400));
       origem.style.translate = (ux * o + jx) + 'px ' + (uy * o + jy) + 'px';
@@ -514,8 +643,9 @@
       kb *= Math.exp(-dt * 7); tilt *= Math.exp(-dt * 6); flash = Math.max(0, flash - dt * 4);
       const medo = ease(clamp((t - 250) / 500)) * (t < T_IMP ? 1 : clamp(1 - (t - T_IMP) / 180)), shiv = calmo ? 0 : medo * 1.6 * esc;
       const kx = ux * kb + rnd(-shiv, shiv), ky = uy * kb + rnd(-shiv, shiv), tx = ux * kb, ty = uy * kb;
-      alvo.style.translate = kx + 'px ' + ky + 'px'; alvo.style.rotate = tilt.toFixed(2) + 'deg';
-      alvo.style.filter = flash > 0.02 ? bfA + 'brightness(' + (1 + flash * 1.4).toFixed(2) + ') saturate(' + (1 + flash).toFixed(2) + ')' : fA0;
+      alvo.style.translate = kx + 'px ' + ky + 'px'; alvo.style.rotate = tilt.toFixed(2) + 'deg'; alvo.style.scale = (1 - 0.045 * medo).toFixed(4);   // o medo tira a cor do alvo e ele se encolhe
+      alvo.style.filter = flash > 0.02 || medo > 0.02 ? bfA + (medo > 0.02 ? 'grayscale(' + (0.6 * medo).toFixed(3) + ') brightness(' + (1 - 0.18 * medo).toFixed(3) + ') ' : '') + (flash > 0.02 ? 'brightness(' + (1 + flash * 1.4).toFixed(2) + ') saturate(' + (1 + flash).toFixed(2) + ')' : '') : fA0;
+      P.cinza = t >= T_IMP ? (t < T_IMP + 140 ? 1 : 1 - ease(clamp((t - T_IMP - 140) / 260))) * (calmo ? 0.6 : 1) : 0;   // o golpe congela o mundo em preto e branco; só o vermelho fica
 
       // escuridão com holofotes, borda vermelha
       const esq = ease(clamp(t / 500)) * (t < T_IMP ? 1 : 1 - ease(clamp((t - T_IMP - 200) / 900))) * 0.72;
@@ -531,8 +661,13 @@
         }
         g.restore();
       }
+      // gotas de suor de medo
+      for (let i = gotas.length - 1; i >= 0; i--) {
+        const d = gotas[i], u = (t - d.t0) / 760; if (u >= 1 || t >= T_IMP) { gotas.splice(i, 1); continue; }
+        gota(g, T.x + tx + d.s * rt.width * (0.36 - 0.04 * d.k), rt.top + ty + rt.height * (0.1 + 0.05 * d.k) + 16 * esc * easeOut(u), 9 * esc * pop(clamp(u * 5)), u > 0.7 ? (1 - u) / 0.3 : 1, d.s * 0.35);
+      }
       // olhos vermelhos que observam o alvo
-      const eA = clamp((t - T_OLHO) / 300) * (t < T_AV ? 1 : clamp(1 - (t - T_AV) / 140));
+      const eA =clamp((t - T_OLHO) / 300) * (t < T_AV ? 1 : clamp(1 - (t - T_AV) / 140));
       if (eA > 0.02) {
         const ew = rt.width * 0.4, eh = ew * 0.62, exx = rt.width * 0.23, ey = T.y - rt.height * 0.12 + ty, ab = pop(clamp((t - T_OLHO) / 280)) * (1 + 0.18 * ch), pl = 0.5 + 0.5 * Math.sin(t / 90);
         g.globalAlpha = eA; olhoFurioso(g, T.x + tx - exx, ey, ew, eh, ab, pl, 1, 11); olhoFurioso(g, T.x + tx + exx, ey, ew, eh, ab, pl, -1, 23); g.globalAlpha = 1;
@@ -584,7 +719,7 @@
     function limpar() {
       fant.forEach(f => f.el.remove());
       origem.style.translate = ''; origem.style.scale = ''; origem.style.filter = fO0; origem.style.zIndex = z0; origem.style.position = pos0;
-      alvo.style.translate = ''; alvo.style.rotate = ''; alvo.style.filter = fA0;
+      alvo.style.translate = ''; alvo.style.rotate = ''; alvo.style.scale = ''; alvo.style.filter = fA0;
       if (op.onFim) { try { op.onFim(); } catch (x) { console.error(x); } }
     }
     return rodar(FIM, ev, desenhar, limpar, calmo, op).then(() => ({ dano: dano, oni: oni }));
@@ -601,7 +736,7 @@
   }
 
   function adrenalinaOni(origem, op) {
-    op = Object.assign({ som: true, volume: 0.8, turnos: 4, bonus: 30, aura: true, titulo: true }, op);
+    op = Object.assign({ som: true, volume: 0.8, turnos: 3, bonus: 30, aura: true, titulo: true }, op);
     if (!origem) return Promise.resolve(null);
     const calmo = op.calmo != null ? !!op.calmo : calmoSistema, snd = sonoriza(op);
     const ro = caixa(origem), W = global.innerWidth, H = global.innerHeight, C0 = { x: ro.left + ro.width / 2, y: ro.top + ro.height / 2 };
@@ -621,10 +756,10 @@
       g.fillStyle = pos ? '#d6203c' : '#0b0408';
       for (const s of [-1, 1]) { g.save(); g.translate(cc.x + s * ro.width * 0.24, cc.y - ro.height * 0.02); g.rotate(-s * 0.5); g.beginPath(); g.ellipse(0, 0, ro.width * 0.2, ro.width * 0.11, 0, 0, PI2); g.fill(); g.restore(); }
     };
-    const ev = [{ t: 0, fn: () => snd('queda') }, { t: Tb[0] - 60, fn: () => snd('tensao', (T_INSP - Tb[0] + 60) / 1000) }];
+    const ev = [{ t: 0, fn: () => snd('queda') }, { t: 120, fn: () => snd('monitor', (Tb[0] - 200) / 1000) }, { t: Tb[0] - 60, fn: () => snd('tensao', (T_INSP - Tb[0] + 60) / 1000) }];
     Tb.forEach(function (tb, i) {
       ev.push({ t: tb, fn: P => {
-        snd('batida', i); gm[i].vivo = true; gm[i].t0 = P.t; P.tremor = Math.max(P.tremor, 3 + 2 * i); kick = Math.max(kick, 0.25);
+        snd('batida', i); snd('bip'); gm[i].vivo = true; gm[i].t0 = P.t; P.tremor = Math.max(P.tremor, 3 + 2 * i); kick = Math.max(kick, 0.25);
         anel(aneis, cc.x, cc.y, (300 + 70 * i) * esc, '#ff3550', 5 * esc, 0.8, ro.height * 0.18);
         pops.push({ t0: P.t, x: clamp(cc.x + (i % 2 ? 1 : -1) * ro.width * 0.72, 70, W - 70), y: cc.y - ro.height * (0.3 - 0.1 * (i % 3)), txt: 'DOKUN', tam: (30 + 7 * i) * esc, rot: (i % 2 ? 1 : -1) * 0.2, fill: '#fff2cf', stroke: '#7a0f26', life: 560, rise: 14 * esc });
       } });
@@ -632,7 +767,8 @@
     ev.push({ t: T_INSP, fn: () => snd('inspira', (T_EXP - T_INSP) / 1000) });
     ev.push({ t: T_EXP - 100, fn: () => snd('silencio') });
     ev.push({ t: T_EXP, fn: P => {
-      snd('explode'); P.hit(150); P.impacto([['pos', 45], ['neg', 45], ['inv', 45]], cc.x, cc.y, extra); P.tremor = 24; flashC = 1; kick = 1;
+      snd('explode'); snd('pilar'); P.hit(150); P.lento(560, 0.3, 150); P.impacto([['pos', 45], ['neg', 45], ['inv', 45]], cc.x, cc.y, extra); P.tremor = 24; flashC = 1; kick = 1;
+      for (let i = 0; i < 16; i++) { const a = -Math.PI / 2 + rnd(-1.1, 1.1), v = rnd(260, 700) * esc; pt(L, { f: 'caco', add: false, cor: Math.random() < 0.6 ? '#5a4a6a' : '#8d8a99', x: cc.x + rnd(-0.45, 0.45) * ro.width, y: cc.y + ro.height * 0.48, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: 1100 * esc, atr: 0.4, s: rnd(3, 7) * esc, fim: 0.8, rot: rnd(0, PI2), vr: rnd(-10, 10), life: rnd(700, 1100) }); }   // o chão racha e solta pedras
       anel(aneis, cc.x, cc.y, 1100 * esc, '#fff', 12 * esc, 1, 10); anel(aneis, cc.x, cc.y, 700 * esc, '#ffb23a', 8 * esc, 0.95, 6); anel(aneis, cc.x, cc.y, 420 * esc, '#ff3550', 5 * esc, 0.9, 4);
       for (let i = 0; i < 90; i++) { const a = rnd(0, PI2), v = rnd(200, 760) * esc; pt(L, { f: 'chama', x: cc.x + Math.cos(a) * ro.width * 0.3, y: cc.y + Math.sin(a) * ro.height * 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150 * esc, ay: -70 * esc, atr: 2, s: rnd(10, 24) * esc, fim: 0.1, life: rnd(700, 1300) }); }
       for (let i = 0; i < 26; i++) { const a = rnd(0, PI2), v = rnd(250, 800) * esc; pt(L, { f: 'caco', add: false, cor: Math.random() < 0.7 ? '#d6203c' : '#f5dfa8', x: cc.x, y: cc.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150 * esc, ay: 800 * esc, atr: 0.7, s: rnd(4, 9) * esc, fim: 0.7, rot: rnd(0, PI2), vr: rnd(-12, 12), life: rnd(600, 1100) }); }
@@ -640,13 +776,51 @@
       for (const s of [-1, 1]) pops.push({ t0: P.t, x: clamp(cc.x + s * ro.width * 0.66, 24, W - 24), y: cc.y, txt: 'GOGOGOGO', tam: 40 * esc, rot: s * 1.5, fill: '#fff2cf', stroke: '#b3122b', life: 1000, rise: 0 });
       if (op.onDespertar) { try { op.onDespertar({ turnos: nT, bonus: bonus }); } catch (x) { console.error(x); } }
     } });
-    ev.push({ t: T_EXP + 90, fn: () => snd('estrela') }, { t: T_EXP + 110, fn: () => snd('escudo') });
+    ev.push({ t: T_EXP + 90, fn: () => snd('estrela') }, { t: T_EXP + 110, fn: () => snd('escudo') }, { t: T_EXP + 70, fn: () => snd('chifres') });
     ev.push({ t: T_EXP + 380, fn: () => { if (op.titulo !== false) snd('faixaOni'); } });
     ev.push({ t: T_EXP + 800, fn: P => {
       snd('mais30');
-      pops.push({ t0: P.t, x: cc.x, y: cc.y + ro.height * 0.08, txt: '+' + bonus + ' DANO', tam: 50 * esc, rot: -0.06, fill: '#ffd35a', stroke: '#b3122b', life: 1300, rise: 30 * esc, sk: -0.1 });
-      pops.push({ t0: P.t + 150, x: cc.x, y: cc.y + ro.height * 0.22, txt: 'IMORTAL · ' + nT + ' TURNOS', tam: 24 * esc, rot: 0, fill: '#fff2cf', stroke: '#3a3342', life: 1200, rise: 16 * esc });
+      pops.push({ t0: P.t, x: cc.x, y: cc.y + ro.height * 0.22, txt: '+' + bonus + ' DANO', tam: 50 * esc, rot: -0.06, fill: '#ffd35a', stroke: '#b3122b', life: 1300, rise: 30 * esc, sk: -0.1 });
+      pops.push({ t0: P.t + 150, x: cc.x, y: cc.y + ro.height * 0.36, txt: 'IMORTAL · ' + nT + ' TURNOS', tam: 24 * esc, rot: 0, fill: '#fff2cf', stroke: '#3a3342', life: 1200, rise: 16 * esc });
     } });
+
+    // monitor cardíaco: linha reta (derrotado) e um pico a cada batida; na inspiração, dispara
+    const VEL = W / 1500, JAN = 1250;
+    function ecgY(s) {
+      let y = 0;
+      for (let i = 0; i < nT; i++) {
+        const d = s - Tb[i], A = ro.height * (0.1 + 0.06 * i / Math.max(1, nT - 1));
+        if (d > -140 && d < -70) y -= A * 0.12 * Math.sin((d + 140) / 70 * Math.PI);
+        else if (d >= -14 && d < 0) y += A * 0.18 * (d + 14) / 14;
+        else if (d >= 0 && d < 16) y += lerp(A * 0.18, -A, d / 16);
+        else if (d >= 16 && d < 36) y += lerp(-A, A * 0.38, (d - 16) / 20);
+        else if (d >= 36 && d < 50) y += lerp(A * 0.38, 0, (d - 36) / 14);
+        else if (d >= 140 && d < 260) y -= A * 0.25 * Math.sin((d - 140) / 120 * Math.PI);
+      }
+      if (s > T_INSP) { const k = ease(clamp((s - T_INSP) / (T_EXP - T_INSP))); y += ro.height * 0.09 * k * (Math.sin(s * 0.11) * 0.7 + Math.sin(s * 0.037 + 1) * 0.5); }
+      return y;
+    }
+    function monitor(g, c, a, t) {
+      if (a <= 0.01) return;
+      const base = c.cy + c.h * 0.02, pts = [];
+      for (let s = Math.max(0, t - JAN); ; s += 8) { const s2 = Math.min(s, t); pts.push([((s2 * VEL) % (W + 60)) - 30, base + ecgY(s2), (s2 - (t - JAN)) / JAN]); if (s2 >= t) break; }
+      if (pts.length < 2) return;
+      g.save(); g.beginPath(); g.rect(-40, -40, W + 80, H + 80); hexCarta(g, c.cx, c.cy, c.w * 1.04, c.h * 1.03, 1, true); g.clip('evenodd');   // passa "por trás" da carta
+      g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.lineCap = 'round';
+      for (let pass = 0; pass < 2; pass++) {
+        g.lineWidth = (pass ? 2.2 : 8) * esc;
+        for (let i = 1; i < pts.length; i += 4) {
+          const al = a * Math.pow(pts[i][2], 1.4); if (al < 0.02) continue;
+          g.strokeStyle = pass ? 'rgba(255,220,210,' + al.toFixed(3) + ')' : 'rgba(255,40,70,' + (0.35 * al).toFixed(3) + ')';
+          g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]);
+          for (let j = i; j < Math.min(pts.length, i + 4); j++) { if (pts[j][0] < pts[j - 1][0]) g.moveTo(pts[j][0], pts[j][1]); else g.lineTo(pts[j][0], pts[j][1]); }
+          g.stroke();
+        }
+      }
+      const h = pts[pts.length - 1], gr = g.createRadialGradient(h[0], h[1], 0, h[0], h[1], 16 * esc);
+      gr.addColorStop(0, 'rgba(255,240,230,' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,40,70,0)'); g.fillStyle = gr; g.fillRect(h[0] - 16 * esc, h[1] - 16 * esc, 32 * esc, 32 * esc);
+      g.restore();
+    }
 
     function desenhar(P) {
       const g = P.g, t = P.t, dt = P.dt;
@@ -667,6 +841,7 @@
       const esq = post ? lerp(0.5, 0, ease(clamp(tp / (FIM - T_EXP)))) : ease(clamp(t / 420)) * (0.8 + 0.12 * insp);
       escurecer(g, W, H, esq, [{ x: c.cx, y: c.cy, rx: ro.width * 0.9, ry: ro.height * 0.85 }]);
       vinheta(g, W, H, c.cx, c.cy, Math.min(W, H) * 0.2, Math.hypot(W, H) * 0.6, '200,20,40', clamp(0.45 * pulso + 0.25 * insp));
+      monitor(g, c, ease(clamp(t / 300)) * (post ? Math.max(0, 1 - tp / 320) : 1), t);
       // veias de adrenalina se espalhando pela carta
       if (t >= Tb[0] && tp < 500) {
         g.save(); hexCarta(g, c.cx, c.cy, c.w, c.h, 1); g.clip(); g.translate(c.cx, c.cy + c.h * 0.05); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (post ? 1 - ease(clamp(tp / 500)) : 1) * (0.7 + 0.3 * pulso);
@@ -674,16 +849,7 @@
       }
       // olhos brilhando no meio da carta cinza
       const ei = t < Tb[0] ? 0 : post ? lerp(1, 0.55, ease(clamp(tp / 1600))) : clamp(0.18 + 0.55 * nbS / nT + 0.35 * pulso + 0.3 * insp, 0, 1.2);
-      if (ei > 0.02) {
-        g.save(); g.globalCompositeOperation = 'lighter';
-        OLHOS.forEach(function (e, k) {
-          const ex = c.cx + (e[0] - 0.5) * c.w, ey = c.cy + (e[1] - 0.5) * c.h, gr = g.createRadialGradient(ex, ey, 0, ex, ey, c.w * 0.2 * (0.8 + 0.5 * ei));
-          gr.addColorStop(0, 'rgba(255,50,70,' + (0.55 * ei).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,50,70,0)'); g.fillStyle = gr; g.fillRect(ex - c.w * 0.3, ey - c.w * 0.3, c.w * 0.6, c.w * 0.6);
-          g.fillStyle = 'rgba(255,95,75,' + (0.55 * ei).toFixed(3) + ')'; g.beginPath(); g.ellipse(ex, ey, c.w * 0.085, c.w * 0.04, k ? -0.3 : 0.3, 0, PI2); g.fill();
-          if (pulso > 0.3) faisca(g, ex, ey, c.w * 0.11 * pulso, '#fff');
-        });
-        g.restore();
-      }
+      olhosBrilho(g, c, ei, pulso, 0);
       // inspiração: tudo é puxado para o centro
       if (t >= T_INSP && !post) {
         if (dt > 0) for (let i = 0; i < 5; i++) { const a = rnd(0, PI2), d = rnd(c.h * 0.6, c.h * 1.3), x = c.cx + Math.cos(a) * d, y = c.cy + Math.sin(a) * d; pt(L, i % 2 ? { f: 'ponto', cor: '#ff8a3a', x: x, y: y, tx: c.cx, ty: c.cy, k: 5 + 8 * insp, s: rnd(2, 4) * esc, fim: 0.4, life: 330 } : { f: 'caco', add: false, cor: '#d6203c', x: x, y: y, tx: c.cx, ty: c.cy, k: 5 + 8 * insp, s: rnd(4, 7) * esc, fim: 0.5, rot: rnd(0, PI2), vr: 9, life: 330 }); }
@@ -692,16 +858,26 @@
         const gr = g.createRadialGradient(c.cx, c.cy, 0, c.cx, c.cy, c.h * 0.4 * insp + 1); gr.addColorStop(0, 'rgba(255,230,190,' + (0.8 * insp).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(255,90,40,0)'); g.fillStyle = gr; g.fillRect(c.cx - c.h, c.cy - c.h, c.h * 2, c.h * 2); g.restore();
       }
       // depois da explosão: chamas, linhas de poder, barreira
+      const ch = post ? pop(clamp((tp - 60) / 320)) : 0;
       if (post && dt > 0) {
-        chamas(L, c, lerp(200, 70, ease(clamp(tp / 1600))), dt, esc);
+        chamas(L, c, lerp(200, 70, ease(clamp(tp / 1600))), dt, esc); chamasChifre(L, c, ch, dt, esc, t);
         if (tp < 1000) for (let i = 0; i < 4; i++) pt(L, { f: 'risco', cor: i % 2 ? '#ffd35a' : '#ff6a1a', x: c.cx + rnd(-0.7, 0.7) * c.w, y: c.cy + c.h * rnd(0.1, 0.6), vy: -rnd(500, 1100) * esc, s: rnd(1.4, 3) * esc, a: 0.7, life: rnd(350, 600), len: 0.14 });
       }
       const escA = post ? (tp < 300 ? tp / 300 : lerp(0.95, 0.3, ease(clamp((tp - 300) / 1200)))) : 0;
       fase += dt * (post ? 1.9 : 1.2 + 1.5 * insp); const kk = kick; kick = Math.max(0, kick - dt * 1.6);
+      if (post) {
+        pilar(g, c, tp / 800, t);   // coluna de fogo
+        for (let k = 0; k < 2; k++) {   // onda de choque no chão
+          const q = (tp - k * 140) / 650; if (q < 0 || q >= 1) continue; const u = easeOut(q);
+          g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,' + (k ? 120 : 190) + ',70,' + (0.9 * (1 - q)).toFixed(3) + ')'; g.lineWidth = (7 * (1 - u) + 1) * esc;
+          g.beginPath(); g.ellipse(c.cx, c.cy + c.h * 0.5, lerp(c.w * 0.4, c.w * 2.3, u), lerp(c.w * 0.1, c.w * 0.45, u), 0, 0, PI2); g.stroke(); g.restore();
+        }
+      }
       if (tp >= 0 && tp < 400) escudo(g, c.cx, c.cy, c.w, c.h, 1 - tp / 400, '#fff', t, lerp(1.7, 1, easeOut(tp / 400)));
-      estadoOni(g, c, esc, t, fase, gm, escA, kk, post ? 1 : 0.25 * insp, aneis);
+      estadoOni(g, c, esc, t, fase, gm, escA, kk, post ? 1 : 0.25 * insp, aneis, ch);
       passoPt(L, dt); desenharPt(g, L); passoAneis(g, aneis, dt);
       if (flashC > 0) { g.fillStyle = 'rgba(255,240,210,' + (0.3 * flashC).toFixed(3) + ')'; g.fillRect(0, 0, W, H); flashC = Math.max(0, flashC - dt * 4.5); }
+      barras(g, W, H, post ? 1 - ease(clamp(tp / 260)) : ease(clamp((t - 120) / 500)));   // enquadramento de cinema até o despertar
       desenharPops(g, pops, t);
       // estrela da habilidade e faixa com o nome
       if (post && tp > 90 && tp < 1150) {
@@ -720,14 +896,14 @@
 
   /* ---------------- AURA DA IMORTALIDADE (fica acesa durante os turnos) ---------------- */
   function aura(carta, op) {
-    op = Object.assign({ som: true, volume: 0.8, turnos: 4, fase: 0, morte: true }, op);
+    op = Object.assign({ som: true, volume: 0.8, turnos: 3, fase: 0, morte: true }, op);
     const snd = sonoriza(op), n0 = clamp(op.turnos | 0, 1, 6), bf = filtroBase(carta), f0 = carta.style.filter;
     const cv = document.createElement('canvas'), g = cv.getContext('2d');
     Object.assign(cv.style, { position: 'fixed', left: '0', top: '0', pointerEvents: 'none', zIndex: 99990 });
     document.body.appendChild(cv);
     let W = 0, H = 0, dpr = 1;
     const gm = Array.from({ length: n0 }, () => ({ vivo: true, t0: -1e9 }));
-    let L = [], aneis = [], pops = [], vivo = true, t = 0, fase = op.fase || 0, ult = performance.now(), fim = null, bloq = 0, kick = 0, cL = null, esc = 1, resolverFim;
+    let L = [], aneis = [], pops = [], vivo = true, t = 0, fase = op.fase || 0, ult = performance.now(), fim = null, bloq = 0, kick = 0, cL = null, esc = 1, resolverFim, trinca = null;
     const promFim = new Promise(function (r) { resolverFim = r; });
     function parar(valor) { if (!vivo) return; vivo = false; carta.style.filter = f0; cv.remove(); resolverFim(valor); }
     function quebra(i) {   // uma gema se quebra: passou um turno
@@ -743,23 +919,43 @@
       const r = caixa(carta), c = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }; cL = c; esc = clamp(Math.sqrt(r.width * r.height) / 260, 0.5, 1.6);
       const sai = fim ? clamp((t - fim.t0) / 700) : 0, ramp = clamp(t / 600) * (1 - sai);
       fase += dt * 1.9; kick = Math.max(0, kick - dt * 1.6); bloq = Math.max(0, bloq - dt * 2.2);
-      if (r.width > 0) chamas(L, c, 70 * (0.4 + 0.6 * ramp) * (1 - sai), dt, esc);
+      if (r.width > 0) { chamas(L, c, 70 * (0.4 + 0.6 * ramp) * (1 - sai), dt, esc); chamasChifre(L, c, ramp * 0.9, dt * 0.6, esc, t); }
       passoPt(L, dt);
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-      estadoOni(g, c, esc, t, fase, gm, (0.3 + 0.7 * bloq) * (1 - sai), kick, ramp, aneis);
+      estadoOni(g, c, esc, t, fase, gm, (0.3 + 0.7 * bloq) * (1 - sai), kick, ramp, aneis, ramp * 0.9);
+      if (trinca) {   // a barreira racha com o golpe e se fecha de novo
+        const u = (t - trinca.t0) / 650;
+        if (u >= 1) trinca = null;
+        else {
+          const abre = ease(clamp(u * 5)) * (1 - ease(clamp((u - 0.4) / 0.6)));
+          g.save(); hexCarta(g, c.cx, c.cy, c.w * 1.06, c.h * 1.04, 1); g.clip(); g.translate(trinca.x, trinca.y); g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(1.4 - u);
+          desenharRachaduras(g, trinca.L, abre, 1.8 * esc, 'rgba(255,150,60,.6)', '#fff4dc'); g.restore();
+        }
+      }
       desenharPt(g, L); passoAneis(g, aneis, dt); desenharPops(g, pops, t);
-      carta.style.filter = sai < 0.98 ? bf + 'drop-shadow(0 0 ' + (10 + 4 * Math.sin(t / 160) + 14 * bloq).toFixed(1) + 'px rgba(255,70,30,' + (0.8 * (1 - sai)).toFixed(2) + '))' : f0;
+      carta.style.filter = sai < 0.98 ? bf + (bloq > 0.02 ? 'brightness(' + (1 + 0.55 * bloq).toFixed(3) + ') ' : '') + 'drop-shadow(0 0 ' + (10 + 4 * Math.sin(t / 160) + 14 * bloq).toFixed(1) + 'px rgba(255,70,30,' + (0.8 * (1 - sai)).toFixed(2) + '))' : f0;
       if (fim && sai >= 1) { parar(op.morte !== false ? morteDoDaztirry(carta, { som: op.som, volume: op.volume, calmo: op.calmo }) : undefined); return; }
       global.requestAnimationFrame(quadro);
     }
     function terminar() {   // fim da imortalidade
       if (fim || !vivo) return; fim = { t0: t }; snd('fimAura');
-      if (cL) { anel(aneis, cL.cx, cL.cy, 500 * esc, '#7a0f26', 8 * esc, 0.9, 10); for (let i = 0; i < 14; i++) pt(L, { f: 'fumaca', add: false, cor: 'rgba(44,14,66,A)', x: cL.cx + rnd(-0.5, 0.5) * cL.w, y: cL.cy + rnd(-0.4, 0.5) * cL.h, vx: rnd(-40, 40) * esc, vy: -rnd(30, 90) * esc, atr: 1, s: rnd(9, 18) * esc, fim: 2, life: rnd(600, 1000) }); }
+      if (cL) for (const s of [-1, 1]) {   // os chifres se desfazem
+        const p = pontaChifre(cL, s, 0.9, t);
+        for (let i = 0; i < 9; i++) { const u = Math.random(), x = lerp(p.x, p.bx, u), y = lerp(p.y, p.by, u); pt(L, i % 3 ? { f: 'chama', x: x, y: y, vx: s * rnd(20, 90) * esc, vy: -rnd(20, 120) * esc, atr: 1.2, s: rnd(6, 12) * esc, fim: 0.1, life: rnd(400, 700) } : { f: 'caco', add: false, cor: '#3a3342', x: x, y: y, vx: s * rnd(40, 160) * esc, vy: -rnd(60, 180) * esc, ay: 800 * esc, atr: 0.5, s: rnd(3, 6) * esc, fim: 0.6, rot: rnd(0, PI2), vr: rnd(-10, 10), life: rnd(600, 900) }); }
+      }
+      if (cL) { anel(aneis, cL.cx, cL.cy, 500 * esc, '#7a0f26', 8 * esc, 0.9, 10); for (let i = 0; i < 14; i++) pt(L,{ f: 'fumaca', add: false, cor: 'rgba(44,14,66,A)', x: cL.cx + rnd(-0.5, 0.5) * cL.w, y: cL.cy + rnd(-0.4, 0.5) * cL.h, vx: rnd(-40, 40) * esc, vy: -rnd(30, 90) * esc, atr: 1, s: rnd(9, 18) * esc, fim: 2, life: rnd(600, 1000) }); }
     }
     const api = {
-      turno: function (restantes) { restantes = clamp(restantes | 0, 0, n0); gm.forEach(function (m, i) { if (i >= restantes && m.vivo) { m.vivo = false; quebra(i); } }); if (restantes <= 0) terminar(); return api; },
+      turno: function (restantes) {
+        restantes = clamp(restantes | 0, 0, n0); let mudou = false;
+        gm.forEach(function (m, i) { if (i >= restantes && m.vivo) { m.vivo = false; quebra(i); mudou = true; } });
+        if (restantes <= 0) terminar();
+        else if (mudou && cL && vivo && !fim) pops.push({ t0: t + 120, x: cL.cx, y: cL.cy - cL.h * 0.5 - 14 * esc, txt: restantes + (restantes === 1 ? ' TURNO' : ' TURNOS'), tam: 22 * esc, rot: -0.05, fill: '#fff2cf', stroke: '#7a0f26', life: 950, rise: 18 * esc });   // quanto ainda falta
+        return api;
+      },
       bloquear: function () {   // tentaram eliminar o Daztirry e não conseguiram
         if (!vivo || fim || !cL) return api;
+        trinca = { L: gerarRachaduras(0, 0, cL.h * 0.55, 8, (Math.random() * 1e6) | 0), t0: t, x: cL.cx + rnd(-0.15, 0.15) * cL.w, y: cL.cy - cL.h * 0.05 };
         bloq = 1; kick = Math.max(kick, 0.3); snd('bloqueia'); anel(aneis, cL.cx, cL.cy, 700 * esc, '#ffb060', 6 * esc, 1, cL.h * 0.3);
         for (let i = 0; i < 16; i++) { const a = rnd(0, PI2), v = rnd(300, 900) * esc; pt(L, { f: 'risco', cor: i % 2 ? '#fff' : '#ffb02e', x: cL.cx + Math.cos(a) * cL.w * 0.5, y: cL.cy + Math.sin(a) * cL.h * 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, atr: 2, s: 2.4 * esc, life: rnd(250, 450), len: 0.04 }); }
         pops.push({ t0: t, x: cL.cx, y: cL.cy - cL.h * 0.1, txt: 'IMORTAL!', tam: 40 * esc, rot: -0.08, fill: '#fff2cf', stroke: '#b3122b', life: 800, rise: 24 * esc, sk: -0.1 });
@@ -806,11 +1002,18 @@
     for (let k = 0; k < d.length; k += 4) { const l = (0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]) * 0.6; d[k] = d[k + 1] = d[k + 2] = l; }   // o que resta da carta vira cinza
     px.b.putImageData(px.dados, 0, 0);
     cel.sort(function (a, b) { return a.t - b.t; });
-    const FIM = Math.ceil((cel.length ? cel[cel.length - 1].t : T_C) + 1800), veias = gerarRachaduras(0, 0, ro.height * 0.62, 9, 777);
-    let L = [], PS = [], ci = 0, flash = 0, esfarelando = false;
+    const FIM = Math.ceil((cel.length ? cel[cel.length - 1].t : T_C) + 1800), veias = gerarRachaduras(0, 0, ro.height * 0.62, 9, 777), T_MEM = FIM - 900;
+    // os olhos são a última coisa a sumir: ficam acesos até a poeira passar por eles, piscam e viram duas brasas que o vento leva
+    const T_FECHA = Math.min(T_MEM - 650, Math.max.apply(null, OLHOS.map(function (e) { const dd = (e[0] - 0.5) * ro.width * wx + (e[1] - 0.5) * ro.height * wy; return T_C + clamp((dd + Lw / 2) / Lw) * TSW * 0.8 + TSW * 0.18; })) + 380);
+    let L = [], PS = [], ci = 0, flash = 0, esfarelando = false, brasas = null;
     const ev = [{ t: 0, fn: () => snd('ultima') }, { t: 300, fn: () => snd('estala') }, { t: 470, fn: () => snd('estala') }, { t: 640, fn: () => snd('estala') }, { t: 790, fn: () => snd('estala') }, { t: T_C - 40, fn: () => snd('silencio') },
       { t: T_C, fn: P => { P.hit(90); flash = 1; esfarelando = true; carta.style.visibility = 'hidden'; carta.style.translate = ''; snd('poeira', (FIM - T_C) / 1000); snd('vento', (FIM - T_C) / 1000); } },
-      { t: FIM - 900, fn: () => snd('memoria') }];
+      { t: T_FECHA, fn: () => snd('olhosFecham') },
+      { t: T_FECHA + 170, fn: () => { brasas = OLHOS.map(function (e, k) { return { x: ro.left + e[0] * ro.width, y: ro.top + e[1] * ro.height, vx: wx * 60, vy: wy * 60 - 20, ph: k * 2.1, vivo: true }; }); } },
+      { t: T_MEM, fn: () => {
+        snd('memoria'); snd('brasa');
+        if (brasas) brasas.forEach(function (b) { if (!b.vivo) return; b.vivo = false; for (let i = 0; i < 6; i++) { const a = rnd(0, PI2), v = rnd(30, 110) * esc; pt(L, { f: i ? 'ponto' : 'faisca', cor: i ? '#ff9a7a' : '#fff', x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, atr: 2, s: i ? rnd(1, 2) * esc : 9 * esc, fim: 0.2, life: rnd(400, 700) }); } });
+      } }];
 
     function desenhar(P) {
       const g = P.g, t = P.t, dt = P.dt;
@@ -846,15 +1049,35 @@
         p.vx += (wx * vmax - wy * tur - p.vx) * k; p.vy += (wy * vmax + wx * tur - 90 * esc * p.f - p.vy) * k; p.x += p.vx * dt; p.y += p.vy * dt;
       }
       for (let pass = 0; pass < 2; pass++) {
-        g.globalCompositeOperation = pass ? 'lighter' : 'source-over';
+        g.globalCompositeOperation = pass ? 'lighter' : 'source-over'; g.globalAlpha = 1;
         for (const p of PS) {
-          if (!!p.ember !== !!pass) continue;
           const u = p.age / p.life, s = p.s * (1 - 0.65 * u * u), al = u < 0.5 ? 1 : Math.max(0, 1 - Math.pow((u - 0.5) / 0.5, 1.3));
-          if (pass) { g.fillStyle = 'rgba(255,' + Math.round(lerp(p.vivo ? 90 : 160, 40, u)) + ',35,' + (al * 0.5).toFixed(2) + ')'; g.beginPath(); g.arc(p.x, p.y, s * 0.95, 0, PI2); g.fill(); }
-          else { g.globalAlpha = al; g.fillStyle = p.cor; g.fillRect(p.x - s / 2, p.y - s / 2, s + Math.abs(p.vx) * 0.012, s + Math.abs(p.vy) * 0.012); }
+          if (!pass) { if (p.ember) continue; g.globalAlpha = al; g.fillStyle = p.cor; g.fillRect(p.x - s / 2, p.y - s / 2, s + Math.abs(p.vx) * 0.012, s + Math.abs(p.vy) * 0.012); }
+          else if (p.ember) { g.fillStyle = 'rgba(255,' + Math.round(lerp(p.vivo ? 90 : 160, 40, u)) + ',35,' + (al * 0.5).toFixed(2) + ')'; g.beginPath(); g.arc(p.x, p.y, s * 0.95, 0, PI2); g.fill(); }
+          else if (p.age < 200) { const q = 1 - p.age / 200; g.fillStyle = 'rgba(255,' + Math.round(90 + 70 * q) + ',50,' + (0.3 * q * q).toFixed(3) + ')'; g.fillRect(p.x - s * 0.7, p.y - s * 0.7, s * 1.4, s * 1.4); }   // borda em brasa onde a carta está se desfazendo
         }
       }
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      // os olhos ainda acesos (ficam por último) e as duas brasas
+      const ei = t < 120 ? 0 : t < T_C ? 0.35 + 0.75 * ease(clamp((t - 120) / 800)) : 1.15 + 0.1 * Math.sin(t / 70);
+      olhosBrilho(g, { cx: C0.x, cy: C0.y, w: ro.width, h: ro.height }, ei, 0, ease(clamp((t - T_FECHA) / 170)));
+      if (brasas) {
+        g.save(); g.globalCompositeOperation = 'lighter';
+        for (const b of brasas) {
+          if (!b.vivo) continue;
+          const vm = 260 * esc, tur = Math.sin(t / 260 + b.ph) * 90 * esc, k2 = Math.min(1, 1.2 * dt);
+          b.vx += (wx * vm - wy * tur - b.vx) * k2; b.vy += (wy * vm + wx * tur - 50 * esc - b.vy) * k2; b.x += b.vx * dt; b.y += b.vy * dt;
+          const q = clamp(1 - (t - T_FECHA - 170) / Math.max(400, T_MEM - T_FECHA - 170)) * 0.6 + 0.4, r = 14 * esc * q, gr = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, r);
+          gr.addColorStop(0, 'rgba(255,230,210,.95)'); gr.addColorStop(0.3, 'rgba(255,70,80,.75)'); gr.addColorStop(1, 'rgba(255,40,60,0)'); g.fillStyle = gr; g.fillRect(b.x - r, b.y - r, r * 2, r * 2);
+          if (dt > 0 && Math.random() < 0.5) pt(L, { f: 'ponto', cor: '#ff6a6a', x: b.x, y: b.y, vx: -b.vx * 0.1, vy: -b.vy * 0.1, s: rnd(1, 2) * esc, fim: 0.2, life: rnd(250, 450) });
+        }
+        g.restore();
+      }
+      if (t > T_MEM && t < T_MEM + 850) {   // um último contorno de luz onde ele estava
+        const u = (t - T_MEM) / 850;
+        g.save(); g.globalCompositeOperation = 'lighter'; hexCarta(g, F0.left + F0.width / 2, F0.top + F0.height / 2 - 18 * esc * easeOut(u), F0.width, F0.height, 1 + 0.06 * easeOut(u));
+        g.strokeStyle = 'rgba(255,225,210,' + (0.4 * (1 - u)).toFixed(3) + ')'; g.lineWidth = 2 * esc; g.stroke(); g.restore();
+      }
       passoPt(L, dt); desenharPt(g, L);
       if (flash > 0) { g.fillStyle = 'rgba(255,235,220,' + (0.22 * flash).toFixed(3) + ')'; g.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 4); }
     }

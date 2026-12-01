@@ -385,6 +385,7 @@ function assassinDodges(s,actor,target,now){
  const face=gap<6?roll(s,defender,now):null;
  if(face!==null&&face>gap)return false;
  record(s,'esquiva',defender.name+' esquivou de '+actor.name+' · vantagem de '+gap+' VEL'+(face===null?' (automática).':' (d6: '+face+').'),now);
+ moveCollectors.get(s)?.defenses.push({kind:'dodge',source:actor.id,target:defender.id,face,gap});
  return true;
 }
 function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRoll,mana=0){

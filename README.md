@@ -1,8 +1,10 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.66.1 — Cartas virgens com os valores da versão atual**
+**v0.67.0 — Efeitos de Dashow, Daztirry e esquiva do Assassin**
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+**Efeitos novos.** Dashow Only ataca com o Lazer Descharge, que sai do olho dele, e troca de forma com a segunda versão em arcos de luar. Quando a forma que descansou volta, a lua mostra quantos PV ela recuperou. O Daztirry ganhou a versão 3 dos efeitos: câmera lenta em preto e branco no Espeto do Medo, fogo na Adrenalina Oni e brasas na morte. Quando um Assassin esquiva pela velocidade, ele some numa sombra e o golpe atravessa a imagem que ficou. Os valores continuam os da versão atual.
 
 **Cartas novas.** 23 personagens usam as cartas virgens enviadas: o jogo escreve velocidade, fôlego, parry ou mana, nome, ataque e vida da versão atual, no estilo das cartas impressas, sem os recortes que davam a sensação de camadas. As classes seguem o losango de baixo de cada carta (Vaglar · preto e Eletric são Magos, Endrik é Destroyer e Dashow Only é Tank com −5%). As auras e marcas das habilidades contornam a forma real da carta. As estrelas de habilidade, os ícones de vida, ataque e fôlego, a faixa vazia e os cenários de cristais e de céu vêm dos arquivos exclusivos do jogo. [Ver as cartas](docs/previews/cartas-virgens-v0.66.0.png) · [Ver a arena](docs/previews/arena-v0.66.0.png)
 
@@ -36,7 +38,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.66.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.67.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

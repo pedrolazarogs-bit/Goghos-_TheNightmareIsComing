@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## v0.67.0 — Efeitos de Dashow, Daztirry v3 e esquiva do Assassin
+
+Integrados os três arquivos de efeitos enviados. Os números continuam os da versão atual do jogo: os efeitos só exibem os valores, como dizem os próprios arquivos.
+
+- **Dashow Only** (`js/penxy/dashow-fx.js`):
+  - **Lazer Descharge:** o laser sai do olho do Dashow e acerta o alvo com descarga elétrica. O ataque passa a se chamar Lazer Descharge, com os 140 de dano atuais.
+  - **Troca:** ao ativar Player 2 ou voltar à primeira forma, a forma em reserva aparece acima da carta e as duas trocam de lugar em arcos de luar.
+  - **Regeneração:** quando a forma que estava na reserva volta, a lua sobe sobre a carta e mostra quanto ela recuperou, com os 15 PV por turno corrido atuais.
+- **Daztirry v3** (`js/penxy/daztirry-fx.js`, mesma API): câmera lenta em preto e branco no Espeto do Medo, monitor cardíaco, coluna e chifres de fogo na Adrenalina Oni e brasas na morte. Continuam os 4 turnos de imortalidade e +30 ATQ da arena.
+- **Esquiva do Assassin** (`js/penxy/assassino-esquiva.js`): quando um Assassin esquiva pela vantagem de velocidade, o olho dele brilha, ele some numa sombra e o golpe atravessa a imagem que ficou ("ERROU"). O modelo agora registra a esquiva entre as defesas da jogada.
+- Ajustes da arena nos três arquivos:
+  - os efeitos param quando a ação é cancelada ou os efeitos são desligados, e esperam enquanto o jogo está pausado ou com uma janela aberta;
+  - olho, estrela e contornos usam a moldura real da carta;
+  - o Daztirry também vira pó com a arte em SVG.
+- Teste novo: `tests/efeitos_v067.test.js`.
+
 ## v0.66.1 — Valores da versão atual nas cartas virgens
 
 O autor confirmou que as cartas virgens usam os valores que já estão na versão atual. Nada é tirado das cartas impressas antigas, como os 1250 PV de Daztirry. O teste confere PV, ATQ, VEL e fôlego escritos nas cartas contra o catálogo.

@@ -28,6 +28,22 @@ function syncCloak(card,character){
  }else if(!wanted&&cloaked.delete(card))Efeitos.naMira.remover(card);
 }
 const huntMarks=new Map();
+// Dashow Only: vida de cada forma quando ela foi para a reserva (para mostrar o que recuperou ao voltar).
+const dashowRest=new Map();
+// Cópia da carta acima dela, representando a forma em reserva durante a troca (sai de cena ao fim da animação).
+function reserveCard(card){
+ const r=card.getBoundingClientRect(),copy=card.cloneNode(true);
+ copy.removeAttribute('data-battle-card');copy.removeAttribute('id');copy.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+ copy.classList.remove('is-current','is-selected','tc-sel','tc-card');copy.setAttribute('aria-hidden','true');copy.tabIndex=-1;
+ const top=r.top-r.height*.92>8?r.top-r.height*.92:r.top+r.height*.92;
+ Object.assign(copy.style,{position:'fixed',left:r.left+'px',top:top+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:'60',pointerEvents:'none',transform:'none',translate:'none',filter:'brightness(.85) saturate(.8)'});
+ document.body.append(copy);return copy;
+}
+// Olho do personagem na arte (0,5 × 0,33 da moldura), convertido para a caixa do botão da carta.
+function eyeOf(card){
+ const b=window.GoghosCardShape?.layoutBox(card),W=card.offsetWidth||1,H=card.offsetHeight||1;
+ return b?[(b.left+b.width*.5)/W,(b.top+b.height*.33)/H]:[.5,.33];
+}
 function draktarAudio(){
  const {som,volume}=ArenaCardEffects.sound();DraktarFX.setVolume(volume);DraktarFX.mute(!som);
 }
@@ -166,6 +182,7 @@ async function presentMove(move,signal){
    if(!fullEffects()||!await whenPlaying(signal))break;
    const card=cardElement(defense.target),from=cardElement(defense.source);
    if(defense.kind==='parry')await Efeitos.parry(card,from,effectOptions(signal));
+   else if(defense.kind==='dodge'){if(window.Efeitos?.esquiva)await Efeitos.esquiva(card,from,{...effectOptions(signal),olho:eyeOf(card)});}
    else await mikeFx.block({card,from,damage:defense.damage,attackerClass:'Assassin'});
   }
   for(const hit of move.oniBlocks||[]){
@@ -762,6 +779,9 @@ function perform(targetId,controller='player',mana){
     }};
     if(hunted)await DraktarFX.strike(source,target,options);
     else await DraktarFX.attack(source,target,options);
+   }else if(visuals&&actor.skill==='switch'&&window.Efeitos?.lazerDescharge){
+    say('Lazer Descharge · '+actor.name+' → '+victim.name);
+    await Efeitos.lazerDescharge(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor),onImpacto:impact});
    }else if(visuals&&actor.skill==='oni'&&window.Efeitos?.espetoDoMedo){
     say('Espeto do Medo · Daztirry → '+victim.name);
     await Efeitos.espetoDoMedo(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor),oni:!!actor.lease,onImpacto:impact});
@@ -886,6 +906,31 @@ async function cast(actor,choice){
    render();await presentMove(move,signal);
   }catch(error){console.warn('Quebra da Estátua',error);}
   finally{finishAction(signal);}
+  return;
+ }
+ if(choice.action==='switch'&&fullEffects()&&window.Efeitos?.trocaDashow){
+  const card=cardElement(actor.id),signal=lockAction(),leaving=actor.hp,toSecond=!actor.secondForm,hadReserve=actor.reserveHp!==undefined;
+  let move,bench=null;
+  const swap=()=>{if(!move&&!signal.aborted){move=apply();render();}};
+  try{
+   say(toSecond?'Player 2 · a segunda versão de Dashow entra.':'Dashow volta à primeira forma.');
+   bench=reserveCard(card);
+   const done=await Efeitos.trocaDashow(card,bench,{...effectOptions(signal),sub:toSecond?'SEGUNDA VERSÃO':'PRIMEIRA FORMA',onTroca:swap});
+   done?.restaurar();
+  }catch(error){console.warn('Troca de Dashow',error);}
+  finally{bench?.remove();card.style.translate='';}
+  try{
+   if(!move&&await whenPlaying(signal))swap();
+   if(move?.result&&!signal.aborted){
+    // A forma que entrou descansou na reserva: mostra a vida que ela recuperou desde que saiu.
+    const rested=dashowRest.get(actor.id),entered=state.cards.find(c=>c.id===actor.id);
+    dashowRest.set(actor.id,leaving);
+    const recovered=!hadReserve||rested===undefined?0:entered.hp-rested;
+    if(recovered>0&&fullEffects()&&await whenPlaying(signal))
+     await Efeitos.regeneracao(card,{...effectOptions(signal),hp:recovered,sub:'+'+recovered+' NA RESERVA'});
+    await presentMove(move,signal);
+   }
+  }finally{finishAction(signal);}
   return;
  }
  if(choice.action==='celestial'&&fullEffects()){

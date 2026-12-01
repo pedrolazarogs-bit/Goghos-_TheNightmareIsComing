@@ -1,3 +1,12 @@
+# Efeitos v0.67.0
+
+- `node tests/efeitos_v067.test.js`: confere a esquiva automática de Penxy contra Sam, registrada como defesa, o Lazer Descharge com os valores atuais de Dashow e os ganchos de cancelamento, pausa e moldura nos três arquivos.
+- Partidas guiadas no Chromium, sem erros de página:
+  - Dashow ataca com o laser, o Daztirry atingido desperta a Adrenalina Oni, ataca com o Espeto do Medo e vira pó;
+  - Dashow troca para Player 2 e volta, e a regeneração mostra os PV recuperados na reserva;
+  - Sam ataca Penxy e a esquiva do Assassin é exibida.
+- Continuam as falhas anteriores e sem relação com esta versão em `npm test` (battle_lab, supports, live_card_values, penxy_arena e profile_skills).
+
 # Cartas virgens v0.66.1
 
 `node tests/cartas_virgens.test.js` também confere PV, ATQ, VEL e fôlego escritos em oito cartas da partida contra o catálogo atual. Dashow Only aparece com fôlego “—” e Daztirry sem Rank.

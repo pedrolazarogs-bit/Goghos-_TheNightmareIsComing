@@ -34,7 +34,7 @@ const rows=[
 ];
 const absent={
  'Zédia':{maxHp:650,baseAtk:null,hits:1,speed:5,attackName:'—'},
- 'Dashow Only':{maxHp:420,baseAtk:140,hits:1,speed:2,attackName:'Scary Swords'},
+ 'Dashow Only':{maxHp:420,baseAtk:140,hits:1,speed:2,attackName:'Lazer Descharge'},
  'Petra':{maxHp:220,baseAtk:300,hits:1,speed:7,breath:2,attackName:'Lazer Descharge'}
 };
 const revised={

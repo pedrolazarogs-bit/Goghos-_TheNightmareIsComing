@@ -48,6 +48,10 @@ Na v0.55.0, `card_values.js` sobrepõe vida e ataque atuais nas artes somente na
 
 O acabamento da arena de computador fica em `css/arena-theme.css`, carregado por último em arena-batalha.html. Ajuste ali cores, molduras, tipografia e animações, sem alterar regras, posições de acerto das cartas ou os efeitos enviados. Animações contínuas de botões clicáveis devem usar brilho ou sombra, não deslocamento, para não atrasar cliques. Cada animação nova precisa respeitar `.reduced` e `prefers-reduced-motion`. O script em `js/penxy/interface.js` só expõe estados para o CSS: `data-phase` no body, `data-tone` na mensagem, `data-team` na ficha e `--turn-left` no contador.
 
+## Efeitos recebidos (v0.67.0)
+
+Ao integrar um arquivo de efeitos enviado, mantenha a API original. Acrescente só os ganchos da arena: o motor de cena (`rodar`) recebe as opções e para com `signal`/`encerrar`, espera com `pausado`; posições na arte usam a caixa da moldura (`caixa(el)` com `GoghosCardShape`); clones de carta continuam usando a caixa do botão. Os números exibidos pelos efeitos vêm do jogo (`dano`, `hp`, `turnos`), nunca dos valores padrão dos arquivos.
+
 ## Cartas virgens, molde e ícones (v0.66.0)
 
 As cartas virgens ficam em `assets/cartas-virgens-v066/` e são ligadas em `faces` de `js/penxy/profiles.js`. Os valores são escritos em `ArenaArt.card` (ramo `profile.face`) com a fonte German Beauty; não volte a tapar números impressos com retângulos. Para atualizar um ataque em campo, use `ArenaArt.setAttack`. A classe segue o losango inferior da carta. Efeitos que contornam cartas devem usar `GoghosCardShape` (`bounds`, `path`, `layoutBox`, `svgPath`) em vez da caixa do botão, que inclui a faixa de vida. As estrelas de habilidade ficam em `assets/icones-v066/habilidades/<habilidade>.png` e são escolhidas por `GoghosAbilityIcons.forCard`. Execute `node tests/cartas_virgens.test.js` ao mexer nessas partes.
