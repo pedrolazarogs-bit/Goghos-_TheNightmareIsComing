@@ -10,7 +10,7 @@ As silhuetas com “?” marcam as peças que ainda precisam da arte definitiva.
 | CENÁRIO DA ARENA | O céu de cristais enviado na v0.66.0 já está atrás do piso. Falta somente o piso, se houver uma versão definitiva. |
 | Cartas virgens | Nully, Zeneerian, Zédia, Rayyb, Jonh, Barn e Stally. |
 | Estrelas de habilidade | Unicorn, Sam, Eletric, Petra, Zédia, Zeneerian e Nully ainda usam o recorte da carta. Estrelas recebidas sem personagem definido: rosto irritado, caveira, órbita, x1 e MAX. |
-| Valores nas cartas | Rank de Daztirry (o espaço da carta está vazio). Fôlego de Dashow Only e Zédia. |
+| Valores nas cartas | Nenhum. O autor confirmou o uso dos valores da versão atual: o que não existe nela aparece como “—” (fôlego de Dashow Only) ou fica em branco (Rank de Daztirry). |
 | ? na ordem de ação | Faltam 14 faixas de personagens: Zeneerian, Eletric, Sheriff · roxo, Vaglar · preto, Vaglar · azul, DD-X, Rayyb, Endrik, Alex, P.ULLYS, Cavaleiro, Zikssy, Linx, Draktar. |
 | ? na carta da máscara | Carta completa, nome oficial e regras; seu ícone já foi recebido. |
 | ? no item | Ícone do item ou do espaço vazio de itens. |

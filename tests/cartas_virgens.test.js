@@ -43,4 +43,19 @@ const icons=JSON.parse(fs.readFileSync(path.join(root,'assets/icones-v066/manife
 for(const f of icons.files)assert(fs.existsSync(path.join(root,'assets',f.file)),f.file);
 const reload=JSON.parse(fs.readFileSync(path.join(root,'assets/recarregamento-v065/manifest.json'),'utf8')).files[0];
 assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'assets/recarregamento-v065',reload.file))).digest('hex'),reload.sha256);
+// Valores escritos seguem a versão atual do catálogo; o que não existe nela aparece como "—" ou fica em branco.
+const vm=require('node:vm'),context={GoghosBattleLab:M};
+for(const script of ['../js/ui/card_values','../js/penxy/art'])vm.runInNewContext(fs.readFileSync(require.resolve(script),'utf8'),context);
+const art=vm.runInNewContext('ArenaArt',context),state=M.create(false);
+const idx=n=>M.roster.indexOf(n);
+assert(M.start(state,0,{blue:['Dashow Only','Daztirry','Unicorn','Zuri'].map(idx),red:['DD-X','Petra','Chama','Mike'].map(idx)}));
+for(const c of state.cards){
+ const d=M.deck[c.art],svg=art.card(c,true);
+ assert.match(svg,new RegExp('class="printed-life">'+c.maxHp+'<'),d.name+' PV');
+ assert.match(svg,new RegExp('class="printed-speed"[^>]*>'+(d.speed??'—')+'<'),d.name+' VEL');
+ assert.match(svg,new RegExp('class="printed-breath"[^>]*>'+(d.breath??'—')+'<'),d.name+' fôlego');
+ if(c.baseAtk!==null)assert.match(svg,new RegExp('class="printed-attack">'+(c.hits>1?c.baseAtk:c.atk)+'<'),d.name+' ATQ');
+}
+assert.match(art.card(state.cards[0],true),/class="printed-breath"[^>]*>—</,'Dashow Only sem fôlego na versão atual');
+assert(!/Rank|printed-rank/.test(art.card(state.cards[1],true)),'Daztirry sem rank na versão atual: o espaço da carta fica em branco');
 console.log('PASS cartas virgens: 23 faces, classes do losango, escudos impressos, molde da moldura e estrelas de habilidade.');

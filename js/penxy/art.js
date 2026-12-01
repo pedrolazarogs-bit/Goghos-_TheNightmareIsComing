@@ -83,7 +83,8 @@ const ArenaArt=(()=>{
    const nameFit=name.length*100*.62>430?' textLength="430" lengthAdjust="spacingAndGlyphs"':'';
    const words=attackName.split(' '),half=Math.ceil(words.length/2),lines=attackName.length>9&&words.length>1?[words.slice(0,half).join(' '),words.slice(half).join(' ')]:[attackName];
    const stats=svgText(768,167,152,138,c.speed??'—','printed-speed','#58435f')+
-    (profile.breath===undefined?'':svgText(420,701,105,82,profile.breath,'printed-breath'))+badge+
+    // Sem fôlego definido na versão atual, a carta mostra "—", como a ficha da arena.
+    svgText(420,701,105,82,profile.breath??'—','printed-breath')+badge+
     '<g fill="'+INK+'" stroke="'+INK+'" stroke-linejoin="round" paint-order="stroke fill">'+
      '<text class="printed-name" x="318" y="1124" font-size="100" stroke-width="2"'+nameFit+'>'+escapeText(name)+'</text>'+
      (attackName?'<text class="printed-attack-name" x="748" y="'+(lines.length>1?1176:1206)+'" font-size="31" stroke-width=".6">'+lines.map((l,i)=>'<tspan x="'+(i?772:748)+'"'+(i?' dy="31"':'')+'>'+(i?'':'| ')+escapeText(l)+'</tspan>').join('')+'</text>':'')+

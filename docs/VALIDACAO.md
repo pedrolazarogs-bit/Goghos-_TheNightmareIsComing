@@ -1,3 +1,7 @@
+# Cartas virgens v0.66.1
+
+`node tests/cartas_virgens.test.js` também confere PV, ATQ, VEL e fôlego escritos em oito cartas da partida contra o catálogo atual. Dashow Only aparece com fôlego “—” e Daztirry sem Rank.
+
 # Cartas virgens v0.66.0
 
 - `node tests/cartas_virgens.test.js`: 23 faces, classe de cada carta pelo losango, escudos de −5% e −20%, molde da moldura (`path`, `layoutBox`, `svgPath`) e existência das estrelas e dos ícones. `tests/striker_profile.test.js` passou a conferir a carta virgem, sem retângulos sobre a arte.

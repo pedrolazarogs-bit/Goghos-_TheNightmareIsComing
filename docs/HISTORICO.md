@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## v0.66.1 — Valores da versão atual nas cartas virgens
+
+O autor confirmou que as cartas virgens usam os valores que já estão na versão atual. Nada é tirado das cartas impressas antigas, como os 1250 PV de Daztirry. O teste confere PV, ATQ, VEL e fôlego escritos nas cartas contra o catálogo.
+
+- O que não existe na versão atual não é inventado. O fôlego de Dashow Only aparece como “—”, como já aparecia na ficha da arena, e a seleção faz o mesmo. O espaço de Rank de Daztirry fica em branco.
+- O ZIP da arena foi gerado de novo com esta versão.
+
 ## v0.66.0 — Cartas virgens, contornos na forma da carta e ícones exclusivos
 
 - **Cartas virgens:** 23 das 24 cartas recebidas entram na arena; a Sheriff · verde fica guardada, porque não está no elenco da arena. Os arquivos ficam em `assets/cartas-virgens-v066/`, com o hash de cada original no manifesto. Todas usam a mesma moldura, recortada por uma silhueta comum, sem sobras nem fundo. O jogo escreve velocidade, fôlego, parry, mana, nome, ataque e vida no lugar e no estilo das cartas impressas: nome à esquerda, nome do ataque com “|”, multiplicador e “Atk” menores e vida grande com “Life”. Não há mais retângulos tapando os números antigos.

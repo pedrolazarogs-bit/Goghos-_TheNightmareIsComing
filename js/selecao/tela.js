@@ -119,7 +119,7 @@ function open(options){
   const c=deck[index];
   const icon=root.GoghosAbilityIcons?.forCard(c);
   return '<strong>'+(icon?'<img class="sel-skill" src="'+esc(icon)+'" alt="">':'')+esc(c.name)+'</strong><span>'+esc([c.role,c.title].filter(Boolean).join(' · '))+'</span>'+
-   '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+c.maxHp+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+attackText(c)+'</dd></div><div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div>'+(c.breath===undefined?'':'<div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+c.breath+'</dd></div>')+'</dl>';
+   '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+c.maxHp+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+attackText(c)+'</dd></div><div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div>'+'<div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+(c.breath??'—')+'</dd></div></dl>';
  }
  // Cada equipe fala no seu balão; o texto completo também vai para a região anunciada aos leitores de tela.
  function speak(team,speaker,text,announce=speaker+': '+text){

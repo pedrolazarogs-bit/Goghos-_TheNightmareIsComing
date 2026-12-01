@@ -8,7 +8,7 @@ O catálogo mantém as 32 cartas, usando a busca ou o seletor. No computador, 31
 
 ## Cartas virgens (v0.66.0)
 
-O autor enviou as cartas sem números. Hoje 23 personagens da arena usam essas cartas (`assets/cartas-virgens-v066/`), e o jogo escreve os valores vigentes de `js/penxy/profiles.js` sobre elas. Nully, Zeneerian, Zédia, Rayyb, Jonh, Barn e Stally continuam com as cartas impressas e as camadas de `card_values.js` até chegarem as versões virgens.
+O autor enviou as cartas sem números e confirmou que elas usam os valores que já estão na versão atual (`js/penxy/profiles.js`), não os das cartas impressas antigas. Um valor que a versão atual não tem aparece como “—” ou fica em branco. Hoje 23 personagens da arena usam essas cartas (`assets/cartas-virgens-v066/`), e o jogo escreve os valores vigentes de `js/penxy/profiles.js` sobre elas. Nully, Zeneerian, Zédia, Rayyb, Jonh, Barn e Stally continuam com as cartas impressas e as camadas de `card_values.js` até chegarem as versões virgens.
 
 | Losango inferior | Classe | Personagens com carta virgem |
 | --- | --- | --- |
