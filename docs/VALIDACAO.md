@@ -1,3 +1,18 @@
+# Regras de classe (verificação pedida após a v0.75.0)
+
+- **Assassins não esquivam de Magos** e **Fighters não dão Parry em Destroyers**: as duas regras estão no código (`assassinDodges` e `fighterParries` em `js/penxy/battle.js`) e valem em todos os lugares onde esquiva e Parry acontecem: ataque básico, ataque aéreo, 3000 W, segundo golpe do Draktar, Chute e Cardume.
+- `node tests/regras_classes.test.js` (agora no `npm test`): 59 combinações no cenário mais favorável à defesa (todos os dados em 1 e o Assassin com 9 de velocidade contra 1 do Mago):
+  - 4 Magos × 6 Assassins, com o WOHS: nenhuma esquiva;
+  - Vaglar · preto, cuja vez é sempre automática: a execução do livro não tem esquiva;
+  - 5 Destroyers × 7 Fighters: nenhum Parry;
+  - 3000 W contra uma equipe só de Assassins e ataque aéreo do P.ULLYS contra Fighters vizinhos: nenhuma defesa.
+  - Controles: Penxy esquiva do Sam, cada Fighter dá Parry no Draktar e o Chute segue as duas regras (o teste enxergaria a falha).
+- Na arena, pelo botão Atacar e com os dados em 1:
+  - Chama → Penxy: sem esquiva; a Fire Ball acerta e queima;
+  - Petra → Sam: sem Parry, 500 → 200;
+  - Penxy → Sam: Parry (controle).
+- O Sheriff (Assassin) não tem esquiva: no lugar dela, o Duelista vale contra qualquer atacante, inclusive Magos.
+
 # IA das batalhas v0.75.0
 
 - `node tests/ia.test.js`: golpe final no último inimigo; elimina a ameaça ao alcance (Petra com 150 PV) em vez de bater no Cavaleiro; Cura Vitalícia com os aliados a 20%; Elish não cura inimigo; não ataca o Sheriff quando há alvo melhor; o Mago gasta só a mana que garante a eliminação (+20%); decidir não muda a partida real nem os dados do jogo; a mesma situação dá a mesma decisão; uma série inteira só com a IA termina.
