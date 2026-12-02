@@ -89,6 +89,10 @@ function assignMark(s,source,now,previous){
  record(s,'habilidade',source.name+' · '+deck[source.art].title+' → '+target.name+label,now);
  return mark;
 }
+// Perfil da forma em campo: o WOHS (segunda forma do Dashow Only) tem carta e atributos próprios.
+function profileOf(c){const p=c&&deck[c.art];return c?.secondForm&&p?.secondForm?{...p,...p.secondForm}:p;}
+// Campos que pertencem a cada forma; a forma que sai leva os dela (inclusive bônus) para a reserva.
+const FORM_KEYS=['name','role','maxHp','baseAtk','hits','atk','speed','starDamage','starSpeed'];
 function setupRound(s,now){
  s.classTributeTurns=0;
  s.celestialUsed=[];
@@ -97,8 +101,11 @@ function setupRound(s,now){
  s.cards=['blue','red'].flatMap(team=>s.lineups[team].map((art,i)=>{
   const c=deck[art],id=team+'-'+i;
   const baseAtk=c.baseAtk??(c.skill==='sharpen'?120:null);
+  const f=c.skill==='switch'&&c.secondForm;
   return {id,team,slot:i,art,name:c.name,role:c.role,skill:c.skill,speed:c.speed,hp:c.maxHp,maxHp:c.maxHp,
    ...(c.role==='Mago'?{mana:3}:{}),baseAtk,hits:c.hits,atk:baseAtk===null?null:baseAtk*c.hits,status:[],souls:0,
+   // A segunda forma começa na reserva com a vida cheia da própria carta.
+   ...(f?{reserveHp:f.maxHp,reserveForm:{name:f.name,role:f.role,maxHp:f.maxHp,baseAtk:f.baseAtk,hits:f.hits,atk:f.baseAtk*f.hits,speed:f.speed}}:{}),
    controller:s.singlePlayer?(id===s.playerId?'player':'bot'):null};
  }));
  s.openingMarks=s.cards.filter(c=>['hunt','stone','book'].includes(c.skill)).map(c=>assignMark(s,c,now)).filter(Boolean);
@@ -296,7 +303,7 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,
   return 0;
  }
  const before=victim.hp;
- const reduction=victim.skill==='armor'&&!basic?0:deck[victim.art].damageReduction||0;
+ const reduction=victim.skill==='armor'&&!basic?0:profileOf(victim).damageReduction||0;
  let damage=execution?before:Math.max(0,amount);
  if(basic){
   const strike={...source,atk:amount+(followUp?0:source.starDamage||0)+(source.skill==='oni'&&source.lease?30:0)};
@@ -325,7 +332,7 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,
 }
 function tickEffects(s,now){
  for(const c of living(s)){
-  if(c.reserveHp!==undefined)c.reserveHp=Math.min(c.maxHp,c.reserveHp+15);
+  if(c.reserveHp!==undefined)c.reserveHp=Math.min(c.reserveForm?.maxHp??c.maxHp,c.reserveHp+15);
   for(const e of [...c.status]){
    if(!c.hp)break;
    if(e.start!==s.turnNumber&&(e.type==='guitar'||e.type==='burn')){
@@ -369,7 +376,7 @@ function airNeighbors(s,actor,target){
   .filter(c=>c&&c.skill!=='immune'&&visibleTo(actor,c));
 }
 function fighterParries(s,actor,target,now){
- const defender=recipient(s,target),limit=deck[defender.art].cardBadge;
+ const defender=recipient(s,target),limit=profileOf(defender).cardBadge;
  if(actor.role==='Destroyer'||defender.role!=='Fighter'||!limit)return false;
  const face=roll(s,defender,now);
  if(face>limit)return false;
@@ -503,6 +510,7 @@ function useSkill(s,id,action,targetId,now,controller='player',plannedRoll,duel=
  const c=current(s);
  if(c?.id!==id||!Number.isFinite(now)||!options(s,c,controller).some(o=>o.action===action&&o.target===targetId))return false;
  const t=byId(s,targetId);
+ let note=null;
  switch(action){
  case 'rescue': if(roll(s,c,now,plannedRoll)<=3)t.status=t.status.filter(e=>e.type!=='stone');break;
  case 'celestial':
@@ -518,9 +526,13 @@ function useSkill(s,id,action,targetId,now,controller='player',plannedRoll,duel=
   break;
  case 'heal': heal(s,t,c.baseAtk,c);break;
  case 'switch': {
-  const outgoing=c.hp;
+  // Dashow Only ⇄ WOHS: cada forma tem a própria carta, vida e atributos; a que sai descansa na reserva.
+  const leaving=Object.fromEntries(FORM_KEYS.map(k=>[k,c[k]])),incoming=c.reserveForm,outgoing=c.hp;
   c.hp=c.reserveHp??outgoing;
-  c.reserveHp=outgoing;c.secondForm=!c.secondForm;
+  c.reserveHp=outgoing;
+  if(incoming){for(const k of FORM_KEYS){if(incoming[k]===undefined)delete c[k];else c[k]=incoming[k];}c.reserveForm=leaving;}
+  c.secondForm=!c.secondForm;
+  note=leaving.name+' → '+c.name;
   break;
  }
  case 'release': unlink(s,c);break;
@@ -541,7 +553,7 @@ function useSkill(s,id,action,targetId,now,controller='player',plannedRoll,duel=
  }
  default:return false;
  }
- s.revision++;record(s,'habilidade',c.name+' · '+(action==='rescue'?'Libertar aliado':deck[c.art].title)+' · '+t.name,now);
+ s.revision++;record(s,'habilidade',note?deck[c.art].title+' · '+note:c.name+' · '+(action==='rescue'?'Libertar aliado':deck[c.art].title)+' · '+t.name,now);
  if(!settleRound(s,now))advance(s,now);return true;
 }
 function supportTurnReason(s){
@@ -573,6 +585,6 @@ function activateSupport(s,i,id,now){
 }
 function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s,now);beginTurn(s,now);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
-const api=Object.freeze({...rules,deck,roster,speed,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,deck,roster,speed,profile:profileOf,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

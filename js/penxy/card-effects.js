@@ -14,7 +14,7 @@ const ArenaCardEffects=(()=>{
    const frame=document.createElement('span'),art=document.createElement('span'),img=new Image();
    frame.className='card-fx-frame'+(button.querySelector('.revised-face')?' cropped':'');
    frame.setAttribute('aria-hidden','true');art.className='card-fx-art';img.alt='';
-   const profile=GoghosBattleLab.deck[card.art];
+   const profile=GoghosBattleLab.profile?.(card)||GoghosBattleLab.deck[card.art];
    img.src=profile.face||profile.image||fallback;
    art.append(img);frame.append(art);button.append(frame);
    layer={frame,art,turns:0,level:0};layers.set(button,layer);
@@ -55,5 +55,5 @@ const ArenaCardEffects=(()=>{
   if(hit.damage&&layer.level)E.desgaste.golpe(layer.art,sound());
  }
  function clear(){for(const button of layers.keys())remove(button);}
- return {sound,fireball,sync,pulse,clear};
+ return {sound,fireball,sync,pulse,clear,remove};
 })();

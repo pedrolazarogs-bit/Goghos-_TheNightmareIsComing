@@ -1,8 +1,10 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.73.0 — Filas alinhadas e a Rayvilin Górgona**
+**v0.74.0 — WOHS, a segunda forma do Dashow Only**
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+**WOHS.** A habilidade do Dashow Only agora troca pela carta do WOHS, a segunda forma: Assassin, com 160 de vida, 130 de ataque no Heart Attack, 7 de velocidade e fôlego 10, como na carta. Cada forma tem a própria vida, e a que fica na reserva recupera 15 PV por turno.
 
 **Filas alinhadas.** As duas equipes agora ficam no mesmo chão, sem cartas tortas: em cada fila, o topo e a base das cartas seguem uma reta e as cartas diminuem por igual rumo ao fundo. A sua equipe subiu um pouco na perspectiva, e as cartas da frente das duas equipes ficam na mesma altura, uma de frente para a outra.
 
@@ -54,7 +56,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.73.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.74.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

@@ -30,9 +30,13 @@ function syncCloak(card,character){
 const huntMarks=new Map();
 // Dashow Only: vida de cada forma quando ela foi para a reserva (para mostrar o que recuperou ao voltar).
 const dashowRest=new Map();
+// Arte da carta do WOHS (v0.74.0): a alma do Heart Attack e o fantasma da troca são recortados dela.
+const wohsArt=(()=>{const face=M.deck.find(d=>d.secondForm)?.secondForm?.face;if(!face)return ()=>null;const img=new Image();img.src=face;return ()=>img.complete&&img.naturalWidth?img:null;})();
 // Cópia da carta acima dela, representando a forma em reserva durante a troca (sai de cena ao fim da animação).
-function reserveCard(card){
+// Com o card do jogo (c), a cópia mostra a carta da forma que está na reserva (Dashow Only ⇄ WOHS).
+function reserveCard(card,c){
  const r=card.getBoundingClientRect(),copy=card.cloneNode(true);
+ if(c?.reserveForm){copy.innerHTML=ArenaArt.card({...c,...c.reserveForm,hp:c.reserveHp,secondForm:!c.secondForm,status:[]},true);delete copy.dataset.form;}
  copy.removeAttribute('data-battle-card');copy.removeAttribute('id');copy.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
  copy.classList.remove('is-current','is-selected','tc-sel','tc-card');copy.setAttribute('aria-hidden','true');copy.tabIndex=-1;
  const top=r.top-r.height*.92>8?r.top-r.height*.92:r.top+r.height*.92;
@@ -407,7 +411,7 @@ function drawInfo(){
  const c=state.cards.find(c=>c.id===inspectedId),box=$('card-info');
  box.hidden=!c||state.phase!=='active';if(box.hidden)return;
  box.dataset.team=c.team;
- const profile=M.deck[c.art],sheet=box.querySelector('.character-sheet');
+ const profile=M.profile(c),sheet=box.querySelector('.character-sheet');
  box.querySelector('strong').textContent=[c.name,profile.role,teamName(c.team)].filter(Boolean).join(' · ');
  sheet.hidden=!profile.sheet;
  if(profile.sheet)sheet.href='assets/arena/character-sheets/'+profile.sheet+'.webp';
@@ -417,7 +421,7 @@ function drawInfo(){
 function closeInfo(){inspectedId=null;drawInfo();}
 $('close-info').onclick=closeInfo;
 let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const now=()=>performance.now(),art=c=>(c.name==='Penxy'?'assets/arena/penxy.webp':M.deck[c.art].portrait||M.deck[c.art].image),teamName=t=>t==='blue'?'Azul':'Vermelho';
+const now=()=>performance.now(),art=c=>(c.name==='Penxy'?'assets/arena/penxy.webp':M.profile(c).portrait||M.profile(c).image),teamName=t=>t==='blue'?'Azul':'Vermelho';
 const bookMarks=new Map();
 const player=()=>state.cards.find(c=>c.id===state.playerId);
 const alive=t=>state.cards.filter(c=>c.team===t&&c.hp>0),isAutomatic=()=>M.current(state)?.controller==='bot'||M.automaticTurn(state);
@@ -524,8 +528,13 @@ function renderTeam(team){
   button.dataset.passiveMark=!fullEffects()?marks.join(' · '):'';
   button.setAttribute('aria-label',c.name+(marks.length?', '+marks.join(', '):'')+', equipe '+teamName(c.team)+', '+c.hp+' de '+c.maxHp+' PV'+(c.id===state.playerId?', seu personagem':', bot')+(active?', vez atual':''));
   button.disabled=!c.hp;
-  // Dashow Only × WOHS: a marca escolhe o visual dos efeitos e a carta mostra o ataque da forma em campo.
-  if(c.skill==='switch'){button.dataset.personagem=c.secondForm?'wohs':'dashow';ArenaArt.setAttackName?.(button,c.secondForm?'Heart Attack':ArenaArt.printedAttack(c));}
+  // Dashow Only × WOHS: cada forma tem a própria carta (a arte troca quando a forma muda, depois da animação da troca).
+  if(c.skill==='switch'){
+   const form=c.secondForm?'wohs':'dashow';
+   if(button.dataset.form&&button.dataset.form!==form&&!button.dataset.swapping){ArenaCardEffects.remove?.(button);button.innerHTML=ArenaArt.card(c,true)+'<span class="card-hit" aria-hidden="true"></span>';}
+   if(!button.dataset.swapping){button.dataset.form=form;button.dataset.personagem=form;}
+   ArenaArt.setAttackName?.(button,c.secondForm?'Heart Attack':ArenaArt.printedAttack(c));
+  }
   ArenaArt.updateHealth(button,c);
   syncCloak(button,c);
   ArenaCardEffects.sync(c,button,fullEffects()&&state.phase==='active',busy);
@@ -642,7 +651,7 @@ function renderQueue(){
   face.className='queue-face';
   face.setAttribute('aria-hidden','true');
   // Supplied ribbons fill the wedge; a card without one shows its own art cut to the same wedge.
-  const ribbon=card&&ArenaArt.ribbon(card),wedge=card&&(card.name==='Penxy'||!!M.deck[card.art]?.queueArt);
+  const ribbon=card&&ArenaArt.ribbon(card),wedge=card&&(card.name==='Penxy'||!!M.profile(card)?.queueArt);
   face.innerHTML=(ribbon&&wedge?'<img class="q-art" src="'+ribbon+'" alt="">':ribbon?'<span class="q-cut"><img class="q-card" src="'+ribbon+'" alt=""></span>':card?'<img class="q-art q-empty" src="assets/icones-v066/faixa-vazia.png" alt="">':'')+'<span class="queue-chip"><small>'+labels[index]+'</small>'+(card?escape(card.name):'—')+'</span>';
   // Only a change of occupant animates. Pauses and redraws retain the same buttons.
   button.replaceChildren(face);
@@ -688,7 +697,7 @@ function updateInspector(){
  }
  if(panel.dataset.owner!==c.name){
   panel.dataset.owner=c.name;
-  portrait.classList.toggle('penxy-portrait',c.name==='Penxy'||!M.deck[c.art].portrait);
+  portrait.classList.toggle('penxy-portrait',c.name==='Penxy'||!M.profile(c).portrait);
   portrait.innerHTML=art(c)?'<img src="'+art(c)+'" alt="'+escape(c.name)+'">':'<strong>?</strong>';
   panel.innerHTML='<h2>'+escape(c.name)+'</h2><div class="stat-life"><span class="damage-trail" aria-hidden="true"></span><i></i><strong></strong><small>PV</small><img src="'+('assets/player-panel-v048/heart.png')+'" alt="Vida"></div><div class="stat-def" aria-hidden="true"></div><div class="stat-detail"><b></b><img src="'+('assets/player-panel-v048/damage.png')+'" alt="Dano"><span>ATK</span></div><button id="inspect-selected">Detalhes</button>';
   $('inspect-selected').addEventListener('click',()=>inspect(player().id));
@@ -844,7 +853,7 @@ function perform(targetId,controller='player',mana){
     if(heart){
      // WOHS (segunda forma): a alma arranca o coração do alvo; com o golpe fatal o monitor fica reto.
      say('Heart Attack · WOHS → '+victim.name);
-     await Efeitos.heartAttack(source,target,{...effectOptions(signal),dano,fatal:!!planned?.defeated,onImpacto:impact});
+     await Efeitos.heartAttack(source,target,{...effectOptions(signal),dano,fatal:!!planned?.defeated,arte:wohsArt(),onImpacto:impact});
     }else{
      say('Lazer Descharge · '+actor.name+' → '+victim.name);
      await Efeitos.lazerDescharge(source,target,{...effectOptions(signal),dano,onImpacto:impact});
@@ -1014,12 +1023,13 @@ async function cast(actor,choice){
   const swap=()=>{if(!move&&!signal.aborted){move=apply();render();}};
   try{
    say(toSecond?'Player 2 · a segunda versão de Dashow entra.':'Dashow volta à primeira forma.');
-   bench=reserveCard(card);
+   bench=reserveCard(card,actor);
    card.dataset.personagem=toSecond?'dashow':'wohs';bench.dataset.personagem=toSecond?'wohs':'dashow';
-   const done=await Efeitos.trocaDashow(card,bench,{...effectOptions(signal),entra:toSecond?'wohs':'dashow',sub:toSecond?'ENTRA: WOHS':'ENTRA: DASHOW',onTroca:swap});
+   card.dataset.swapping='1';
+   const done=await Efeitos.trocaDashow(card,bench,{...effectOptions(signal),entra:toSecond?'wohs':'dashow',sub:toSecond?'ENTRA: WOHS':'ENTRA: DASHOW',arte:wohsArt(),onTroca:swap});
    done?.restaurar();
   }catch(error){console.warn('Troca de Dashow',error);}
-  finally{bench?.remove();card.style.translate='';}
+  finally{bench?.remove();card.style.translate='';delete card.dataset.swapping;render();}
   try{
    if(!move&&await whenPlaying(signal))swap();
    if(move?.result&&!signal.aborted){

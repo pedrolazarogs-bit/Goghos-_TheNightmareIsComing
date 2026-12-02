@@ -93,7 +93,8 @@ function dice(n,run){const rand=Math.random;try{Math.random=()=>((n-.5)/6);run()
  dice(1,()=>waitUntil(sleep.s,()=>M.current(sleep.s)===sleep.t));assert(!sleep.s.blockedTurn);
 }
 {
- const {s,a}=fixture(['Dashow Only'],['Mike']);a.hp=100;use(s,a,'switch',a);assert.equal(a.hp,100);assert.equal(a.reserveHp,115);use(s,a,'switch',a);assert.equal(a.hp,115);
+ // v0.74.0: a troca põe o WOHS em campo com a vida da própria carta (160); o Dashow descansa e recupera 15 por turno.
+ const {s,a}=fixture(['Dashow Only'],['Mike']);a.hp=100;use(s,a,'switch',a);assert.equal(a.name,'WOHS');assert.equal(a.hp,160);assert.equal(a.reserveHp,115);use(s,a,'switch',a);assert.equal(a.name,'Dashow Only');assert.equal(a.hp,115);
  const guard=fixture(['Z-Zus','Unicorn'],['Mike']);const ally=guard.s.cards[1];
  use(guard.s,guard.a,'protect',ally);attack(guard.s,guard.t,ally);
  assert.equal(ally.hp,ally.maxHp);assert.equal(guard.a.hp,guard.a.maxHp-Math.round(guard.t.atk*0.8));

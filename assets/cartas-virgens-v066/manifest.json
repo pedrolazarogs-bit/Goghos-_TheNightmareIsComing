@@ -241,6 +241,17 @@
     1536,
     2048
    ]
+  },
+  {
+   "character": "wohs",
+   "file": "wohs.webp",
+   "sourceFile": "1.webp (v0.74.0)",
+   "sourceSha256": "5f9a4d2d69e81136e8fb08d25a714e31f83ce22430c4997b424373eaf51e68fb",
+   "sourceSize": [
+    1500,
+    2000
+   ],
+   "note": "Carta impressa do WOHS (segunda forma do Dashow Only). Velocidade, ataque, vida e os rótulos Atk/Life foram apagados para o jogo escrever os valores da partida; nome, “I Heart Attack” e o fôlego 10 continuam impressos."
   }
  ]
 }

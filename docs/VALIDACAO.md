@@ -1,3 +1,13 @@
+# WOHS v0.74.0
+
+- `node tests/wohs.test.js`: valores da carta do WOHS (160 PV, 130 ATQ, 7 VEL, fôlego 10, Assassin); o WOHS começa na reserva com 160; a troca põe o WOHS em campo com os valores dele, sem o escudo de −5%, e o Dashow descansa recuperando 15 PV por turno; na volta, o Dashow tem os próprios valores e a vida recuperada; a reserva não passa da vida máxima da carta; o Heart Attack tira 130.
+- `npm run test:sheriff-dashow` (navegador): a aura de troca leva à carta do WOHS em campo (arte `wohs.webp`, 7 de velocidade, 130 de ataque e 160 de vida escritos pelo jogo) e o painel do jogador mostra “WOHS”; o Heart Attack tira 130 de Petra (220 → 90).
+- Quadros da troca no navegador: a carta que entra na animação já é a do WOHS e a carta em campo só muda no fim; depois, a carta, o painel e o retrato mostram o WOHS, sem erro de página.
+- Carta: o fundo onde estavam os números foi reconstruído e a divisa creme/cinza atrás da vida foi redesenhada em linha reta; o contorno é a silhueta comum das cartas virgens.
+- Regressão aprovada: `test:selecao`, `test:perspectiva`, `test:sobreposicao`, `test:rodadas`, `test:rayvilin`, `check-arena-music` e os testes de unidade (cartas virgens, Sheriff, efeitos v0.67.0 e v0.72.0, v0.73.0, seleção, velocidade, menu, Striker).
+- `check-zzus-browser` falha às vezes na linha 42: Jonh, o primeiro adversário, faz parry com 1 ou 2 no d6, e o teste espera o golpe cheio. É anterior a esta versão (passou 3 de 5 vezes).
+- Falhas anteriores, iguais na v0.73.0: `battle_lab`, `supports`, `live_card_values`, `profile_skills` (linha 5) e `penxy_arena` (aleatório).
+
 # Filas alinhadas e Rayvilin v0.73.0
 
 - Linhas-guia sobre o campo (topo, meio e base das molduras de cada fila): na v0.72.0, as linhas dobravam na segunda carta (inclinação da base −0,19 → −0,32 → −0,32 na azul). Agora a inclinação é constante (−0,219 na base e 0,156 no topo da azul; 0,213 e −0,152 na vermelha), e as filas se espelham.

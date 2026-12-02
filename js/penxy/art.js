@@ -1,6 +1,7 @@
 // Positions are measured on the original transparent 1536 × 2048 character cards.
 const ArenaArt=(()=>{
- const entry=c=>GoghosBattleLab.deck[c.art];
+ // Perfil da forma em campo (o WOHS, segunda forma do Dashow Only, tem carta própria).
+ const entry=c=>GoghosBattleLab.profile?GoghosBattleLab.profile(c):GoghosBattleLab.deck[c.art];
  function emblem(c){
   const profile=entry(c),source=profile.image,icon=globalThis.GoghosAbilityIcons?.forCard(profile);
   if(icon)return '<img class="ability-emblem ability-icon" src="'+icon+'" alt="" aria-hidden="true">';
@@ -88,14 +89,16 @@ const ArenaArt=(()=>{
    // (nome à esquerda, ataque com multiplicador e "Atk", vida grande com "Life"), sem recortes sobre a arte.
    const badge=c.role==='Mago'?svgText(420,902,105,86,c.mana??3,'printed-mana'):profile.cardBadge===undefined?'':svgText(420,profile.skill==='celestial'?549:902,116,86,profile.cardBadge,'printed-badge');
    const [atkMain,atkMult]=attackParts(c.skill==='sharpen'?Math.round(GoghosBattleLab.sharpenFraction*100)+'%':c.atk===null?'—':c.hits>1&&c.atk===c.baseAtk*c.hits?String(c.baseAtk)+'×'+c.hits:String(c.atk));
-   const name=profile.name.toLocaleUpperCase('pt-BR'),attackName=profile.attackName&&profile.attackName!=='—'?profile.attackName:'';
+   // Valores que a própria arte já traz impressos (WOHS: nome, nome do ataque e fôlego) não são escritos de novo.
+   const printed=new Set(profile.printed||[]);
+   const name=profile.name.toLocaleUpperCase('pt-BR'),attackName=profile.attackName&&profile.attackName!=='—'&&!printed.has('attackName')?profile.attackName:'';
    const nameFit=name.length*100*.62>430?' textLength="430" lengthAdjust="spacingAndGlyphs"':'';
    const words=attackName.split(' '),half=Math.ceil(words.length/2),lines=attackName.length>9&&words.length>1?[words.slice(0,half).join(' '),words.slice(half).join(' ')]:[attackName];
    const stats=svgText(768,167,152,138,c.speed??'—','printed-speed','#58435f')+
     // Sem fôlego definido na versão atual, a carta mostra "—", como a ficha da arena.
-    svgText(420,701,105,82,profile.breath??'—','printed-breath')+badge+
+    (printed.has('breath')?'':svgText(420,701,105,82,profile.breath??'—','printed-breath'))+badge+
     '<g fill="'+INK+'" stroke="'+INK+'" stroke-linejoin="round" paint-order="stroke fill">'+
-     '<text class="printed-name" x="318" y="1124" font-size="100" stroke-width="2"'+nameFit+'>'+escapeText(name)+'</text>'+
+     (printed.has('name')?'':'<text class="printed-name" x="318" y="1124" font-size="100" stroke-width="2"'+nameFit+'>'+escapeText(name)+'</text>')+
      (attackName?'<text class="printed-attack-name" x="748" y="'+(lines.length>1?1176:1206)+'" font-size="31" stroke-width=".6">'+lines.map((l,i)=>'<tspan x="'+(i?772:748)+'"'+(i?' dy="31"':'')+'>'+(i?'':'| ')+escapeText(l)+'</tspan>').join('')+'</text>':'')+
      '<text class="printed-attack-line" x="496" y="1284" font-size="90" stroke-width="5"><tspan class="printed-attack">'+atkMain+'</tspan>'+
       '<tspan class="printed-mult" y="1310" dx="8" font-size="46" stroke-width="2">'+atkMult+'</tspan><tspan class="printed-label" y="1310" dx="10" font-size="40" stroke-width="1">Atk</tspan></text>'+

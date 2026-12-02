@@ -15,6 +15,8 @@ O autor enviou as cartas sem números e confirmou que elas usam os valores que j
 | Olho de X | Assassin | Sarck, Penxy, Draktar, Sheriff · verde |
 | Espada | Fighter | Sam, Linix, Daztirry, Rayvilin, DD-X |
 | Raio | Tank | Z-Zus (−20%), Dashow Only (−5%), Cavaleiro |
+
+O **WOHS** (v0.74.0) é a segunda forma do Dashow Only e só entra em campo pela troca. Sua carta traz o losango de Assassin e os valores impressos que o jogo usa: 160 de vida, 130 de ataque (I Heart Attack), 7 de velocidade e fôlego 10. Velocidade, ataque e vida foram apagados da arte para o jogo escrever os valores da partida; nome, nome do ataque e fôlego continuam impressos.
 | + | Suporte | Unicorn, Elish, Zuri |
 | Lua | Mago | Vaglar · preto, Fonior, Eletric, Chama |
 | Mira | Destroyer | Mike, Striker, P.ULLYS, Endrik, Petra |

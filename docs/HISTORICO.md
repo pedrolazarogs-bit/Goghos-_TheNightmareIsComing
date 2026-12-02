@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## v0.74.0 — WOHS, a segunda forma do Dashow Only
+
+A habilidade do Dashow Only trocava pela mesma carta. Agora ela troca pelo **WOHS**, com a carta enviada pelo autor e os valores impressos nela.
+
+- **Carta do WOHS** (`assets/cartas-virgens-v066/wohs.webp`): a arte enviada, com a velocidade, o ataque, a vida e os rótulos “Atk” e “Life” apagados (o fundo foi reconstruído e a divisa do painel redesenhada em linha reta). O jogo escreve esses valores durante a partida, como nas outras cartas virgens. O nome “WOHS”, o “I Heart Attack” e o fôlego 10 continuam impressos na arte.
+- **Valores da carta:** 160 de vida, 130 de ataque (Heart Attack), 7 de velocidade, fôlego 10 e losango de Assassin. Como Assassin, o WOHS esquiva pela velocidade e é anulado pela Retaguarda do Mike. Ele não tem o escudo de −5% do Dashow.
+- **Troca:** cada forma tem a própria vida. O WOHS começa na reserva com a vida cheia (160). A forma que sai leva a vida e os bônus que tinha e recupera 15 PV por turno corrido, até a vida máxima da carta dela. A fila de velocidade se reorganiza com os 7 de velocidade do WOHS.
+- **Na arena:** a carta em campo, o painel do jogador (nome, retrato, vida e ataque), a ficha e o registro (“Player 2 · Dashow Only → WOHS”) mostram a forma em campo. Na animação da troca, a carta que entra é a do WOHS, e a arte só muda quando a animação termina. A alma do Heart Attack e o fantasma da troca são recortados da arte do WOHS.
+- Testes novos: `tests/wohs.test.js`. `test:sheriff-dashow` confere a carta do WOHS em campo (7, 130, 160) e o Heart Attack com 130.
+
 ## v0.73.0 — Filas alinhadas e a Rayvilin Górgona
 
 - **Filas alinhadas:** as cartas de cada equipe estavam tortas. O topo e a base das molduras dobravam na segunda carta, e a escala diminuía de forma irregular. A equipe vermelha também parecia flutuar mais ao fundo que a azul. Agora as duas equipes estão no mesmo chão, com um horizonte comum no topo do piso. Em cada fila, o topo e a base das molduras seguem retas que convergem para um ponto de fuga, e as cartas diminuem por igual: a de trás tem 60% da altura da da frente.

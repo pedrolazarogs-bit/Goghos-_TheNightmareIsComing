@@ -11,7 +11,7 @@ function patch(lineup,{second=false}={}){
 ;(()=>{const m=window.GoghosBattleLab,idx=n=>m.roster.indexOf(n),fila=k=>{const q=window.TESTE_DADOS?.[k];return q&&q.length?q.shift():null;};
 window.GoghosBattleLab={...m,
  start(s,now){const r=m.start(s,now,{blue:${JSON.stringify(lineup.blue)}.map(idx),red:${JSON.stringify(lineup.red)}.map(idx),player:'blue-0'});
-  if(r&&s.phase==='active'){s.cursor=s.order.indexOf('blue-0');${second?"const d=s.cards.find(c=>c.id==='blue-0');d.reserveHp=d.hp;d.secondForm=true;":''}}return r;},
+  if(r&&s.phase==='active'){s.cursor=s.order.indexOf('blue-0');${second?"const d=s.cards.find(c=>c.id==='blue-0'),k=['name','role','maxHp','baseAtk','hits','atk','speed'],r=d.reserveForm,l={};k.forEach(x=>{l[x]=d[x];d[x]=r[x];});const hp=d.hp;d.hp=d.reserveHp;d.reserveHp=hp;d.reserveForm=l;d.secondForm=true;":''}}return r;},
  prepareMagnum(a){const r=m.prepareMagnum(a);if(r){const f=fila('magnum');if(f)r.face=f;}return r;},
  prepareDuel(a,t){const r=m.prepareDuel(a,t);if(r){const f=fila('duel');if(f)r.face=f;}return r;}};})();`;
 }
@@ -90,7 +90,12 @@ const layers=page=>page.evaluate(()=>[...document.querySelectorAll('body>canvas'
    await page.waitForFunction(()=>GoghosBattle.snapshot().cards.find(c=>c.id==='blue-0').secondForm===true,null,{timeout:15000});
    await idle(page);
    assert.equal(await dashow.getAttribute('data-personagem'),'wohs');
-   assert.match(await dashow.locator('.printed-attack-name').textContent(),/Heart\s*Attack/);
+   // v0.74.0: a carta em campo passa a ser a do WOHS (nome e “I Heart Attack” impressos na arte), com os valores dela.
+   assert.match(await dashow.locator('image.card-art').getAttribute('href'),/wohs\.webp$/);
+   assert.equal(await dashow.locator('.printed-life').textContent(),'160');
+   assert.equal(await dashow.locator('.printed-attack').textContent(),'130');
+   assert.equal(await dashow.locator('.printed-speed').textContent(),'7');
+   assert.equal(await page.locator('#owned-name').textContent(),'WOHS');
    assert.equal(await page.locator('body>div>.combat-card,body>.combat-card').count(),0,'A cópia da reserva sai de cena');
    assert.deepEqual(errors,[]);
    await page.close();

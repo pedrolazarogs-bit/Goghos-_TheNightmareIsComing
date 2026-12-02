@@ -17,7 +17,7 @@ const rows=[
  ['Zédia','Imortal','Suporte','immortal','Enquanto Zédia estiver viva, seus aliados, exceto Sarck, não podem ser eliminados.'],
  ['Fomor','Alma Tomada','Mago','soul','Cada aliado ou rival eliminado concede a Fonior +40 PV atuais e máximos e +15 ATQ por alma.','Fonior'],
  ['Rayyb','Soninho','Suporte','sleep','Faz um rival dormir. Na vez dele, desperta com 1 ou 2 no dado.'],
- ['Dashow Only','Player 2','Tank','switch','Na própria vez, troca de forma. A forma que saiu recupera 15 PV a cada turno corrido.'],
+ ['Dashow Only','Player 2','Tank','switch','Na própria vez, troca de lugar com o WOHS, a segunda forma (Assassin, 160 PV, 130 ATQ com o Heart Attack, 7 VEL). Cada forma tem a própria vida; a que sai recupera 15 PV a cada turno corrido, até a vida máxima da carta dela.'],
  ['Z-Zus','Meu Herói','Tank','protect','Escolhe um aliado e recebe o dano no lugar dele até ser derrotado. Seu escudo reduz o dano recebido em 20%.'],
  ['P.ULLYS','Ataque Aéreo','Destroyer','air','O míssil causa 300 de dano ao alvo e 60 ao vizinho vivo de cada lado.'],
  ['Eletric','3000 W','Mago','electric','Um único golpe atinge toda a equipe adversária.'],
@@ -65,13 +65,18 @@ const revised={
 const faces={'Unicorn':'unicorn','Sam':'sam','Sarck':'sarck','Mike':'mike','Penxy':'penxy','Sheriff · roxo':'striker','Vaglar · preto':'vaglar-preto','Linx':'linix',
  'Draktar':'draktar','Elish':'elish','Daztirry':'daztirry','Zuri':'zuri','Rawlin':'rayvilin','Fomor':'fonior','Dashow Only':'dashow-only','Z-Zus':'z-zus','P.ULLYS':'pullys',
  'Eletric':'eletric','Endrik':'endrik','Chama':'chama','Petra':'petra','DD-X':'dd-x','Cavaleiro':'cavaleiro','Sheriff · verde':'sheriff-verde'};
+// Segunda forma (v0.74.0): carta do WOHS enviada pelo autor. Não entra na seleção; só aparece pela troca do Dashow Only.
+// Valores impressos na carta: 160 de vida, 130 de ataque (I Heart Attack), 7 de velocidade, fôlego 10 e losango de Assassin.
+// Nome, nome do ataque e fôlego vêm impressos na arte; velocidade, ataque e vida são escritos pelo jogo.
+const secondForms={'Dashow Only':{name:'WOHS',role:'Assassin',maxHp:160,baseAtk:130,hits:1,speed:7,breath:10,attackName:'Heart Attack',damageReduction:0,
+ face:'assets/cartas-virgens-v066/wohs.webp',image:'assets/cartas-virgens-v066/wohs.webp',portrait:'assets/cartas-virgens-v066/wohs.webp',queueArt:null,sheet:null,printed:['name','attackName','breath']}};
 function deck(characters){
  const names=['Unicorn','Sam','Sarck','Nully','Mike','Penxy',...rows.map(row=>row[0])];
  return [...new Set(names)].map(source=>{
   const index=characters.findIndex(c=>c.name===source),base=characters[index]||absent[source];
   const [,title,role,skill,description,alias]=rows.find(row=>row[0]===source)||[];
   const face=faces[source]?'assets/cartas-virgens-v066/'+faces[source]+'.webp':null;
-  return {...base,...revised[source],face,index,name:alias||source,title,role:role||({Unicorn:'Suporte',Mike:'Destroyer',Penxy:'Assassin'})[source],skill,description};
+  return {...base,...revised[source],face,index,name:alias||source,title,role:role||({Unicorn:'Suporte',Mike:'Destroyer',Penxy:'Assassin'})[source],skill,description,...(secondForms[source]?{secondForm:secondForms[source]}:{})};
  });
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=deck;else root.GoghosProfileDeck=deck;
