@@ -79,13 +79,17 @@ function attackText(c){
 function open(options){
  close();
  const deck=options.deck,host=options.host||document.body;
- const st=S.create(deck);
+ // Modo (v0.81.0): 'solo', 'mesmo' (2 jogadores na equipe azul) ou 'separados' (Jogador 2 na equipe vermelha).
+ // Sem modo informado, a tela pergunta antes de começar (nos testes automatizados, segue com 1 jogador).
+ const askMode=!S.MODES.hasOwnProperty(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
+ let st=S.create(deck,{mode:askMode?'solo':options.modo||'solo'});
  const requested=deck.findIndex(c=>c.name===options.requested);
  const screen=document.createElement('section');
  screen.id='selecao';screen.className='sel';screen.setAttribute('aria-label','Seleção de personagens: banimento e escolha');
  const back=options.back;
- const seatName=id=>S.seatById(id).name;
+ const seatName=id=>S.seatIn(st,id).name;
  const leaderOf=team=>S.SEATS.find(seat=>seat.team===team&&seat.leader);
+ const humanName=seat=>st.mode==='solo'?'você':seat.name;
  const slot=(id,leader)=>'<div class="sel-slot'+(leader?' sel-leader-faixa':'')+'" data-seat="'+id+'"><div class="sel-faixa"></div><span class="sel-seat-name">'+esc(seatName(id))+'</span></div>';
  const banSlots=team=>S.ORDER.filter(o=>o.type==='ban'&&S.seatById(o.seat).team===team).map(o=>'<div class="sel-ban-slot" data-seat="'+o.seat+'"><div class="sel-faixa"></div><small>'+esc(seatName(o.seat))+'</small></div>').join('');
  const bubble=team=>'<div class="sel-bubble '+team+'" aria-hidden="true"><b class="sel-speaker"></b><p></p></div>';
@@ -106,11 +110,15 @@ function open(options){
   '<h2 class="sel-team-name red">RED TEAM</h2><h2 class="sel-team-name blue">BLUE TEAM</h2>'+
   '<div class="sel-row red" aria-label="Equipe vermelha">'+RED_ROW.map(id=>slot(id)).join('')+'</div>'+
   '<div class="sel-row blue" aria-label="Equipe azul">'+BLUE_ROW.map(id=>slot(id)).join('')+'</div>'+
-  '<div class="sel-vs" aria-hidden="true">VS</div>';
+  '<div class="sel-vs" aria-hidden="true">VS</div>'+
+  (askMode?'<div class="sel-modo" role="dialog" aria-label="Modo de jogo"><h2>Modo de jogo</h2><p>Dois jogadores revezam na mesma tela, cada um com o próprio personagem; os outros lugares são bots.</p>'+
+   '<div class="sel-modo-opcoes"><button type="button" data-modo="solo"><b>1 Jogador</b><small>Você e sete bots</small></button>'+
+   '<button type="button" data-modo="mesmo"><b>2 Jogadores · mesmo time</b><small>Jogador 1 e Jogador 2 na equipe azul</small></button>'+
+   '<button type="button" data-modo="separados"><b>2 Jogadores · times separados</b><small>Jogador 1 no azul, Jogador 2 no vermelho</small></button></div></div>':'');
  host.append(screen);
  const $=selector=>screen.querySelector(selector);
  const picks=[...screen.querySelectorAll('.sel-pick')];
- let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null,waiting=!!options.aguardar;
+ let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null,waiting=!!options.aguardar||askMode;
  const ctl={screen,state:st};
  function turn(){return S.current(st);}
  function playerTurn(){const t=turn();return !!t&&t.seat.controller==='player';}
@@ -154,7 +162,8 @@ function open(options){
   screen.dataset.actor=t?t.seat.controller:'';
   screen.dataset.team=t?t.seat.team:'';
   screen.classList.toggle('sel-ready',!t);
-  const title=$('#sel-title'),heading=!t?'EQUIPES PRONTAS!':t.seat.controller==='player'?'SUA VEZ!':'VEZ DE '+t.seat.name+'!';
+  screen.dataset.human=t?.seat.human||'';screen.dataset.modo=st.mode;
+  const title=$('#sel-title'),heading=!t?'EQUIPES PRONTAS!':t.seat.controller==='player'?(st.mode==='solo'?'SUA VEZ!':'VEZ DO '+t.seat.name.toUpperCase()+'!'):'VEZ DE '+t.seat.name+'!';
   if(title.textContent!==heading){
    title.textContent=heading;
    if(!calm())title.animate([{transform:'scale(.7) rotate(-3deg)',opacity:.3},{transform:'scale(1.06)',opacity:1,offset:.7},{transform:'none'}],{duration:380,easing:'ease-out'});
@@ -176,6 +185,7 @@ function open(options){
    const ban=st.bans.find(b=>b.seat===box.dataset.seat);
    if(fillFaixa(box.querySelector('.sel-faixa'),ban?.index,'BANNED'))box.classList.add('just-filled');
    box.classList.toggle('filled',!!ban);
+   box.querySelector('small').textContent=seatName(box.dataset.seat);
    box.classList.toggle('is-current',!!t&&t.type==='ban'&&t.seat.id===box.dataset.seat);
   }
   for(const box of screen.querySelectorAll('.sel-slot')){
@@ -183,17 +193,22 @@ function open(options){
    if(fillFaixa(box.querySelector('.sel-faixa'),index))box.classList.add('just-filled');
    box.classList.toggle('filled',index!==undefined);
    box.classList.toggle('is-current',!!t&&t.seat.id===box.dataset.seat);
-   box.classList.toggle('is-player',S.seatById(box.dataset.seat).controller==='player');
-   box.setAttribute('aria-label',seatName(box.dataset.seat)+(S.seatById(box.dataset.seat).leader?', Líder':'')+': '+(index===undefined?'aguardando escolha':deck[index].name));
+   const seat=S.seatIn(st,box.dataset.seat);
+   box.classList.toggle('is-player',seat.controller==='player');
+   if(seat.human)box.dataset.human=seat.human;else delete box.dataset.human;
+   box.querySelector('.sel-seat-name').textContent=seat.name;
+   box.setAttribute('aria-label',seatName(box.dataset.seat)+(seat.leader?', Líder':'')+': '+(index===undefined?'aguardando escolha':deck[index].name));
   }
   const confirm=$('#sel-confirm');
   if(!t){
    const mine=S.lineups(st);
-   $('#sel-info').innerHTML='<strong>Sua equipe</strong><span>'+esc(mine.blue.map(i=>deck[i].name).join(' · '))+'</span>';
+   $('#sel-info').innerHTML=st.mode==='separados'?'<strong>Equipes</strong><span>Azul: '+esc(mine.blue.map(i=>deck[i].name).join(' · '))+'</span><span>Vermelha: '+esc(mine.red.map(i=>deck[i].name).join(' · '))+'</span>':
+    '<strong>'+(st.mode==='mesmo'?'Equipe dos jogadores':'Sua equipe')+'</strong><span>'+esc(mine.blue.map(i=>deck[i].name).join(' · '))+'</span>';
    confirm.hidden=false;confirm.textContent='Iniciar batalha';confirm.disabled=false;
   }else if(playerTurn()){
    const shown=inspected??selected;
-   $('#sel-info').innerHTML=shown===null?'<p>'+(t.type==='ban'?'Clique em um personagem para banir.':'Clique no personagem que você quer jogar.')+'</p>':info(shown);
+   const who=st.mode==='solo'?'':esc(t.seat.name)+': ';
+   $('#sel-info').innerHTML=shown===null?'<p>'+who+(t.type==='ban'?'clique em um personagem para banir.':'clique no personagem que você quer jogar.').replace(/^c/,who?'c':'C')+'</p>':info(shown);
    confirm.hidden=selected===null;confirm.disabled=selected===null;
    confirm.textContent=selected===null?'':(t.type==='ban'?'Banir ':'Escolher ')+deck[selected].name;
   }else{
@@ -223,10 +238,10 @@ function open(options){
   }
   if(t&&t.seat.controller==='player'){
    hint=S.botChoice(st);
-   if(t.type==='pick'&&requested>=0&&!S.statusOf(st,requested))selected=requested;
-   const leader=leaderOf('blue').name,name=deck[hint].name;
-   speak('blue',leader,t.type==='ban'?'Sua vez! Sugiro banir '+name+'.':'Sua vez! Que tal '+name+'?',
-    (t.type==='ban'?'Sua vez: escolha quem banir.':'Sua vez: escolha seu personagem.')+' '+leader+' sugere '+name+'.');
+   if(t.type==='pick'&&t.seat.human!==2&&requested>=0&&!S.statusOf(st,requested))selected=requested;
+   const team=t.seat.team,leader=leaderOf(team).name,name=deck[hint].name,call=st.mode==='solo'?'Sua vez!':t.seat.name+', sua vez!';
+   speak(team,leader,t.type==='ban'?call+' Sugiro banir '+name+'.':call+' Que tal '+name+'?',
+    (st.mode==='solo'?'Sua vez':t.seat.name)+(t.type==='ban'?': escolha quem banir.':': escolha seu personagem.')+' '+leader+' sugere '+name+'.');
   }
   if(!t){
    speak('red',leaderOf('red').name,'Vamos ver quem vence!');
@@ -238,9 +253,10 @@ function open(options){
  function perform(index,how){
   const t=turn();
   if(!t||!S.act(st,t.seat.id,index,how))return false;
-  const name=deck[index].name,leader=leaderOf('blue').name;
-  if(how==='tempo')speak('blue',leader,'Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' para você.','Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' automaticamente.');
-  else if(t.seat.controller==='player')speak('blue',leader,t.type==='ban'?'Boa! '+name+' está fora.':'Boa escolha! '+name+' no time.',(t.type==='ban'?'Você baniu ':'Você escolheu ')+name+'.');
+  const name=deck[index].name,team=t.seat.controller==='player'?t.seat.team:'blue',leader=leaderOf(team).name;
+  if(how==='tempo'&&t.seat.controller==='player'&&st.mode!=='solo')speak(team,leader,'Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' para '+t.seat.name+'.');
+  else if(how==='tempo')speak('blue',leader,'Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' para você.','Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' automaticamente.');
+  else if(t.seat.controller==='player')speak(team,leader,t.type==='ban'?'Boa! '+name+' está fora.':'Boa escolha! '+name+' no time.',(st.mode==='solo'?(t.type==='ban'?'Você baniu ':'Você escolheu '):t.seat.name+(t.type==='ban'?' baniu ':' escolheu '))+name+'.');
   else speak(t.seat.team,t.seat.name,line(t.type,name),t.seat.name+(t.type==='ban'?' baniu ':' escolheu ')+name+'.');
   picks[index].classList.add('just-locked');
   inspected=null;
@@ -252,7 +268,7 @@ function open(options){
   const result=S.lineups(st);
   finished=true;
   // onStart pode devolver uma promessa (fade para a recarga); a seleção fica na tela até ela terminar.
-  Promise.resolve(options.onStart?.({...result,draft:{bans:st.bans.map(b=>({seat:b.seat,name:deck[b.index].name,index:b.index})),history:st.history.map(h=>({...h}))}}))
+  Promise.resolve(options.onStart?.({...result,modo:st.mode,draft:{bans:st.bans.map(b=>({seat:b.seat,name:deck[b.index].name,index:b.index})),history:st.history.map(h=>({...h}))}}))
    .then(ok=>{if(ok===false){finished=false;return;}if(active===ctl)close();},error=>{finished=false;console.error('Início da batalha',error);});
  }
  function tick(){
@@ -270,6 +286,8 @@ function open(options){
   updateTimer();
  }
  screen.addEventListener('click',event=>{
+  const mode=event.target.closest('.sel-modo [data-modo]');
+  if(mode){chooseMode(mode.dataset.modo);return;}
   if(event.target.closest('.sel-scene-marker')){speak('blue','Arte pendente','Envie o cenário de ruínas da referência em 16:9 para substituir este fundo provisório.');return;}
   const button=event.target.closest('.sel-pick');
   if(!button)return;
@@ -300,13 +318,28 @@ function open(options){
  active=ctl;
  speak('red',leaderOf('red').name,'Eu começo banindo!');
  speak('blue',leaderOf('blue').name,'Fique de olho no tempo: 15 s por vez.','A seleção começou! Cada participante bane um personagem.');
- // Com aguardar (fim do fade da recarga), a tela aparece parada e o relógio só começa depois.
+ // Com aguardar (fim do fade da recarga) ou com a pergunta do modo, a tela aparece parada e o relógio só começa depois.
+ let modeChosen=!askMode,faded=!options.aguardar;
+ function go(){if(active!==ctl||!modeChosen||!faded||!waiting)return;waiting=false;last=clock();startStep();}
+ function chooseMode(mode){
+  // Também aceita trocar o modo antes da primeira ação da seleção (usado pelos testes e pelo endereço da página).
+  if((modeChosen&&st.step>0)||!S.MODES.hasOwnProperty(mode))return;
+  const running=modeChosen&&!waiting;
+  st=S.create(deck,{mode});ctl.state=st;modeChosen=true;
+  if(running){$('.sel-modo')?.remove();startStep();return;}
+  $('.sel-modo')?.remove();
+  if(mode!=='solo')speak('blue',leaderOf('blue').name,mode==='mesmo'?'Jogador 1 e Jogador 2 no nosso time!':'Jogador 1 com a gente!',mode==='mesmo'?'Dois jogadores na equipe azul.':'Jogador 1 na equipe azul e Jogador 2 na vermelha.');
+  if(mode==='separados')speak('red',leaderOf('red').name,'Jogador 2 joga com a gente!');
+  deadline=clock()+turnMs();render();go();
+ }
+ ctl.chooseMode=chooseMode;
  if(waiting){
   deadline=clock()+turnMs();render();
-  Promise.resolve(options.aguardar).catch(()=>{}).then(()=>{if(active!==ctl)return;waiting=false;last=clock();startStep();});
+  if(askMode)screen.querySelector('.sel-modo [data-modo]')?.focus({preventScroll:true});
+  Promise.resolve(options.aguardar).catch(()=>{}).then(()=>{faded=true;go();});
  }else startStep();
  return ctl;
 }
 function close(){if(active){const ctl=active;active=null;ctl.close();}}
-root.GoghosSelecaoTela=Object.freeze({open,close,isOpen:()=>!!active,snapshot:()=>active?.snapshot()||null});
+root.GoghosSelecaoTela=Object.freeze({open,close,isOpen:()=>!!active,snapshot:()=>active?.snapshot()||null,escolherModo:m=>active?.chooseMode?.(m)});
 })(globalThis);

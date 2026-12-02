@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## v0.81.0 — Modo de 2 jogadores locais
+
+- **2 jogadores na mesma tela:** antes da seleção, a arena pergunta o modo: **1 Jogador**, **2 Jogadores · mesmo time** ou **2 Jogadores · times separados**. Cada pessoa controla um personagem; os outros seis lugares continuam com bots.
+  - Mesmo time: Jogador 1 e Jogador 2 na equipe azul, contra quatro bots.
+  - Times separados: Jogador 1 na equipe azul e Jogador 2 na vermelha, cada um com três bots aliados.
+  - O endereço também escolhe o modo: `?jogadores=2&times=mesmo`, `?jogadores=2&times=separados` ou `?jogadores=1`.
+- **Seleção:** o Jogador 2 bane e escolhe na própria vez (o título mostra “VEZ DO JOGADOR 2!”); os lugares mostram “Jogador 1” e “Jogador 2” com cores próprias (azul-claro e laranja). O Líder da equipe de cada pessoa sugere e comenta.
+- **Batalha revezando:** a vez segue a velocidade, como sempre. Quando chega a vez da outra pessoa, aparece o aviso grande “VEZ DO JOGADOR N” com o personagem e a equipe; a mensagem mostra “Jogador N · sua vez”, o topo mostra “JOGADOR N” e o painel da direita passa para o personagem dela. As cartas das pessoas têm as marcas J1 e J2.
+- **Apoios:** nos times separados, cada equipe com uma pessoa tem a própria mão e recebe a própria carta a cada reset de velocidade (com as mesmas regras: só com 4 personagens em campo e só com vaga). A mão mostrada é a da equipe da vez. Com 1 jogador ou no mesmo time, nada muda.
+- **Vitória:** nos times separados, a tela de vitória é a da pessoa da equipe vencedora.
+- **Estátua da Rayvilin:** o efeito usava a primeira imagem dentro da carta, que é o emblema da habilidade, como se fosse a arte. Se o emblema ainda não tivesse carregado (ou falhasse), o efeito podia esperar para sempre. Agora usa a arte da carta e nunca espera mais de 1,5 s pela imagem.
+- **Proteção contra efeitos sem fim:** se uma ação passar de 45 s de jogo (sem contar pausa e diálogos), a arena a libera em vez de ficar presa em “Ataque em andamento…”. Se o golpe ainda não tinha acontecido, a vez continua.
+- Testes novos: `tests/dois_jogadores.test.js`, `tests/v081.test.js` e `scripts/check-dois-jogadores-browser.js` (`npm run test:dois-jogadores`).
+
 ## v0.80.0 — Efeitos do DD-X, da Elish e Mike v0.4.0
 
 - **DD-X:** o ataque básico usa o efeito **Fish** (duas peixadas, uma de cada mão) e a habilidade **Cardume** usa os quatro braços (quatro peixes e o cardume fechando sobre o alvo). Os números de cada golpe somam o dano real (por exemplo, 45 + 45 no Fish e 22 + 22 + 22 + 24 no Cardume), já com armadura, esquiva ou Parry. O Duelista do Sheriff continua saindo antes do Cardume.

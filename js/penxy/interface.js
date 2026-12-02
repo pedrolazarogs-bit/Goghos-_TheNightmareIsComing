@@ -434,6 +434,22 @@ let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const now=()=>performance.now(),art=c=>(c.name==='Penxy'?'assets/arena/penxy.webp':M.profile(c).portrait||M.profile(c).image),teamName=t=>t==='blue'?'Azul':'Vermelho';
 const bookMarks=new Map();
 const player=()=>state.cards.find(c=>c.id===state.playerId);
+// Modo de 2 jogadores (v0.81.0): duas pessoas revezam na mesma tela, cada uma com o próprio personagem; os demais são bots.
+const twoPlayers=()=>(state.humans?.length||0)>1,seatOf=id=>twoPlayers()?M.seatNumber(state,id):0,seatLabel=id=>'Jogador '+seatOf(id);
+let shownSeat=0,seatTimer=null;
+// Quando a vez passa para a outra pessoa, um aviso grande mostra de quem é a vez (sem travar a partida).
+function announceSeat(){
+ const c=M.current(state);
+ if(!twoPlayers()||state.phase!=='active'||!c||c.controller!=='player'||busy)return;
+ const seat=seatOf(c.id);if(seat===shownSeat)return;
+ shownSeat=seat;
+ let banner=$('seat-banner');
+ if(!banner){banner=document.createElement('div');banner.id='seat-banner';banner.setAttribute('role','status');stage.append(banner);}
+ banner.dataset.seat=seat;banner.dataset.team=c.team;
+ banner.innerHTML='<b>VEZ DO JOGADOR '+seat+'</b><span>'+escape(c.name)+' · equipe '+teamName(c.team)+'</span>';
+ banner.classList.remove('visible');void banner.offsetWidth;banner.classList.add('visible');
+ clearTimeout(seatTimer);seatTimer=setTimeout(()=>banner.classList.remove('visible'),1700);
+}
 const alive=t=>state.cards.filter(c=>c.team===t&&c.hp>0),isAutomatic=()=>M.current(state)?.controller==='bot'||M.automaticTurn(state);
 const format=ms=>{const seconds=Math.floor(ms/1000);return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');};
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -498,7 +514,9 @@ function showSetup(aguardar){
   // A seleção com banimentos abre antes de toda série. ?selecao=lista mantém a lista antiga só para os testes de efeitos.
   if(params.get('selecao')!=='lista'&&window.GoghosSelecaoTela){
    dialog.close();dialogKind='';
-   GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:startFromSelection,aguardar});
+   // v0.81.0: ?jogadores=2&times=mesmo|separados (ou ?jogadores=1) pula a pergunta do modo.
+   const players=params.get('jogadores'),modo=players==='1'?'solo':players==='2'?(params.get('times')==='separados'?'separados':'mesmo'):undefined;
+   GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:startFromSelection,aguardar,modo});
    return;
   }
   const options=M.roster.map((name,i)=>'<option value="'+i+'">'+escape(name)+(M.speed[i]===null?' · reação ao dano':'')+'</option>').join('');
@@ -553,8 +571,12 @@ function renderTeam(team){
   const marks=c.hp&&state.phase==='active'?[...c.status.filter(e=>e.type==='stone'||e.type==='book').map(e=>e.name)]:[];
   if(c.hp&&state.phase==='active'&&state.cards.some(h=>h.hp&&h.skill==='hunt'&&h.link===c.id))marks.push('Presa');
   button.dataset.passiveMark=!fullEffects()?marks.join(' · '):'';
-  button.setAttribute('aria-label',c.name+(marks.length?', '+marks.join(', '):'')+', equipe '+teamName(c.team)+', '+c.hp+' de '+c.maxHp+' PV'+(c.id===state.playerId?', seu personagem':', bot')+(active?', vez atual':''));
+  button.setAttribute('aria-label',c.name+(marks.length?', '+marks.join(', '):'')+', equipe '+teamName(c.team)+', '+c.hp+' de '+c.maxHp+' PV'+(c.controller==='player'?(twoPlayers()?', '+seatLabel(c.id):', seu personagem'):', bot')+(active?', vez atual':''));
   button.disabled=!c.hp;
+  // Marca J1/J2 nas cartas das duas pessoas.
+  let tag=button.querySelector('.seat-tag');
+  if(twoPlayers()&&c.controller==='player'){if(!tag){tag=document.createElement('span');tag.className='seat-tag';tag.setAttribute('aria-hidden','true');button.append(tag);}tag.textContent='J'+seatOf(c.id);button.dataset.human=seatOf(c.id);}
+  else{tag?.remove();delete button.dataset.human;}
   // Dashow Only × WOHS: cada forma tem a própria carta (a arte troca quando a forma muda, depois da animação da troca).
   if(c.skill==='switch'){
    const form=c.secondForm?'wohs':'dashow';
@@ -627,7 +649,7 @@ $('discard-support').onclick=()=>{
  if(reward&&M.discardSupportReward(state,reward.uid,now()))finishOffer();
 };
 function renderHand(){
- const hand=state.supports.blue,offer=$('support-offer'),pending=M.pendingSupportReward(state);
+ const hand=state.supports[M.handTeam(state)],offer=$('support-offer'),pending=M.pendingSupportReward(state);
  $('support-free').textContent=hand.filter(slot=>!slot||slot.status==='spent').length+'/'+M.SUPPORT_LIMIT;
  supportSlots.forEach((button,index)=>{
   const slot=hand[index],card=slot&&supportById(slot.id),src=card?.icon||'assets/arena/mao-vazia.png';
@@ -702,10 +724,13 @@ function render(){hideTip();drawInfo();queueMicrotask(syncSwitchAura);
  renderQueue();syncAuras();
  const owner=player();
  $('owned-name').textContent=owner?.name||'—';
+ const control=$('owned-name').parentElement;control.firstChild.textContent=twoPlayers()&&owner?seatLabel(owner.id).toUpperCase()+' ':'SEU PERSONAGEM ';control.dataset.seat=twoPlayers()&&owner?seatOf(owner.id):'';
  $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:M.automaticTurn(state)?M.deck[current.art].title+' · ação automática':isAutomatic()?'O computador está escolhendo o alvo.':current?.role==='Mago'&&!(current.mana>=1)&&current.controller==='player'?'Sem mana: o Mago precisa de 1 de mana para atacar. Use uma habilidade ou passe a vez (a mana volta a cada dois turnos).':current?.skill==='duel'?'I Magnum · clique no oponente: o Sheriff rola o d6 (1–3 elimina, 4–6 erra).':current?.atk===null?'Este personagem não tem ataque básico. Use uma habilidade disponível ou passe a vez.':'Clique no oponente para escolher o alvo.';
  updateInspector();CardTouch.refresh();
- $('battle-message').dataset.tone=state.phase==='active'&&current?(current.id===state.playerId?'player':current.team):'';
- if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · bot da equipe '+teamName(current.team)+(botIntent?.id===current.id&&botIntent.revision===state.revision&&botIntent.reason?' · '+botIntent.reason:''):'Sua vez · '+current.name));
+ $('battle-message').dataset.tone=state.phase==='active'&&current?(current.controller==='player'?'player':current.team):'';
+ $('battle-message').dataset.seat=state.phase==='active'&&current?.controller==='player'&&twoPlayers()?seatOf(current.id):'';
+ if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · bot da equipe '+teamName(current.team)+(botIntent?.id===current.id&&botIntent.revision===state.revision&&botIntent.reason?' · '+botIntent.reason:''):(twoPlayers()?seatLabel(current.id)+' · sua vez · ':'Sua vez · ')+current.name));
+ announceSeat();
 }
 function abilityText(c){
  const p=M.deck[c.art];
@@ -762,7 +787,24 @@ function inspect(id){
 function lockAction(){
  CardTouch.close();clearTimeout(aiTimer);busy=true;stopSwitchAura();syncTurnClock();
  activeAction=new AbortController();
+ watchAction(activeAction);
  return activeAction.signal;
+}
+// Proteção (v0.81.0): se um efeito nunca terminar, a ação é liberada depois de 45 s de jogo (sem contar pausa e diálogos),
+// em vez de a partida ficar presa em "Ataque em andamento…". Se o golpe ainda não tinha acontecido, a vez continua.
+const ACTION_WATCHDOG_MS=45000;
+function watchAction(action){
+ let idle=0;
+ const timer=setInterval(()=>{
+  if(action.signal.aborted||activeAction!==action){clearInterval(timer);return;}
+  if(state.paused||dialog.open||document.hidden)return;
+  if((idle+=500)<ACTION_WATCHDOG_MS)return;
+  clearInterval(timer);console.warn('Efeito sem fim: ação liberada pela proteção da arena.');
+  action.abort();FX.clear();window.DdxFX?.clear();
+  for(const c of state.cards){const card=cardElement(c.id);if(card&&!c.hp&&card.classList.contains('falling')){card.style.visibility='hidden';card.classList.remove('falling');}}
+  activeAction=null;busy=false;selected=state.playerId;settleCards();render();syncBond();
+  if(state.phase==='round-end'||state.phase==='finished')showResult();else schedule();
+ },500);
 }
 function finishAction(signal){
  if(signal.aborted)return;
@@ -1291,7 +1333,8 @@ function startRoundTransition(){
 function showResult(){const finished=state.phase==='finished',winner=state.roundWinner;
  if(finished){
   music.setContext('silent',{immediate:true});
-  const owner=player();
+  // Com duas pessoas, a vitória é de quem está na equipe vencedora (nos times separados, só uma delas).
+  const owner=twoPlayers()?M.humans(state).map(id=>state.cards.find(c=>c.id===id)).find(c=>c?.team===state.winner):player();
   if(owner?.team===state.winner){
    const url=new URL('vitoria.html',location.href);
    const prefs=GOGHOS.PresentationFX.getPreferences();
@@ -1314,7 +1357,7 @@ function restart(){
  music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();
  recarga.mostrar({contexto:'selecao'}).then(()=>{const fading=recarga.ocultar();resetSeries(fading);});
 }
-function resetSeries(aguardar){music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();selectedSupport=null;clockTurn=-1;inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup(aguardar);}
+function resetSeries(aguardar){music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();shownSeat=0;selectedSupport=null;clockTurn=-1;inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup(aguardar);}
 function setPaused(){const value=manualPause||hiddenPause;if(state.phase==='active'){M.pause(state,value,now());CardTouch.close();clearTimeout(aiTimer);render();schedule();}}
 CardTouch.init({inlineDetails:inform,selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackCandidate(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>state.haunt?.owner===state.playerId?'Sair da mente':'Habilidade',onAbility:c=>{
  const choices=playerChoices(player()).filter(o=>o.target===c.id);

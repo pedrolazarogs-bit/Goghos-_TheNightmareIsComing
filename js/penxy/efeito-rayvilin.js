@@ -805,7 +805,9 @@
   function preparar(alvo, calmo) {
     let E = mapa.get(alvo);
     if (E) { E.calmo = calmo; return E.pronto; }
-    const img = alvo.tagName === 'IMG' ? null : alvo.querySelector('img');
+    // arena (v0.81.0): a carta é SVG; a <img> dentro dela é o emblema da habilidade, não a arte. Usar o emblema travava a
+    // estátua quando ele ainda não tinha carregado (o 'load' não vinha e a partida ficava em "Ataque em andamento…").
+    const img = alvo.tagName === 'IMG' ? null : alvo.querySelector('svg.original-card') ? null : alvo.querySelector('img');
     E = { alvo: alvo, img: img, estado: 'livre', ps: [], ult: 0, t0: 0, calmo: calmo, vis0: alvo.style.visibility };
     mapa.set(alvo, E);
     E.pronto = new Promise(function (resolve) {
@@ -826,8 +828,10 @@
         alvo.appendChild(b); E.badge = b;
         resolve(E);
       };
-      if (img) img.complete && img.naturalWidth ? montar() : img.addEventListener('load', montar, { once: true });
-      else arteDoSvg(alvo).then(function (c) { E.img = c; montar(); }, montar);   // arena: carta em SVG; sem arte, vira um bloco de mármore
+      let montou = false; const uma = function () { if (!montou) { montou = true; montar(); } };
+      setTimeout(uma, 1500);   // arena: nunca espera para sempre pela arte; sem ela, vira um bloco de mármore
+      if (img) { if (img.complete && img.naturalWidth) uma(); else { img.addEventListener('load', uma, { once: true }); img.addEventListener('error', uma, { once: true }); } }
+      else arteDoSvg(alvo).then(function (c) { if (!montou) E.img = c; uma(); }, uma);   // arena: carta em SVG
     });
     return E.pronto;
   }

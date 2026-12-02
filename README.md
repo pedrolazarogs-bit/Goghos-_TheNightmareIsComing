@@ -1,8 +1,10 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.80.0 — Efeitos do DD-X, da Elish e Mike v0.4.0**
+**v0.81.0 — Modo de 2 jogadores locais**
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+**2 jogadores.** Duas pessoas jogam na mesma tela, no mesmo time ou em times separados, revezando conforme a vez de cada personagem; os outros lugares são bots. A arena pergunta o modo antes da seleção (ou use `?jogadores=2&times=mesmo|separados`). A Estátua da Rayvilin passou a usar a arte da carta, e uma proteção libera a vez se algum efeito não terminar.
 
 **Efeitos novos.** O DD-X ataca com o Fish (duas peixadas) e usa o Cardume (quatro peixes e o cardume); a Elish usa “Def ou Atk?” com a Lazer Gun e a cura; o Mike está na v0.4.0. Os números mostram o dano e a cura reais. O retrato do jogador agora mostra a carta com os valores atuais.
 
@@ -68,7 +70,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.80.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.81.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

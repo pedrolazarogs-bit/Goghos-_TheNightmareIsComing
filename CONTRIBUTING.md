@@ -26,7 +26,7 @@ Experimente novas mecânicas no laboratório independente antes de integrá-las 
 
 A arena 4×4 é um experimento independente em batalha.html. Ao alterá-la, execute npm run test:battle e gere sua prévia com npm run package:battle. Não atribua habilidades pessoais ou efeitos de itens/apoios sem definição do usuário. As regras de teste estão em docs/ARENA_4X4.md.
 
-Na arena, o jogador escolhe e controla somente um personagem. Os três aliados e os quatro adversários são bots; a eliminação do jogador não transfere o controle. A habilidade principal usa a estrela original recebida, fixa junto ao painel do jogador e com informações abertas somente por clique.
+Na arena, o jogador escolhe e controla somente um personagem. Os três aliados e os quatro adversários são bots; a eliminação do jogador não transfere o controle. A partir da v0.81.0 há o modo de 2 jogadores locais (pedido do autor): cada pessoa controla um personagem, no mesmo time (Jogador 2 em `blue-1`) ou em times separados (Jogador 2 em `red-2`), e os outros seis lugares continuam bots. O motor guarda as pessoas em `state.humans`; `state.playerId` é o assento ativo (a pessoa da vez ou, na vez de um bot, a pessoa da equipe dele) e a mão de apoios mostrada é a da equipe desse assento. A habilidade principal usa a estrela original recebida, fixa junto ao painel do jogador e com informações abertas somente por clique.
 
 Use apenas ícones e ilustrações fornecidos pelo usuário. Quando uma arte estiver faltando, marque seu lugar com uma silhueta aproximada e “?”, indicando qual arquivo falta. Essas marcações foram explicitamente solicitadas; não crie uma ilustração definitiva para substituí-las. Mantenha docs/ARTES_PENDENTES.md atualizado.
 

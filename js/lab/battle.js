@@ -18,6 +18,11 @@ function setupRound(s){
 }
 function create(options={}){return {phase:'ready',playerId:null,playerArt:null,round:1,score:{blue:0,red:0},lineups:{blue:[0,1,2,3],red:[3,2,1,4]},cards:[],order:[],cursor:0,last:null,roundWinner:null,winner:null,startedAt:null,endedAt:null,paused:false,revision:0,sequence:0,events:[],supports:{blue:[null,null,null],red:[null,null,null]},speedOrder:options.speedOrder!==false,cycleRewards:options.speedOrder!==false&&options.cycleRewards!==false,speedCycle:1,speedActed:[],completedCycles:0,rewardSeed:Number.isInteger(options.seed)?options.seed>>>0:1,rewardSequence:0,supportRewards:[],supportEffects:[]};}
 function player(s){return s.cards.find(c=>c.id===s.playerId)||null;}
+// Modo de 2 jogadores (v0.81.0): s.humans lista as cartas controladas por pessoas; cada equipe com uma pessoa tem a própria mão de apoios.
+function humans(s){return s.humans?.length?s.humans:s.playerId?[s.playerId]:[];}
+function humanTeams(s){const teams=[...new Set(humans(s).map(id=>id.split('-')[0]))];return teams.length?teams:['blue'];}
+function handTeam(s){return player(s)?.team||'blue';}
+function hand(s){return s.supports[handTeam(s)];}
 function pendingSupportReward(s){return s.supportRewards.find(r=>!r.claimed&&!r.discarded)||null;}
 function isPlayerTurn(s){return !pendingSupportReward(s)&&s.phase==='active'&&!s.paused&&current(s)?.id===s.playerId&&player(s)?.hp>0;}
 function canPlayerAct(s){return isPlayerTurn(s)&&player(s).atk!==null;}
@@ -30,15 +35,19 @@ function advance(s,now){
   record(s,'reset de velocidade','Hierarquia concluída. Ciclo '+s.speedCycle+': volta ao personagem mais rápido vivo.',now);
   // v0.77.0: uma carta de apoio por reset de velocidade, só com 4 personagens da equipe em campo e só se houver vaga
   // na mão (com a mão cheia, nada é entregue nem oferecido para troca).
-  const aliveBlue=s.cards.filter(c=>c.team==='blue'&&c.hp>0).length,freeSlot=s.supports.blue.some(slot=>!slot||slot.status==='spent');
-  if(s.cycleRewards&&aliveBlue<=3)record(s,'apoio','Sem carta de apoio: a equipe tem só '+aliveBlue+' personagens em campo.',now);
-  else if(s.cycleRewards&&!freeSlot)record(s,'apoio','Mão cheia: nenhuma carta de apoio nova até abrir uma vaga.',now);
-  else if(s.cycleRewards){
-   const pool=supportCards.filter(c=>c.effect&&c.card);s.rewardSeed=(Math.imul(1664525,s.rewardSeed)+1013904223)>>>0;
-   const c=pool[Math.floor(s.rewardSeed/4294967296*pool.length)],reward={uid:++s.rewardSequence,id:c.id,round:s.round,cycle:s.speedCycle-1,seen:false,claimed:false,discarded:false};
-   s.supportRewards.push(reward);record(s,'apoio recebido',c.name+': carta recebida no reset da hierarquia de velocidade.',now);
-   // An offered card is not a fourth card in hand. Resolve it before another turn.
-   if(s.supports.blue.some(slot=>!slot||slot.status==='spent'))claimSupportReward(s,reward.uid,now);
+  // v0.81.0: no modo de 2 jogadores em equipes separadas, cada equipe com uma pessoa recebe a própria carta.
+  for(const team of humanTeams(s)){
+   const label=humanTeams(s).length>1?(team==='blue'?' (Azul)':' (Vermelho)'):'';
+   const aliveTeam=s.cards.filter(c=>c.team===team&&c.hp>0).length,freeSlot=s.supports[team].some(slot=>!slot||slot.status==='spent');
+   if(s.cycleRewards&&aliveTeam<=3)record(s,'apoio','Sem carta de apoio'+label+': a equipe tem só '+aliveTeam+' personagens em campo.',now);
+   else if(s.cycleRewards&&!freeSlot)record(s,'apoio','Mão cheia'+label+': nenhuma carta de apoio nova até abrir uma vaga.',now);
+   else if(s.cycleRewards){
+    const pool=supportCards.filter(c=>c.effect&&c.card);s.rewardSeed=(Math.imul(1664525,s.rewardSeed)+1013904223)>>>0;
+    const c=pool[Math.floor(s.rewardSeed/4294967296*pool.length)],reward={uid:++s.rewardSequence,id:c.id,team,round:s.round,cycle:s.speedCycle-1,seen:false,claimed:false,discarded:false};
+    s.supportRewards.push(reward);record(s,'apoio recebido',c.name+label+': carta recebida no reset da hierarquia de velocidade.',now);
+    // An offered card is not a fourth card in hand. Resolve it before another turn.
+    claimSupportReward(s,reward.uid,now);
+   }
   }
   return;
  }
@@ -82,21 +91,21 @@ function equipSupport(s,id){
  const i=s.supports.blue.indexOf(null);if(i===-1)return false;s.supports.blue[i]={id,status:'ready',targetId:null};s.revision++;return true;
 }
 function removeSupport(s,index){if(s.phase!=='ready'||!Number.isInteger(index)||index<0||index>2||!s.supports.blue[index])return false;s.supports.blue[index]=null;s.revision++;return true;}
-function rewardSlot(s,index){return index===undefined?s.supports.blue.findIndex(slot=>!slot||slot.status==='spent'):index;}
+function rewardSlot(s,index,team='blue'){return index===undefined?s.supports[team].findIndex(slot=>!slot||slot.status==='spent'):index;}
 function supportRewardReason(s,uid,index){
  const reward=s.supportRewards.find(r=>r.uid===uid);
  if(!reward||reward.claimed||reward.discarded)return 'Esta carta já foi resolvida ou está indisponível.';
  if(!['active','round-end'].includes(s.phase))return 'A série não está em andamento.';
- const slot=rewardSlot(s,index);
+ const slot=rewardSlot(s,index,reward.team||'blue');
  if(!Number.isInteger(slot)||slot<0||slot>2)return 'Mão cheia: escolha um dos três apoios para trocar ou descarte a nova carta.';
  return '';
 }
 function claimSupportReward(s,uid,now,index){
  if(!Number.isFinite(now)||supportRewardReason(s,uid,index))return false;
- const reward=s.supportRewards.find(r=>r.uid===uid),slot=rewardSlot(s,index),previous=s.supports.blue[slot];
+ const reward=s.supportRewards.find(r=>r.uid===uid),team=reward.team||'blue',slot=rewardSlot(s,index,team),previous=s.supports[team][slot];
  // A previously activated effect survives replacing its display card, without stacking.
  if(previous?.status==='armed')s.supportEffects.push({...previous});
- s.supports.blue[slot]={id:reward.id,instanceId:'reward-'+reward.uid,status:'ready',targetId:null};
+ s.supports[team][slot]={id:reward.id,instanceId:'reward-'+reward.uid,status:'ready',targetId:null};
  reward.claimed=true;reward.slot=slot;reward.replacedId=previous?.id||null;s.revision++;
  record(s,'apoio equipado',supportCards.find(c=>c.id===reward.id).name+': '+(previous&&previous.status!=='spent'?'substituiu '+supportCards.find(c=>c.id===previous.id).name:'recebido no espaço '+(slot+1))+'.',now);return true;
 }
@@ -107,14 +116,14 @@ function discardSupportReward(s,uid,now){
 }
 function seeSupportReward(s,uid){const reward=s.supportRewards.find(r=>r.uid===uid);if(!reward||reward.seen)return false;reward.seen=true;return true;}
 function supportTargets(s,index){
- const slot=s.supports.blue[index],definition=slot&&supportCards.find(c=>c.id===slot.id),owned=player(s);if(!definition?.effect||!owned)return [];
+ const slot=hand(s)[index],definition=slot&&supportCards.find(c=>c.id===slot.id),owned=player(s);if(!definition?.effect||!owned)return [];
  if(definition.effect==='heal')return s.cards.filter(c=>c.team===owned.team&&c.hp>0&&c.hp<c.maxHp);
  if(definition.effect==='execute')return s.cards.filter(c=>c.team!==owned.team&&c.hp>0&&c.hp<40);
  return owned.hp>0&&(definition.effect!=='boost'||owned.atk!==null)?[owned]:[];
 }
 function supportReason(s,index,targetId,turnReason){
  if(!Number.isInteger(index)||index<0||index>2)return 'Espaço de apoio inválido.';
- const slot=s.supports.blue[index],definition=slot&&supportCards.find(c=>c.id===slot.id);
+ const slot=hand(s)[index],definition=slot&&supportCards.find(c=>c.id===slot.id);
  if(!definition)return 'Nenhum apoio equipado.';
  if(!definition.effect)return definition.pending;
  if(slot.status!=='ready')return 'Este apoio já foi ativado nesta série.';
@@ -131,7 +140,7 @@ function supportReason(s,index,targetId,turnReason){
 }
 function activateSupport(s,index,targetId,now,resolveExecution,turnReason){
  if(!Number.isFinite(now)||supportReason(s,index,targetId,turnReason))return null;
- const slot=s.supports.blue[index],definition=supportCards.find(c=>c.id===slot.id),target=s.cards.find(c=>c.id===targetId),owned=player(s);
+ const slot=hand(s)[index],definition=supportCards.find(c=>c.id===slot.id),target=s.cards.find(c=>c.id===targetId),owned=player(s);
  const result={supportId:slot.id,actor:owned.id,target:target.id,damage:0,healed:0,defeated:false,roundWinner:null,winner:null};
  slot.targetId=target.id;slot.status=['boost','guard'].includes(definition.effect)?'armed':'spent';slot.activatedRound=s.round;s.revision++;
  let detail='';
@@ -154,6 +163,6 @@ function playerPass(s,now){return isPlayerTurn(s)&&pass(s,s.playerId,now);}
 function botPass(s,actorId,now){return current(s)?.controller==='bot'&&pass(s,actorId,now);}
 function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
-const api=Object.freeze({characters,roster,supportCards,create,start,current,next,player,isPlayerTurn,canPlayerAct,playerAttack,botAttack,playerPass,botPass,continueRound,pause,elapsed,opposite,equipSupport,removeSupport,supportTargets,supportReason,activateSupport,supportRewardReason,claimSupportReward,discardSupportReward,pendingSupportReward,seeSupportReward,attackPower,advance,resolveDamage});
+const api=Object.freeze({characters,roster,supportCards,create,start,current,next,player,humans,humanTeams,handTeam,hand,isPlayerTurn,canPlayerAct,playerAttack,botAttack,playerPass,botPass,continueRound,pause,elapsed,opposite,equipSupport,removeSupport,supportTargets,supportReason,activateSupport,supportRewardReason,claimSupportReward,discardSupportReward,pendingSupportReward,seeSupportReward,attackPower,advance,resolveDamage});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

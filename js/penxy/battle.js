@@ -123,7 +123,7 @@ function setupRound(s,now){
    ...(c.role==='Mago'?{mana:3}:{}),baseAtk,hits:c.hits,atk:baseAtk===null?null:baseAtk*c.hits,status:[],souls:0,
    // A segunda forma começa na reserva com a vida cheia da própria carta.
    ...(f?{reserveHp:f.maxHp,reserveForm:{name:f.name,role:f.role,maxHp:f.maxHp,baseAtk:f.baseAtk,hits:f.hits,atk:f.baseAtk*f.hits,speed:f.speed}}:{}),
-   controller:s.singlePlayer?(id===s.playerId?'player':'bot'):null};
+   controller:s.singlePlayer?(rules.humans(s).includes(id)?'player':'bot'):null};
  }));
  s.openingMarks=s.cards.filter(c=>['hunt','stone','book'].includes(c.skill)).map(c=>assignMark(s,c,now)).filter(Boolean);
  sortQueue(s);s.lastStrike=[];s.blockedTurn='';s.draw=false;
@@ -136,6 +136,8 @@ function start(s,now,choice){
  // Equipes vindas da tela de seleção: o jogador ocupa o lugar escolhido na equipe azul.
  const drafted=s.singlePlayer&&!!choice&&typeof choice==='object'&&!Array.isArray(choice)&&typeof choice.player==='string';
  if(drafted){
+  // v0.81.0: player2 (opcional) é o segundo jogador local, na mesma equipe ou na adversária.
+  if(choice.player2!==undefined&&choice.player2!==null&&(!/^(blue|red)-[0-3]$/.test(choice.player2)||choice.player2===choice.player))return false;
   if(!/^blue-[0-3]$/.test(choice.player)||!Array.isArray(choice.blue)||!Array.isArray(choice.red)||new Set([...choice.blue,...choice.red]).size!==8)return false;
   lineups={blue:choice.blue,red:choice.red};draft=choice.draft||null;
  }else if(s.singlePlayer){
@@ -149,10 +151,11 @@ function start(s,now,choice){
   s.playerId='blue-0';
  }
  for(const team of ['blue','red'])if(!Array.isArray(lineups[team])||lineups[team].length!==4||new Set(lineups[team]).size!==4||lineups[team].some(n=>!Number.isInteger(n)||n<0||n>=roster.length))return false;
- if(drafted){s.playerId=choice.player;s.draft=draft?JSON.parse(JSON.stringify(draft)):null;}
+ if(drafted){s.playerId=choice.player;s.humans=choice.player2?[choice.player,choice.player2]:[choice.player];s.draft=draft?JSON.parse(JSON.stringify(draft)):null;}
+ else s.humans=s.playerId?[s.playerId]:[];
  s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);beginTurn(s,now);
  if(s.draft?.bans?.length)record(s,'seleção','Banidos: '+s.draft.bans.map(b=>b.name).join(', ')+'.',now);
- record(s,'início','Série iniciada: vence quem alcançar 3 pontos.',now);return true;
+ record(s,'início','Série iniciada: vence quem alcançar 3 pontos.'+(s.humans.length>1?' Dois jogadores: '+s.humans.map((id,i)=>'Jogador '+(i+1)+' com '+byId(s,id).name).join(' e ')+'.':''),now);return true;
 }
 function participant(s,c){return !!c&&(!s.haunt||[s.haunt.owner,s.haunt.target].includes(c.id));}
 function markedTarget(s,c){
@@ -380,8 +383,16 @@ function tickEffects(s,now){
   if(c.hp&&c.lease&&s.turnNumber>=c.lease){delete c.lease;if(!allyWith(s,c,'immortal'))eliminate(s,c,null,now,true);}
  }
 }
+// Modo de 2 jogadores: o assento ativo (s.playerId) é a pessoa da vez; na vez de um bot, a pessoa da equipe dele
+// (com as duas na mesma equipe, fica a última que jogou). A mão de apoios mostrada é a da equipe do assento ativo.
+function seatFor(s,c){
+ const people=rules.humans(s);if(people.length<2||!c)return;
+ if(people.includes(c.id)){s.playerId=c.id;return;}
+ const mates=people.filter(id=>id.startsWith(c.team+'-'));if(mates.length===1)s.playerId=mates[0];
+}
+function seatNumber(s,id){const i=rules.humans(s).indexOf(id);return i<0?0:i+1;}
 function beginTurn(s,now){
- let c=current(s);s.blockedTurn='';
+ let c=current(s);s.blockedTurn='';seatFor(s,c);
  if(settleRound(s,now))return;
  if(!c.hp){advance(s,now);return;}
  const sleep=c.status.find(e=>e.type==='sleep');
@@ -620,6 +631,6 @@ function activateSupport(s,i,id,now){
 }
 function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s,now);beginTurn(s,now);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
-const api=Object.freeze({...rules,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

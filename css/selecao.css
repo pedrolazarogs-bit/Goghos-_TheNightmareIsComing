@@ -163,3 +163,18 @@ body.reduced .sel *,body.reduced .sel *:before,body.reduced .sel *:after{animati
 .sel-skill{width:46px;height:auto;filter:drop-shadow(0 3px 0 #0007)}
 .sel-focus-info dt{display:flex;align-items:center;gap:3px}
 .sel-focus-info dt img{height:16px;width:auto}
+
+/* v0.81.0: modo de jogo (1 ou 2 jogadores) e lugares do Jogador 2 */
+.sel-modo{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1430cc;backdrop-filter:blur(3px);color:#fff;text-align:center}
+.sel-modo h2{margin:0;font-size:54px;letter-spacing:2px;color:var(--sel-gold,#ffd34d);-webkit-text-stroke:2px var(--sel-ink,#1a1022);paint-order:stroke fill;text-transform:uppercase}
+.sel-modo p{max-width:620px;margin:0 16px;font:16px/1.45 system-ui,sans-serif;color:#dfe7ff}
+.sel-modo-opcoes{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin-top:10px;padding:0 16px}
+.sel-modo-opcoes button{display:flex;flex-direction:column;gap:6px;width:260px;padding:20px 18px 16px;border:3px solid var(--sel-ink,#1a1022);border-radius:22px;background:linear-gradient(160deg,#3a7bff,#1b3a99);color:#fff;cursor:pointer;box-shadow:0 6px 0 var(--sel-ink,#1a1022);transition:transform .15s,filter .15s}
+.sel-modo-opcoes button[data-modo=separados]{background:linear-gradient(160deg,#3a7bff 0 50%,#ff4d68 50% 100%)}
+.sel-modo-opcoes button[data-modo=mesmo]{background:linear-gradient(160deg,#2fc4ff,#3a5bff)}
+.sel-modo-opcoes button:hover,.sel-modo-opcoes button:focus-visible{transform:translateY(-3px);filter:brightness(1.12);outline:none}
+.sel-modo-opcoes b{font-size:24px;line-height:1.05;text-transform:uppercase}
+.sel-modo-opcoes small{font:13px system-ui,sans-serif;color:#eaf0ff}
+.sel-slot[data-human="2"] .sel-seat-name{background:#ff9d2e;color:#1a1022}
+.sel-slot[data-human="1"] .sel-seat-name{background:#2fd3ff;color:#1a1022}
+.sel[data-human="2"] .sel-title{color:#ffb03a}

@@ -163,3 +163,17 @@
 
 /* v0.80.0: retrato com a carta viva (SVG) no mesmo recorte da imagem */
 #portrait.penxy-portrait.live-card>svg{position:absolute;top:-68px;right:-7px;width:100%;height:auto;filter:drop-shadow(0 4px 3px #080c19)}
+/* v0.81.0: modo de 2 jogadores — aviso de vez e marcas J1/J2 nas cartas */
+#seat-banner{position:absolute;left:50%;top:38%;z-index:60;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 46px 14px;border:4px solid #1a1022;border-radius:26px;background:linear-gradient(160deg,#2fd3ff,#2a62e8);color:#fff;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.7);box-shadow:0 8px 0 #1a1022,0 0 40px #0008}
+#seat-banner[data-seat="2"]{background:linear-gradient(160deg,#ffb03a,#ff5d3a)}
+#seat-banner b{font-size:52px;line-height:1;letter-spacing:2px;-webkit-text-stroke:2px #1a1022;paint-order:stroke fill}
+#seat-banner span{font:600 18px system-ui,sans-serif}
+#seat-banner.visible{animation:seat-banner 1.7s cubic-bezier(.34,1.56,.64,1) forwards}
+@keyframes seat-banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}22%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(.96)}}
+body.reduced #seat-banner.visible{animation:none;opacity:1;transform:translate(-50%,-50%)}
+.combat-card .seat-tag{position:absolute;left:50%;top:2%;z-index:6;translate:-50% 0;padding:3px 10px 1px;border:3px solid #1a1022;border-radius:999px;background:#2fd3ff;color:#1a1022;font-size:22px;line-height:1;pointer-events:none;box-shadow:0 3px 0 #1a1022}
+.combat-card[data-human="2"] .seat-tag{background:#ffb03a}
+.combat-card.dead .seat-tag{opacity:.4}
+#battle-message[data-seat="2"]{border-color:#ffb03a}
+.arena-header .control[data-seat="2"] strong{color:#ffb03a}
+.arena-header .control[data-seat="1"] strong{color:#2fd3ff}

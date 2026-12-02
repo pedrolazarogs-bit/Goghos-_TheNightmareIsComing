@@ -1,3 +1,22 @@
+# v0.81.0
+
+- `node tests/dois_jogadores.test.js`:
+  - seleção: 1 pessoa e 7 bots no modo solo; nos modos de 2, o Jogador 2 fica em `blue-1` (mesmo time) ou `red-2` (times separados), com 6 bots, e a seleção devolve `player2`;
+  - o motor recusa o Jogador 2 no mesmo lugar do Jogador 1 ou num lugar inválido;
+  - mesmo time: as duas pessoas jogam na própria vez e o assento ativo é a pessoa da vez;
+  - times separados: na vez de um bot, o assento ativo é a pessoa da equipe dele e a mão é a dessa equipe; no reset de velocidade, cada equipe recebe a própria carta;
+  - 1 jogador: só a equipe azul recebe apoios;
+  - uma série inteira nos times separados termina sem erro.
+- `node tests/v081.test.js`: estátua da Rayvilin com a arte da carta e tempo limite; proteção de 45 s; chaves novas; interface de 2 jogadores.
+- `node scripts/check-dois-jogadores-browser.js`, pela interface:
+  - sem modo no endereço, a seleção pergunta o modo (3 opções) e espera; times separados mostra “Jogador 2” na equipe vermelha;
+  - times separados: a seleção mostra “VEZ DO JOGADOR 2!”; na batalha há 6 bots e as marcas J1 e J2; o Jogador 1 (azul) e o Jogador 2 (vermelho) jogam cada um na sua vez, com o aviso “VEZ DO JOGADOR N”, a mensagem “Jogador N · sua vez” e o nome no topo;
+  - mesmo time por `?jogadores=2&times=mesmo`: as duas pessoas na equipe azul e a vermelha toda de bots;
+  - nenhum erro no console.
+- Continuam passando: `check-selecao-browser`, `check-v080-browser`, `check-ia-browser`, `check-sheriff-dashow-browser` e `check-v077-browser`. `tests/v073.test.js` foi atualizado para a chave nova da Rayvilin.
+- Partidas longas automáticas (3 de até 7 min): neste ambiente sem placa de vídeo, a Estátua roda a cerca de 3 quadros por segundo e leva até ~25 s; não houve travamento sem fim.
+- Os testes de unidade continuam passando, menos as falhas antigas (`battle_lab`, `supports`, `live_card_values`, `penxy_arena`, `profile_skills`).
+
 # v0.80.0
 
 - `node tests/v080.test.js`: os três efeitos estão carregados com a chave nova; Mike é a v0.4.0 e mira na moldura; DD-X e Elish têm os ajustes da arena (moldura, cancelamento, dano real por golpe); a divisão do dano dá 45 + 45 e 22 + 22 + 22 + 24.

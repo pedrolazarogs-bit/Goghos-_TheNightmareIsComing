@@ -22,25 +22,36 @@ const ORDER=Object.freeze([
  ...['blue-0','red-0','red-1','blue-1','blue-2','red-2','red-3','blue-3'].map(seat=>Object.freeze({type:'pick',seat}))
 ]);
 const seatById=id=>SEATS.find(seat=>seat.id===id)||null;
+// Modo de 2 jogadores (v0.81.0): o Jogador 1 fica no lugar de sempre (blue-2); o Jogador 2 entra na mesma equipe
+// (blue-1) ou na adversária (red-2). Os outros lugares continuam com bots.
+const MODES=Object.freeze({solo:null,mesmo:'blue-1',separados:'red-2'});
+function seatsFor(mode='solo'){
+ const second=MODES[mode]??null;
+ return Object.freeze(SEATS.map(seat=>seat.controller==='player'?Object.freeze({...seat,name:second?'Jogador 1':'Jogador',human:1}):
+  seat.id===second?Object.freeze({...seat,name:'Jogador 2',controller:'player',human:2}):seat));
+}
+const seatsOf=s=>s?.seats||SEATS;
+const seatIn=(s,id)=>seatsOf(s).find(seat=>seat.id===id)||null;
 // Força impressa usada só para orientar os bots: vida, dano total e velocidade.
 function power(c){
  const atk=c.baseAtk===null||c.baseAtk===undefined?120:c.baseAtk*(c.hits||1);
  return Math.round((c.maxHp||300)/4+atk+(c.speed??4)*20);
 }
-function create(deck){
+function create(deck,options={}){
  if(!Array.isArray(deck)||deck.length<ORDER.length)throw new Error('A seleção precisa de pelo menos '+ORDER.length+' personagens.');
- return {phase:'draft',step:0,names:deck.map(c=>c.name),power:deck.map(power),bans:[],picks:{},history:[]};
+ const mode=MODES[options.mode]!==undefined?options.mode:'solo';
+ return {phase:'draft',step:0,mode,seats:seatsFor(mode),names:deck.map(c=>c.name),power:deck.map(power),bans:[],picks:{},history:[]};
 }
 function current(s){
  if(s.phase!=='draft')return null;
  const entry=ORDER[s.step];
- return {...entry,index:s.step,seat:seatById(entry.seat),number:ORDER.slice(0,s.step+1).filter(o=>o.type===entry.type).length,total:ORDER.filter(o=>o.type===entry.type).length};
+ return {...entry,index:s.step,seat:seatIn(s,entry.seat),number:ORDER.slice(0,s.step+1).filter(o=>o.type===entry.type).length,total:ORDER.filter(o=>o.type===entry.type).length};
 }
 function statusOf(s,index){
  const ban=s.bans.find(b=>b.index===index);
- if(ban)return {type:'ban',seat:seatById(ban.seat)};
+ if(ban)return {type:'ban',seat:seatIn(s,ban.seat)};
  const seat=Object.keys(s.picks).find(id=>s.picks[id]===index);
- return seat?{type:'pick',seat:seatById(seat)}:null;
+ return seat?{type:'pick',seat:seatIn(s,seat)}:null;
 }
 function available(s){return s.names.map((_,i)=>i).filter(i=>!statusOf(s,i));}
 function act(s,seatId,index,how='jogador'){
@@ -69,9 +80,10 @@ function autoChoice(s,random=Math.random){
 function lineups(s){
  if(s.phase!=='done')return null;
  const team=name=>SEATS.filter(seat=>seat.team===name).sort((a,b)=>a.slot-b.slot).map(seat=>s.picks[seat.id]);
- return {blue:team('blue'),red:team('red'),player:SEATS.find(seat=>seat.controller==='player').id};
+ const second=seatsOf(s).find(seat=>seat.human===2);
+ return {blue:team('blue'),red:team('red'),player:SEATS.find(seat=>seat.controller==='player').id,...(second?{player2:second.id}:{})};
 }
-const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,seatById,power,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
+const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,seatsFor,seatIn,seatById,power,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
  playerSeat:()=>SEATS.find(seat=>seat.controller==='player')});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosSelecao=api;
 })(globalThis);

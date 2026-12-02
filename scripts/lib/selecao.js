@@ -14,16 +14,22 @@ async function vezDoJogador(page){
  return handle.jsonValue();
 }
 // Bane o primeiro disponível (preservando o personagem desejado) e escolhe o desejado, se ainda estiver livre.
-async function concluirSelecao(page,{personagem=null,iniciar=true}={}){
+// modo (v0.81.0): 'solo', 'mesmo' ou 'separados'; com dois jogadores, o teste escolhe pelos dois lugares.
+async function concluirSelecao(page,{personagem=null,iniciar=true,modo='solo'}={}){
  await page.locator('#selecao').waitFor();
+ const pergunta=page.locator('.sel-modo [data-modo="'+modo+'"]');
+ if(await pergunta.count())await pergunta.click();
+ else if(modo!=='solo')await page.evaluate(m=>window.GoghosSelecaoTela.escolherModo?.(m),modo);
  for(;;){
   const turn=await vezDoJogador(page);
   if(turn.done)break;
   const free=page.locator('.sel-pick[data-status=""]');
-  let target=turn.type==='pick'&&personagem?page.locator('.sel-pick[data-status=""][aria-label^="'+personagem+', "]'):null;
+  // personagem pode ser uma lista (2 jogadores): cada escolha usa o primeiro nome da lista ainda livre.
+  let target=null;
+  for(const name of turn.type==='pick'&&personagem?[].concat(personagem):[]){const t=page.locator('.sel-pick[data-status=""][aria-label^="'+name+', "]');if(await t.count()){target=t;break;}}
   if(!target||!await target.count()){
    const labels=await free.evaluateAll(list=>list.map(b=>b.getAttribute('aria-label')));
-   const index=labels.findIndex(label=>!personagem||!label.startsWith(personagem+', '));
+   const index=labels.findIndex(label=>!personagem||![].concat(personagem).some(name=>label.startsWith(name+', ')));
    target=free.nth(Math.max(0,index));
   }
   if(!await target.evaluate(b=>b.classList.contains('is-selected')))await target.click();
