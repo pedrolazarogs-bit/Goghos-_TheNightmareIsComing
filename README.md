@@ -1,8 +1,12 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.72.0 — Sheriff verde e Dashow × WOHS**
+**v0.73.0 — Filas alinhadas e a Rayvilin Górgona**
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+**Filas alinhadas.** As duas equipes agora ficam no mesmo chão, sem cartas tortas: em cada fila, o topo e a base das cartas seguem uma reta e as cartas diminuem por igual rumo ao fundo. A sua equipe subiu um pouco na perspectiva, e as cartas da frente das duas equipes ficam na mesma altura, uma de frente para a outra.
+
+**Rayvilin, a Górgona.** Efeitos novos com clima de mitologia grega: o Oxtail é o açoite do rabo de serpente, com quadros de vaso de figuras negras. Na Estátua, as Moiras lançam o dado e o olhar da Górgona transforma a carta em mármore, no contorno real da arte. Quando o alvo resiste, o escudo de bronze de Perseu devolve o olhar. Um aliado pode quebrar a pedra (“LIBERTO!”); se ninguém quebrar, o açoite despedaça a estátua. O número do Oxtail agora é o dano real.
 
 **Sheriff verde.** Novo Assassin na arena, com a carta virgem e a estrela enviadas. No **I Magnum**, ele rola um d6: com 1, 2 ou 3 o alvo é eliminado na hora; com 4, 5 ou 6 o tiro passa raspando. No lugar da esquiva, o **Duelista**: quem ataca o Sheriff rola um d6 e, com 4, 5 ou 6, o Sheriff saca primeiro e elimina o atacante. Tudo em clima de faroeste, com tela em sépia, dado 3D, BANG e o carimbo “ELIMINADO”.
 
@@ -50,7 +54,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.72.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.73.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

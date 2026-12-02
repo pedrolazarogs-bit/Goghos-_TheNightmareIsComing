@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## v0.73.0 — Filas alinhadas e a Rayvilin Górgona
+
+- **Filas alinhadas:** as cartas de cada equipe estavam tortas. O topo e a base das molduras dobravam na segunda carta, e a escala diminuía de forma irregular. A equipe vermelha também parecia flutuar mais ao fundo que a azul. Agora as duas equipes estão no mesmo chão, com um horizonte comum no topo do piso. Em cada fila, o topo e a base das molduras seguem retas que convergem para um ponto de fuga, e as cartas diminuem por igual: a de trás tem 60% da altura da da frente.
+  - A equipe do jogador subiu cerca de 40 px na perspectiva (base da carta da frente de 702 para 660) e ficou um pouco menor, como quem foi para trás no campo.
+  - As duas filas se espelham, com a mesma inclinação. As cartas da frente das duas equipes ficam com o centro na mesma altura.
+  - Cada carta de trás continua com uma boa parte à mostra: 88%, 72% e 61% na azul; 91%, 74% e 63% na vermelha.
+  - A geometria sai de `scripts/perspectiva-filas.py`: ajuste os números lá e rode com `--gravar`.
+- **Rayvilin, a Górgona:** efeitos novos enviados pelo autor (`rayvilin-efeitos.js`), agora em `js/penxy/efeito-rayvilin.js`, com a mesma API.
+  - **Oxtail:** o açoite do rabo de serpente, com quadros de vaso grego de figuras negras e a placa de mármore com o nome do golpe. O número mostrado é o dano real (antes aparecia 130 mesmo contra a armadura do Cavaleiro), e só uma vez.
+  - **Estátua:** templo com colunas jônicas, a cabeleira de serpentes, o olhar petrificante e o dado das Moiras. Com 1, 2 ou 3, a carta vira mármore no contorno real da arte, com o medalhão da Górgona no lado que fica à mostra. Com 4, 5 ou 6, o escudo de bronze de Perseu devolve o olhar.
+  - **Libertação e execução:** rachaduras douradas e “LIBERTO!” quando um aliado quebra a pedra. Quando não quebram a tempo, o açoite inevitável despedaça a estátua.
+  - Integração: cancelamento e pausa da arena, pontos da arte (olhos, serpente, rabo, estrela) medidos na moldura pintada e contorno real da carta. A estátua é recortada na arte da carta em SVG; a versão anterior virava um retângulo. A execução e a remoção da estátua sempre terminam, mesmo se a ação for cancelada no meio, e não prendem o turno.
+- Testes novos: `tests/v073.test.js` (retas, espelho e chão comum lidos do CSS, gerador em dia e ganchos da Rayvilin) e `scripts/check-rayvilin-browser.js` (`npm run test:rayvilin`). `test:perspectiva` agora confere as retas e o alinhamento.
+
 ## v0.72.0 — Sheriff verde e Dashow × WOHS
 
 Efeitos enviados pelo autor (`sheriff-efeitos.js` e a nova versão de `dashow-efeitos.js`), agora em `js/penxy/sheriff-fx.js` e `js/penxy/dashow-fx.js`. Os valores numéricos continuam os da versão atual.

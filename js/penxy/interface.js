@@ -779,9 +779,9 @@ function perform(targetId,controller='player',mana){
  const rayvilinRoll=actor.skill==='stone'&&victim.skill!=='immune'&&!victim.status.some(e=>e.type==='stone')?Efeitos.estatua.rolar().dado:null;
  // Sheriff (v0.72.0): os dados do I Magnum e do Duelista saem antes da animação; o ensaio diz quem cai de fato.
  const magnum=M.prepareMagnum(actor),duel=M.prepareDuel(actor,victim),heart=actor.skill==='switch'&&!!actor.secondForm;
- const plan=magnum||duel||actor.skill==='switch'?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
+ const plan=magnum||duel||actor.skill==='switch'||actor.skill==='stone'?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
  const planned=plan?.result||null,landed=!planned||planned.damage>0;
- const ownNumber=['combo','celestial','air','oni','hunt','aim','duel','switch'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
+ const ownNumber=['combo','celestial','air','oni','hunt','aim','duel','switch','stone'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
  let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null;
  target.classList.remove('tc-hit');
  function impact(){
@@ -879,7 +879,8 @@ function perform(targetId,controller='player',mana){
     await Efeitos.espadaPrimordial(source,target,{...effectOptions(signal),dano:actor.baseAtk,onImpacto:impact});
    }else if(visuals&&actor.skill==='stone'&&window.Efeitos?.oxtail){
     say('Oxtail · Rayvilin → '+victim.name);
-    await Efeitos.oxtail(source,target,{...effectOptions(signal),dano:actor.baseAtk,onImpacto:impact});
+    // O número do açoite é o dano real (armadura, esquiva e proteção mudam o valor); com 0, o efeito não mostra número.
+    await Efeitos.oxtail(source,target,{...effectOptions(signal),dano:planned?planned.damage:actor.baseAtk,onImpacto:impact});
     if(result?.rayvilin&&await whenPlaying(signal)&&fullEffects())
      await Efeitos.estatua(source,target,{...effectOptions(signal),dado:result.rayvilin.dado});
    }else if(visuals&&actor.skill==='armor'){

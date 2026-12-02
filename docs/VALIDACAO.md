@@ -1,3 +1,13 @@
+# Filas alinhadas e Rayvilin v0.73.0
+
+- Linhas-guia sobre o campo (topo, meio e base das molduras de cada fila): na v0.72.0, as linhas dobravam na segunda carta (inclinação da base −0,19 → −0,32 → −0,32 na azul). Agora a inclinação é constante (−0,219 na base e 0,156 no topo da azul; 0,213 e −0,152 na vermelha), e as filas se espelham.
+- `node tests/v073.test.js`: lê a geometria do CSS e confere as retas, a escala em progressão (a de trás com 60%), o espelhamento, o centro das cartas da frente na mesma altura, o chão comum e que o CSS bate com `scripts/perspectiva-filas.py`; confere também os ganchos da Rayvilin.
+- `npm run test:perspectiva` (navegador) mede as molduras depois que as cartas param de deslizar e confere as mesmas regras; passou 3 vezes seguidas. `npm run test:sobreposicao` passou nos 14 casos com 0,00% pintado sobre as cartas da frente.
+- `npm run test:rayvilin` (navegador): Oxtail e Estátua (dado 2) pela interface; o mármore cobre a carta e fica de fora nas margens transparentes (não é um retângulo); o medalhão aparece; com os resgates falhando, a Rayvilin executa a estátua na vez dela e a carta sai de cena sem sobrar mármore; a libertação devolve a carta; uma execução cancelada termina em menos de 2 s sem sobrar camada. Passou 3 vezes.
+- Duas partidas com a Rayvilin nas duas equipes e dados sorteados: 7 petrificações, sem erro de página e sem turno travado.
+- Regressão aprovada: `test:selecao`, `test:rodadas`, `test:sheriff-dashow`, `check-zzus-browser`, `check-arena-music` e os testes de unidade (seleção, velocidade, cartas virgens, Sheriff, efeitos v0.67.0 e v0.72.0, menu, Striker).
+- Falhas anteriores, iguais na v0.72.0: `battle_lab`, `supports`, `live_card_values`, `profile_skills` e `penxy_arena` (este é aleatório e para nas linhas 23 ou 31 nas duas versões).
+
 # Sheriff verde e Dashow × WOHS v0.72.0
 
 - `node tests/sheriff.test.js`: Magnum com 1 e 3 elimina e com 4 e 6 erra; Retaguarda do Mike e imunidade do Zeneerian seguram o tiro; Duelista com 1–3 deixa o ataque acertar e com 4–6 elimina o atacante, também no Cardume do DD-X; o Duelista substitui a esquiva; Zeneerian ignora o Duelista; o bot do Sheriff tem alvo. Rodou 8 vezes seguidas sem falha.

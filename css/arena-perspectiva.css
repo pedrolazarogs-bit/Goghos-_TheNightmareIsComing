@@ -2,20 +2,24 @@
    Cada equipe forma uma fila em profundidade: a carta da frente é a maior e as seguintes diminuem e sobem rumo ao centro.
    Azul: frente à esquerda. Vermelha: espelhada e mais distante, com a frente à direita.
    A profundidade (data-depth) é a ordem entre as cartas vivas; quando uma cai, as de trás avançam.
-   Os tamanhos mudam por largura/altura (não por transform), para os efeitos medirem a carta como ela aparece. */
+   Os tamanhos mudam por largura/altura (não por transform), para os efeitos medirem a carta como ela aparece.
+   v0.73.0: filas alinhadas. As duas equipes estão no mesmo chão (horizonte comum no topo do piso); cada fila converge
+   para um ponto de fuga, então topo e base das molduras caem em retas e a escala diminui por igual. A equipe do
+   jogador subiu ~40 px e as cartas da frente das duas equipes ficam com o centro na mesma altura.
+   As linhas abaixo são geradas por scripts/perspectiva-filas.py (ajuste lá e rode com --gravar). */
 .single-player-arena .team,.single-player-arena .team.blue,.single-player-arena .team.red{display:block;transform:none;justify-content:initial}
 .single-player-arena .team .combat-card,.single-player-arena .team .combat-card+.combat-card{position:absolute;margin:0;transform-origin:50% 100%;
  transition:transform .35s var(--spring),filter .25s,left .5s var(--ease-out),top .5s var(--ease-out),width .5s var(--ease-out),height .5s var(--ease-out)}
-.single-player-arena .team.blue{left:15.2px;top:331.0px;width:495.2px;height:399.3px}
-.single-player-arena .team.blue .combat-card[data-depth="0"]{left:0.0px;top:0.0px;width:239.6px;height:399.3px;z-index:14}
-.single-player-arena .team.blue .combat-card[data-depth="1"]{left:129.0px;top:26.9px;width:210.6px;height:351.0px;z-index:13}
-.single-player-arena .team.blue .combat-card[data-depth="2"]{left:257.7px;top:69.2px;width:165.2px;height:275.3px;z-index:12}
-.single-player-arena .team.blue .combat-card[data-depth="3"]{left:356.4px;top:86.2px;width:138.7px;height:231.2px;z-index:11}
-.single-player-arena .team.red{left:886.3px;top:295.4px;width:406.1px;height:327.9px}
-.single-player-arena .team.red .combat-card[data-depth="0"]{left:209.4px;top:0.0px;width:196.7px;height:327.9px;z-index:14}
-.single-player-arena .team.red .combat-card[data-depth="1"]{left:127.9px;top:22.1px;width:172.8px;height:287.9px;z-index:13}
-.single-player-arena .team.red .combat-card[data-depth="2"]{left:59.8px;top:57.7px;width:134.9px;height:224.9px;z-index:12}
-.single-player-arena .team.red .combat-card[data-depth="3"]{left:0.0px;top:71.9px;width:113.5px;height:189.2px;z-index:11}
+.single-player-arena .team.blue{left:21.7px;top:309.3px;width:501.2px;height:377.6px}
+.single-player-arena .team.blue .combat-card[data-depth="0"]{left:0.0px;top:0.0px;width:226.6px;height:377.6px;z-index:14}
+.single-player-arena .team.blue .combat-card[data-depth="1"]{left:166.1px;top:32.0px;width:185.4px;height:308.9px;z-index:13}
+.single-player-arena .team.blue .combat-card[data-depth="2"]{left:281.0px;top:54.1px;width:156.8px;height:261.4px;z-index:12}
+.single-player-arena .team.blue .combat-card[data-depth="3"]{left:365.3px;top:70.3px;width:135.9px;height:226.6px;z-index:11}
+.single-player-arena .team.red{left:869.5px;top:341.5px;width:417.0px;height:308.4px}
+.single-player-arena .team.red .combat-card[data-depth="0"]{left:232.0px;top:0.0px;width:185.0px;height:308.4px;z-index:14}
+.single-player-arena .team.red .combat-card[data-depth="1"]{left:126.5px;top:26.1px;width:151.4px;height:252.3px;z-index:13}
+.single-player-arena .team.red .combat-card[data-depth="2"]{left:53.5px;top:44.2px;width:128.1px;height:213.5px;z-index:12}
+.single-player-arena .team.red .combat-card[data-depth="3"]{left:0.0px;top:57.4px;width:111.0px;height:185.0px;z-index:11}
 /* Área de clique no formato da carta (o botão em si não recebe o ponteiro). Teclado e leitores de tela continuam no botão. */
 .single-player-arena .team .combat-card{pointer-events:none}
 .single-player-arena .team .combat-card>.card-hit{position:absolute;left:10.35%;top:13.44%;width:79.30%;height:79.45%;clip-path:polygon(50.0% 0.0%,74.1% 10.8%,86.9% 10.1%,92.0% 16.5%,99.9% 21.3%,91.9% 31.0%,91.9% 50.0%,91.9% 62.6%,97.5% 69.0%,94.3% 72.2%,98.1% 82.3%,96.8% 82.5%,86.5% 81.8%,76.2% 88.4%,69.3% 87.8%,50.3% 100.0%,48.9% 99.6%,30.9% 87.8%,23.7% 88.4%,13.4% 81.8%,2.0% 82.4%,5.8% 72.2%,2.5% 69.0%,8.1% 62.6%,8.1% 50.0%,8.1% 31.0%,0.2% 21.2%,8.1% 16.4%,13.1% 10.1%,25.8% 10.8%);pointer-events:auto;cursor:pointer}

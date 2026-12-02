@@ -52,6 +52,8 @@ O acabamento da arena de computador fica em `css/arena-theme.css`, carregado por
 
 A disposição das cartas fica em `css/arena-perspectiva.css`, carregado depois de `arena-theme.css`. `renderTeam` grava `data-depth` com a ordem entre as cartas vivas, e o CSS dá a cada profundidade posição, largura, altura e camada. Mantenha a proporção 0,6 do botão: auras e áreas de clique usam porcentagem dessa caixa. Não escale as cartas com `transform` para criar profundidade; use largura e altura, para os efeitos medirem a carta corretamente. O botão não recebe o ponteiro; quem recebe é `.card-hit`, recortado na moldura.
 
+Desde a v0.73.0, as posições e tamanhos de cada profundidade saem de `scripts/perspectiva-filas.py` (horizonte comum, ponto de fuga por fila, escala 1/(1+i·K)). Não edite essas linhas à mão: mude os números do script e rode `python3 scripts/perspectiva-filas.py --gravar`. `tests/v073.test.js` e `npm run test:perspectiva` conferem que as filas continuam em linha reta e espelhadas.
+
 Efeitos desenhados numa camada global que pertencem a uma carta (marcas, auras, selos) devem ficar atrás das cartas da frente. Nos módulos com lista de itens, defina `owner` no item, e o laço de quadros chama `GoghosCardShape.behind`. Em laços próprios, chame `behind(g, carta)` dentro de `save()`/`restore()`. Posicione selos com `GoghosCardShape.freeSide(carta)`. Execute `npm run test:sobreposicao` ao criar ou alterar uma marca.
 
 ## Efeitos recebidos (v0.67.0)

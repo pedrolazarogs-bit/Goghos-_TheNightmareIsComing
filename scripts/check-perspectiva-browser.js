@@ -27,6 +27,25 @@ s.cards.find(c=>c.id==='red-0').hp=1;s.order=[s.playerId,...s.order.filter(i=>i!
    for(let i=1;i<4;i++)assert(dir*(row[i].x-row[i-1].x)>0,team+': a fila avança para o centro');
   }
   assert(boxes['red-0'].w<boxes['blue-0'].w,'A equipe vermelha está mais distante');
+  // v0.73.0: filas alinhadas. Topo e base das molduras de cada fila caem em retas (mesma inclinação entre vizinhas),
+  // as duas filas se espelham e as cartas da frente ficam com o centro na mesma altura; a equipe do jogador subiu.
+  // As cartas deslizam e entram em cena (transições e animações finitas): mede depois que tudo para.
+  await page.waitForFunction(()=>[...document.querySelectorAll('[data-battle-card]')].every(b=>!b.getAnimations({subtree:true}).some(a=>a.playState==='running'&&(/^card-deal/.test(a.animationName)||['left','top','width','height'].includes(a.transitionProperty)||(a.effect?.target===b&&a.effect.getComputedTiming().endTime!==Infinity)))),null,{timeout:10000});
+  const frames=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-battle-card]')].map(b=>{const f=GoghosCardShape.bounds(b);return [b.dataset.battleCard,{cx:f.x+f.w/2,top:f.y,bot:f.y+f.h,mid:f.y+f.h/2,h:f.h}];})));
+  const slopes={};
+  for(const team of ['blue','red']){
+   const row=[0,1,2,3].map(i=>frames[team+'-'+i]);
+   for(const edge of ['top','bot']){
+    const k=[1,2,3].map(i=>(row[i][edge]-row[i-1][edge])/(row[i].cx-row[i-1].cx));
+    assert(Math.max(...k)-Math.min(...k)<0.01,team+': '+edge+' das molduras em linha reta ('+k.map(v=>v.toFixed(3))+')');
+    slopes[team+edge]=k[0];
+   }
+   const ratio=[1,2,3].map(i=>row[i].h/row[i-1].h);
+   for(let i=1;i<3;i++)assert(ratio[i]>ratio[i-1]-0.001,team+': a escala diminui em progressão de perspectiva');
+  }
+  assert(Math.abs(slopes.bluebot+slopes.redbot)<0.02&&Math.abs(slopes.bluetop+slopes.redtop)<0.02,'As duas filas se espelham');
+  assert(Math.abs(frames['blue-0'].mid-frames['red-0'].mid)<8,'Cartas da frente com o centro na mesma altura');
+  assert(frames['blue-0'].bot<=665,'A equipe do jogador subiu');
   // O clique no centro de uma carta de trás chega a ela, não à vizinha da frente.
   await page.locator('[data-battle-card="red-2"]').click();
   assert.equal(await page.locator('[data-battle-card="red-2"].tc-sel').count(),1,'Carta de trás selecionável');
@@ -51,7 +70,7 @@ s.cards.find(c=>c.id==='red-0').hp=1;s.order=[s.playerId,...s.order.filter(i=>i!
   for(const s of slots)assert(!(s.x<front.x+front.width&&s.x+s.w>front.x&&s.y<front.y+front.height),'Os apoios não cobrem a vida da carta da frente');
   await page.locator('#support-hand button').first().hover();
   assert(await page.locator('#support-hand button').first().evaluate(b=>getComputedStyle(b).transform!=='none'));
-  console.log('PASS perspectiva: quatro profundidades por equipe, vermelha mais distante, clique na carta de trás, avanço quando a da frente cai e apoios em zigue-zague.');
+  console.log('PASS perspectiva: filas em linha reta e espelhadas, quatro profundidades por equipe, vermelha mais distante, clique na carta de trás, avanço quando a da frente cai e apoios em zigue-zague.');
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
