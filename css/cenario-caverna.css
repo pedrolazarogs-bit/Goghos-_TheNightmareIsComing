@@ -5,6 +5,7 @@
 .single-player-arena.cenario-caverna .sky{background:#160b10;overflow:hidden}
 .single-player-arena.cenario-caverna .sparkles{display:none}
 .cv-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+body:not(.cenario-caverna) .cv-scene{display:none}
 
 /* Cascata: escamas descem um período (46 px) em loop contínuo, com brilho que corre por cima. */
 .cv-flow{animation:cv-flow 1.15s linear infinite}

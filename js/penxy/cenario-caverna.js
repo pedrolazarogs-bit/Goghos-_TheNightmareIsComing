@@ -1,4 +1,4 @@
-// Cenário "Caverna do Trono" (v0.82.0): fundo original da arena inspirado na referência enviada pelo autor —
+// Cenário "Caverna do Trono" (v0.82.0; sorteado com o mapa de Cristais a cada série desde a v0.82.1): fundo original da arena inspirado na referência enviada pelo autor —
 // caverna de estalactites, cascata de lava caindo num portal com chifres, trono no alto da escadaria.
 // Tudo é desenhado em vetor (nítido em qualquer tela) com sementes fixas; as animações são CSS em loop
 // (css/cenario-caverna.css) e param com "Movimento reduzido". Ocupa a faixa acima do horizonte (1600 × 500).
@@ -156,10 +156,22 @@ function build(){
 function mount(sky=document.querySelector('.sky')){
  if(!sky||sky.querySelector('.cv-scene'))return false;
  sky.insertAdjacentHTML('afterbegin',build());
- document.body.classList.add('cenario-caverna');
  return true;
 }
-const api=Object.freeze({build,mount,PORTAL});
+// Mapas da batalha (v0.82.1): cada série sorteia um. "?mapa=caverna|cristais" fixa o mapa (testes e preferência).
+const MAPAS=Object.freeze(['cristais','caverna']);
+function escolher(random=Math.random,pedido=''){
+ return MAPAS.includes(pedido)?pedido:MAPAS[Math.min(MAPAS.length-1,Math.floor(random()*MAPAS.length))];
+}
+function sortear(random=Math.random){
+ const pedido=new URLSearchParams(location.search).get('mapa')||'';
+ const mapa=escolher(random,pedido);
+ if(mapa==='caverna')mount();
+ document.body.classList.toggle('cenario-caverna',mapa==='caverna');
+ document.body.dataset.mapa=mapa;
+ return mapa;
+}
+const api=Object.freeze({build,mount,escolher,sortear,MAPAS,PORTAL});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
-else{root.GoghosCenarioCaverna=api;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>mount());else mount();}
+else{root.GoghosCenarioCaverna=api;root.GoghosMapas=api;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>sortear());else sortear();}
 })(typeof globalThis!=='undefined'?globalThis:this);

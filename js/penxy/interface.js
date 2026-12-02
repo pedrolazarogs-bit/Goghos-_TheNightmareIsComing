@@ -487,6 +487,7 @@ function openDialog(kind,title,body,actions=[]){
 }
 function beginSeries(choice){
   if(!M.start(state,now(),choice))return false;
+  window.GoghosMapas?.sortear();   // v0.82.1: cada série sorteia o mapa (Cristais ou Caverna do Trono)
   music.startArenaSeries();
   if(state.cards.some(c=>c.skill==='hunt')){draktarAudio();DraktarFX.unlock();}
   window.Efeitos?.prepararSom();FX.unlock();if(state.cards.some(c=>c.skill==='celestial')){unicornAudio();UnicornFX.unlock();}if(state.cards.some(c=>c.skill==='protect'))ZFX.unlock();

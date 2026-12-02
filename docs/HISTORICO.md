@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## v0.82.1 — Mapa sorteado a cada série
+
+- A batalha agora tem **dois mapas**: **Cristais** (o cenário de antes, com o piso xadrez rosa) e **Caverna do Trono** (lava e piso de pedra). Cada série sorteia um deles ao começar, com a mesma chance; uma nova série sorteia de novo.
+- O cenário só aparece na batalha: menu, seleção e as outras páginas não mudam.
+- Para fixar um mapa (testes ou preferência): `?mapa=cristais` ou `?mapa=caverna` no endereço.
+
 ## v0.82.0 — Cenário Caverna do Trono
 
 - **Fundo novo, animado em loop:** a arena agora acontece numa caverna vulcânica criada a partir da referência enviada — estalactites e estalagmites com contorno de lava, uma cascata de lava descendo até um portal circular abraçado por dois chifres e asas de espinhos, um trono no alto e a escadaria de pedra que desce até a arena.

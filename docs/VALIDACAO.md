@@ -1,3 +1,8 @@
+# v0.82.1
+
+- `node tests/v082.test.js`: lista de mapas (Cristais e Caverna), sorteio pelos dois lados, `?mapa=` fixa e valor inválido cai no sorteio; a caverna some fora do mapa dela; a série chama o sorteio.
+- `node scripts/check-cenario-browser.js`: com `?mapa=caverna`, as mesmas conferências da v0.82.0; com `?mapa=cristais`, a batalha fica sem a caverna e com o fundo de cristais; sem `?mapa=`, 40 sorteios trazem os dois mapas e iniciar a série sorteia uma vez; nenhum erro no console.
+
 # v0.82.0
 
 - `node tests/v082.test.js`: a cena é sempre a mesma (sementes fixas), tem cascata com escamas em loop de 46 px, portal, 46 brasas e 6 gotas, sem números inválidos nem SMIL; piso com lajes e rejunte de lava, ainda com a animação do piso; chaves novas no HTML.

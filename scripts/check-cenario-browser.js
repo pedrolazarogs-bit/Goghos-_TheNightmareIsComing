@@ -2,7 +2,9 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {lista}=require('./lib/selecao');
-const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
+const base=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
+const comMapa=m=>{const u=new URL(base);u.searchParams.set('mapa',m);return u.href;};
+const arena=comMapa('caverna');
 (async()=>{
  const browser=await chromium.launch();
  try{
@@ -37,7 +39,29 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   await red.waitForSelector('.sky svg.cv-scene',{state:'attached'});
   const parado=await red.evaluate(()=>['.cv-flow','.cv-ember','.floor'].map(s=>getComputedStyle(document.querySelector(s)).animationName));
   assert.deepEqual(parado,['none','none','none']);
+  // Mapa de Cristais: sem a caverna, com o fundo e o piso originais.
+  const cr=await browser.newPage({viewport:{width:1600,height:900}});
+  cr.on('pageerror',e=>errors.push(String(e)));
+  await cr.goto(lista(comMapa('cristais')));
+  await cr.getByRole('button',{name:'Iniciar batalha'}).click();
+  await cr.waitForFunction(()=>window.GoghosBattle?.snapshot().phase==='active');
+  const c=await cr.evaluate(()=>({mapa:document.body.dataset.mapa,classe:document.body.classList.contains('cenario-caverna'),
+   sky:getComputedStyle(document.querySelector('.sky')).backgroundImage,cena:document.querySelector('.cv-scene')}));
+  assert.equal(c.mapa,'cristais');assert(!c.classe&&c.cena===null&&c.sky.includes('cristais.webp'));
+  // Sem "?mapa=", cada série sorteia: com o sorteio forçado, os dois mapas aparecem.
+  const so=await browser.newPage({viewport:{width:1600,height:900}});
+  so.on('pageerror',e=>errors.push(String(e)));
+  await so.goto(lista(base));
+  const sorteados=await so.evaluate(()=>[0.1,0.9,0.4,0.6].map(v=>GoghosMapas.sortear(()=>v)));
+  assert.deepEqual(sorteados,['cristais','caverna','cristais','caverna']);
+  const vistos=new Set(await so.evaluate(()=>Array.from({length:40},()=>GoghosMapas.sortear())));
+  assert.equal(vistos.size,2,'sorteio real produz os dois mapas');
+  // A série começa sorteando o mapa.
+  await so.evaluate(()=>{window.SORTEIOS=0;const f=GoghosMapas.sortear;window.GoghosMapas={...GoghosMapas,sortear(r){SORTEIOS++;return f(r);}};});
+  await so.getByRole('button',{name:'Iniciar batalha'}).click();
+  await so.waitForFunction(()=>window.GoghosBattle?.snapshot().phase==='active');
+  assert.equal(await so.evaluate(()=>SORTEIOS),1,'beginSeries sorteia o mapa');
   assert.deepEqual(errors,[]);
-  console.log('PASS cenário: Caverna do Trono montada, cascata, brasas, gotas e piso de lava animados; movimento reduzido congela; sem erros.');
+  console.log('PASS cenário: mapa sorteado a cada série (Cristais ou Caverna); Caverna do Trono montada, cascata, brasas, gotas e piso de lava animados; movimento reduzido congela; sem erros.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
