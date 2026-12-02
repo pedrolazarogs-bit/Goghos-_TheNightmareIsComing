@@ -1,3 +1,24 @@
+# v0.77.0
+
+- `node tests/v077.test.js`:
+  - Zuri dormindo não cura (a Elish livre cura);
+  - Chama petrificado não recupera mana (o Fonior livre recupera);
+  - Penxy atordoada não esquiva e Sam dormindo não dá Parry, com os dados em 1;
+  - Z-Zus petrificado não desvia o golpe da Petra, a guitarra do Jonh atordoado não causa dano e a hipnose do Barn petrificado não segura a Petra;
+  - Mago sem mana não ataca; 1 de mana dá o ataque padrão (gasta 1); 3 de mana dão +20%; a IA só considera ataques com mana.
+- `tests/support_hand.test.js` (reescrito):
+  - uma carta por reset, direto na mão;
+  - com a mão cheia, nada é entregue e não há pergunta de troca, e o jogo continua;
+  - com vaga (carta usada), o próximo reset entrega no lugar dela;
+  - com 3 personagens em campo, nada.
+- `scripts/check-v077-browser.js` (navegador):
+  - na rodada 1, as cartas caídas ficam sem lugar na fila e não há duas cartas visíveis no mesmo lugar;
+  - na rodada 2, as quatro voltam com lugares 0–3, sem filtro claro e sem animação parada, inclusive uma carta deixada clara de propósito;
+  - a escolha de mana mostra “1 mana”, “2 mana · +10%” e “3 mana · +20%”, e o registro mostra “gastou 1 de mana”.
+  - Rodando a v0.76.0, o mesmo teste falha no lugar duplicado das cartas caídas.
+- Regressão aprovada: `test:selecao`, `test:perspectiva`, `test:rodadas`, `test:rayvilin`, `test:ia`, `check-arena-music`, `test:sheriff-dashow` e os testes de unidade. No `test:sheriff-dashow`, a etapa do Duelista esperava um bot atacar o Sheriff, mas a IA quase nunca faz isso (evita o risco). Agora o teste manda os bots vermelhos atacarem o Sheriff nessa etapa.
+- Falhas anteriores, iguais: `battle_lab`, `supports`, `live_card_values`, `profile_skills` e `penxy_arena` (aleatório).
+
 # Tributo dos Suportes v0.76.0
 
 - `node tests/tributo_suporte.test.js`:

@@ -28,7 +28,12 @@ function advance(s,now){
   if(remaining.length){s.cursor=s.order.indexOf(remaining[0]);return;}
   s.completedCycles++;s.speedCycle++;s.speedActed=[];s.cursor=s.order.indexOf(living[0]);
   record(s,'reset de velocidade','Hierarquia concluída. Ciclo '+s.speedCycle+': volta ao personagem mais rápido vivo.',now);
-  if(s.cycleRewards){
+  // v0.77.0: uma carta de apoio por reset de velocidade, só com 4 personagens da equipe em campo e só se houver vaga
+  // na mão (com a mão cheia, nada é entregue nem oferecido para troca).
+  const aliveBlue=s.cards.filter(c=>c.team==='blue'&&c.hp>0).length,freeSlot=s.supports.blue.some(slot=>!slot||slot.status==='spent');
+  if(s.cycleRewards&&aliveBlue<=3)record(s,'apoio','Sem carta de apoio: a equipe tem só '+aliveBlue+' personagens em campo.',now);
+  else if(s.cycleRewards&&!freeSlot)record(s,'apoio','Mão cheia: nenhuma carta de apoio nova até abrir uma vaga.',now);
+  else if(s.cycleRewards){
    const pool=supportCards.filter(c=>c.effect&&c.card);s.rewardSeed=(Math.imul(1664525,s.rewardSeed)+1013904223)>>>0;
    const c=pool[Math.floor(s.rewardSeed/4294967296*pool.length)],reward={uid:++s.rewardSequence,id:c.id,round:s.round,cycle:s.speedCycle-1,seen:false,claimed:false,discarded:false};
    s.supportRewards.push(reward);record(s,'apoio recebido',c.name+': carta recebida no reset da hierarquia de velocidade.',now);

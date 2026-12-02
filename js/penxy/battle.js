@@ -16,12 +16,18 @@ function next(s){if(s.phase!=='active')return null;
  return s.cards.find(c=>c.id===id)||null;
 }
 const SUPPORT_TRIBUTE=0.07;
+// v0.77.0: paralisado ou imobilizado (pedra, sono, atordoamento, hipnose: perde a vez) não usa tributos de classe
+// (cura do Suporte, mana do Mago, esquiva do Assassin, Parry do Fighter) nem mantém habilidades ativas
+// (proteção do Z-Zus, guitarra do Jonh, hipnose do Barn).
+const IMMOBILE=Object.freeze(['stone','sleep','stun','hypnosis']);
+function immobile(c){return !!c?.status?.some(e=>IMMOBILE.includes(e.type));}
 function advance(s,now){
  const actor=current(s);
  tickEffects(s,now);
  if(settleRound(s,now))return;
  if(++s.classTributeTurns%2===0){
   for(const c of living(s)){
+   if(immobile(c))continue;
    if(c.role==='Mago')c.mana=Math.min(3,c.mana+1);
    if(c.role==='Suporte'&&c.hp<c.maxHp){
     const before=c.hp;
@@ -159,6 +165,8 @@ function attackCandidate(s,actorId,targetId,controller){
  if(actor.link&&['hypnosis','guitar'].includes(actor.skill))return null;
  // Linx has no printed base attack, but his sharpen skill is itself the attack. The Sheriff's Magnum is a d6 execution.
  if(actor.atk===null&&actor.skill!=='sharpen'&&actor.skill!=='duel')return null;
+ // v0.77.0: o Mago só ataca com pelo menos 1 de mana (o ataque gasta essa mana).
+ if(actor.role==='Mago'&&!(actor.mana>=1))return null;
  return target;
 }
 function attackTarget(s,actorId,targetId,controller){
@@ -277,7 +285,7 @@ function resolveHits(s,action){
  try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){
- return (target.skill!=='immune'&&living(s).find(c=>c.skill==='protect'&&c.link===target.id&&participant(s,c)))||target;
+ return (target.skill!=='immune'&&living(s).find(c=>c.skill==='protect'&&c.link===target.id&&participant(s,c)&&!immobile(c)))||target;
 }
 // Roll before playback so the katana animation and the impact share one result.
 function prepareKatana(s,actor,target){
@@ -337,7 +345,7 @@ function tickEffects(s,now){
   if(c.reserveHp!==undefined)c.reserveHp=Math.min(c.reserveForm?.maxHp??c.maxHp,c.reserveHp+15);
   for(const e of [...c.status]){
    if(!c.hp)break;
-   if(e.start!==s.turnNumber&&(e.type==='guitar'||e.type==='burn')){
+   if(e.start!==s.turnNumber&&(e.type==='guitar'&&!immobile(byId(s,e.source))||e.type==='burn')){
     const segment=e.type==='burn'?(e.segments?.[0]||e):e;
     const strike=segment.firstAttack?new Set():null;
     hit(s,byId(s,e.source),c,segment.value,now,{burn:e.type==='burn',basic:!!segment.firstAttack,strike});
@@ -359,7 +367,7 @@ function beginTurn(s,now){
  if(!c.hp){advance(s,now);return;}
  const sleep=c.status.find(e=>e.type==='sleep');
  if(sleep&&roll(s,c,now)<=2)c.status=c.status.filter(e=>e!==sleep);
- const blocked=c.status.find(e=>['stone','hypnosis','sleep','stun'].includes(e.type));
+ const blocked=c.status.find(e=>IMMOBILE.includes(e.type)&&!(e.type==='hypnosis'&&immobile(byId(s,e.source))));
  if(blocked){s.blockedTurn=blocked.name;record(s,'controle',c.name+' · '+blocked.name,now);}
 }
 const sharpenFraction=0.35;
@@ -379,7 +387,7 @@ function airNeighbors(s,actor,target){
 }
 function fighterParries(s,actor,target,now){
  const defender=recipient(s,target),limit=profileOf(defender).cardBadge;
- if(actor.role==='Destroyer'||defender.role!=='Fighter'||!limit)return false;
+ if(actor.role==='Destroyer'||defender.role!=='Fighter'||!limit||immobile(defender))return false;
  const face=roll(s,defender,now);
  if(face>limit)return false;
  moveCollectors.get(s)?.defenses.push({kind:'parry',source:actor.id,target:defender.id});
@@ -389,7 +397,7 @@ function fighterParries(s,actor,target,now){
 function assassinDodges(s,actor,target,now){
  const defender=recipient(s,target);
  // O Sheriff usa o Duelista no lugar da esquiva do Assassin.
- if(defender.skill==='duel'||defender.role!=='Assassin'||actor.role==='Mago'||actor.speed===null||defender.speed===null)return false;
+ if(defender.skill==='duel'||defender.role!=='Assassin'||actor.role==='Mago'||actor.speed===null||defender.speed===null||immobile(defender))return false;
  const gap=effectiveSpeed(defender)-effectiveSpeed(actor);
  if(gap<=0)return false;
  const face=gap<6?roll(s,defender,now):null;
@@ -414,8 +422,11 @@ function duelDraw(s,actor,target,now,planned){
 function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRoll,mana=0,magnum=null,duel=null){
  const actor=current(s),target=attackTarget(s,actorId,targetId,controller);
  if(!target||!Number.isFinite(now))return null;
+ // Mago: o ataque gasta 1 de mana; cada mana adicional dá +10% (2 de mana = +10%, 3 = +20%).
+ if(actor.role==='Mago'&&mana<1)mana=1;
  if(!Number.isInteger(mana)||mana<0||mana>(actor.mana??0))return null;
- if(mana){actor.mana-=mana;record(s,'mana',actor.name+' gastou '+mana+' de mana (+'+mana*10+'%).',now);}
+ const bonus=actor.role==='Mago'?mana-1:mana;
+ if(mana){actor.mana-=mana;record(s,'mana',actor.name+' gastou '+mana+' de mana'+(bonus?' (+'+bonus*10+'%)':'')+'.',now);}
  const drawn=duelDraw(s,actor,target,now,duel);
  if(drawn?.drawn){
   s.last=actor.id;s.revision++;
@@ -429,7 +440,7 @@ function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRol
  const parried=fighterParries(s,actor,target,now);
  const missed=dodged||parried;
  let total=actor.skill==='zuri'?90:actor.atk;
- if(mana)total=Math.round(total*(10+mana)/10);
+ if(bonus)total=Math.round(total*(10+bonus)/10);
  const immune=target.skill==='immune';
  if(!missed&&actor.skill==='combo'){
   total=actor.baseAtk;
@@ -455,7 +466,7 @@ function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRol
  const hunted=actor.skill==='hunt'&&!immune&&actor.link===target.id;
  if(hunted)total=deck[actor.art].huntDamage;
  if(!missed&&actor.skill==='fire'&&!immune){
-  const burnStatus=setStatus(target,'burn',actor.id,'Queimadura',6,Math.round(actor.baseAtk*(10+mana)/10));
+  const burnStatus=setStatus(target,'burn',actor.id,'Queimadura',6,Math.round(actor.baseAtk*(10+bonus)/10));
   burnStatus.start=s.turnNumber;
   if(burnStatus.segments?.length)burnStatus.segments.at(-1).firstAttack=true;
   else burnStatus.firstAttack=true;
@@ -483,7 +494,7 @@ function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRol
  s.last=actor.id;s.revision++;
  const damage=Math.max(0,before-target.hp);
  if(magnumShot)magnumShot.eliminou=!target.hp;
- const outcome=magnumShot&&!magnumShot.eliminou&&!dodged&&!parried?'Magnum '+(magnumShot.dado>=4?'errou':'sem efeito')+' ('+magnumShot.dado+').':parried&&!damage?'Parry.':dodged?'Esquiva.':fireball?'Queimadura: 6 pulsos de '+Math.round(actor.baseAtk*(10+mana)/10)+'.':damage+' PV.';
+ const outcome=magnumShot&&!magnumShot.eliminou&&!dodged&&!parried?'Magnum '+(magnumShot.dado>=4?'errou':'sem efeito')+' ('+magnumShot.dado+').':parried&&!damage?'Parry.':dodged?'Esquiva.':fireball?'Queimadura: 6 pulsos de '+Math.round(actor.baseAtk*(10+bonus)/10)+'.':damage+' PV.';
  record(s,'ataque',actor.name+' → '+target.name+' · '+outcome,now);
  if(!settleRound(s,now))advance(s,now);
  return {actor:actor.id,target:target.id,damage,dodged,parried:parried&&!damage,defeated:!target.hp,rayvilin,magnum:magnumShot,roundWinner:s.roundWinner,winner:s.winner};

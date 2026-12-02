@@ -1,5 +1,27 @@
 # Histórico de versões
 
+## v0.77.0 — Imobilizados, apoios, mana dos Magos e correções visuais
+
+- **Paralisados e imobilizados** (petrificado, dormindo, atordoado ou hipnotizado, os estados que fazem perder a vez):
+  - não usam tributos de classe: a cura do Suporte, a mana do Mago, a esquiva do Assassin e o Parry do Fighter;
+  - não mantêm habilidades ativas: a proteção do Z-Zus deixa de desviar o golpe, a guitarra do Jonh não causa dano e a hipnose do Barn não segura o alvo.
+  - Passivas, como o Duelista do Sheriff e as reações, continuam.
+- **Cartas de apoio:**
+  - uma carta a cada reset de velocidade;
+  - com 3 personagens ou menos da equipe em campo, nenhuma carta nova;
+  - com a mão cheia, nada é entregue até abrir uma vaga, e a pergunta de troca saiu.
+- **Magos:**
+  - só atacam com pelo menos 1 de mana, e o ataque gasta essa mana;
+  - cada mana adicional dá +10% (2 de mana = +10%, 3 = +20%);
+  - na escolha de mana, as opções vão de 1 a 3; com só 1 de mana, o ataque sai direto;
+  - sem mana, a dica explica que é preciso esperar a mana voltar (a cada dois turnos), usar uma habilidade ou passar;
+  - a IA dos bots segue a mesma regra.
+- **Cartas pálidas:** a animação de morte termina clara e segurava esse último quadro. Agora as animações terminadas são retiradas das cartas vivas ao fim de cada ação, e uma carta que volta na rodada nova chega limpa.
+- **Cartas uma por cima das outras na rodada nova:** as cartas caídas guardavam o lugar antigo e dividiam a posição com a carta que tinha avançado. Agora a carta caída sai da fila, e no começo de cada rodada todas vão direto para o lugar, sem deslizar umas sobre as outras.
+- Testes:
+  - novos: `tests/v077.test.js` e `scripts/check-v077-browser.js`; a versão anterior falha nele por causa do lugar duplicado;
+  - atualizados: `tests/support_hand.test.js` (regra nova dos apoios), `tests/speed_cycles.test.js` e `tests/ia.test.js`.
+
 ## v0.76.0 — Tributo dos Suportes em 7%
 
 - O Tributo de cura dos Suportes passou de 15% para **7% da própria vida máxima a cada dois turnos corridos** (Zuri 460 → +32, Elish 450 → +32, Unicorn 390 → +27). O valor fica numa constante da regra (`SUPPORT_TRIBUTE` em `js/penxy/battle.js`), e a ficha da carta lê a porcentagem dela.

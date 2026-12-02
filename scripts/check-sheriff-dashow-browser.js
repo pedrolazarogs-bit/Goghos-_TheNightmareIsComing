@@ -57,7 +57,8 @@ const layers=page=>page.evaluate(()=>[...document.querySelectorAll('body>canvas'
    assert.equal(card(s,'red-0').hp,0,'Magnum 2 elimina');
    assert(s.events.some(e=>/Magnum|eliminad/i.test(e.text)),'Registro do Magnum');
    assert.equal(await page.locator('[data-battle-card="red-0"]').evaluate(e=>e.style.visibility==='hidden'||getComputedStyle(e).display==='none'),true,'A carta eliminada sai de cena');
-   // Os bots seguem: o Sheriff é o aliado com menos vida, então alguém vai atacá-lo e cair no Duelista.
+   // Os bots vermelhos atacam o Sheriff (a IA costuma evitar o Duelista, então o teste escolhe o alvo) e caem no Duelista.
+   await page.evaluate(()=>{const base=window.GoghosIA;window.GoghosIA={...base,decide:(M,s,o)=>{const a=M.current(s);if(a?.team==='red'&&M.attackTarget(s,a.id,'blue-0','bot'))return {kind:'attack',target:'blue-0',mana:a.mana??0,reason:'ataca Sheriff'};return base.decide(M,s,o);}};});
    const fallen=await page.waitForFunction(()=>{const s=GoghosBattle.snapshot();return s.events.find(e=>/sacou primeiro/.test(e.text))?.text||false;},null,{timeout:40000,polling:100}).then(h=>h.jsonValue());
    assert.match(fallen,/Sheriff sacou primeiro: .+ tirou 5\./);
    await page.waitForTimeout(1200);

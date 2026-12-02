@@ -61,3 +61,5 @@
 .single-player-arena .formation-label.support-count b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .single-player-arena .formation-label.support-count span{font-size:46px;color:#fff;-webkit-text-stroke:5px var(--stroke);text-shadow:0 3px 0 #0008}
 .single-player-arena #support-offer{bottom:184px}
+/* v0.77.0: no começo de cada rodada as cartas vão direto para o lugar, sem deslizar umas por cima das outras. */
+.single-player-arena.snap-cards .team .combat-card,.snap-cards .team .combat-card{transition:none!important}

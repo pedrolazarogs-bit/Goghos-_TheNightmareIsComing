@@ -61,7 +61,8 @@ function candidates(M,s,actor,controller){
  const list=[];
  for(const t of s.cards){
   if(!t.hp||t.team===actor.team||!M.attackTarget(s,actor.id,t.id,controller))continue;
-  const manas=actor.role==='Mago'?Array.from({length:(actor.mana??0)+1},(_,n)=>n):[0];
+  // Mago: o ataque gasta 1 de mana e cada mana adicional dá +10% (v0.77.0).
+  const manas=actor.role==='Mago'?Array.from({length:actor.mana??0},(_,n)=>n+1):[0];
   for(const mana of manas)list.push({kind:'attack',target:t.id,mana});
  }
  for(const choice of M.options(s,actor,controller))list.push({kind:'skill',choice});

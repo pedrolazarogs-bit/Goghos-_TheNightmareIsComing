@@ -1,8 +1,10 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.76.0 — Tributo dos Suportes em 7%**
+**v0.77.0 — Imobilizados, apoios, mana dos Magos e correções visuais**
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+**Novas regras.** Personagens paralisados ou imobilizados não usam tributos (cura, mana, esquiva, Parry) nem mantêm habilidades ativas. Os apoios chegam um a cada reset de velocidade, param com 3 personagens em campo e não entram com a mão cheia, sem pergunta de troca. Os Magos precisam de 1 de mana para atacar, e cada mana adicional dá +10%. Corrigidas as cartas pálidas e as cartas sobrepostas na rodada nova.
 
 **Tributo dos Suportes.** Os Suportes agora recuperam 7% da própria vida máxima a cada dois turnos corridos (antes, 15%).
 
@@ -60,7 +62,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.76.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.77.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

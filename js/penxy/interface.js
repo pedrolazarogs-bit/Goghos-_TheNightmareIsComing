@@ -496,6 +496,21 @@ function showSetup(aguardar){
   const requested=M.roster.indexOf(wanted);
   if(requested>=0)$('owned-character').value=String(requested);
 }
+// v0.77.0: limpa o visual que um efeito pode ter deixado na carta (animação parada no último quadro, filtro claro de
+// morte, deslocamento). As animações do CSS (entrada, brilho da vez) continuam.
+function resetCardVisual(button){
+ for(const a of button.getAnimations({subtree:true}))if(!(a instanceof CSSAnimation)&&!(a instanceof CSSTransition))a.cancel();
+ for(const k of ['filter','translate','rotate','scale','opacity','clipPath','zIndex','visibility'])button.style[k]='';
+ button.classList.remove('falling');
+}
+// Animações de efeitos já terminadas que seguram o último quadro (ex.: a morte termina clara) não ficam nas cartas vivas.
+function settleCards(){
+ for(const button of stage.querySelectorAll('[data-battle-card]')){
+  const c=state.cards.find(x=>x.id===button.dataset.battleCard);if(!c?.hp)continue;
+  for(const a of button.getAnimations({subtree:true}))if(a.playState==='finished'&&!(a instanceof CSSAnimation)&&!(a instanceof CSSTransition))a.cancel();
+  if(/saturate\(0\)|brightness\(2\)/.test(button.style.filter)&&state.haunt?.target!==c.id)button.style.filter='';
+ }
+}
 function renderTeam(team){
  const row=$('team-'+team);
  const cards=state.cards.filter(c=>c.team===team);
@@ -516,7 +531,9 @@ function renderTeam(team){
  let depth=0;
  cards.forEach((c,i)=>{
   const button=row.children[i],active=state.phase==='active'&&M.current(state)?.id===c.id;
-  if(c.hp>0||button.classList.contains('falling'))button.dataset.depth=String(depth++);
+  if(c.hp>0&&button.classList.contains('dead'))resetCardVisual(button);   // voltou na rodada nova
+  // Carta caída sai da fila: sem profundidade, ela não divide o lugar com a carta que avançou.
+  if(c.hp>0||button.classList.contains('falling'))button.dataset.depth=String(depth++);else delete button.dataset.depth;
   button.classList.toggle('is-current',active);
   button.classList.toggle('is-selected',selected===c.id);
   button.classList.toggle('dead',c.hp===0);
@@ -675,7 +692,7 @@ function render(){hideTip();drawInfo();queueMicrotask(syncSwitchAura);
  renderQueue();syncAuras();
  const owner=player();
  $('owned-name').textContent=owner?.name||'—';
- $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:M.automaticTurn(state)?M.deck[current.art].title+' · ação automática':isAutomatic()?'O computador está escolhendo o alvo.':current?.skill==='duel'?'I Magnum · clique no oponente: o Sheriff rola o d6 (1–3 elimina, 4–6 erra).':current?.atk===null?'Este personagem não tem ataque básico. Use uma habilidade disponível ou passe a vez.':'Clique no oponente para escolher o alvo.';
+ $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:M.automaticTurn(state)?M.deck[current.art].title+' · ação automática':isAutomatic()?'O computador está escolhendo o alvo.':current?.role==='Mago'&&!(current.mana>=1)&&current.controller==='player'?'Sem mana: o Mago precisa de 1 de mana para atacar. Use uma habilidade ou passe a vez (a mana volta a cada dois turnos).':current?.skill==='duel'?'I Magnum · clique no oponente: o Sheriff rola o d6 (1–3 elimina, 4–6 erra).':current?.atk===null?'Este personagem não tem ataque básico. Use uma habilidade disponível ou passe a vez.':'Clique no oponente para escolher o alvo.';
  updateInspector();CardTouch.refresh();
  $('battle-message').dataset.tone=state.phase==='active'&&current?(current.id===state.playerId?'player':current.team):'';
  if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · bot da equipe '+teamName(current.team)+(botIntent?.id===current.id&&botIntent.revision===state.revision&&botIntent.reason?' · '+botIntent.reason:''):'Sua vez · '+current.name));
@@ -733,7 +750,7 @@ function lockAction(){
 }
 function finishAction(signal){
  if(signal.aborted)return;
- activeAction=null;busy=false;selected=state.playerId;render();syncBond();
+ activeAction=null;busy=false;selected=state.playerId;settleCards();render();syncBond();
  if(state.phase==='round-end'||state.phase==='finished')showResult();else schedule();
 }
 async function whenPlaying(signal){
@@ -761,12 +778,13 @@ function perform(targetId,controller='player',mana){
  if(!checkTime()||busy||state.paused||dialog.open||state.phase!=='active')return false;
  const actor=M.current(state),victim=M.attackCandidate(state,actor?.id,targetId,controller);
  if(!victim)return false;
- if(actor.role==='Mago'&&mana===undefined&&controller==='player'&&actor.mana&&M.attackTarget(state,actor.id,targetId,controller)){
-  openDialog('mana','Mana do ataque','<p>'+actor.name+' · '+actor.mana+'/3 de mana. Cada ponto acrescenta 10% ao ataque padrão.</p>',
-   Array.from({length:actor.mana+1},(_,n)=>({label:n+' mana · +'+(10*n)+'%',run:()=>{closeDialog();perform(targetId,controller,n);}})));
+ // Mago (v0.77.0): o ataque gasta 1 de mana; cada mana adicional acrescenta 10%. Com só 1 de mana, ataca direto.
+ if(actor.role==='Mago'&&mana===undefined&&controller==='player'&&actor.mana>1&&M.attackTarget(state,actor.id,targetId,controller)){
+  openDialog('mana','Mana do ataque','<p>'+actor.name+' · '+actor.mana+'/3 de mana. O ataque gasta 1 de mana; cada mana adicional acrescenta 10%.</p>',
+   Array.from({length:actor.mana},(_,i)=>({label:(i+1)+' mana'+(i?' · +'+(10*i)+'%':''),run:()=>{closeDialog();perform(targetId,controller,i+1);}})));
   return true;
  }
- mana??=controller==='bot'?(actor.mana??0):0;
+ mana??=controller==='bot'?(actor.mana??0):actor.role==='Mago'?1:0;
  const target=cardElement(targetId),source=cardElement(actor.id),signal=lockAction();
  const visuals=fullEffects(),wasHaunted=!!state.haunt;
  const blocked=!M.attackTarget(state,actor.id,targetId,controller);
@@ -882,7 +900,7 @@ function perform(targetId,controller='player',mana){
     await Efeitos.trovao3000W(source,targets,{...effectOptions(signal),dano:M.attackPower(state,actor),onImpacto:()=>{if(!resolved){resolved=true;impact();}}});
    }else if(visuals&&actor.skill==='soul'&&window.Efeitos?.soul){
     say('Soul · '+actor.name+' → '+victim.name);
-    await Efeitos.soul(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor)+Math.round(actor.atk*mana/10),onImpacto:impact});
+    await Efeitos.soul(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor)+Math.round(actor.atk*Math.max(0,mana-(actor.role==='Mago'?1:0))/10),onImpacto:impact});
    }else if(visuals&&actor.skill==='zuri'&&window.Efeitos?.espadaPrimordial){
     say('Espada Primordial · Zuri → '+victim.name);
     await Efeitos.espadaPrimordial(source,target,{...effectOptions(signal),dano:actor.baseAtk,onImpacto:impact});
@@ -1159,7 +1177,11 @@ let roundTransition=null,countdownAudio=null;
 function stopRoundTransition(){const active=roundTransition;roundTransition=null;active?.stop();}
 function beginNextRound(){
  dialog.close();dialogKind='';ZFX.clear();Efeitos.almaTomada.clear();clearStoneEffects();clearOniAuras();clearHunts();clearBookMarks();clearCloaks();
- M.continueRound(state,now());manualPause=hiddenPause=false;selected=state.playerId||M.current(state).id;showOpening();
+ M.continueRound(state,now());manualPause=hiddenPause=false;selected=state.playerId||M.current(state).id;
+ // Rodada nova: todas as cartas voltam limpas e direto para o lugar (sem deslizar umas por cima das outras).
+ for(const button of stage.querySelectorAll('[data-battle-card]'))resetCardVisual(button);
+ stage.classList.add('snap-cards');requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.remove('snap-cards')));
+ showOpening();
 }
 function countdownTone(n){
  const {som,volume}=ArenaCardEffects.sound();if(!som||!volume)return;

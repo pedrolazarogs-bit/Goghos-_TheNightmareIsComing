@@ -24,7 +24,7 @@ const nameOf=(s,d)=>s.cards.find(c=>c.id===d.target)?.name;
 // Mago: gasta só a mana que garante a eliminação; sem eliminação à vista, não desperdiça.
 {const s=battle(['Fonior','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn']);for(const n of ['Cavaleiro','DD-X','Unicorn'])by(s,n).hp=0;
  const f=s.cards.find(c=>c.role==='Mago'&&c.team==='blue');by(s,'Petra').hp=Math.round(f.atk*1.15);turnOf(s,f);
- const d=IA.decide(M,s,{now:10});assert.equal(nameOf(s,d),'Petra');assert.equal(d.mana,2,'+20% basta para eliminar');}
+ const d=IA.decide(M,s,{now:10});assert.equal(nameOf(s,d),'Petra');assert.equal(d.mana,3,'+20% (1 de mana do ataque e 2 adicionais) basta para eliminar');}
 // Mais simulações não mudam o essencial: decide sem mexer na partida real nem nos dados do jogo.
 {const s=battle(['Sheriff','Dashow Only','Elish','Zuri'],['Petra','Endrik','Cavaleiro','DD-X']),before=JSON.stringify(s),random=Math.random;
  const t0=Date.now(),a=IA.decide(M,s,{now:10}),ms=Date.now()-t0,b=IA.decide(M,s,{now:10});
