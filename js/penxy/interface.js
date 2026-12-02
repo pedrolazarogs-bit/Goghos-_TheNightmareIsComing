@@ -416,7 +416,7 @@ function drawInfo(){
  sheet.hidden=!profile.sheet;
  if(profile.sheet)sheet.href='assets/arena/character-sheets/'+profile.sheet+'.webp';
  box.querySelector('p').textContent=c.hp+'/'+c.maxHp+' PV · '+(c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':M.attackPower(state,c)??'—')+' ATQ · '+(c.speed===null?'—':M.effectiveSpeed(c))+' VEL · '+(profile.breath??'—')+' Fôlego';
- box.querySelector('small').textContent=[c.hp?'':'Eliminado',...c.status.map(e=>e.name),c.secondForm?'Player 2 ativo':'',c.reserveHp!==undefined?'Forma em reserva: '+c.reserveHp+' PV':'',abilityText(c),c.role==='Suporte'?'Tributo · Recupera '+Math.round(M.SUPPORT_TRIBUTE*100)+'% da própria vida máxima a cada dois turnos corridos.':'',c.role==='Fighter'&&profile.cardBadge?'Parry · bloqueia ao tirar 1–'+profile.cardBadge+' no d6, exceto contra Destroyer.':'',c.role==='Assassin'?'Tributo · Esquiva: cada ponto de velocidade acima do atacante vale uma face do d6. Com 6 ou mais, esquiva garantida. Magos ignoram a esquiva.':''].filter(Boolean).join(' · ');
+ box.querySelector('small').textContent=[c.hp?'':'Eliminado',...c.status.map(e=>e.name),c.secondForm?'Player 2 ativo':'',c.reserveHp!==undefined?'Forma em reserva: '+c.reserveHp+' PV':'',abilityText(c),c.role==='Suporte'?'Tributo · Recupera '+Math.round(M.SUPPORT_TRIBUTE*100)+'% da própria vida máxima a cada dois turnos corridos.':'',c.role==='Fighter'&&profile.cardBadge?'Parry · bloqueia ao tirar 1–'+profile.cardBadge+' no d6, exceto contra Destroyer.':'',c.role==='Destroyer'?'Tributo · Fúria: ao atacar, rola um d6; com '+(M.DESTROYER_TRIBUTE.faces===2?'1 ou 2':'1–'+M.DESTROYER_TRIBUTE.faces)+', +'+M.DESTROYER_TRIBUTE.bonus+' de dano.':'',c.role==='Assassin'?'Tributo · Esquiva: cada ponto de velocidade acima do atacante vale uma face do d6. Com 6 ou mais, esquiva garantida. Magos ignoram a esquiva.':''].filter(Boolean).join(' · ');
 }
 function closeInfo(){inspectedId=null;drawInfo();}
 $('close-info').onclick=closeInfo;
@@ -830,7 +830,7 @@ function perform(targetId,controller='player',mana){
       result.magnum?'I Magnum · '+actor.name+' tirou '+result.magnum.dado+(result.magnum.eliminou?' · '+victim.name+' eliminado!':result.magnum.dado>=4?' · o tiro passou raspando.':' · sem efeito.'):
       result.rayvilin?'Oxtail · '+actor.name+' tirou '+result.rayvilin.dado+' no d6 · '+(result.rayvilin.petrificado?'alvo petrificado':'alvo resistiu'):
       transferred?'Meu Herói · Z-Zus recebeu '+transferred.damage+' de dano por '+victim.name:
-      actor.skill==='fire'&&victim.skill!=='immune'?'Fire Ball · '+victim.name+' em chamas':(result.defeated?'Eliminado! ':'')+'−'+result.damage+' PV em '+victim.name);
+      actor.skill==='fire'&&victim.skill!=='immune'?'Fire Ball · '+victim.name+' em chamas':(result.fury?.bonus?'Fúria (+'+result.fury.bonus+') · ':'')+(result.defeated?'Eliminado! ':'')+'−'+result.damage+' PV em '+victim.name);
   return special||victim.skill==='celestial'?undefined:result.damage;
  }
  async function resolveAttack(){

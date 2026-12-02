@@ -58,7 +58,7 @@ for (const skill of ['hunt', 'stone', 'book']) {
    const ray = s.cards.find(c => c.skill === 'stone'), victim = s.cards.find(c => c.id === opening.target);
    untilActor(s, ray);
    const result = M.attack(s, ray.id, victim.id, 43, ray.controller, null, null, 2);
-   assert.equal(result.damage, 130);
+   assert.equal(result.damage, 110);   // v0.78.0: Oxtail 130 → 110
    assert(victim.hp && victim.status.some(e => e.type === 'stone'));
   }
  }

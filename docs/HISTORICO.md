@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## v0.78.0 — Tributo dos Destroyers e balanceamento
+
+- **Tributo dos Destroyers (Fúria):** ele não existia no jogo. Agora, ao atacar, o Destroyer rola um d6; com 1 ou 2, o golpe causa +15 de dano. Isso acontece em cerca de 1/3 dos ataques: 33,7% em 3.000 ataques simulados. Não vale quando o golpe é esquivado, bloqueado ou é uma execução. A ficha mostra “Tributo · Fúria”, e a mensagem do ataque mostra “Fúria (+15)” quando sai.
+- **Buffs:**
+  - Linix: Afiação de 35% para 45% da vida máxima do alvo;
+  - Elish: ataque de 90 para 100 (a cura dela usa o ataque, então também passa a 100).
+- **Nerfs:**
+  - Fonior: bônus de ataque por alma de +15 para +5 (no jogo estava +15, não +10; a vida por alma continua +40);
+  - Rayvilin: Oxtail de 130 para 110.
+- As cartas, as descrições e os efeitos (Afiação, Oxtail, Alma Tomada) usam os valores novos.
+- Teste novo: `tests/v078.test.js`.
+
 ## v0.77.0 — Imobilizados, apoios, mana dos Magos e correções visuais
 
 - **Paralisados e imobilizados** (petrificado, dormindo, atordoado ou hipnotizado, os estados que fazem perder a vez):

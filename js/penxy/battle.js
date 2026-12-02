@@ -16,6 +16,7 @@ function next(s){if(s.phase!=='active')return null;
  return s.cards.find(c=>c.id===id)||null;
 }
 const SUPPORT_TRIBUTE=0.07;
+const SOUL_ATTACK=5;
 // v0.77.0: paralisado ou imobilizado (pedra, sono, atordoamento, hipnose: perde a vez) não usa tributos de classe
 // (cura do Suporte, mana do Mago, esquiva do Assassin, Parry do Fighter) nem mantém habilidades ativas
 // (proteção do Z-Zus, guitarra do Jonh, hipnose do Barn).
@@ -265,7 +266,7 @@ function eliminate(s,victim,source,now,expiry=false){
    if(prey)record(s,'caça',c.name+' marcou '+prey.name+' como nova presa.',now);
   }
   if(c.skill==='soul'){
-   const life=40, attack=15;
+   const life=40, attack=SOUL_ATTACK;   // v0.78.0: +5 de ataque por alma (antes +15)
    c.souls++;
    c.maxHp+=life;
    c.atk+=attack;
@@ -370,7 +371,9 @@ function beginTurn(s,now){
  const blocked=c.status.find(e=>IMMOBILE.includes(e.type)&&!(e.type==='hypnosis'&&immobile(byId(s,e.source))));
  if(blocked){s.blockedTurn=blocked.name;record(s,'controle',c.name+' · '+blocked.name,now);}
 }
-const sharpenFraction=0.35;
+// Afiação 5 do Linix (v0.78.0: 35% → 45% da vida máxima do alvo).
+const sharpenFraction=0.45;
+const DESTROYER_TRIBUTE=Object.freeze({faces:2,bonus:15});
 function prepareCombo(actor,target){
  if(actor.skill!=='combo'||target.skill==='immune')return null;
  const faces=[],seen=new Set();
@@ -465,6 +468,12 @@ function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRol
  if(!immune&&actor.skill==='sharpen')total=Math.round(target.maxHp*sharpenFraction);
  const hunted=actor.skill==='hunt'&&!immune&&actor.link===target.id;
  if(hunted)total=deck[actor.art].huntDamage;
+ // Tributo dos Destroyers (v0.78.0): ao atacar, rola um d6; com 1 ou 2, o golpe causa +15 de dano.
+ let fury=null;
+ if(!missed&&!immune&&!execute&&actor.role==='Destroyer'&&total>0){
+  const face=roll(s,actor,now);fury={dado:face,bonus:face<=DESTROYER_TRIBUTE.faces?DESTROYER_TRIBUTE.bonus:0};
+  if(fury.bonus){total+=fury.bonus;record(s,'tributo',actor.name+' tirou '+face+': +'+fury.bonus+' de dano pelo tributo de Destroyer.',now);}
+ }
  if(!missed&&actor.skill==='fire'&&!immune){
   const burnStatus=setStatus(target,'burn',actor.id,'Queimadura',6,Math.round(actor.baseAtk*(10+bonus)/10));
   burnStatus.start=s.turnNumber;
@@ -497,7 +506,7 @@ function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRol
  const outcome=magnumShot&&!magnumShot.eliminou&&!dodged&&!parried?'Magnum '+(magnumShot.dado>=4?'errou':'sem efeito')+' ('+magnumShot.dado+').':parried&&!damage?'Parry.':dodged?'Esquiva.':fireball?'Queimadura: 6 pulsos de '+Math.round(actor.baseAtk*(10+bonus)/10)+'.':damage+' PV.';
  record(s,'ataque',actor.name+' → '+target.name+' · '+outcome,now);
  if(!settleRound(s,now))advance(s,now);
- return {actor:actor.id,target:target.id,damage,dodged,parried:parried&&!damage,defeated:!target.hp,rayvilin,magnum:magnumShot,roundWinner:s.roundWinner,winner:s.winner};
+ return {actor:actor.id,target:target.id,damage,dodged,parried:parried&&!damage,defeated:!target.hp,rayvilin,magnum:magnumShot,fury,roundWinner:s.roundWinner,winner:s.winner};
 }
 function options(s,c,controller){
  if(!canAct(s,current(s),c?.id,controller))return [];
@@ -598,6 +607,6 @@ function activateSupport(s,i,id,now){
 }
 function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s,now);beginTurn(s,now);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
-const api=Object.freeze({...rules,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

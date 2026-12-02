@@ -1,3 +1,14 @@
+# v0.78.0
+
+- `node tests/v078.test.js`:
+  - os 5 Destroyers (Endrik, Petra, Mike, P.ULLYS, Striker) recebem +15 com 1 ou 2 no d6 e nada com 3 a 6;
+  - Sam, que não é Destroyer, não recebe, e um golpe esquivado também não;
+  - taxa de cerca de 1/3 em 1.200 ataques;
+  - Linix tira 45% da vida máxima (Petra, sem armadura); a cura da Elish dá 100; Fonior ganha +5 de ataque pela alma;
+  - as cartas mostram 45%, 100 e 110, e as descrições estão atualizadas.
+- `tests/arena_opening_passives.test.js`: o Oxtail passou a tirar 110.
+- Os demais testes de unidade continuam passando; `profile_skills` e `live_card_values` falham nas mesmas linhas da v0.77.0.
+
 # v0.77.0
 
 - `node tests/v077.test.js`:
