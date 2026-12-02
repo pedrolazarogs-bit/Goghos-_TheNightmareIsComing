@@ -678,7 +678,7 @@ function render(){hideTip();drawInfo();queueMicrotask(syncSwitchAura);
  $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:M.automaticTurn(state)?M.deck[current.art].title+' · ação automática':isAutomatic()?'O computador está escolhendo o alvo.':current?.skill==='duel'?'I Magnum · clique no oponente: o Sheriff rola o d6 (1–3 elimina, 4–6 erra).':current?.atk===null?'Este personagem não tem ataque básico. Use uma habilidade disponível ou passe a vez.':'Clique no oponente para escolher o alvo.';
  updateInspector();CardTouch.refresh();
  $('battle-message').dataset.tone=state.phase==='active'&&current?(current.id===state.playerId?'player':current.team):'';
- if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · bot da equipe '+teamName(current.team):'Sua vez · '+current.name));
+ if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · bot da equipe '+teamName(current.team)+(botIntent?.id===current.id&&botIntent.revision===state.revision&&botIntent.reason?' · '+botIntent.reason:''):'Sua vez · '+current.name));
 }
 function abilityText(c){
  const p=M.deck[c.art];
@@ -1089,16 +1089,41 @@ function skillMenu(c,choices=playerChoices(c)){
  openDialog('ability',M.deck[c.art].title||(c.name==='Penxy'?'Assombração':'Ações'),'<p>'+escape(abilityText(c))+'</p>',
   choices.map(o=>({label:o.label,run:()=>{closeDialog();playChoice(c,o);}})));
 }
+// IA das batalhas (v0.75.0): o bot decide quando a vez dele começa (js/penxy/ia.js simula cada opção com as regras
+// do jogo) e a intenção aparece na mensagem enquanto ele pensa; a jogada sai no fim da espera, se nada mudou.
+let botIntent=null;
+function planBot(){
+ const actor=M.current(state);
+ if(!actor||actor.controller!=='bot'||M.automaticTurn(state)||state.blockedTurn)return null;
+ if(botIntent?.id===actor.id&&botIntent.revision===state.revision)return botIntent;
+ // A Assombração da Penxy segue a regra própria (a mente tem trocas e saída), sem passar pela IA.
+ if(actor.name==='Penxy'&&(state.haunt?.owner===actor.id||!state.haunt&&actor.hauntUsedOnTurn!==state.sequence&&alive(M.opposite(actor.team)).some(c=>M.attackTarget(state,actor.id,c.id,'bot')&&M.hauntTarget(state,actor.id,c.id,'bot'))))return null;
+ let decision;
+ try{decision=window.GoghosIA?GoghosIA.decide(M,state,{now:now()}):null;}catch(error){console.warn('IA das batalhas',error);decision=null;}
+ if(!decision&&window.GoghosIA)decision=GoghosIA.classic(M,state,{now:now()});
+ if(!decision)return null;
+ botIntent={id:actor.id,revision:state.revision,decision,reason:decision.reason||''};
+ return botIntent;
+}
 function schedule(){
  clearTimeout(aiTimer);aiTimer=null;
  if(state.phase!=='active'||state.paused||busy||dialog.open||selectedSupport!==null||document.hidden||M.pendingSupportReward(state)||(!isAutomatic()&&!state.blockedTurn))return;
- const revision=state.revision,ticket=generation;
+ const revision=state.revision,ticket=generation,intent=planBot();
+ if(intent?.reason)say(M.current(state).name+' · bot da equipe '+teamName(M.current(state).team)+' · '+intent.reason);
  aiTimer=setTimeout(()=>{
  if(ticket!==generation||revision!==state.revision||busy||state.paused||dialog.open||document.hidden)return;
  if(M.automaticTurn(state)){
   const actor=M.current(state),move=resolveMove(()=>M.pass(state,now()));
   if(move.result)finishMove(actor.name+' · '+M.deck[actor.art].title,move);
   return;
+ }
+ const plan=intent&&intent.revision===state.revision&&intent.id===M.current(state)?.id?intent.decision:null;
+ botIntent=null;
+ if(plan){
+  const actor=M.current(state);
+  if(plan.kind==='skill'){cast(actor,plan.choice);return;}
+  if(plan.kind==='attack'&&perform(plan.target,'bot',plan.mana))return;
+  if(plan.kind==='pass'||plan.kind==='attack'){const move=resolveMove(()=>M.pass(state,now()));if(move.result)finishMove(actor.name+' espera a próxima vez.',move);return;}
  }
  const actor=M.current(state),targets=alive(M.opposite(actor.team)).filter(c=>M.attackTarget(state,actor.id,c.id,'bot')).sort((a,b)=>a.hp-b.hp||a.slot-b.slot);
  const choices=M.options(state,actor,'bot');

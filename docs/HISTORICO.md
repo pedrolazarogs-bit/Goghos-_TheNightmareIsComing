@@ -1,5 +1,35 @@
 # Histórico de versões
 
+## v0.75.0 — IA das batalhas
+
+Os bots (aliados e adversários) passaram a decidir com uma IA nova (`js/penxy/ia.js`), no lugar da lista fixa de regras (“bater no de menor vida, usar a primeira habilidade possível e gastar toda a mana”).
+
+- **Como decide:** na vez do bot, a IA lista tudo o que ele pode fazer: atacar cada alvo (no caso dos Magos, com cada quantidade de mana), usar cada habilidade ou passar. Cada opção é simulada 24 vezes com as regras reais do jogo e os dados sorteados. Depois da jogada, as duas equipes seguem até a próxima vez do bot (até 14 vezes), e o campo é avaliado.
+- **O que a avaliação considera:**
+  - cartas vivas e a ameaça de cada uma (dano por vez e o peso das habilidades, como execuções, controle, cura e proteção);
+  - a vida efetiva (escudos como os 70% do Cavaleiro, a reserva do Dashow/WOHS e a imortalidade da Oni);
+  - estados (petrificado, dormindo, atordoado, hipnotizado, marcado pelo livro, queimando);
+  - a mana guardada;
+  - vencer a rodada, e quanto antes, melhor.
+  Todas as opções usam a mesma sequência de dados, para a comparação ser justa.
+- **Na prática:**
+  - dá o golpe final em vez de esperar os aliados;
+  - elimina a ameaça que está ao alcance antes de bater no tanque;
+  - usa a Cura Vitalícia quando os aliados estão caindo;
+  - nunca cura um inimigo;
+  - pesa o risco do Duelista do Sheriff, do revide da Chama, do tubarão do Endrik e do Jumpscare do Sarck;
+  - gasta só a mana que garante a eliminação.
+- **Intenção na tela:** enquanto o bot pensa, a mensagem mostra o que ele vai fazer (“Endrik · bot da equipe Vermelha · pode eliminar Petra”), e a jogada é essa.
+- **Desempenho:**
+  - cerca de 15 ms por decisão;
+  - num torneio de 200 séries com as mesmas equipes nos dois lados, a IA nova venceu 60% das séries e 58% das rodadas contra a regra anterior;
+  - contra jogadas aleatórias, a IA nova vence 75% e a regra anterior, 68%: a sorte pesa bastante neste jogo.
+- A Assombração da Penxy continua com a regra própria (a mente tem trocas e saída). A regra anterior fica como reserva, se a IA falhar.
+- Testes novos:
+  - `tests/ia.test.js`: cenários com a decisão certa, sem mexer na partida real, reproduzível e uma série inteira;
+  - `scripts/check-ia-browser.js` (`npm run test:ia`): intenção na mensagem igual à jogada;
+  - `scripts/ia-torneio.js` (`npm run test:ia-torneio`): torneio sem navegador contra a regra anterior.
+
 ## v0.74.0 — WOHS, a segunda forma do Dashow Only
 
 A habilidade do Dashow Only trocava pela mesma carta. Agora ela troca pelo **WOHS**, com a carta enviada pelo autor e os valores impressos nela.

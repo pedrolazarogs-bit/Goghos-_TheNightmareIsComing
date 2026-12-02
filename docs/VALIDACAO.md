@@ -1,3 +1,21 @@
+# IA das batalhas v0.75.0
+
+- `node tests/ia.test.js`: golpe final no último inimigo; elimina a ameaça ao alcance (Petra com 150 PV) em vez de bater no Cavaleiro; Cura Vitalícia com os aliados a 20%; Elish não cura inimigo; não ataca o Sheriff quando há alvo melhor; o Mago gasta só a mana que garante a eliminação (+20%); decidir não muda a partida real nem os dados do jogo; a mesma situação dá a mesma decisão; uma série inteira só com a IA termina.
+- Torneio sem navegador (`scripts/ia-torneio.js`, 4 lotes de 50 séries, mesmas equipes com a IA nova de azul e de vermelho):
+
+| Versão da IA | Séries vencidas | Rodadas |
+| --- | --- | --- |
+| Só o campo depois da jogada (24 simulações) | 57,2% | 56,7% |
+| Com antecipação até a próxima vez (8 vezes) | 56,0% | 54,9% |
+| + vitória mais cedo vale mais, dados alinhados, custo de passar | 57,2% | 56,8% |
+| 32 simulações e antecipação de 14 vezes | 61,1% | 58,4% |
+| Final: 24 simulações, 14 vezes, campo imediato com peso 0,4 | 59,6% | 57,6% |
+
+- Contra jogadas aleatórias: a regra anterior vence 68% das séries e a IA nova, 75%. O jogo tem muita sorte nos dados, então a margem possível contra uma regra razoável é pequena.
+- Decisão em 10–20 ms no Node. Na arena, a decisão é tomada quando a vez do bot começa, durante a espera de 3,2 s.
+- `npm run test:ia` (navegador): três bots seguidos mostram a intenção na mensagem (“Elish · bot da equipe Azul · ataca Petra”) e a jogada registrada é a anunciada; sem erros.
+- Regressão aprovada: `test:selecao`, `test:perspectiva`, `test:rodadas`, `test:sheriff-dashow`, `test:rayvilin`, `check-arena-music` (três rodadas seguidas só com bots), `test:sobreposicao` (14 casos, 0,00% pintado por cima) e os testes de unidade. Numa das rodadas do `test:sobreposicao`, a lentidão da Assombração (efeito animado e fraco) ficou só 0,4% visível na hora da foto; repetido, deu 2,7% (a v0.74.0 deu 2,3%).
+
 # WOHS v0.74.0
 
 - `node tests/wohs.test.js`: valores da carta do WOHS (160 PV, 130 ATQ, 7 VEL, fôlego 10, Assassin); o WOHS começa na reserva com 160; a troca põe o WOHS em campo com os valores dele, sem o escudo de −5%, e o Dashow descansa recuperando 15 PV por turno; na volta, o Dashow tem os próprios valores e a vida recuperada; a reserva não passa da vida máxima da carta; o Heart Attack tira 130.

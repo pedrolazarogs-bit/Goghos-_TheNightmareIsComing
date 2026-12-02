@@ -60,6 +60,10 @@ Efeitos desenhados numa camada global que pertencem a uma carta (marcas, auras, 
 
 Ao integrar um arquivo de efeitos enviado, mantenha a API original. Acrescente só os ganchos da arena: o motor de cena (`rodar`) recebe as opções e para com `signal`/`encerrar`, espera com `pausado`; posições na arte usam a caixa da moldura (`caixa(el)` com `GoghosCardShape`); clones de carta continuam usando a caixa do botão. Os números exibidos pelos efeitos vêm do jogo (`dano`, `hp`, `turnos`), nunca dos valores padrão dos arquivos.
 
+## IA das batalhas (v0.75.0)
+
+As decisões dos bots ficam em `js/penxy/ia.js`, que só usa a API das regras (`attackTarget`, `options`, `attack`, `useSkill`, `pass`, `resolveHits`). Ao criar uma habilidade nova, ela entra sozinha nas opções simuladas; se o efeito dela não aparece na vida, na ameaça ou nos estados das cartas, acrescente o peso em `SKILL_BONUS` ou um estado em `worth`. Rode `node tests/ia.test.js` e, para medir a força, `npm run test:ia-torneio` (a IA nova deve continuar acima de 55% das séries contra a regra anterior).
+
 ## Resultado real nos efeitos (v0.72.0)
 
 Quando um efeito precisa saber o desfecho antes do impacto (quem é eliminado, se o golpe é fatal, o dano exato), use `rehearse(run)` em `js/penxy/interface.js`: o ataque roda numa cópia da partida guardando os sorteios do d6, e o ataque de verdade reutiliza os mesmos sorteios com `plan.replay`. Não adivinhe o resultado pelo dado sozinho: Retaguarda, imunidade, proteção e imortalidade mudam o desfecho. Dados mostrados pelo efeito (Magnum, Duelista) saem de `prepareMagnum`/`prepareDuel` e são repassados ao modelo. Execute `npm run test:sheriff-dashow` ao mexer no Sheriff ou no Dashow.

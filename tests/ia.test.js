@@ -1,0 +1,43 @@
+// v0.75.0: IA das batalhas — decisões claras em cenários montados, sem mexer na partida real, rápida e reproduzível.
+const assert=require('node:assert/strict');
+const M=require('../js/penxy/battle.js'),IA=require('../js/penxy/ia.js');
+const idx=n=>M.roster.indexOf(n);
+function battle(blue,red){const s=M.create(false);IA.withRandom(3,()=>assert(M.start(s,0,{blue:blue.map(idx),red:red.map(idx)})));for(const c of s.cards)c.status=[];return s;}
+const by=(s,n)=>s.cards.find(c=>c.name===n);
+const turnOf=(s,c)=>{s.cursor=s.order.indexOf(c.id);s.blockedTurn='';};
+const nameOf=(s,d)=>s.cards.find(c=>c.id===d.target)?.name;
+// Golpe final: com o último inimigo ao alcance, elimina e fecha a rodada (não espera os aliados).
+{const s=battle(['Endrik','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn']);for(const n of ['Petra','Cavaleiro','DD-X'])by(s,n).hp=0;by(s,'Unicorn').hp=100;turnOf(s,by(s,'Endrik'));
+ const d=IA.decide(M,s,{now:10});assert.equal(d.kind,'attack');assert.equal(nameOf(s,d),'Unicorn');assert.match(d.reason,/pode eliminar Unicorn/);}
+// Foco: elimina a ameaça que está ao alcance em vez de bater no tanque cheio.
+{const s=battle(['Endrik','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn']);by(s,'Petra').hp=150;turnOf(s,by(s,'Endrik'));
+ const d=IA.decide(M,s,{now:10});assert.equal(nameOf(s,d),'Petra');}
+// Cura Vitalícia quando os aliados estão quase caindo.
+{const s=battle(['Zuri','Sam','Elish','Endrik'],['Petra','Cavaleiro','DD-X','Unicorn']);for(const n of ['Sam','Elish','Endrik'])by(s,n).hp=Math.round(by(s,n).maxHp*0.2);turnOf(s,by(s,'Zuri'));
+ const d=IA.decide(M,s,{now:10});assert.equal(d.kind,'skill');assert.equal(d.choice.action,'zuriHeal');}
+// Elish nunca gasta a vez curando um inimigo.
+{const s=battle(['Elish','Sam','Zuri','Endrik'],['Petra','Cavaleiro','DD-X','Unicorn']);for(const n of ['Petra','Cavaleiro','DD-X','Unicorn'])by(s,n).hp=Math.round(by(s,n).maxHp*0.5);turnOf(s,by(s,'Elish'));
+ const d=IA.decide(M,s,{now:10});assert(d.ranking.some(r=>r.kind==='skill'&&r.choice.action==='heal'),'A opção de curar existe');assert.notEqual(d.choice?.action,'heal');}
+// O Duelista do Sheriff (4–6 elimina quem ataca) pesa: com um alvo melhor, o Sheriff fica para depois.
+{const s=battle(['Sam','Elish','Zuri','Endrik'],['Sheriff','Cavaleiro','DD-X','Unicorn']);by(s,'Unicorn').hp=200;turnOf(s,by(s,'Sam'));
+ const d=IA.decide(M,s,{now:10});assert.equal(d.kind,'attack');assert.notEqual(nameOf(s,d),'Sheriff');}
+// Mago: gasta só a mana que garante a eliminação; sem eliminação à vista, não desperdiça.
+{const s=battle(['Fonior','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn']);for(const n of ['Cavaleiro','DD-X','Unicorn'])by(s,n).hp=0;
+ const f=s.cards.find(c=>c.role==='Mago'&&c.team==='blue');by(s,'Petra').hp=Math.round(f.atk*1.15);turnOf(s,f);
+ const d=IA.decide(M,s,{now:10});assert.equal(nameOf(s,d),'Petra');assert.equal(d.mana,2,'+20% basta para eliminar');}
+// Mais simulações não mudam o essencial: decide sem mexer na partida real nem nos dados do jogo.
+{const s=battle(['Sheriff','Dashow Only','Elish','Zuri'],['Petra','Endrik','Cavaleiro','DD-X']),before=JSON.stringify(s),random=Math.random;
+ const t0=Date.now(),a=IA.decide(M,s,{now:10}),ms=Date.now()-t0,b=IA.decide(M,s,{now:10});
+ assert.equal(JSON.stringify(s),before,'A partida real não muda');assert.equal(Math.random,random,'Os dados do jogo voltam ao normal');
+ assert.deepEqual([a.kind,a.target,a.mana,a.choice?.action],[b.kind,b.target,b.mana,b.choice?.action],'Mesma situação, mesma decisão');
+ assert(ms<600,'Decide rápido ('+ms+' ms)');
+ assert(a.ranking.length>=4&&a.ranking.every((r,i,x)=>!i||x[i-1].score>=r.score),'Opções ordenadas pela nota');}
+// Partida inteira só com a IA nova: termina sem erro e sem travar.
+{const s=battle(['Rayvilin','Dashow Only','Sheriff','Zuri'],['Chama','Endrik','Cavaleiro','Penxy']);let now=1,guard=0;
+ while(s.phase!=='finished'&&guard++<3000){now+=1000;
+  if(s.phase==='round-end'){M.continueRound(s,now);continue;}
+  const reward=M.pendingSupportReward(s);if(reward){M.discardSupportReward(s,reward.uid,now);continue;}
+  const a=M.current(s);if(!a||M.automaticTurn(s)||s.blockedTurn){M.pass(s,now);continue;}
+  const d=IA.decide(M,s,{now,samples:8,depth:6});if(!IA.apply(M,s,a.id,d,now,'bot').result)M.pass(s,now);}
+ assert.equal(s.phase,'finished','Série completa');assert(s.score.blue===3||s.score.red===3);}
+console.log('PASS IA: golpe final, foco na ameaça, Cura Vitalícia, sem curar inimigo, respeita o Duelista, mana na medida, sem efeitos colaterais, série completa.');
