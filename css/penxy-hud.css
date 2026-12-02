@@ -160,3 +160,6 @@
  content:attr(data-passive-mark);position:absolute;left:50%;top:40%;transform:translateX(-50%);
  padding:3px 7px;background:#26172e;color:#fff2bc;font-weight:bold;white-space:nowrap;pointer-events:none;
 }
+
+/* v0.80.0: retrato com a carta viva (SVG) no mesmo recorte da imagem */
+#portrait.penxy-portrait.live-card>svg{position:absolute;top:-68px;right:-7px;width:100%;height:auto;filter:drop-shadow(0 4px 3px #080c19)}

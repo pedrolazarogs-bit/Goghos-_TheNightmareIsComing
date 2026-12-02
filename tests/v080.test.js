@@ -1,0 +1,23 @@
+// v0.80.0: efeitos do DD-X (Fish e Cardume), da Elish (Def ou Atk?) e do Mike v0.4.0 carregados e ligados na arena.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const html=read('arena-batalha.html'),ui=read('js/penxy/interface.js');
+for(const f of ['js/penxy/fx_mike.js?v=0.80.0','js/penxy/ddx-fx.js?v=0.80.0','js/penxy/efeito-elysh.js?v=0.80.0','css/fx_mike.css?v=0.80.0'])assert(html.includes(f),f+' carregado');
+assert(html.indexOf('ddx-fx.js')<html.indexOf('interface.js')&&html.indexOf('efeito-elysh.js')<html.indexOf('interface.js'));
+// Mike v0.4.0, com a mira na moldura pintada da carta.
+const mike=read('js/penxy/fx_mike.js');assert.match(mike,/VERSION = '0\.4\.0'/);assert(mike.includes('m.frame ? {'));
+// DD-X: mira na moldura, dano real por golpe e aviso de impacto; Elish: cancelamento/pausa da arena e moldura.
+const ddx=read('js/penxy/ddx-fx.js');assert(ddx.includes('GoghosCardShape.bounds(t)')&&ddx.includes('o.damages ? o.damages[i]')&&ddx.includes('o.onImpact()'));
+const elysh=read('js/penxy/efeito-elysh.js');assert(elysh.includes('op.signal?.aborted || op.encerrar?.()')&&elysh.includes('op.pausado?.()')&&elysh.includes('function caixa(el)')&&elysh.includes("op.numero !== false"));
+// Interface: Fish no ataque, Cardume na habilidade, Lazer Gun no ataque da Elish e cura com o valor real.
+assert(ui.includes('DdxFX.attack(source,target,{hits,damages:fishDamages(')&&ui.includes('DdxFX.cardume(cardElement(actor.id)'));
+assert(ui.includes("Efeitos.elysh(source,target,{...effectOptions(signal),modo:'atk'")&&ui.includes("modo:'cura',valor"));
+assert(ui.includes("'switch','stone','fish','heal'].includes(actor.skill)?rehearse("),'Fish e Lazer Gun ensaiam o dano real');
+assert(ui.includes('window.DdxFX?.clear()'),'Cancelar a partida limpa os peixes');
+assert(ui.includes('GoghosFx.sound={get enabled()'),'Som do Mike segue a arena');
+// Divisão do dano entre os golpes (o resto no último).
+const fishDamages=new Function(ui.match(/function fishDamages\(total,hits\)\{[\s\S]*?\n\}/)[0]+';return fishDamages;')();
+assert.deepEqual(fishDamages(90,2),[45,45]);assert.deepEqual(fishDamages(90,4),[22,22,22,24]);assert.equal(fishDamages(0,2),null);
+// Retrato do jogador: carta viva (sem os números antigos impressos na imagem).
+assert(ui.includes("portrait.classList.toggle('live-card',!!live)"));
+console.log('PASS v0.80.0: Mike v0.4.0, DD-X (Fish e Cardume com dano real) e Elish (Lazer Gun e cura) ligados à arena; retrato com a carta viva.');

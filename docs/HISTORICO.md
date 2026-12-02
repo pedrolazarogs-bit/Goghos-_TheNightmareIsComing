@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v0.80.0 — Efeitos do DD-X, da Elish e Mike v0.4.0
+
+- **DD-X:** o ataque básico usa o efeito **Fish** (duas peixadas, uma de cada mão) e a habilidade **Cardume** usa os quatro braços (quatro peixes e o cardume fechando sobre o alvo). Os números de cada golpe somam o dano real (por exemplo, 45 + 45 no Fish e 22 + 22 + 22 + 24 no Cardume), já com armadura, esquiva ou Parry. O Duelista do Sheriff continua saindo antes do Cardume.
+- **Elish:** o ataque básico mostra “Def ou Atk?”, escolhe ATK e dispara a **Lazer Gun** com o dano real (100). A cura (Def) usa o mesmo efeito em azul e mostra o valor de fato recuperado. Quando o golpe não tira vida, o efeito não mostra número.
+- **Mike:** efeito atualizado para a v0.4.0 (AK-47, Retaguarda e aura). O som segue o volume e o mudo da arena.
+- Os três efeitos miram na moldura pintada da carta, param quando a partida é cancelada e (Elish) congelam na pausa.
+- **Retrato do jogador:** o canto inferior direito mostrava a imagem antiga com números impressos (a Elish aparecia com 80 ATK e 240 PV). Agora mostra a carta viva, com os valores atuais.
+- Testes novos: `tests/v080.test.js` e `scripts/check-v080-browser.js` (`npm run test:v080`).
+
 ## v0.79.0 — Queda de forma do Dashow Only
 
 - Quando a forma do Dashow Only em campo cai (por dano, execução ou Duelista) e a outra forma tem vida na reserva, a outra **assume o lugar** com essa vida e **perde a habilidade de troca** até o fim da rodada. A segunda queda elimina a carta.

@@ -79,6 +79,16 @@ function syncSwitchAura(){
  }});
  switchAura=entry;
 }
+// Som dos efeitos do Mike (v0.4.0) e do DD-X seguem as preferências de som da arena.
+if(!GoghosFx.sound)GoghosFx.sound={get enabled(){return ArenaCardEffects.sound().som;},get volume(){return ArenaCardEffects.sound().volume;}};
+function ddxAudio(){
+ const {som,volume}=ArenaCardEffects.sound();DdxFX.setVolume(volume);DdxFX.mute(!som);
+}
+// Dano de cada peixada do DD-X: o dano real dividido pelos golpes (o resto vai no último).
+function fishDamages(total,hits){
+ if(!(total>0))return null;
+ const each=Math.floor(total/hits);return Array.from({length:hits},(_,i)=>i===hits-1?total-each*(hits-1):each);
+}
 function draktarAudio(){
  const {som,volume}=ArenaCardEffects.sound();DraktarFX.setVolume(volume);DraktarFX.mute(!som);
 }
@@ -432,7 +442,7 @@ function clearStoneEffects(){
  for(const card of stage.querySelectorAll('[data-battle-card]')) Efeitos.estatua.remover(card);
 }
 function clearOniAuras(){for(const item of oniAuras.values())item.aura.parar();oniAuras.clear();}
-function cancelTimers(){stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
+function cancelTimers(){window.DdxFX?.clear();stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
 function say(text){
  const message=$('battle-message');if(message.textContent===text)return;
  message.textContent=text;
@@ -715,7 +725,10 @@ function updateInspector(){
  if(panel.dataset.owner!==c.name){
   panel.dataset.owner=c.name;
   portrait.classList.toggle('penxy-portrait',c.name==='Penxy'||!M.profile(c).portrait);
-  portrait.innerHTML=art(c)?'<img src="'+art(c)+'" alt="'+escape(c.name)+'">':'<strong>?</strong>';
+  // v0.80.0: com carta virgem, o retrato é a carta viva (valores atuais), não a imagem antiga com números impressos.
+  const live=c.name!=='Penxy'&&!M.profile(c).portrait&&M.profile(c).face;
+  portrait.classList.toggle('live-card',!!live);
+  portrait.innerHTML=live?ArenaArt.card(c,false):art(c)?'<img src="'+art(c)+'" alt="'+escape(c.name)+'">':'<strong>?</strong>';
   panel.innerHTML='<h2>'+escape(c.name)+'</h2><div class="stat-life"><span class="damage-trail" aria-hidden="true"></span><i></i><strong></strong><small>PV</small><img src="'+('assets/player-panel-v048/heart.png')+'" alt="Vida"></div><div class="stat-def" aria-hidden="true"></div><div class="stat-detail"><b></b><img src="'+('assets/player-panel-v048/damage.png')+'" alt="Dano"><span>ATK</span></div><button id="inspect-selected">Detalhes</button>';
   $('inspect-selected').addEventListener('click',()=>inspect(player().id));
   ability.innerHTML=ArenaArt.emblem(c)+'<span>HABILIDADE</span>';
@@ -736,6 +749,9 @@ function updateInspector(){
  if(ArenaArt.setMeterState(life,c))life.style.setProperty('--missing-hp',(100*ArenaArt.missingFraction(c))+'%');
  panel.querySelector('.stat-life strong').textContent=c.hp;
  panel.querySelector('.stat-detail b').textContent=c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':M.attackPower(state,c)??'—';
+ if(portrait.classList.contains('live-card')){const power=M.attackPower(state,c),mana=portrait.querySelector('.printed-mana'),speed=portrait.querySelector('.printed-speed');
+  ArenaArt.setAttack(portrait,c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':power===null?'—':c.hits>1&&power===c.atk?c.baseAtk+'×'+c.hits:power);
+  if(mana)mana.textContent=c.mana;if(speed)speed.textContent=M.effectiveSpeed(c)??'—';}
  for(const el of document.querySelectorAll('[data-battle-card]'))el.classList.toggle('is-selected',el.dataset.battleCard===selected);
 }
 function inspect(id){
@@ -806,9 +822,9 @@ function perform(targetId,controller='player',mana){
  const rayvilinRoll=actor.skill==='stone'&&victim.skill!=='immune'&&!victim.status.some(e=>e.type==='stone')?Efeitos.estatua.rolar().dado:null;
  // Sheriff (v0.72.0): os dados do I Magnum e do Duelista saem antes da animação; o ensaio diz quem cai de fato.
  const magnum=M.prepareMagnum(actor),duel=M.prepareDuel(actor,victim),heart=actor.skill==='switch'&&!!actor.secondForm;
- const plan=magnum||duel||actor.skill==='switch'||actor.skill==='stone'?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
+ const plan=magnum||duel||['switch','stone','fish','heal'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
  const planned=plan?.result||null,landed=!planned||planned.damage>0;
- const ownNumber=['combo','celestial','air','oni','hunt','aim','duel','switch','stone'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
+ const ownNumber=['combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
  let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null;
  target.classList.remove('tc-hit');
  function impact(){
@@ -933,6 +949,16 @@ function perform(targetId,controller='player',mana){
    }else if(visuals&&actor.skill==='protect'){
     say('Pedrinha · Z-Zus → '+victim.name);
     await ZFX.pebble(source,target,{signal,beforeImpact:()=>whenPlaying(signal),onImpact:impact});
+   }else if(visuals&&actor.skill==='fish'&&window.DdxFX){
+    // DD-X (v0.80.0): Fish — duas peixadas, uma de cada mão, com o dano real de cada golpe.
+    say('Fish · DD-X → '+victim.name);ddxAudio();
+    const hits=actor.hits||2;
+    await DdxFX.attack(source,target,{hits,damages:fishDamages(planned?planned.damage:M.attackPower(state,actor),hits),onImpact:impact});
+   }else if(visuals&&actor.skill==='heal'&&window.Efeitos?.elysh){
+    // Elish (v0.80.0): “Def ou Atk?” escolhe ATK e dispara a Lazer Gun com o dano real.
+    say('Lazer Gun · Elish → '+victim.name);
+    const dano=planned?planned.damage:M.attackPower(state,actor);
+    await Efeitos.elysh(source,target,{...effectOptions(signal),modo:'atk',valor:dano,numero:dano>0,onImpacto:impact});
    }else if(visuals&&actor.name==='Penxy'){
     say('Garra Fantasma · '+actor.name+' → '+victim.name);
     await FX.attack(source,target,{signal,beforeImpact:()=>whenPlaying(signal),onImpact:impact});
@@ -1077,6 +1103,38 @@ async function cast(actor,choice){
   try{
    if(!move&&await whenPlaying(signal))impact();
    if(move?.result&&!signal.aborted)await presentMove(move,signal);
+  }finally{finishAction(signal);}
+  return;
+ }
+ if(choice.action==='fish'&&fullEffects()&&window.DdxFX){
+  // Cardume do DD-X (v0.80.0): quatro peixes, um de cada braço, e o cardume fechando sobre o alvo.
+  const victim=state.cards.find(c=>c.id===choice.target),signal=lockAction();
+  const plan=rehearse(copy=>M.resolveHits(copy,()=>M.useSkill(copy,actor.id,'fish',choice.target,now(),actor.controller)));
+  const dealt=plan?.result?.hits.filter(h=>h.source===actor.id&&h.recipient===choice.target&&!h.burn).reduce((a,h)=>a+h.damage,0)??actor.atk;
+  let move;
+  const impact=()=>{if(!move&&!signal.aborted){move=resolveMove(()=>plan?plan.replay(()=>apply()):apply());if(move.result&&!state.cards.find(c=>c.id===choice.target).hp)cardElement(choice.target).classList.add('falling');render();}};
+  try{
+   say('Cardume · DD-X → '+victim.name);ddxAudio();
+   await DdxFX.cardume(cardElement(actor.id),cardElement(choice.target),{hits:4,damages:fishDamages(dealt,4),onImpact:impact});
+  }catch(error){console.warn('Cardume',error);}
+  try{
+   if(!move&&await whenPlaying(signal))impact();
+   if(move?.result&&!signal.aborted)await presentMove(move,signal);
+  }finally{finishAction(signal);}
+  return;
+ }
+ if(choice.action==='heal'&&fullEffects()&&window.Efeitos?.elysh){
+  // Elish (v0.80.0): “Def ou Atk?” escolhe DEF e a cura chega ao alvo com o valor real recuperado.
+  const ally=state.cards.find(c=>c.id===choice.target),signal=lockAction(),valor=Math.min(ally.maxHp-ally.hp,actor.baseAtk);
+  let move;
+  const impact=()=>{if(!move&&!signal.aborted){move=apply();render();}};
+  try{
+   say('Def · Elish cura '+ally.name+'.');
+   await Efeitos.elysh(cardElement(actor.id),cardElement(ally.id),{...effectOptions(signal),modo:'cura',valor,numero:valor>0,onImpacto:impact});
+  }catch(error){console.warn('Cura da Elish',error);}
+  try{
+   if(!move&&await whenPlaying(signal))impact();
+   if(move?.result&&!signal.aborted){move.heals=move.heals.filter(h=>h.source!==actor.id);await presentMove(move,signal);}
   }finally{finishAction(signal);}
   return;
  }

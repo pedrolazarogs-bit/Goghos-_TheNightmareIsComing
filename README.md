@@ -1,8 +1,10 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.79.0 — Queda de forma do Dashow Only**
+**v0.80.0 — Efeitos do DD-X, da Elish e Mike v0.4.0**
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+**Efeitos novos.** O DD-X ataca com o Fish (duas peixadas) e usa o Cardume (quatro peixes e o cardume); a Elish usa “Def ou Atk?” com a Lazer Gun e a cura; o Mike está na v0.4.0. Os números mostram o dano e a cura reais. O retrato do jogador agora mostra a carta com os valores atuais.
 
 **Dashow Only.** Se a forma em campo cair, a outra assume o lugar com a vida da reserva, mas perde a troca de forma.
 
@@ -66,7 +68,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.79.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.80.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

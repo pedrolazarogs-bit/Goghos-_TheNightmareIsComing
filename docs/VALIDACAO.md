@@ -1,3 +1,16 @@
+# v0.80.0
+
+- `node tests/v080.test.js`: os três efeitos estão carregados com a chave nova; Mike é a v0.4.0 e mira na moldura; DD-X e Elish têm os ajustes da arena (moldura, cancelamento, dano real por golpe); a divisão do dano dá 45 + 45 e 22 + 22 + 22 + 24.
+- `node scripts/check-v080-browser.js`, pela interface:
+  - DD-X Fish: 2 golpes que somam o dano real (90);
+  - DD-X Cardume pela habilidade: 4 peixes que somam o dano real (90) e o registro do Cardume;
+  - Elish Lazer Gun: −100, igual ao dano no alvo, e o retrato mostra 100 de ataque;
+  - Elish Def: +100, igual à vida recuperada;
+  - Mike v0.4.0: o AK-47 tira vida do alvo;
+  - nenhum erro no console em todos os casos.
+- Continuam passando: `check-sheriff-dashow-browser`, `check-rayvilin-browser`, `check-v077-browser` e `check-ia-browser`.
+- Os testes de unidade continuam passando, menos as falhas antigas (`battle_lab`, `supports`, `live_card_values`, `penxy_arena`, `profile_skills`). `check-profile-effects` falha na mesma linha 85 de antes.
+
 # v0.79.0
 
 - `node tests/dashow_queda.test.js`:
