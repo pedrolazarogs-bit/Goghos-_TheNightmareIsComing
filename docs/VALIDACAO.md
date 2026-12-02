@@ -1,3 +1,13 @@
+# v0.79.0
+
+- `node tests/dashow_queda.test.js`:
+  - Dashow com 10 PV leva o golpe e o WOHS entra (160 PV, Assassin, 130 ATQ, 7 VEL), sem a opção de troca;
+  - a segunda queda elimina;
+  - com o WOHS em campo, o Dashow volta com a vida da reserva;
+  - o I Magnum (execução) também passa a vez para a outra forma.
+- Na arena: um bot vermelho derruba o Dashow (10 PV) e a carta vira a do WOHS, continua em campo com 160 PV e o painel mostra “WOHS”, sem erros.
+- Os testes de unidade continuam passando, menos as falhas antigas.
+
 # v0.78.0
 
 - `node tests/v078.test.js`:

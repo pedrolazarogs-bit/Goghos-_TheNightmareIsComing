@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## v0.79.0 — Queda de forma do Dashow Only
+
+- Quando a forma do Dashow Only em campo cai (por dano, execução ou Duelista) e a outra forma tem vida na reserva, a outra **assume o lugar** com essa vida e **perde a habilidade de troca** até o fim da rodada. A segunda queda elimina a carta.
+- A forma que entra chega sem os estados da que caiu (pedra, sono, atordoamento, hipnose, livro, guitarra, queimadura).
+- Na arena, a carta passa a ser a da forma que entrou, a aura TROCA some e a ficha mostra “Troca perdida”. O registro e a mensagem mostram, por exemplo, “Dashow Only caiu · WOHS assume o lugar e perde a troca”.
+- Teste novo: `tests/dashow_queda.test.js`, que cobre a queda do Dashow, a do WOHS, a execução do I Magnum e a segunda queda.
+
 ## v0.78.0 — Tributo dos Destroyers e balanceamento
 
 - **Tributo dos Destroyers (Fúria):** ele não existia no jogo. Agora, ao atacar, o Destroyer rola um d6; com 1 ou 2, o golpe causa +15 de dano. Isso acontece em cerca de 1/3 dos ataques: 33,7% em 3.000 ataques simulados. Não vale quando o golpe é esquivado, bloqueado ou é uma execução. A ficha mostra “Tributo · Fúria”, e a mensagem do ataque mostra “Fúria (+15)” quando sai.

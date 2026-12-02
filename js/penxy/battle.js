@@ -102,6 +102,14 @@ function assignMark(s,source,now,previous){
 function profileOf(c){const p=c&&deck[c.art];return c?.secondForm&&p?.secondForm?{...p,...p.secondForm}:p;}
 // Campos que pertencem a cada forma; a forma que sai leva os dela (inclusive bônus) para a reserva.
 const FORM_KEYS=['name','role','maxHp','baseAtk','hits','atk','speed','starDamage','starSpeed'];
+// Dashow Only ⇄ WOHS: cada forma tem a própria carta, vida e atributos; a que sai descansa na reserva.
+function swapForm(c){
+ const leaving=Object.fromEntries(FORM_KEYS.map(k=>[k,c[k]])),incoming=c.reserveForm,outgoing=c.hp;
+ c.hp=c.reserveHp??outgoing;
+ c.reserveHp=outgoing;
+ if(incoming){for(const k of FORM_KEYS){if(incoming[k]===undefined)delete c[k];else c[k]=incoming[k];}c.reserveForm=leaving;}
+ c.secondForm=!c.secondForm;
+}
 function setupRound(s,now){
  s.classTributeTurns=0;
  s.celestialUsed=[];
@@ -256,6 +264,16 @@ function eliminate(s,victim,source,now,expiry=false){
   if(!victim.lease&&!allyWith(s,victim,'immortal'))victim.lease=s.turnNumber+(victim.skill==='oni'?4:2);
   victim.hp=1;return;
  }
+ // v0.79.0: quando uma forma do Dashow Only cai e a outra tem vida na reserva, a outra assume o lugar e a troca acaba.
+ if(victim.skill==='switch'&&!victim.switchLost&&victim.reserveHp>0){
+  const fallen=victim.name;
+  swapForm(victim);
+  victim.switchLost=true;delete victim.reserveHp;delete victim.reserveForm;
+  victim.status=victim.status.filter(e=>!['burn','stone','sleep','stun','hypnosis','book','guitar'].includes(e.type));
+  moveCollectors.get(s)?.formFalls?.push({id:victim.id,fallen,entered:victim.name});
+  record(s,'forma',fallen+' caiu: '+victim.name+' assume o lugar e perde a troca de forma.',now);
+  return;
+ }
  if(expiry&&victim.skill==='oni')moveCollectors.get(s)?.oniDeaths.push(victim.id);
  victim.hp=0;victim.link=null;
  if(s.haunt&&participant(s,victim))leaveHaunt(s,now);
@@ -282,7 +300,7 @@ function eliminate(s,victim,source,now,expiry=false){
 // Capture resolved recipients only for the action being presented, including area and end-of-turn damage.
 const moveCollectors=new WeakMap();
 function resolveHits(s,action){
- const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[]};moveCollectors.set(s,move);
+ const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[]};moveCollectors.set(s,move);
  try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){
@@ -517,7 +535,7 @@ function options(s,c,controller){
  if(c.skill==='celestial'&&!s.celestialUsed.includes(c.id))for(const t of available.filter(t=>t.team===c.team&&t!==c&&t.skill!=='immune'))add('celestial',t,'Estrela Celeste em '+t.name);
  if(c.skill==='zuri'&&!s.zuriUsed.includes(c.id)&&available.some(t=>t.team===c.team&&t.id!==c.id&&t.hp<t.maxHp))self('zuriHeal','Cura Vitalícia · restaurar aliados');
  if(c.skill==='protect'&&!c.link)for(const t of available.filter(t=>t.team===c.team&&t!==c&&t.skill!=='immune'))add('protect',t,'Proteger '+t.name);
- if(c.skill==='switch')self('switch',c.secondForm?'Voltar à primeira forma':'Ativar Player 2');
+ if(c.skill==='switch'&&!c.switchLost)self('switch',c.secondForm?'Voltar à primeira forma':'Ativar Player 2');
  if(c.link&&['hypnosis','guitar'].includes(c.skill))self('release',c.skill==='guitar'?'Recuperar guitarra':'Encerrar '+deck[c.art].title);
  if(c.skill==='heal')for(const t of foes.filter(t=>t.hp<t.maxHp))add('heal',t,'Curar '+t.name);
  const labels={sleep:'Adormecer',guitar:'Cravar guitarra em',hypnosis:'Hipnotizar',kick:'Voadora em',fish:'Cardume em'};
@@ -548,13 +566,8 @@ function useSkill(s,id,action,targetId,now,controller='player',plannedRoll,duel=
   break;
  case 'heal': heal(s,t,c.baseAtk,c);break;
  case 'switch': {
-  // Dashow Only ⇄ WOHS: cada forma tem a própria carta, vida e atributos; a que sai descansa na reserva.
-  const leaving=Object.fromEntries(FORM_KEYS.map(k=>[k,c[k]])),incoming=c.reserveForm,outgoing=c.hp;
-  c.hp=c.reserveHp??outgoing;
-  c.reserveHp=outgoing;
-  if(incoming){for(const k of FORM_KEYS){if(incoming[k]===undefined)delete c[k];else c[k]=incoming[k];}c.reserveForm=leaving;}
-  c.secondForm=!c.secondForm;
-  note=leaving.name+' → '+c.name;
+  const from=c.name;swapForm(c);
+  note=from+' → '+c.name;
   break;
  }
  case 'release': unlink(s,c);break;

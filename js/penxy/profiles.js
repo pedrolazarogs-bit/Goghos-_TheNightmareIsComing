@@ -17,7 +17,7 @@ const rows=[
  ['Zédia','Imortal','Suporte','immortal','Enquanto Zédia estiver viva, seus aliados, exceto Sarck, não podem ser eliminados.'],
  ['Fomor','Alma Tomada','Mago','soul','Cada aliado ou rival eliminado concede a Fonior +40 PV atuais e máximos e +5 ATQ por alma.','Fonior'],
  ['Rayyb','Soninho','Suporte','sleep','Faz um rival dormir. Na vez dele, desperta com 1 ou 2 no dado.'],
- ['Dashow Only','Player 2','Tank','switch','Na própria vez, troca de lugar com o WOHS, a segunda forma (Assassin, 160 PV, 130 ATQ com o Heart Attack, 7 VEL). Cada forma tem a própria vida; a que sai recupera 15 PV a cada turno corrido, até a vida máxima da carta dela.'],
+ ['Dashow Only','Player 2','Tank','switch','Na própria vez, troca de lugar com o WOHS, a segunda forma (Assassin, 160 PV, 130 ATQ com o Heart Attack, 7 VEL). Cada forma tem a própria vida; a que sai recupera 15 PV a cada turno corrido, até a vida máxima da carta dela. Se a forma em campo cair, a outra assume o lugar, mas perde a troca.'],
  ['Z-Zus','Meu Herói','Tank','protect','Escolhe um aliado e recebe o dano no lugar dele até ser derrotado. Seu escudo reduz o dano recebido em 20%.'],
  ['P.ULLYS','Ataque Aéreo','Destroyer','air','O míssil causa 300 de dano ao alvo e 60 ao vizinho vivo de cada lado.'],
  ['Eletric','3000 W','Mago','electric','Um único golpe atinge toda a equipe adversária.'],
