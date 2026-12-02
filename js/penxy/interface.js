@@ -416,7 +416,7 @@ function drawInfo(){
  sheet.hidden=!profile.sheet;
  if(profile.sheet)sheet.href='assets/arena/character-sheets/'+profile.sheet+'.webp';
  box.querySelector('p').textContent=c.hp+'/'+c.maxHp+' PV · '+(c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':M.attackPower(state,c)??'—')+' ATQ · '+(c.speed===null?'—':M.effectiveSpeed(c))+' VEL · '+(profile.breath??'—')+' Fôlego';
- box.querySelector('small').textContent=[c.hp?'':'Eliminado',...c.status.map(e=>e.name),c.secondForm?'Player 2 ativo':'',c.reserveHp!==undefined?'Forma em reserva: '+c.reserveHp+' PV':'',abilityText(c),c.role==='Suporte'?'Tributo · Recupera 15% da própria vida máxima a cada dois turnos corridos.':'',c.role==='Fighter'&&profile.cardBadge?'Parry · bloqueia ao tirar 1–'+profile.cardBadge+' no d6, exceto contra Destroyer.':'',c.role==='Assassin'?'Tributo · Esquiva: cada ponto de velocidade acima do atacante vale uma face do d6. Com 6 ou mais, esquiva garantida. Magos ignoram a esquiva.':''].filter(Boolean).join(' · ');
+ box.querySelector('small').textContent=[c.hp?'':'Eliminado',...c.status.map(e=>e.name),c.secondForm?'Player 2 ativo':'',c.reserveHp!==undefined?'Forma em reserva: '+c.reserveHp+' PV':'',abilityText(c),c.role==='Suporte'?'Tributo · Recupera '+Math.round(M.SUPPORT_TRIBUTE*100)+'% da própria vida máxima a cada dois turnos corridos.':'',c.role==='Fighter'&&profile.cardBadge?'Parry · bloqueia ao tirar 1–'+profile.cardBadge+' no d6, exceto contra Destroyer.':'',c.role==='Assassin'?'Tributo · Esquiva: cada ponto de velocidade acima do atacante vale uma face do d6. Com 6 ou mais, esquiva garantida. Magos ignoram a esquiva.':''].filter(Boolean).join(' · ');
 }
 function closeInfo(){inspectedId=null;drawInfo();}
 $('close-info').onclick=closeInfo;

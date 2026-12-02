@@ -1,3 +1,13 @@
+# Tributo dos Suportes v0.76.0
+
+- `node tests/tributo_suporte.test.js`:
+  - +7% da vida máxima no turno par e nada no ímpar;
+  - só Zuri, Elish e Unicorn recuperam;
+  - o registro mostra os valores (32, 32 e 27);
+  - a cura não passa da vida máxima;
+  - a ficha usa a constante da regra.
+- Na arena, a ficha do Zuri mostra “Tributo · Recupera 7% da própria vida máxima a cada dois turnos corridos.”, sem erros.
+
 # Regras de classe (verificação pedida após a v0.75.0)
 
 - **Assassins não esquivam de Magos** e **Fighters não dão Parry em Destroyers**: as duas regras estão no código (`assassinDodges` e `fighterParries` em `js/penxy/battle.js`) e valem em todos os lugares onde esquiva e Parry acontecem: ataque básico, ataque aéreo, 3000 W, segundo golpe do Draktar, Chute e Cardume.

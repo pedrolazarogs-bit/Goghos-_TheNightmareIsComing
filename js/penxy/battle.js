@@ -15,6 +15,7 @@ function next(s){if(s.phase!=='active')return null;
  const id=living.find(id=>id!==current(s).id&&!s.speedActed.includes(id))||living[0];
  return s.cards.find(c=>c.id===id)||null;
 }
+const SUPPORT_TRIBUTE=0.07;
 function advance(s,now){
  const actor=current(s);
  tickEffects(s,now);
@@ -24,7 +25,8 @@ function advance(s,now){
    if(c.role==='Mago')c.mana=Math.min(3,c.mana+1);
    if(c.role==='Suporte'&&c.hp<c.maxHp){
     const before=c.hp;
-    heal(s,c,Math.round(c.maxHp*0.15),c);
+    // Tributo de Suporte (v0.76.0): 7% da própria vida máxima a cada dois turnos corridos (antes 15%).
+    heal(s,c,Math.round(c.maxHp*SUPPORT_TRIBUTE),c);
     record(s,'cura',c.name+' recuperou '+(c.hp-before)+' PV pelo tributo de Suporte.',now);
    }
   }
@@ -585,6 +587,6 @@ function activateSupport(s,i,id,now){
 }
 function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s,now);beginTurn(s,now);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
-const api=Object.freeze({...rules,deck,roster,speed,profile:profileOf,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

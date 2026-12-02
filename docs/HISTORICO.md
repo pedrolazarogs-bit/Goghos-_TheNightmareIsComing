@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v0.76.0 — Tributo dos Suportes em 7%
+
+- O Tributo de cura dos Suportes passou de 15% para **7% da própria vida máxima a cada dois turnos corridos** (Zuri 460 → +32, Elish 450 → +32, Unicorn 390 → +27). O valor fica numa constante da regra (`SUPPORT_TRIBUTE` em `js/penxy/battle.js`), e a ficha da carta lê a porcentagem dela.
+- Teste novo: `tests/tributo_suporte.test.js`. Ele confere os 7%, o intervalo de dois turnos, que só os Suportes recuperam, que a cura não passa da vida máxima e que a ficha mostra 7%.
+
 ## v0.75.0 — IA das batalhas
 
 Os bots (aliados e adversários) passaram a decidir com uma IA nova (`js/penxy/ia.js`), no lugar da lista fixa de regras (“bater no de menor vida, usar a primeira habilidade possível e gastar toda a mana”).
