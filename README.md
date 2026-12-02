@@ -1,8 +1,12 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.71.0 — Efeitos coerentes com a perspectiva**
+**v0.72.0 — Sheriff verde e Dashow × WOHS**
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
+
+**Sheriff verde.** Novo Assassin na arena, com a carta virgem e a estrela enviadas. No **I Magnum**, ele rola um d6: com 1, 2 ou 3 o alvo é eliminado na hora; com 4, 5 ou 6 o tiro passa raspando. No lugar da esquiva, o **Duelista**: quem ataca o Sheriff rola um d6 e, com 4, 5 ou 6, o Sheriff saca primeiro e elimina o atacante. Tudo em clima de faroeste, com tela em sépia, dado 3D, BANG e o carimbo “ELIMINADO”.
+
+**Dashow × WOHS.** A segunda forma do Dashow é o WOHS, que ataca com o **Heart Attack**: a alma sai da carta, arranca o coração do alvo e o monitor cardíaco zera (fica reto quando o golpe elimina). Na sua vez com Dashow, a carta ganha a aura **TROCA**; basta clicar nela para trocar de forma. Os efeitos mostram o resultado real da jogada, e tocar na tela durante eles acelera a animação. A seleção agora mostra 7 personagens por fileira para caber o elenco de 31.
 
 **Efeitos e perspectiva.** As marcas que ficam numa carta (presa do Draktar, livro do Vaglar, Estrela Celeste, aura da Penxy, proteção do Z-Zus e Adrenalina Oni) não pintam mais por cima da carta que está à frente. Os selos aparecem no lado da carta que fica à mostra.
 
@@ -46,7 +50,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.71.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.72.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

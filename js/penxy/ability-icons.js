@@ -7,9 +7,11 @@ const BASE='assets/icones-v066/habilidades/';
 const SKILLS=Object.freeze(['switch','sharpen','hunt','armor','air','shark','sleep','fish','book','aim','heal','soul','hypnosis','stone','kick','zuri','oni','rearguard','fire','protect','guitar','scare','katana','celestial','combo','electric','wear','immune']);
 // Penxy não tem chave de habilidade no catálogo; a estrela é escolhida pelo nome.
 const BY_NAME=Object.freeze({Penxy:'penxy'});
+// Estrelas com nome de arquivo próprio (v0.72.0: Duelista do Sheriff verde).
+const FILES=Object.freeze({duel:'sheriff-verde'});
 function forCard(profile){
  if(!profile)return null;
- const key=BY_NAME[profile.name]||(SKILLS.includes(profile.skill)?profile.skill:null);
+ const key=BY_NAME[profile.name]||FILES[profile.skill]||(SKILLS.includes(profile.skill)?profile.skill:null);
  return key?BASE+key+'.png':null;
 }
 root.GoghosAbilityIcons=Object.freeze({forCard,BASE});

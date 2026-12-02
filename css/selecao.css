@@ -56,7 +56,9 @@
 .sel-slot .sel-name{bottom:30%;right:13%}
 
 /* Grade de personagens. */
-.sel-grid{position:absolute;left:474px;top:150px;width:652px;z-index:3;display:grid;grid-template-columns:repeat(6,1fr);gap:10px 9px}
+/* v0.72.0: 31 personagens (Sheriff verde) → 7 por fileira, 5 fileiras acima do aviso de vez; a última fica centrada no eixo do painel. */
+.sel-grid{position:absolute;left:468px;top:152px;width:664px;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:12px 8px}
+.sel-grid>.sel-pick{flex:0 0 calc((100% - 48px) / 7)}
 .sel-pick{position:relative;display:block;padding:0;border:0;background:none;cursor:default;container-type:inline-size;transition:transform .18s cubic-bezier(.34,1.56,.64,1),filter .18s,opacity .25s}
 .sel-pick:hover{filter:brightness(1.08)}
 .sel-pick.is-selectable{cursor:pointer}

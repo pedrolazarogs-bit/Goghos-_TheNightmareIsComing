@@ -44,6 +44,37 @@ function eyeOf(card){
  const b=window.GoghosCardShape?.layoutBox(card),W=card.offsetWidth||1,H=card.offsetHeight||1;
  return b?[(b.left+b.width*.5)/W,(b.top+b.height*.33)/H]:[.5,.33];
 }
+// Ensaio (v0.72.0): simula o ataque numa cópia do estado guardando os sorteios do d6. O efeito mostra o resultado real
+// (Magnum, Duelista, Heart Attack) e o ataque de verdade reutiliza os mesmos sorteios no impacto.
+function rehearse(run){
+ const real=Math.random,draws=[];
+ let copy,result;
+ try{copy=structuredClone(state);}catch(error){return null;}
+ Math.random=()=>{const v=real();draws.push(v);return v;};
+ try{result=run(copy);}catch(error){console.warn('Ensaio do ataque',error);return null;}
+ finally{Math.random=real;}
+ return {state:copy,result,replay(action){
+  let i=0;Math.random=()=>i<draws.length?draws[i++]:real();
+  try{return action();}finally{Math.random=real;}
+ }};
+}
+// Dashow Only: aura clicável em volta da carta do jogador enquanto a troca de forma está disponível na vez dele.
+let switchAura=null;
+function stopSwitchAura(){switchAura?.handle.parar();switchAura=null;}
+function syncSwitchAura(){
+ const c=player(),ready=c?.skill==='switch'&&c.hp>0&&state.phase==='active'&&!state.paused&&!busy&&fullEffects()&&selectedSupport===null&&!isAutomatic()&&!!window.Efeitos?.trocaDisponivel;
+ const choice=ready?playerChoices(c).find(o=>o.action==='switch'):null,card=choice&&cardElement(c.id);
+ if(switchAura&&(switchAura.card!==card||switchAura.form!==c.secondForm))stopSwitchAura();
+ if(!card||switchAura)return;
+ const entry={card,form:c.secondForm};
+ entry.handle=Efeitos.trocaDisponivel(card,{...ArenaCardEffects.sound(),entra:c.secondForm?'dashow':'wohs',onClique:event=>{
+  event.preventDefault();event.stopPropagation();
+  if(switchAura===entry)switchAura=null;
+  const again=playerChoices(player()).find(o=>o.action==='switch');
+  if(again)playChoice(player(),again);
+ }});
+ switchAura=entry;
+}
 function draktarAudio(){
  const {som,volume}=ArenaCardEffects.sound();DraktarFX.setVolume(volume);DraktarFX.mute(!som);
 }
@@ -83,6 +114,8 @@ function resolveMove(action){
   move.starFallen=unicorn.hp===0;
   if(move.starFallen&&fullEffects())cardElement(unicorn.id).classList.add('falling');
  }
+ // Duelista: o atacante eliminado pelo saque continua à vista até o efeito do Sheriff terminar.
+ if(fullEffects())for(const d of move.defenses)if(d.kind==='duel'&&d.drawn&&!state.cards.find(c=>c.id===d.source)?.hp)cardElement(d.source)?.classList.add('falling');
  move.reactions=move.hits.filter(hit=>hit.reaction);
  move.oniBlocks=move.hits.filter(hit=>hit.oniBlocked);
  if(fullEffects())for(const id of move.oniDeaths)cardElement(id)?.classList.add('falling');
@@ -183,6 +216,7 @@ async function presentMove(move,signal){
    const card=cardElement(defense.target),from=cardElement(defense.source);
    if(defense.kind==='parry')await Efeitos.parry(card,from,effectOptions(signal));
    else if(defense.kind==='dodge'){if(window.Efeitos?.esquiva)await Efeitos.esquiva(card,from,{...effectOptions(signal),olho:eyeOf(card)});}
+   else if(defense.kind==='duel')continue; // o Duelista do Sheriff é mostrado antes do golpe, em perform() e em cast()
    else await mikeFx.block({card,from,damage:defense.damage,attackerClass:'Assassin'});
   }
   for(const hit of move.oniBlocks||[]){
@@ -394,7 +428,7 @@ function clearStoneEffects(){
  for(const card of stage.querySelectorAll('[data-battle-card]')) Efeitos.estatua.remover(card);
 }
 function clearOniAuras(){for(const item of oniAuras.values())item.aura.parar();oniAuras.clear();}
-function cancelTimers(){stopRoundTransition();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
+function cancelTimers(){stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
 function say(text){
  const message=$('battle-message');if(message.textContent===text)return;
  message.textContent=text;
@@ -490,6 +524,8 @@ function renderTeam(team){
   button.dataset.passiveMark=!fullEffects()?marks.join(' · '):'';
   button.setAttribute('aria-label',c.name+(marks.length?', '+marks.join(', '):'')+', equipe '+teamName(c.team)+', '+c.hp+' de '+c.maxHp+' PV'+(c.id===state.playerId?', seu personagem':', bot')+(active?', vez atual':''));
   button.disabled=!c.hp;
+  // Dashow Only × WOHS: a marca escolhe o visual dos efeitos e a carta mostra o ataque da forma em campo.
+  if(c.skill==='switch'){button.dataset.personagem=c.secondForm?'wohs':'dashow';ArenaArt.setAttackName?.(button,c.secondForm?'Heart Attack':ArenaArt.printedAttack(c));}
   ArenaArt.updateHealth(button,c);
   syncCloak(button,c);
   ArenaCardEffects.sync(c,button,fullEffects()&&state.phase==='active',busy);
@@ -618,7 +654,7 @@ function renderQueue(){
   face.animate([{opacity:0,transform:'translateY(-7px)'},{opacity:1,transform:'none'}],timing);
  });
 }
-function render(){hideTip();drawInfo();
+function render(){hideTip();drawInfo();queueMicrotask(syncSwitchAura);
  document.body.dataset.phase=state.phase;
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:3},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
  renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncKnightArmor();
@@ -630,7 +666,7 @@ function render(){hideTip();drawInfo();
  renderQueue();syncAuras();
  const owner=player();
  $('owned-name').textContent=owner?.name||'—';
- $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:M.automaticTurn(state)?M.deck[current.art].title+' · ação automática':isAutomatic()?'O computador está escolhendo o alvo.':current?.atk===null?'Este personagem não tem ataque básico. Use uma habilidade disponível ou passe a vez.':'Clique no oponente para escolher o alvo.';
+ $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:M.automaticTurn(state)?M.deck[current.art].title+' · ação automática':isAutomatic()?'O computador está escolhendo o alvo.':current?.skill==='duel'?'I Magnum · clique no oponente: o Sheriff rola o d6 (1–3 elimina, 4–6 erra).':current?.atk===null?'Este personagem não tem ataque básico. Use uma habilidade disponível ou passe a vez.':'Clique no oponente para escolher o alvo.';
  updateInspector();CardTouch.refresh();
  $('battle-message').dataset.tone=state.phase==='active'&&current?(current.id===state.playerId?'player':current.team):'';
  if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · bot da equipe '+teamName(current.team):'Sua vez · '+current.name));
@@ -682,7 +718,7 @@ function inspect(id){
  inform(c);
 }
 function lockAction(){
- CardTouch.close();clearTimeout(aiTimer);busy=true;syncTurnClock();
+ CardTouch.close();clearTimeout(aiTimer);busy=true;stopSwitchAura();syncTurnClock();
  activeAction=new AbortController();
  return activeAction.signal;
 }
@@ -741,12 +777,17 @@ function perform(targetId,controller='player',mana){
  }
  const katana=M.prepareKatana(state,actor,victim),combo=M.prepareCombo(actor,victim);
  const rayvilinRoll=actor.skill==='stone'&&victim.skill!=='immune'&&!victim.status.some(e=>e.type==='stone')?Efeitos.estatua.rolar().dado:null;
- const ownNumber=['combo','celestial','air','oni','hunt','aim'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
- let result=null,finalMove=null,damageFx=Promise.resolve();
+ // Sheriff (v0.72.0): os dados do I Magnum e do Duelista saem antes da animação; o ensaio diz quem cai de fato.
+ const magnum=M.prepareMagnum(actor),duel=M.prepareDuel(actor,victim),heart=actor.skill==='switch'&&!!actor.secondForm;
+ const plan=magnum||duel||actor.skill==='switch'?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
+ const planned=plan?.result||null,landed=!planned||planned.damage>0;
+ const ownNumber=['combo','celestial','air','oni','hunt','aim','duel','switch'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
+ let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null;
  target.classList.remove('tc-hit');
  function impact(){
   if(result||signal.aborted)return;
-  const move=finalMove=resolveMove(()=>M.attack(state,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana));
+  const strike=()=>M.attack(state,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel);
+  const move=finalMove=resolveMove(()=>plan?plan.replay(strike):strike());
   result=move.result;
   if(!result)return;
   if(state.haunt&&state.haunt.owner===actor.id)state.haunt.exchanged=true;
@@ -757,7 +798,10 @@ function perform(targetId,controller='player',mana){
   const effects=[presentMove(move,signal)];
   if(visuals&&!move.blocks.some(hit=>hit.recipient===targetId)&&!special&&!ownNumber&&!['celestial','hunt'].includes(victim.skill)&&result.damage>0&&actor.skill!=='protect'&&!move.reactions.some(hit=>hit.reaction==='revide'&&hit.recipient===targetId))effects.push(victim.skill==='book'?VaglarFX.damage(target,result.damage):FX.damage(target,result.damage,{sound:actor.name!=='Penxy'}));
   damageFx=Promise.all(effects);
-  say(move.defenses.some(d=>d.kind==='rearguard')?'Retaguarda · ataque anulado!':result.parried?'Parry · '+victim.name+' bloqueou o ataque!':result.dodged?victim.name+' esquivou!':result.rayvilin?'Oxtail · '+actor.name+' tirou '+result.rayvilin.dado+' no d6 · '+(result.rayvilin.petrificado?'alvo petrificado':'alvo resistiu'):
+  say(result.duel?'Duelista · '+actor.name+' tirou '+result.duel.dado+(result.duel.eliminou?' e '+victim.name+' sacou primeiro: '+actor.name+' eliminado!':' · resistiu ao saque do '+victim.name+'.'):
+      move.defenses.some(d=>d.kind==='rearguard')?'Retaguarda · ataque anulado!':result.parried?'Parry · '+victim.name+' bloqueou o ataque!':result.dodged?victim.name+' esquivou!':
+      result.magnum?'I Magnum · '+actor.name+' tirou '+result.magnum.dado+(result.magnum.eliminou?' · '+victim.name+' eliminado!':result.magnum.dado>=4?' · o tiro passou raspando.':' · sem efeito.'):
+      result.rayvilin?'Oxtail · '+actor.name+' tirou '+result.rayvilin.dado+' no d6 · '+(result.rayvilin.petrificado?'alvo petrificado':'alvo resistiu'):
       transferred?'Meu Herói · Z-Zus recebeu '+transferred.damage+' de dano por '+victim.name:
       actor.skill==='fire'&&victim.skill!=='immune'?'Fire Ball · '+victim.name+' em chamas':(result.defeated?'Eliminado! ':'')+'−'+result.damage+' PV em '+victim.name);
   return special||victim.skill==='celestial'?undefined:result.damage;
@@ -768,7 +812,19 @@ function perform(targetId,controller='player',mana){
     await aimFeedback();
     if(!await whenPlaying(signal))return;
    }
-   if(visuals&&actor.skill==='rearguard'){
+   if(duel&&visuals&&window.Efeitos?.duelista){
+    // Duelista: quem ataca o Sheriff rola o d6. Com 4–6 o Sheriff saca primeiro e o ataque não acontece.
+    say('Duelista · '+actor.name+' rola o d6 contra o '+victim.name+'.');
+    const drawn=duel.face>=4;
+    const shown=await Efeitos.duelista(target,source,{...effectOptions(signal),dado:duel.face,eliminado:!!planned?.attackerDefeated,
+     onImpacto:()=>{if(drawn&&!result){if(planned?.attackerDefeated)source.classList.add('falling');impact();}}});
+    if(drawn&&!result&&await whenPlaying(signal))impact();
+    if(!result?.attackerDefeated)shown?.restaurar?.();
+    if(!drawn&&!await whenPlaying(signal))return;
+   }
+   if(result?.duel){
+    // O saque do Sheriff já resolveu o ataque.
+   }else if(visuals&&actor.skill==='rearguard'){
     await mikeFx.attack({source,target,onImpact:()=>{if(!state.paused&&!dialog.open&&!document.hidden)impact();}});
    }else if(visuals&&actor.skill==='aim'){
     say('AWM · Striker → '+victim.name);
@@ -783,9 +839,21 @@ function perform(targetId,controller='player',mana){
     }};
     if(hunted)await DraktarFX.strike(source,target,options);
     else await DraktarFX.attack(source,target,options);
-   }else if(visuals&&actor.skill==='switch'&&window.Efeitos?.lazerDescharge){
-    say('Lazer Descharge · '+actor.name+' → '+victim.name);
-    await Efeitos.lazerDescharge(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor),onImpacto:impact});
+   }else if(visuals&&actor.skill==='switch'&&landed&&window.Efeitos?.[heart?'heartAttack':'lazerDescharge']){
+    const dano=planned?.damage||M.attackPower(state,actor);
+    if(heart){
+     // WOHS (segunda forma): a alma arranca o coração do alvo; com o golpe fatal o monitor fica reto.
+     say('Heart Attack · WOHS → '+victim.name);
+     await Efeitos.heartAttack(source,target,{...effectOptions(signal),dano,fatal:!!planned?.defeated,onImpacto:impact});
+    }else{
+     say('Lazer Descharge · '+actor.name+' → '+victim.name);
+     await Efeitos.lazerDescharge(source,target,{...effectOptions(signal),dano,onImpacto:impact});
+    }
+   }else if(visuals&&actor.skill==='duel'&&magnum&&planned&&!planned.dodged&&!planned.parried&&window.Efeitos?.magnum){
+    // I Magnum: 1–3 elimina na hora, 4–6 passa raspando. A Retaguarda, a imunidade ou a proteção podem anular o tiro.
+    say('I Magnum · '+actor.name+' → '+victim.name);
+    sheriffShot=await Efeitos.magnum(source,target,{...effectOptions(signal),dado:magnum.face,eliminado:!!planned.magnum?.eliminou,onImpacto:impact});
+    if(!result?.defeated)sheriffShot?.restaurar?.();
    }else if(visuals&&actor.skill==='oni'&&window.Efeitos?.espetoDoMedo){
     say('Espeto do Medo · Daztirry → '+victim.name);
     await Efeitos.espetoDoMedo(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor),oni:!!actor.lease,onImpacto:impact});
@@ -863,14 +931,17 @@ function perform(targetId,controller='player',mana){
    if(signal.aborted)return;
    if(wasHaunted&&!state.haunt)await FX.haunt.exit();
    if(signal.aborted)return;
+   if(result.attackerDefeated){source.style.visibility='hidden';source.classList.remove('falling');}
    if(result.defeated){
     const soulTarget=finalMove?.soulsGained?.some(gain=>gain.eliminatedId===targetId);
-    if(visuals&&!soulTarget&&victim.skill==='book'&&!finalMove?.bookBackfires.some(hit=>hit.recipient===targetId))await VaglarFX.death(target,{hide:false});
+    if(sheriffShot?.eliminou){/* o I Magnum já mostrou a eliminação (buraco de bala, carimbo e queda) */}
+    else if(visuals&&!soulTarget&&victim.skill==='book'&&!finalMove?.bookBackfires.some(hit=>hit.recipient===targetId))await VaglarFX.death(target,{hide:false});
     else if(visuals&&!soulTarget&&!finalMove?.oniDeaths.includes(targetId)&&!['protect','celestial','book','hunt'].includes(victim.skill))await FX.death(target);
     target.style.visibility='hidden';target.classList.remove('falling');
    }else if(!visuals)await wait(200);
   }finally{
    if(result?.defeated&&!signal.aborted)target.style.visibility='hidden';
+   if(result?.attackerDefeated&&!signal.aborted){source.style.visibility='hidden';source.classList.remove('falling');}
    finishAction(signal);
   }
  }
@@ -912,6 +983,30 @@ async function cast(actor,choice){
   finally{finishAction(signal);}
   return;
  }
+ // Chute e Cardume também são ataques: contra o Sheriff, o Duelista sai antes do golpe.
+ const duelTarget=['kick','fish'].includes(choice.action)?state.cards.find(c=>c.id===choice.target):null;
+ const duel=duelTarget?M.prepareDuel(actor,duelTarget):null;
+ if(duel){
+  const strike=()=>M.useSkill(state,actor.id,choice.action,choice.target,now(),actor.controller,undefined,duel);
+  const plan=rehearse(copy=>M.useSkill(copy,actor.id,choice.action,choice.target,now(),actor.controller,undefined,duel));
+  const run=()=>resolveMove(()=>plan?plan.replay(strike):strike());
+  const text=()=>duel.face>=4?'Duelista · '+duelTarget.name+' sacou primeiro: '+actor.name+' tirou '+duel.face+'.':'Duelista · '+actor.name+' tirou '+duel.face+' · '+choice.label;
+  if(!fullEffects()||!window.Efeitos?.duelista){const move=run();if(move.result)finishMove(text(),move);return;}
+  const signal=lockAction(),drawn=duel.face>=4,dies=!!plan&&!plan.state.cards.find(c=>c.id===actor.id).hp;
+  const source=cardElement(actor.id),target=cardElement(duelTarget.id);
+  let move=null;
+  const resolve=()=>{if(!move&&!signal.aborted){move=run();render();say(text());}};
+  try{
+   say('Duelista · '+actor.name+' rola o d6 contra o '+duelTarget.name+'.');
+   const shown=await Efeitos.duelista(target,source,{...effectOptions(signal),dado:duel.face,eliminado:dies,onImpacto:()=>{if(drawn)resolve();}});
+   if(await whenPlaying(signal))resolve();
+   if(move?.result&&!state.cards.find(c=>c.id===actor.id).hp){source.style.visibility='hidden';source.classList.remove('falling');}
+   else shown?.restaurar?.();
+   if(move?.result&&!signal.aborted)await presentMove(move,signal);
+  }catch(error){console.warn('Duelista',error);}
+  finally{finishAction(signal);}
+  return;
+ }
  if(choice.action==='switch'&&fullEffects()&&window.Efeitos?.trocaDashow){
   const card=cardElement(actor.id),signal=lockAction(),leaving=actor.hp,toSecond=!actor.secondForm,hadReserve=actor.reserveHp!==undefined;
   let move,bench=null;
@@ -919,7 +1014,8 @@ async function cast(actor,choice){
   try{
    say(toSecond?'Player 2 · a segunda versão de Dashow entra.':'Dashow volta à primeira forma.');
    bench=reserveCard(card);
-   const done=await Efeitos.trocaDashow(card,bench,{...effectOptions(signal),sub:toSecond?'SEGUNDA VERSÃO':'PRIMEIRA FORMA',onTroca:swap});
+   card.dataset.personagem=toSecond?'dashow':'wohs';bench.dataset.personagem=toSecond?'wohs':'dashow';
+   const done=await Efeitos.trocaDashow(card,bench,{...effectOptions(signal),entra:toSecond?'wohs':'dashow',sub:toSecond?'ENTRA: WOHS':'ENTRA: DASHOW',onTroca:swap});
    done?.restaurar();
   }catch(error){console.warn('Troca de Dashow',error);}
   finally{bench?.remove();card.style.translate='';}

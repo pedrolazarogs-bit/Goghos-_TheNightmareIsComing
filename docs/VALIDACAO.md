@@ -1,3 +1,13 @@
+# Sheriff verde e Dashow × WOHS v0.72.0
+
+- `node tests/sheriff.test.js`: Magnum com 1 e 3 elimina e com 4 e 6 erra; Retaguarda do Mike e imunidade do Zeneerian seguram o tiro; Duelista com 1–3 deixa o ataque acertar e com 4–6 elimina o atacante, também no Cardume do DD-X; o Duelista substitui a esquiva; Zeneerian ignora o Duelista; o bot do Sheriff tem alvo. Rodou 8 vezes seguidas sem falha.
+- `node tests/efeitos_v072.test.js`: os dois arquivos estão na arena com os ganchos de cancelamento, pausa e moldura; o resultado mostrado vem do jogo (`op.eliminado`, `fatal`, dano do ensaio).
+- `node tests/cartas_virgens.test.js`: 24 cartas virgens; o Sheriff é Assassin, com 190 PV, 5 VEL, 3 de fôlego, ATQ “—”, “| Magnum” impresso e a estrela `sheriff-verde.png`.
+- `npm run test:sheriff-dashow` (navegador): I Magnum com 2 elimina Petra e a carta sai de cena; um bot ataca o Sheriff e o Duelista com 5 elimina o atacante sem tirar vida do Sheriff; a aura de troca aparece na vez do Dashow, some ao clicar, não abre o menu da carta e leva ao WOHS (marca `wohs` e “Heart Attack” na carta); o Heart Attack tira 140 de Petra (220 → 80). Passou também com o ZIP extraído.
+- Duas partidas com Sheriff e Dashow nas duas equipes, com dados sorteados e o jogador trocando de forma ou atacando: 4 Magnums, 11 Duelistas e 3 trocas, sem erro de página e sem turno travado.
+- Regressão aprovada: `test:selecao`, `test:perspectiva`, `test:sobreposicao`, `test:rodadas`, `check-zzus-browser`, `check-arena-music`, `check-scoreboard-browser`, `check-laboratorio-browser` e os testes de unidade da seleção, velocidade (31 personagens), menu, Striker e efeitos v0.67.0.
+- Falhas anteriores, iguais na versão v0.71.0 e sem relação: `battle_lab`, `supports`, `live_card_values`, `penxy_arena` e `profile_skills` (unidade); `check-player-panel`, `check-battle`, `check-opponent`, a parte de celular de `check-menu-only`, `check-profile-effects` (linha 85), `check-penxy-browser` (linha 63), `check-supports-browser` (linha 18) e `check-arena-original` (linha 65) (navegador). Todas param no mesmo ponto rodando a v0.71.0.
+
 # Sobreposição v0.71.0
 
 - `npm run test:sobreposicao` passou nos 14 casos, com 0,00% pintado sobre as cartas da frente e a marca visível na parte descoberta (de 2% a 70% da área).

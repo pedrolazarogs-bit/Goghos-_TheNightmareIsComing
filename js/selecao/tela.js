@@ -284,9 +284,10 @@ function open(options){
  const grid=$('.sel-grid');
  grid.addEventListener('pointerover',look);grid.addEventListener('focusin',look);
  grid.addEventListener('pointerout',unlook);grid.addEventListener('focusout',unlook);
- // Setas percorrem a grade de seis colunas.
+ // Setas percorrem a grade; a largura da fileira vem do layout (7 por fileira desde a v0.72.0).
  grid.addEventListener('keydown',event=>{
-  const step={ArrowRight:1,ArrowLeft:-1,ArrowDown:6,ArrowUp:-6}[event.key],from=picks.indexOf(event.target.closest('.sel-pick'));
+  const row=picks.filter(p=>p.offsetTop===picks[0].offsetTop).length||7;
+  const step={ArrowRight:1,ArrowLeft:-1,ArrowDown:row,ArrowUp:-row}[event.key],from=picks.indexOf(event.target.closest('.sel-pick'));
   if(!step||from<0)return;
   const to=from+step;
   if(to<0||to>=picks.length)return;

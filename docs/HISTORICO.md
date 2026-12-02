@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## v0.72.0 — Sheriff verde e Dashow × WOHS
+
+Efeitos enviados pelo autor (`sheriff-efeitos.js` e a nova versão de `dashow-efeitos.js`), agora em `js/penxy/sheriff-fx.js` e `js/penxy/dashow-fx.js`. Os valores numéricos continuam os da versão atual.
+
+- **Sheriff verde (novo, Assassin):** 190 PV, 5 VEL, 3 de fôlego, carta virgem e estrela própria (×1). Não tem ataque fixo: a carta mostra “—”.
+  - **I Magnum:** o Sheriff rola um d6. Com 1, 2 ou 3 o alvo é eliminado na hora; com 4, 5 ou 6 o tiro passa raspando. Tela em sépia, dado 3D, mira, BANG, buraco de bala e o carimbo “ELIMINADO”. Retaguarda do Mike, imunidade do Zeneerian e a proteção do Z-Zus continuam valendo; nesses casos o efeito mostra “FALHOU”.
+  - **Duelista (no lugar da esquiva do Assassin):** quem ataca o Sheriff rola um d6. Com 1, 2 ou 3 o ataque acerta; com 4, 5 ou 6 o Sheriff saca primeiro, elimina o atacante e o ataque não acontece. Vale para o ataque básico, o Chute e o Cardume. Zeneerian ignora o Duelista.
+- **Dashow Only × WOHS:** a segunda forma é o WOHS.
+  - **Heart Attack:** o ataque do WOHS. A alma sai da carta, arranca o coração do alvo, morde e o monitor cardíaco zera. Se o alvo sobrevive, volta a bater fraco; com o golpe fatal, a linha fica reta. O número mostrado é o dano real.
+  - **Aura de troca:** na vez do jogador com Dashow, a carta ganha o contorno “TROCA”, com os símbolos de quem vai entrar. Clicar na carta troca de forma.
+  - A carta escreve o ataque da forma em campo (“Lazer Descharge” ou “Heart Attack”). Na troca, quem entra pousa com a assinatura dele: o WOHS espirra nanquim e o fantasma faz “BOO!”; o Dashow acende o olho e solta faíscas.
+- **Resultado real nos efeitos:** antes da animação, a arena ensaia o ataque numa cópia da partida com os mesmos sorteios. Assim o Magnum, o Duelista e o Heart Attack mostram exatamente o que vai acontecer (quem cai, quem resiste, o dano).
+- **Seleção com 31 personagens:** a grade passou a ter 7 personagens por fileira, em 5 fileiras, acima do aviso de vez. A última fileira fica centrada no painel.
+- Tocar na tela durante um efeito do Sheriff ou do Dashow acelera a animação 3×.
+- Testes novos: `tests/sheriff.test.js`, `tests/efeitos_v072.test.js` e `scripts/check-sheriff-dashow-browser.js` (`npm run test:sheriff-dashow`).
+
 ## v0.71.0 — Efeitos coerentes com a perspectiva
 
 Verificação dos efeitos depois da perspectiva da v0.70.0. As marcas de uma carta de trás eram desenhadas numa camada acima de todas as cartas e pintavam sobre a carta da frente: de 2% a 13% da carta da frente, conforme o efeito.

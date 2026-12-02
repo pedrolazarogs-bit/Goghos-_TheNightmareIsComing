@@ -30,7 +30,8 @@ const rows=[
  ['Vaglar · azul','Voadora','Fighter','kick','O segundo ataque causa +40 de dano. Com 1 ou 2 no dado, atordoa por dois turnos corridos.','Stally'],
  ['Petra','Desgaste','Destroyer','wear','Com 180 PV ou mais, tem 7 VEL e 300 ATQ. De 100 a 179, tem 4 VEL e 190 ATQ. Abaixo de 100, tem 2 VEL e 70 ATQ.'],
  ['DD-X','Cardume','Fighter','fish','Ataca com os peixes, usando o dano e o multiplicador da carta original.'],
- ['Cavaleiro','Impenetrável','Tank','armor','Sua armadura celestial bloqueia 70% do dano dos ataques.']
+ ['Cavaleiro','Impenetrável','Tank','armor','Sua armadura celestial bloqueia 70% do dano dos ataques.'],
+ ['Sheriff · verde','Duelista','Assassin','duel','I Magnum: rola um d6; com 1, 2 ou 3 o alvo é eliminado na hora e com 4, 5 ou 6 o tiro passa raspando. Duelista: quem ataca o Sheriff rola um d6; com 1, 2 ou 3 o ataque acerta e com 4, 5 ou 6 o Sheriff saca primeiro e elimina o atacante.','Sheriff']
 ];
 const absent={
  'Zédia':{maxHp:650,baseAtk:null,hits:1,speed:5,attackName:'—'},
@@ -63,7 +64,7 @@ const revised={
 // Cartas virgens enviadas pelo autor (v0.66.0): a moldura já traz os ícones; o jogo escreve os valores.
 const faces={'Unicorn':'unicorn','Sam':'sam','Sarck':'sarck','Mike':'mike','Penxy':'penxy','Sheriff · roxo':'striker','Vaglar · preto':'vaglar-preto','Linx':'linix',
  'Draktar':'draktar','Elish':'elish','Daztirry':'daztirry','Zuri':'zuri','Rawlin':'rayvilin','Fomor':'fonior','Dashow Only':'dashow-only','Z-Zus':'z-zus','P.ULLYS':'pullys',
- 'Eletric':'eletric','Endrik':'endrik','Chama':'chama','Petra':'petra','DD-X':'dd-x','Cavaleiro':'cavaleiro'};
+ 'Eletric':'eletric','Endrik':'endrik','Chama':'chama','Petra':'petra','DD-X':'dd-x','Cavaleiro':'cavaleiro','Sheriff · verde':'sheriff-verde'};
 function deck(characters){
  const names=['Unicorn','Sam','Sarck','Nully','Mike','Penxy',...rows.map(row=>row[0])];
  return [...new Set(names)].map(source=>{

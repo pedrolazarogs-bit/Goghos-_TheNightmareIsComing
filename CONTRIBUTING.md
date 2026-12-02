@@ -58,6 +58,10 @@ Efeitos desenhados numa camada global que pertencem a uma carta (marcas, auras, 
 
 Ao integrar um arquivo de efeitos enviado, mantenha a API original. Acrescente só os ganchos da arena: o motor de cena (`rodar`) recebe as opções e para com `signal`/`encerrar`, espera com `pausado`; posições na arte usam a caixa da moldura (`caixa(el)` com `GoghosCardShape`); clones de carta continuam usando a caixa do botão. Os números exibidos pelos efeitos vêm do jogo (`dano`, `hp`, `turnos`), nunca dos valores padrão dos arquivos.
 
+## Resultado real nos efeitos (v0.72.0)
+
+Quando um efeito precisa saber o desfecho antes do impacto (quem é eliminado, se o golpe é fatal, o dano exato), use `rehearse(run)` em `js/penxy/interface.js`: o ataque roda numa cópia da partida guardando os sorteios do d6, e o ataque de verdade reutiliza os mesmos sorteios com `plan.replay`. Não adivinhe o resultado pelo dado sozinho: Retaguarda, imunidade, proteção e imortalidade mudam o desfecho. Dados mostrados pelo efeito (Magnum, Duelista) saem de `prepareMagnum`/`prepareDuel` e são repassados ao modelo. Execute `npm run test:sheriff-dashow` ao mexer no Sheriff ou no Dashow.
+
 ## Cartas virgens, molde e ícones (v0.66.0)
 
 As cartas virgens ficam em `assets/cartas-virgens-v066/` e são ligadas em `faces` de `js/penxy/profiles.js`. Os valores são escritos em `ArenaArt.card` (ramo `profile.face`) com a fonte German Beauty; não volte a tapar números impressos com retângulos. Para atualizar um ataque em campo, use `ArenaArt.setAttack`. A classe segue o losango inferior da carta. Efeitos que contornam cartas devem usar `GoghosCardShape` (`bounds`, `path`, `layoutBox`, `svgPath`) em vez da caixa do botão, que inclui a faixa de vida. As estrelas de habilidade ficam em `assets/icones-v066/habilidades/<habilidade>.png` e são escolhidas por `GoghosAbilityIcons.forCard`. Execute `node tests/cartas_virgens.test.js` ao mexer nessas partes.

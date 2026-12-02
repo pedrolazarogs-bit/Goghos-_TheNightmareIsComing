@@ -8,11 +8,11 @@ O catálogo mantém as 32 cartas, usando a busca ou o seletor. No computador, 31
 
 ## Cartas virgens (v0.66.0)
 
-O autor enviou as cartas sem números e confirmou que elas usam os valores que já estão na versão atual (`js/penxy/profiles.js`), não os das cartas impressas antigas. Um valor que a versão atual não tem aparece como “—” ou fica em branco. Hoje 23 personagens da arena usam essas cartas (`assets/cartas-virgens-v066/`), e o jogo escreve os valores vigentes de `js/penxy/profiles.js` sobre elas. Nully, Zeneerian, Zédia, Rayyb, Jonh, Barn e Stally continuam com as cartas impressas e as camadas de `card_values.js` até chegarem as versões virgens.
+O autor enviou as cartas sem números e confirmou que elas usam os valores que já estão na versão atual (`js/penxy/profiles.js`), não os das cartas impressas antigas. Um valor que a versão atual não tem aparece como “—” ou fica em branco. Hoje 24 personagens da arena usam essas cartas (o Sheriff · verde entrou na v0.72.0) (`assets/cartas-virgens-v066/`), e o jogo escreve os valores vigentes de `js/penxy/profiles.js` sobre elas. Nully, Zeneerian, Zédia, Rayyb, Jonh, Barn e Stally continuam com as cartas impressas e as camadas de `card_values.js` até chegarem as versões virgens.
 
 | Losango inferior | Classe | Personagens com carta virgem |
 | --- | --- | --- |
-| Olho de X | Assassin | Sarck, Penxy, Draktar |
+| Olho de X | Assassin | Sarck, Penxy, Draktar, Sheriff · verde |
 | Espada | Fighter | Sam, Linix, Daztirry, Rayvilin, DD-X |
 | Raio | Tank | Z-Zus (−20%), Dashow Only (−5%), Cavaleiro |
 | + | Suporte | Unicorn, Elish, Zuri |
@@ -43,7 +43,7 @@ Por solicitação do usuário, vida e dano vêm dos valores impressos. Multiplic
 | Barn | 330 | 120 | 120 | 6 | 3 |
 | Fomor | 260 | 220 | 220 | 7 | 4 |
 | Elish | 240 | 80 | 80 | 3 | 4 |
-| Sheriff · verde | 190 | — | Pendente | 3 | 5 |
+| Sheriff · verde | 190 | — | I Magnum: d6, 1–3 elimina | 3 | 5 |
 | Striker (Sheriff · roxo) | 130 | 250 | 250 | 4 | 3 |
 | Vaglar · preto | 590 | — | Pendente | 12 | 5 |
 | Vaglar · azul | 230 | 90 | 90 | 4 | 2 |
@@ -64,7 +64,9 @@ A velocidade foi transcrita do pico superior de cada carta, conforme explicado p
 
 ## Regras ainda pendentes
 
-Sarck, Sheriff · verde, Vaglar · preto e Linx têm “—” no campo de ataque. O valor permanece ausente (`null`), sem atribuir dano fictício. Na vez do jogador, aparece **Passar vez**; os bots passam após a mesma espera de 3,2 segundos. Esses personagens podem ser atacados e eliminados normalmente quando participam; a participação de Sarck no computador também depende da regra de velocidade.
+Sarck, Vaglar · preto e Linx têm “—” no campo de ataque. O valor permanece ausente (`null`), sem atribuir dano fictício. Na vez do jogador, aparece **Passar vez**; os bots passam após a mesma espera de 3,2 segundos. Esses personagens podem ser atacados e eliminados normalmente quando participam; a participação de Sarck no computador também depende da regra de velocidade.
+
+O Sheriff · verde também mostra “—”, mas desde a v0.72.0 ataca com o **I Magnum**: rola um d6 e, com 1, 2 ou 3, elimina o alvo na hora (4, 5 ou 6 erra). No lugar da esquiva do Assassin, ele tem o **Duelista**: quem o ataca rola um d6 e, com 4, 5 ou 6, é eliminado antes de golpear.
 
 As duas cartas Sheriff e as duas Vaglar permanecem separadas, com IDs distintos. As cores no nome do seletor identificam os arquivos; não definem classes ou relações entre os personagens.
 
