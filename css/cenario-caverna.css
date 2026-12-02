@@ -1,0 +1,46 @@
+/* v0.82.0 · Cenário "Caverna do Trono": fundo vetorial animado (js/penxy/cenario-caverna.js) e piso de pedra
+   vulcânica com veios de lava, coerente com a cena. Tudo em animação CSS, então "Movimento reduzido" congela. */
+.single-player-arena.cenario-caverna #battle-viewport{background:radial-gradient(ellipse at 50% 40%,#3a1214,#0d0507 70%)}
+.single-player-arena.cenario-caverna #battle-viewport:before{background-image:radial-gradient(ellipse at 50% 45%,#ff5a2a55,#2a0c0e 55%,#0a0405);filter:none;opacity:1}
+.single-player-arena.cenario-caverna .sky{background:#160b10;overflow:hidden}
+.single-player-arena.cenario-caverna .sparkles{display:none}
+.cv-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* Cascata: escamas descem um período (46 px) em loop contínuo, com brilho que corre por cima. */
+.cv-flow{animation:cv-flow 1.15s linear infinite}
+.cv-flow-slow{animation-duration:1.9s}
+@keyframes cv-flow{to{transform:translateY(46px)}}
+.cv-shimmer{opacity:0;animation:cv-shimmer 3.4s ease-in-out infinite}
+@keyframes cv-shimmer{0%,100%{opacity:0}50%{opacity:.16}}
+.cv-lava-glow{transform-box:fill-box;transform-origin:50% 50%;filter:blur(18px);animation:cv-glow 2.8s ease-in-out infinite}
+@keyframes cv-glow{0%,100%{opacity:.7;transform:scaleX(1.25)}50%{opacity:1;transform:scaleX(1.6)}}
+.cv-haze{animation:cv-haze 5s ease-in-out infinite}
+@keyframes cv-haze{0%,100%{opacity:.75}50%{opacity:1}}
+.cv-pulse{animation:cv-pulse 7s ease-in-out infinite}
+@keyframes cv-pulse{0%,100%{opacity:0}45%{opacity:.18}55%{opacity:.12}}
+
+/* Contornos de lava nas rochas tremulam como luz de fogo. */
+.cv-rim{animation:cv-rim 2.3s ease-in-out infinite}
+.cv-rim:nth-of-type(2n){animation-duration:3.1s;animation-delay:-1.2s}
+@keyframes cv-rim{0%,100%{opacity:.85}40%{opacity:.55}70%{opacity:1}}
+
+/* Brasas subindo e gotas de lava caindo. */
+.cv-ember{fill:#ffb35c;opacity:0;transform-box:fill-box;animation:cv-ember var(--d,8s) linear var(--dl,0s) infinite;filter:drop-shadow(0 0 3px #ff6a2a)}
+@keyframes cv-ember{0%{opacity:0;transform:translate(0,0)}12%{opacity:1}70%{opacity:.8;fill:#ff6a2a}100%{opacity:0;transform:translate(var(--x,0),var(--y,-300px))}}
+.cv-drip{fill:#ff8a3a;opacity:0;animation:cv-drip var(--d,3s) ease-in var(--dl,0s) infinite;filter:drop-shadow(0 0 3px #ff5a2a)}
+@keyframes cv-drip{0%{opacity:0;transform:translateY(0) scaleY(.4)}15%{opacity:1;transform:translateY(0) scaleY(1)}100%{opacity:0;transform:translateY(150px) scaleY(1.6)}}
+
+/* Piso: lajes de pedra vulcânica (cinza da escadaria) com rejunte de lava, correndo como o xadrez original. */
+.single-player-arena.cenario-caverna .floor-wrap{background:#0d0607}
+.single-player-arena.cenario-caverna .floor{
+ background:
+  linear-gradient(90deg,#ff6a2a 0 3px,#0000 3px) 0 0/90px 90px,
+  linear-gradient(#ff7a32 0 3px,#0000 3px) 0 0/90px 90px,
+  repeating-conic-gradient(#404247 0 25%,#232428 0 50%) 0 0/90px 90px;
+ filter:drop-shadow(0 0 0 #0000)}
+/* Brilho da lava sob o rejunte, pulsando. */
+.single-player-arena.cenario-caverna .floor-wrap:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:radial-gradient(ellipse 55% 70% at 50% 0,#ff5a2a88,#ff5a2a22 45%,#0000 75%);mix-blend-mode:screen;animation:cv-floor-glow 3.2s ease-in-out infinite}
+@keyframes cv-floor-glow{0%,100%{opacity:.65}50%{opacity:1}}
+.single-player-arena.cenario-caverna .floor-wrap:after{z-index:2;background:repeating-linear-gradient(#0000 0 2px,#0003 2px 4px),linear-gradient(#ff7a3a99,#0000 18%,#0000 68%,#000a)}
+.single-player-arena.cenario-caverna .horizon{background:linear-gradient(90deg,#0000,#c8322a,#ff9a4a,#ffd27a,#ff9a4a,#c8322a,#0000);box-shadow:0 0 30px 8px #ff5a2a80}

@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v0.82.0 — Cenário Caverna do Trono
+
+- **Fundo novo, animado em loop:** a arena agora acontece numa caverna vulcânica criada a partir da referência enviada — estalactites e estalagmites com contorno de lava, uma cascata de lava descendo até um portal circular abraçado por dois chifres e asas de espinhos, um trono no alto e a escadaria de pedra que desce até a arena.
+  - Animações: a lava da cascata e do portal escorre sem parar, o brilho da lava pulsa, os contornos das rochas tremulam como fogo, brasas sobem e gotas de lava pingam das pontas perto da cascata.
+  - Desenhado em vetor (nítido em qualquer tamanho) e embutido no código, então funciona também aberto direto do arquivo (ZIP).
+- **Piso coerente com a cena:** o xadrez que corre continua, agora em lajes de pedra vulcânica (o cinza da escadaria) com rejunte de lava, brilho pulsando perto do horizonte e a linha do horizonte em tons de fogo.
+- Com **Movimento reduzido** (opção da arena ou do sistema), o cenário fica parado.
+- Testes novos: `tests/v082.test.js` e `scripts/check-cenario-browser.js` (`npm run test:cenario`).
+
 ## v0.81.0 — Modo de 2 jogadores locais
 
 - **2 jogadores na mesma tela:** antes da seleção, a arena pergunta o modo: **1 Jogador**, **2 Jogadores · mesmo time** ou **2 Jogadores · times separados**. Cada pessoa controla um personagem; os outros seis lugares continuam com bots.

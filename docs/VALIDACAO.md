@@ -1,3 +1,9 @@
+# v0.82.0
+
+- `node tests/v082.test.js`: a cena é sempre a mesma (sementes fixas), tem cascata com escamas em loop de 46 px, portal, 46 brasas e 6 gotas, sem números inválidos nem SMIL; piso com lajes e rejunte de lava, ainda com a animação do piso; chaves novas no HTML.
+- `node scripts/check-cenario-browser.js`, na arena: a cena cobre toda a faixa do céu; as animações da cascata, brasas, gotas, contornos, brilho e piso estão rodando e a cascata se move de fato; as estrelinhas antigas ficam ocultas; com movimento reduzido, tudo para; nenhum erro no console.
+- Conferido por captura de tela com as cartas, o placar e o painel: a cena fica atrás de tudo e o portal aparece entre as duas equipes.
+
 # v0.81.0
 
 - `node tests/dois_jogadores.test.js`:
