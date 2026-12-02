@@ -21,9 +21,16 @@ const ArenaCardEffects=(()=>{
   }
   return layer;
  }
+ // Chama v3: o cut-in mostra o rosto do Chama; as cartas da arena são SVG, então a arte vai pré-carregada aqui.
+ let chamaArt=null;
+ function chamaFace(){
+  if(!chamaArt){const c=GoghosBattleLab.deck.find(card=>card.name==='Chama');chamaArt=new Image();chamaArt.decoding='async';chamaArt.src=c?.face||c?.image||fallback;}
+  return chamaArt;
+ }
+ if(document.readyState==='loading')addEventListener('DOMContentLoaded',chamaFace,{once:true});else chamaFace();
  function fireball(source,target,victim,options){
   return E.bolaDeFogo(source,target,{
-   ...options,acumular:true,ponto:{x:0.72,y:0.42},mira:{x:0.5,y:0.42},
+   ...options,acumular:true,ponto:{x:0.72,y:0.42},mira:{x:0.5,y:0.42},imagem:chamaFace(),rosto:{x:0.6,y:0.34},
    arteOrigem:source.querySelector('.original-card image:not(.card-health image)'),
    arteAlvo:target.querySelector('.original-card image:not(.card-health image)')||target,
    alvoQueima(turns){

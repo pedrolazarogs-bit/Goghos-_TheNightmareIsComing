@@ -1,3 +1,14 @@
+# v0.83.0
+
+- `node tests/v083.test.js`: a v3 mantém os ganchos da arena (pausa e cancelamento no ataque e no revide, medida pela arte da carta, queimadura na camada da arena com `acumular`, `queimar.remover`, cut-in com a arte informada); Fire Ball queima 6 turnos e o revide 3; chaves novas no HTML e no laboratório.
+- `node scripts/check-chama-v3-browser.js`, na arena:
+  - Fire Ball: o cut-in recebe a arte do Chama já carregada, o dano entra (−50), o motor marca a queimadura e a carta mostra o fogo com o emblema de turnos;
+  - Esquentadinho: atacar o Chama dispara o revide de 3 turnos e o agressor fica queimando;
+  - pausa no meio da Fire Ball: o golpe fica congelado 3,5 s sem dano; ao continuar, termina e o dano entra;
+  - nenhum erro no console.
+- Conferido por captura de tela: faixa “FIRE BALL! · Queima 6 turnos” com o rosto do Chama e o fogo em contorno de nanquim na carta queimando.
+- `check-profile-effects` continua com a falha antiga na linha 85 (o teste não escolhe a mana do Mago no ataque do Chama).
+
 # v0.82.1
 
 - `node tests/v082.test.js`: lista de mapas (Cristais e Caverna), sorteio pelos dois lados, `?mapa=` fixa e valor inválido cai no sorteio; a caverna some fora do mapa dela; a série chama o sorteio.

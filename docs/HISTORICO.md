@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## v0.83.0 — Efeitos do Chama v3
+
+- **Chama com os efeitos novos (v3), em estilo anime/mangá:** fogo com contorno de nanquim, linhas de velocidade, faixa com o nome do golpe, quadros de impacto, onomatopeias, tremor e câmera lenta no acerto. O som continua sintetizado e segue o volume e o mudo da arena.
+  - **Fire Ball:** carga com o cut-in do rosto do Chama, a faixa “FIRE BALL! · Queima 6 turnos”, a bola em arco e o “BOOOM!!” no alvo, que fica queimando por 6 turnos (50 por pulso).
+  - **Esquentadinho (revide):** quem ataca o Chama leva a veia de raiva, o vapor e o jato de chamas, e queima por 3 turnos (35 por pulso).
+  - **Queimadura:** as chamas saem do contorno da carta, com o emblema de fogo mostrando os turnos que faltam; cada pulso explode o fogo e, no último, a carta solta fumaça.
+- Integração com a arena mantida: o golpe congela na pausa, para se a partida for cancelada, mira na arte pintada da carta e a queimadura fica na camada da carta (some quando ela sai de campo). As cartas da arena são desenhadas em SVG, então a arte do Chama vai pré-carregada para o cut-in.
+- O laboratório do Chama (`laboratorio-chama.html`) também usa a v3.
+- Testes novos: `tests/v083.test.js` e `scripts/check-chama-v3-browser.js` (`npm run test:chama`).
+
 ## v0.82.1 — Mapa sorteado a cada série
 
 - A batalha agora tem **dois mapas**: **Cristais** (o cenário de antes, com o piso xadrez rosa) e **Caverna do Trono** (lava e piso de pedra). Cada série sorteia um deles ao começar, com a mesma chance; uma nova série sorteia de novo.
