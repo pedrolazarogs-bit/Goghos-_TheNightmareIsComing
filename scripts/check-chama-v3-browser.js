@@ -59,14 +59,18 @@ async function ability(page,id,name){await page.locator('[data-battle-card="'+id
    await page.waitForTimeout(450);
    if(shots)await page.screenshot({path:shots+'/chama-cutin.png'});
    await page.waitForFunction(b=>GoghosBattle.snapshot().cards.find(c=>c.id==='red-0').hp<b,before,{timeout:30000});
-   await page.waitForFunction(()=>document.querySelector('[data-battle-card="red-0"] .card-fx-art canvas'),null,{timeout:30000});
-   if(shots){await page.waitForTimeout(600);await page.screenshot({path:shots+'/chama-queimando.png'});}
+   await page.waitForFunction(()=>document.querySelector('[data-battle-card="red-0"] .card-fx-burn canvas'),null,{timeout:30000});
+   if(shots){await page.waitForTimeout(1500);await page.screenshot({path:shots+'/chama-queimando.png'});
+    const r=await page.locator('[data-battle-card="red-0"]').boundingBox();await page.screenshot({path:shots+'/chama-queimando-zoom.png',clip:{x:r.x-60,y:r.y-90,width:r.width+120,height:r.height+120}});}
+   // A camada do fogo cobre exatamente a moldura pintada da carta.
+   const caixa=await page.evaluate(()=>{const b=document.querySelector('[data-battle-card="red-0"]'),q=b.querySelector('.card-fx-burn').getBoundingClientRect(),f=GoghosCardShape.bounds(b);return [q.left-f.x,q.top-f.y,q.width-f.w,q.height-f.h].map(v=>Math.abs(v));});
+   assert(caixa.every(v=>v<2),'fogo alinhado à moldura: '+caixa);
    const c=(await calls(page)).find(c=>c.tag==='fireball'),dealt=before-card(await snap(page),'red-0').hp;
    assert(c.img&&c.img.ok&&/chama\.webp$/.test(c.img.src),'cut-in com a arte do Chama carregada');
    assert.equal(c.o.queimar,6);assert(c.o.arteOrigem&&c.o.signal&&c.o.pausado==='function','ganchos da arena');
    const burn=card(await snap(page),'red-0').status.find(e=>e.type==='burn');
    assert(burn&&burn.turns>=5,'queimadura no motor');
-   await page.waitForFunction(()=>document.querySelector('[data-battle-card="red-0"] .card-fx-art text')?.textContent>='5',null,{timeout:10000});
+   await page.waitForFunction(()=>document.querySelector('[data-battle-card="red-0"] .card-fx-burn text')?.textContent>='5',null,{timeout:10000});
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   Fire Ball: cut-in com o rosto do Chama, −'+dealt+' e queimadura de 6 turnos na carta');
   }
@@ -77,7 +81,7 @@ async function ability(page,id,name){await page.locator('[data-battle-card="'+id
    await page.waitForFunction(()=>window.CHAMADAS.some(c=>c.tag==='revide'),null,{timeout:30000});
    await page.waitForTimeout(500);
    if(shots)await page.screenshot({path:shots+'/chama-revide.png'});
-   await page.waitForFunction(()=>document.querySelector('[data-battle-card="blue-0"] .card-fx-art canvas'),null,{timeout:30000});
+   await page.waitForFunction(()=>document.querySelector('[data-battle-card="blue-0"] .card-fx-burn canvas'),null,{timeout:30000});
    const c=(await calls(page)).find(c=>c.tag==='revide');assert.equal(c.o.queimar,3);
    const burn=card(await snap(page),'blue-0').status.find(e=>e.type==='burn');
    assert(burn&&burn.turns>=2,'agressor queimando');

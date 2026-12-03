@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## v0.86.0 — Contorno da queimadura do Chama
+
+- **O fogo da queimadura agora contorna a carta por igual.** Antes, o efeito seguia o contorno da arte do personagem, esticada numa caixa que não tinha o formato nem o tamanho da moldura visível; por isso o fogo saía torto, mais grosso de um lado e fora das pontas. Agora a queimadura tem uma camada própria, colocada exatamente sobre a moldura pintada e com a silhueta dela (a mesma que os outros efeitos usam), e o fogo nasce em toda a borda, inclusive nas pontas de cima e de baixo.
+- O desgaste da Petra continua na arte, sem mudança.
+- Teste novo: `tests/v086.test.js`; `scripts/check-chama-v3-browser.js` confere que a camada do fogo fica alinhada à moldura (diferença menor que 2 px).
+
 ## v0.85.0 — Chama v3.1
 
 - **Efeitos do Chama atualizados para a v3.1:** o fogo volta a ser o da animação original (luzes macias somadas e línguas de fogo esticadas para cima), no lugar do fogo de contorno de nanquim da v3. A encenação de mangá continua: cut-in com o rosto do Chama, faixa com o nome do golpe, linhas de velocidade, quadros de impacto, câmera lenta e “BOOOM!!”.

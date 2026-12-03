@@ -1,3 +1,10 @@
+# v0.86.0
+
+- `node tests/v086.test.js`: a queimadura usa a camada própria com a silhueta da moldura, posicionada pela moldura pintada; acender, apagar, pulso e remoção usam essa camada; o desgaste da Petra continua na arte; chaves novas.
+- `node scripts/check-chama-v3-browser.js`: além das conferências da v0.85.0, a camada do fogo coincide com a moldura da carta (menos de 2 px de diferença em posição e tamanho).
+- Conferido por captura ampliada: o fogo acompanha a borda da moldura por igual, inclusive as pontas.
+- `tests/v081.test.js` e `tests/v083.test.js` com as chaves novas.
+
 # v0.85.0
 
 - `node tests/v083.test.js` (atualizado para a v3.1): ganchos da arena presentes no ataque e no revide, queimadura na camada da arena, 6 turnos na Fire Ball e 3 no revide, chave nova `chama-fogo.js?v=0.85.0` na arena e no laboratório.

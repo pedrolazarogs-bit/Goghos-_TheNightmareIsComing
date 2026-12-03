@@ -14,6 +14,6 @@ assert(fx.includes('Efeitos.queimar.remover = function')&&fx.includes("img = op.
 assert(fx.includes("(op.tipo === 'revide' ? 3 : 6)"));
 // A arena passa a arte do Chama para o cut-in.
 assert(ce.includes('imagem:chamaFace()')&&ce.includes("card.name==='Chama'"));
-for(const f of ['chama-fogo.js?v=0.85.0','card-effects.js?v=0.83.0'])assert(html.includes(f),f);
+for(const f of ['chama-fogo.js?v=0.85.0','card-effects.js?v=0.86.0'])assert(html.includes(f),f);
 assert(lab.includes('chama-fogo.js?v=0.85.0'));
 console.log('PASS v0.83.0: Chama v3 (Fire Ball com cut-in, Esquentadinho e queimadura) ligado à arena.');
