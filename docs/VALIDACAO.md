@@ -1,3 +1,20 @@
+# v0.89.1
+
+- `node tests/modos.test.js` (atualizado):
+  - Não há mais mascotes (`ESPIAS`, `.espia` e as animações deles saíram).
+  - Os cinco extras têm lugar nos três painéis, cada um em uma vaga válida e sem repetição.
+  - O corte das artes fica escondido em todas as posições: a base fica pelo menos 12 px (na medida da referência) abaixo do painel; o corte da direita fica além da borda inclinada na altura onde começa; os espelhados ficam além da borda esquerda. As vagas da esquerda recebem os extras espelhados, a Petra esmaece o lado esquerdo e o Chama flutua inteiro dentro do painel.
+  - No markup, só os cinco personagens da referência começam em cena, e o markup continua sem sorteio.
+- `node scripts/check-modos-browser.js` (atualizado):
+  - Com o sorteio desligado, os personagens da referência estão em cena e as 33 artes carregam (céu, fundos, personagens e os extras guardados nas vagas).
+  - Troca no 1 Jogador: aos 320 ms, o Mike está saindo e o Unicorn entrando, com 12 estrelinhas; ao fim, só o Unicorn fica em cena.
+  - O personagem de pedra entra espelhado na vaga do demônio roxo, o Chama flutua na vaga do Sam, e `null` devolve todos.
+  - Sorteio com as esperas encurtadas: em 9 s entraram 4 ou 5 extras diferentes, em 13 a 20 trocas, nunca mais de dois em cena e nunca o mesmo duas vezes; o painel com o mouse em cima não trocou.
+  - Com movimento reduzido: não há trocas sozinhas, e uma troca pedida acontece na hora.
+  - Passou duas vezes seguidas.
+- Conferido por captura de tela: cada extra em todas as vagas (corte escondido, espelhamento à esquerda e esmaecido da Petra) e quadros da troca congelados.
+- `node scripts/check-arena-original.js` falha num clique depois de “reiniciar quatro séries”, igual na v0.87.0 (falha antiga, não causada por esta versão). `scripts/check-menu-only-browser.js` precisa do pacote `pngjs`, que não está instalado aqui.
+
 # v0.89.0
 
 - `node tests/modos.test.js`:

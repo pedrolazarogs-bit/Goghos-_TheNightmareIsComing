@@ -2,37 +2,42 @@
    A referência tem 1920 × 1080; o palco da seleção tem 1600 × 900 (× 0,8333). As posições abaixo estão em pixels da
    referência e foram medidas nela (escala e deslocamento de cada arte por correspondência de pixels).
    Três painéis em paralelogramo: arte de fundo e personagens recortados pelo painel, faixa escura no topo com o título.
-   Animações: entrada em sequência, respiração dos personagens, fundo em movimento lento, brilho que cruza o painel,
-   estrelas piscando, mascotes espiando atrás dos painéis; ao passar o mouse (ou com as setas), o painel sobe e brilha
-   e os outros escurecem; ao escolher, clarão e estrelas saindo do ponto do clique antes de abrir a seleção. */
+   Animações: entrada em sequência, respiração dos personagens, fundo em movimento lento, brilho que cruza o painel e
+   estrelas piscando; ao passar o mouse (ou com as setas), o painel sobe e brilha e os outros escurecem; ao escolher,
+   clarão e estrelas saindo do ponto do clique antes de abrir a seleção.
+   v0.89.1: as artes extras do autor (Eletric, Unicorn, Petra, o de pedra e o Chama) não voam mais pela tela: de vez em
+   quando uma delas entra no lugar de um personagem dentro de um painel e, depois de alguns segundos, ele volta. */
 (function(root){
 'use strict';
 const A='assets/modos-v089/';
 const K=1600/1920;
+// extras: personagens que às vezes entram no lugar do personagem da vaga indicada (em pixels da referência).
+// As artes extras vêm cortadas à direita e embaixo; a base fica abaixo do painel e o corte da direita fora do recorte
+// (nas vagas da esquerda, espelhadas: "vira", com o corte para fora da borda esquerda). A Petra também é cortada à
+// esquerda ("corte": esmaecido). O Chama inteiro flutua ("flutua").
 const PAINEIS=[
  {modo:'solo',titulo:'1 Jogador',sub:'Batalhe em uma arena sozinho vs bots!',nome:'1 Jogador: você contra sete bots',
   forma:[[267,181],[789,181],[561,930],[74,930]],tx:427.5,sx:416,tf:52,sf:15.9,ty:29,sy:94.7,
   fundo:{src:'campo.webp',x:-161,y:180,w:1225.4,h:761.9},
-  chars:[{src:'mike.webp',x:307,y:454,w:371.1,h:494.8,cls:'r1'}]},
+  chars:[{src:'mike.webp',x:307,y:454,w:371.1,h:494.8,cls:'r1'}],
+  extras:[{vaga:0,src:'eletric.webp',x:211,y:499.1,w:450.9,h:450.9},{vaga:0,src:'unicorn.webp',x:168.2,y:459.9,w:490.1,h:490.1},{vaga:0,src:'petra.webp',x:208,y:364.5,w:439.1,h:585.5,corte:1},{vaga:0,src:'pedra.webp',x:203.3,y:458.9,w:491.1,h:491.1},{vaga:0,src:'chama.webp',x:346.6,y:536.3,w:224.9,h:299.9,flutua:1}]},
  {modo:'mesmo',titulo:'2 Jogadores Coop',sub:'Você e seu amigo em uma equipe vs bots!',nome:'2 Jogadores Coop: Jogador 1 e Jogador 2 na mesma equipe, contra bots',
   forma:[[801,181],[1325,181],[1085,930],[572,930]],tx:1015,sx:974,tf:42.7,sf:18.2,ty:32.3,sy:87.6,
   fundo:{src:'arvore.webp',x:276,y:128,w:1212.6,h:808.4},
-  chars:[{src:'sam.webp',x:889,y:542,w:305.8,h:407.7,cls:'r2'},{src:'nully.webp',x:694,y:574,w:358,h:358,cls:'r1'}]},
+  chars:[{src:'sam.webp',x:889,y:542,w:305.8,h:407.7,cls:'r2'},{src:'nully.webp',x:694,y:574,w:358,h:358,cls:'r1'}],
+  extras:[{vaga:0,src:'eletric.webp',x:792,y:566.3,w:383.7,h:383.7},{vaga:0,src:'unicorn.webp',x:755.3,y:532.9,w:417.1,h:417.1},{vaga:0,src:'petra.webp',x:788.8,y:451.7,w:373.7,h:498.3,corte:1},{vaga:0,src:'pedra.webp',x:786.8,y:532,w:418,h:418},{vaga:0,src:'chama.webp',x:913.8,y:589,w:191.4,h:255.2,flutua:1},
+   {vaga:1,src:'eletric.webp',x:560,y:633.4,w:316.6,h:316.6,vira:1},{vaga:1,src:'unicorn.webp',x:560,y:605.9,w:344.1,h:344.1,vira:1},{vaga:1,src:'pedra.webp',x:560,y:605.2,w:344.8,h:344.8,vira:1},{vaga:1,src:'chama.webp',x:822,y:641.7,w:157.9,h:210.6,flutua:1}]},
  {modo:'separados',titulo:'2 Jogadores VS',sub:'Desafie seu amigo em uma batalha!',nome:'2 Jogadores VS: Jogador 1 contra Jogador 2, em equipes separadas',
   forma:[[1336,181],[1865,181],[1654,930],[1097,930]],tx:1530,sx:1508.5,tf:41,sf:21.5,ty:31.5,sy:85,
   fundo:{src:'ruinas.webp',x:1059,y:174,w:1383.5,h:775.5},
-  chars:[{src:'demonio-roxo.webp',x:1093,y:582,w:356.4,h:356.4,cls:'r1 vs-a'},{src:'demonio-vermelho.webp',x:1437,y:606,w:327.8,h:327.8,cls:'r2 vs-b'}]}
+  chars:[{src:'demonio-roxo.webp',x:1093,y:582,w:356.4,h:356.4,cls:'r1 vs-a'},{src:'demonio-vermelho.webp',x:1437,y:606,w:327.8,h:327.8,cls:'r2 vs-b'}],
+  extras:[{vaga:0,src:'eletric.webp',x:1085,y:604.6,w:345.4,h:345.4,vira:1},{vaga:0,src:'unicorn.webp',x:1085,y:574.6,w:375.4,h:375.4,vira:1},{vaga:0,src:'pedra.webp',x:1085,y:573.8,w:376.2,h:376.2,vira:1},{vaga:0,src:'chama.webp',x:1212.6,y:619.1,w:172.3,h:229.7,flutua:1},
+   {vaga:1,src:'eletric.webp',x:1390.1,y:614.2,w:335.8,h:335.8},{vaga:1,src:'unicorn.webp',x:1358.4,y:585,w:365,h:365},{vaga:1,src:'petra.webp',x:1388.7,y:514,w:327,h:436,corte:1},{vaga:1,src:'pedra.webp',x:1382.5,y:584.3,w:365.7,h:365.7},{vaga:1,src:'chama.webp',x:1485.1,y:626.6,w:167.5,h:223.3,flutua:1}]}
 ];
-// Mascotes (artes extras do autor), atrás dos painéis, em pixels do palco 1600 × 900. "de": painel a que respondem.
-const ESPIAS=[
- {src:'eletric.webp',x:352,y:-34,w:262,de:'solo'},
- {src:'unicorn.webp',x:840,y:-40,w:250,de:'mesmo'},
- {src:'petra.webp',x:1262,y:-14,w:226,de:'separados'},
- {src:'pedra.webp',x:1352,y:650,w:270,de:'separados',canto:true},
- {src:'chama.webp',x:34,y:22,w:128,de:'solo',solta:true}
-];
+const EXTRAS=[...new Set(PAINEIS.flatMap(p=>p.extras.map(e=>e.src)))].map(s=>s.replace('.webp',''));
 const BAND_Y=333;   // fim da faixa do título (referência)
 const r=v=>Math.round(v*K*10)/10;
+const nomeDe=o=>o.src.replace('.webp','');
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // Estrelas do fundo em posições fixas (gerador simples, sempre as mesmas).
 function estrelas(n,seed,box){let s=seed;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -43,11 +48,16 @@ function painel(p,i){
  const L=(x,y)=>'left:'+r(x-ox)+'px;top:'+r(y-oy)+'px';
  const clip='polygon('+p.forma.map(([x,y])=>r(x-ox)+'px '+r(y-oy)+'px').join(',')+')';
  const img=(o,cls)=>'<img class="'+cls+'" alt="" draggable="false" src="'+A+o.src+'" style="'+L(o.x,o.y)+';width:'+r(o.w)+'px;height:'+r(o.h)+'px">';
+ // Cada vaga guarda o personagem do painel (primeiro, em cena) e os extras que podem entrar no lugar dele (fora de cena).
+ const pessoa=(o,cls,extra)=>'<span class="modo-quem" data-quem="'+nomeDe(o)+'" data-estado="'+(extra?'fora':'dentro')+'"'+(extra?' data-extra="1"':'')+' style="'+L(o.x,o.y)+';width:'+r(o.w)+'px;height:'+r(o.h)+'px">'+
+  '<img class="modo-char '+cls+(o.vira?' vira':'')+(o.corte?' corte':'')+(o.flutua?' flutua':'')+'" alt="" draggable="false" src="'+A+o.src+'"></span>';
+ const vagas=p.chars.map((c,k)=>'<span class="modo-vaga" data-vaga="'+k+'">'+pessoa(c,c.cls,false)+
+  p.extras.filter(e=>e.vaga===k).map(e=>pessoa(e,c.cls.split(' ')[0],true)).join('')+'</span>').join('');
  return '<button type="button" class="modo" data-modo="'+p.modo+'" aria-label="'+esc(p.nome)+'" style="left:'+r(ox)+'px;top:'+r(oy)+'px;width:'+r(w)+'px;height:'+r(h)+'px;--i:'+i+';--tf:'+p.tf+'px;--sf:'+p.sf+'px;--ty:'+p.ty+'px;--sy:'+p.sy+'px">'+
   '<span class="modo-face" style="clip-path:'+clip+'">'+
    '<span class="modo-fundo">'+img(p.fundo,'modo-fundo-img')+'</span>'+
    '<span class="modo-brilhos" aria-hidden="true">'+estrelas(7,97+i*31,[20,r(BAND_Y-oy)+10,r(w)-40,r(h)*.45])+'</span>'+
-   '<span class="modo-chars">'+p.chars.map(c=>img(c,'modo-char '+c.cls)).join('')+'</span>'+
+   '<span class="modo-chars">'+vagas+'</span>'+
    '<span class="modo-luz" aria-hidden="true"></span>'+
    '<span class="modo-faixa" style="height:'+r(BAND_Y-oy)+'px"></span>'+
    '<b class="modo-titulo" style="left:'+r(p.tx-ox)+'px">'+esc(p.titulo)+'</b>'+
@@ -60,13 +70,87 @@ function markup(semBans){
   '<div class="modos-fundo" aria-hidden="true"><img class="modos-ceu estrelas" alt="" src="'+A+'estrelas.webp"><img class="modos-ceu cristais" alt="" src="'+A+'cristais.webp">'+
    '<span class="modos-raios"></span><span class="modos-pontos">'+estrelas(34,7,[0,0,1600,900])+'</span></div>'+
   '<h2 class="modos-oculto" id="modos-titulo">Modo de jogo</h2>'+
-  '<div class="modos-espias" aria-hidden="true">'+ESPIAS.map((e,i)=>'<img class="espia'+(e.canto?' canto':'')+(e.solta?' solta':'')+'" data-de="'+e.de+'" alt="" draggable="false" src="'+A+e.src+'" style="left:'+e.x+'px;top:'+e.y+'px;width:'+e.w+'px;--k:'+i+'">').join('')+'</div>'+
   '<div class="modos-paineis" role="group" aria-label="Modos de jogo">'+PAINEIS.map(painel).join('')+'</div>'+
   '<label class="sel-sem-bans modos-bans"><input type="checkbox" id="sel-sem-bans"'+(semBans?' checked':'')+'><span class="modos-caixa" aria-hidden="true"></span><span>Pular banimentos</span></label>'+
   '<div class="modos-faiscas" aria-hidden="true"></div>'+
  '</div>';
 }
 const calmo=()=>root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const sorte=()=>Math.random();
+const vagaDe=(tela,modo,vaga)=>tela.querySelector('.modo[data-modo="'+modo+'"] .modo-vaga[data-vaga="'+vaga+'"]');
+const emCenaNa=v=>[...v.querySelectorAll('.modo-quem')].filter(q=>q.dataset.estado==='dentro'&&!q.classList.contains('sai')).pop();
+// Quem está em cena em cada vaga: {solo:['mike'], mesmo:['sam','nully'], separados:[...]}.
+function estado(host){
+ const tela=host.querySelector?.('.modos')||host;
+ return Object.fromEntries(PAINEIS.map(p=>[p.modo,p.chars.map((_,k)=>{const v=vagaDe(tela,p.modo,k);return v?emCenaNa(v)?.dataset.quem||null:null;})]));
+}
+// Extras em cena agora (em qualquer painel), com o painel e a vaga.
+function extrasEmCena(tela){
+ return PAINEIS.flatMap(p=>p.chars.map((_,k)=>{const q=emCenaNa(vagaDe(tela,p.modo,k));return q?.dataset.extra?{modo:p.modo,vaga:k,quem:q.dataset.quem}:null;})).filter(Boolean);
+}
+// Troca quem está na vaga: nome de um extra (ou do próprio personagem do painel); null devolve o personagem do painel.
+// Com animação: o que sai afunda e some, o novo sobe com um brilho e estrelas. Sem animação (ou movimento reduzido): na hora.
+function trocar(host,modo,vaga,nome,animar=true){
+ const tela=host.querySelector?.('.modos')||host;
+ const v=vagaDe(tela,modo,vaga);if(!v)return false;
+ const todos=[...v.querySelectorAll('.modo-quem')];
+ const novo=nome?todos.find(q=>q.dataset.quem===nome):todos[0];
+ if(!novo)return false;
+ (v._t||[]).forEach(clearTimeout);v._t=[];
+ todos.forEach(q=>q.classList.remove('sai','entra','espera'));
+ const antes=todos.filter(q=>q!==novo&&q.dataset.estado==='dentro');
+ if(!antes.length&&novo.dataset.estado==='dentro')return true;
+ if(!animar||calmo()){antes.forEach(q=>q.dataset.estado='fora');novo.dataset.estado='dentro';v._ate=0;return true;}
+ const depois=(f,ms)=>v._t.push(setTimeout(f,ms));
+ // Cada etapa termina no fim da própria animação (com um prazo de segurança, se o navegador não a tocar).
+ const aoFim=(q,nome,f,prazo)=>{const ao=e=>{if(e.animationName===nome)fim();};const fim=()=>{q.removeEventListener('animationend',ao);f();};q.addEventListener('animationend',ao);depois(fim,prazo);};
+ v._ate=Date.now()+1600;
+ antes.forEach(q=>{q.classList.add('sai');aoFim(q,'modo-quem-sai',()=>{if(q.classList.contains('sai')){q.classList.remove('sai');q.dataset.estado='fora';}},900);});
+ // O novo já conta como em cena (nenhum outro painel o sorteia), mas só aparece quando o anterior começa a afundar.
+ novo.dataset.estado='dentro';novo.classList.add('espera');
+ depois(()=>{novo.classList.remove('espera');novo.classList.add('entra');puf(v,novo);aoFim(novo,'modo-quem-entra',()=>novo.classList.remove('entra'),1600);},antes.length?200:0);
+ return true;
+}
+// Estrelinhas e um anel de luz no lugar onde o personagem entra.
+function puf(v,quem){
+ const alvo=v.parentElement;const s=quem.style;
+ const x=parseFloat(s.left)+parseFloat(s.width)/2,y=parseFloat(s.top)+parseFloat(s.height)*.55;
+ const cores=['#fff6b0','#ffffff','#ffb3d6','#9fe9ff','#ffd21f'];
+ const el=document.createElement('span');el.className='modo-puf';el.setAttribute('aria-hidden','true');
+ el.style.cssText='left:'+x.toFixed(0)+'px;top:'+y.toFixed(0)+'px';
+ el.innerHTML=Array.from({length:12},(_,i)=>{const ang=i/12*Math.PI*2+sorte()*.4,dist=60+sorte()*80;
+  return '<i style="--dx:'+(Math.cos(ang)*dist).toFixed(0)+'px;--dy:'+(Math.sin(ang)*dist*.8).toFixed(0)+'px;--c:'+cores[i%cores.length]+';--r:'+(sorte()*360).toFixed(0)+'deg"></i>';}).join('');
+ alvo.append(el);setTimeout(()=>el.remove(),1000);
+}
+// Um extra que não está em cena em nenhum painel, numa vaga do painel.
+function sortear(tela,modo){
+ const p=PAINEIS.find(q=>q.modo===modo);const usados=new Set(extrasEmCena(tela).map(e=>e.quem));
+ const opcoes=p.extras.filter(e=>!usados.has(nomeDe(e)));
+ if(!opcoes.length)return null;const e=opcoes[Math.floor(sorte()*opcoes.length)];return {vaga:e.vaga,quem:nomeDe(e)};
+}
+// De vez em quando: cada painel, no seu ritmo, chama um extra para o lugar de um personagem por alguns segundos e
+// depois devolve o personagem. No máximo dois extras em cena; o painel em foco não troca.
+// GOGHOS_MODOS_FIXO desliga o sorteio (testes); GOGHOS_MODOS_RITMO encurta as esperas (em ms, testes).
+function rodizio(tela){
+ if(root.GOGHOS_MODOS_FIXO)return;
+ for(const p of PAINEIS)if(sorte()<.3){const s=sortear(tela,p.modo);if(s)trocar(tela,p.modo,s.vaga,s.quem,false);}
+ if(calmo())return;
+ const ritmo=+root.GOGHOS_MODOS_RITMO||0;
+ const espera=(a,b)=>ritmo?ritmo*(.6+sorte()*.8):(a+sorte()*(b-a))*1000;
+ const vivo=()=>tela.isConnected&&!tela.classList.contains('saindo');
+ for(const p of PAINEIS){
+  const ciclo=()=>{
+   if(!vivo())return;
+   const ocupado=p.chars.some((_,k)=>(vagaDe(tela,p.modo,k)._ate||0)>Date.now());
+   if(tela.dataset.foco===p.modo||ocupado){setTimeout(ciclo,ritmo||1500);return;}
+   const atual=extrasEmCena(tela).find(e=>e.modo===p.modo);
+   if(atual){trocar(tela,p.modo,atual.vaga,null);setTimeout(ciclo,espera(8,16));return;}
+   if(extrasEmCena(tela).length<2&&sorte()<.65){const s=sortear(tela,p.modo);if(s){trocar(tela,p.modo,s.vaga,s.quem);setTimeout(ciclo,espera(5,8));return;}}
+   setTimeout(ciclo,espera(6,12));
+  };
+  setTimeout(ciclo,espera(4,11));
+ }
+}
 // Liga as interações. escolher(modo) é chamado logo no clique (o estado muda na hora); a tela sai com animação.
 function ligar(host,escolher){
  const tela=host.querySelector('.modos');if(!tela)return;
@@ -89,6 +173,7 @@ function ligar(host,escolher){
  });
  // Respiração sem sincronia: cada carga começa num ponto diferente do ciclo.
  tela.style.setProperty('--fase',(-Math.random()*4).toFixed(2)+'s');
+ rodizio(tela);
 }
 // Clarão no painel escolhido e estrelas saindo do ponto do clique (ou do centro, pelo teclado).
 function festa(tela,botao,event){
@@ -110,5 +195,5 @@ function sair(host){
  const fim=()=>tela.remove();
  setTimeout(fim,760);
 }
-root.GoghosModos=Object.freeze({markup,ligar,sair,PAINEIS,ESPIAS});
+root.GoghosModos=Object.freeze({markup,ligar,sair,trocar,estado,PAINEIS,EXTRAS});
 })(typeof window!=='undefined'?window:globalThis);

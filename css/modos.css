@@ -1,7 +1,8 @@
 /* GOGHOS · Tela de modos de jogo (v0.89.0), conforme a referência do autor. Palco de 1600 × 900 (referência × 0,8333).
-   Estrutura: .modos > fundo (céu estrelado e cristais), mascotes atrás dos painéis, três painéis (.modo) e a opção de
-   pular banimentos. Cada painel é um botão; a face (.modo-face) é recortada no paralelogramo, e o brilho do foco usa
-   drop-shadow no botão para seguir o recorte. */
+   Estrutura: .modos > fundo (céu estrelado e cristais), três painéis (.modo) e a opção de pular banimentos. Cada painel
+   é um botão; a face (.modo-face) é recortada no paralelogramo, e o brilho do foco usa drop-shadow no botão para seguir
+   o recorte. v0.89.1: os extras (Eletric, Unicorn, Petra, o de pedra e o Chama) entram às vezes no lugar dos
+   personagens dos painéis (.modo-quem), em vez de voar pela tela. */
 .sel .modos{position:absolute;inset:0;z-index:40;display:block;background:#2a1748;color:#fff;text-align:left;overflow:hidden;gap:0;backdrop-filter:none;
  --mola:cubic-bezier(.2,1.35,.4,1);--suave:cubic-bezier(.45,0,.2,1);animation:modos-entra .45s ease-out both}
 .modos-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -19,17 +20,6 @@
  clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);background:#fff;filter:drop-shadow(0 0 4px #fff);
  animation:modos-pisca var(--t) ease-in-out var(--a) infinite}
 
-/* Mascotes: espiam por trás dos painéis, balançam devagar e reagem ao painel em foco. */
-.modos-espias{position:absolute;inset:0;pointer-events:none}
-.espia{position:absolute;height:auto;user-select:none;transform-origin:50% 100%;transition:translate .5s var(--mola),scale .5s var(--mola),filter .4s;
- animation:modos-espia-entra .9s var(--mola) calc(.55s + var(--k) * .09s) backwards,modos-balanca 3.6s ease-in-out calc(var(--k) * -.7s) infinite alternate;filter:drop-shadow(0 6px 10px #1209248c)}
-.espia.solta{animation:modos-espia-entra .9s var(--mola) .9s backwards,modos-flutua 2.8s ease-in-out infinite alternate}
-.espia.canto{transform-origin:100% 100%}
-.modos[data-foco] .espia{translate:0 26px;filter:drop-shadow(0 6px 10px #1209248c) brightness(.8)}
-.modos[data-foco] .espia.canto,.modos[data-foco] .espia.solta{translate:0 12px}
-.modos[data-foco=solo] .espia[data-de=solo],.modos[data-foco=mesmo] .espia[data-de=mesmo],.modos[data-foco=separados] .espia[data-de=separados]{translate:0 -24px;scale:1.06;filter:drop-shadow(0 6px 12px #1209248c) brightness(1.08)}
-.modos[data-foco=separados] .espia.canto[data-de=separados]{translate:-14px -18px}
-
 /* Painéis. */
 .modos-paineis{position:absolute;inset:0;pointer-events:none}
 .modos .modo{position:absolute;display:block;padding:0;margin:0;border:0;background:none;cursor:pointer;pointer-events:none;outline:none;
@@ -42,7 +32,21 @@ body .sel .modos .modo:focus,body .sel .modos .modo:focus-visible{outline:none}
 .modo-fundo-img{position:absolute;max-width:none;user-select:none;transform-origin:50% 55%;animation:modo-fundo 18s var(--suave) calc(var(--i) * -6s) infinite alternate;transition:scale .6s var(--suave)}
 .modo-chars{transform-origin:50% 100%;transition:transform .5s var(--mola);animation:modo-chars-entra .8s var(--mola) calc(.36s + var(--i) * .11s) backwards}
 /* As artes terminam cortadas embaixo: as animações esticam e inclinam a partir da base, sem levantar o corte. */
-.modo-char{position:absolute;max-width:none;user-select:none;transform-origin:50% 100%;animation:modo-respira 3.4s ease-in-out var(--fase,0s) infinite alternate}
+.modo-vaga{position:absolute;inset:0}
+.modo-quem{position:absolute;display:block}
+.modo-quem[data-estado=fora],.modo-quem.espera{visibility:hidden}
+.modo-char{position:absolute;inset:0;width:100%;height:100%;max-width:none;user-select:none;transform-origin:50% 100%;animation:modo-respira 3.4s ease-in-out var(--fase,0s) infinite alternate}
+.modo-char.vira{scale:-1 1}
+.modo-char.corte{mask-image:linear-gradient(90deg,#0000,#000 13%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 13%)}
+.modo-char.flutua{transform-origin:50% 60%;animation:modos-flutua 2.8s ease-in-out var(--fase,0s) infinite alternate;filter:drop-shadow(0 0 14px #ff8a3d8c)}
+/* Troca de personagem: quem sai afunda clareando; quem entra sobe com mola, num clarão, e estrelinhas estouram. */
+.modo-quem.sai{animation:modo-quem-sai .46s ease-in both}
+.modo-quem.entra{animation:modo-quem-entra .9s var(--mola) both}
+.modo-puf{position:absolute;width:0;height:0;pointer-events:none}
+.modo-puf:before{content:'';position:absolute;left:-70px;top:-70px;width:140px;height:140px;border-radius:50%;
+ background:radial-gradient(circle,#fff 0,#fff6c4b3 30%,#fff0 68%);animation:modo-puf-luz .7s ease-out both}
+.modo-puf i{position:absolute;width:16px;height:16px;margin:-8px;background:var(--c);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+ filter:drop-shadow(0 0 5px var(--c));animation:modos-faisca .85s cubic-bezier(.15,.7,.3,1) .05s both}
 .modo-char.r2{animation-duration:3.9s;animation-delay:calc(var(--fase,0s) - 1.7s)}
 .modo-char.vs-a{animation-name:modo-vs-a;animation-duration:2.6s}
 .modo-char.vs-b{animation-name:modo-vs-b;animation-duration:2.6s}
@@ -78,7 +82,6 @@ body .sel .modos .modo:focus,body .sel .modos .modo:focus-visible{outline:none}
 .modos.saindo .modo:not(.escolhido)[data-modo=solo]{--sx:-60px}
 .modos.saindo .modo:not(.escolhido)[data-modo=separados]{--sx:60px}
 .modos.saindo .modo.escolhido{transform:translateY(-14px) scale(1.08);transition-duration:.35s}
-.modos.saindo .espia{translate:0 60px;transition-duration:.35s}
 .modos-faiscas{position:absolute;inset:0;pointer-events:none;z-index:5}
 .modos-faiscas i{position:absolute;width:20px;height:20px;margin:-10px;background:var(--c);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
  filter:drop-shadow(0 0 6px var(--c));animation:modos-faisca .75s cubic-bezier(.15,.7,.3,1) both}
@@ -100,8 +103,6 @@ body .sel .modos .modo:focus,body .sel .modos .modo:focus-visible{outline:none}
 @keyframes modos-troca{0%,38%{opacity:0}50%,88%{opacity:.85}100%{opacity:0}}
 @keyframes modos-gira{to{transform:rotate(360deg)}}
 @keyframes modos-pisca{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
-@keyframes modos-espia-entra{from{translate:0 120px;opacity:0}}
-@keyframes modos-balanca{from{transform:rotate(-2deg) translateY(4px)}to{transform:rotate(2deg) translateY(-3px)}}
 @keyframes modos-flutua{from{transform:translateY(6px) rotate(-4deg) scale(1,.98)}to{transform:translateY(-8px) rotate(4deg) scale(.97,1.03)}}
 @keyframes modo-entra{from{opacity:0;transform:translateY(70px) skewX(-7deg) scale(.94)}}
 @keyframes modo-chars-entra{from{opacity:0;transform:translateY(60px) scale(.9)}}
@@ -114,6 +115,9 @@ body .sel .modos .modo:focus,body .sel .modos .modo:focus-visible{outline:none}
 @keyframes modo-luz-foco{from{background-position:130% 0}to{background-position:-30% 0}}
 @keyframes modo-flash{0%{opacity:0}25%{opacity:.85}100%{opacity:0}}
 @keyframes modo-sai{to{opacity:0;transform:translate(var(--sx,0),50px) scale(.94)}}
+@keyframes modo-quem-sai{to{translate:0 70px;opacity:0;filter:brightness(2.4) saturate(.4)}}
+@keyframes modo-quem-entra{0%{translate:0 90px;opacity:0;filter:brightness(3)}45%{opacity:1}100%{translate:0 0;filter:brightness(1)}}
+@keyframes modo-puf-luz{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
 @keyframes modos-faisca{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(var(--r));opacity:0}}
 
 @media (prefers-reduced-motion:reduce){

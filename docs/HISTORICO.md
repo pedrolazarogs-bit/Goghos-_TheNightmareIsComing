@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## v0.89.1 — Extras no lugar dos personagens da tela de modos
+
+- **Os mascotes não voam mais pela tela.** Eletric, Unicorn, Petra, o personagem de pedra e o Chama agora entram **de vez em quando dentro dos painéis, no lugar dos personagens** (Mike, Sam, Nully e os demônios), como pedido pelo autor.
+- **Como acontece:**
+  - ao abrir a tela, cada painel tem 30% de chance de já começar com um extra;
+  - depois, cada painel, no seu ritmo, chama um extra para o lugar de um personagem por 5 a 8 segundos e devolve o personagem;
+  - há no máximo dois extras em cena, nunca o mesmo em dois painéis, e o painel em foco (mouse ou setas) não troca.
+- **Animação da troca:** quem sai afunda clareando; quem entra sobe com mola num clarão, com um anel de luz e estrelinhas no lugar. Cada etapa termina no fim da própria animação.
+- **Encaixe:** as artes extras vêm cortadas embaixo e à direita.
+  - O corte fica fora do recorte do painel: a base abaixo da borda de baixo e o lado cortado além da borda inclinada.
+  - Nas vagas da esquerda (Nully e o demônio roxo), o extra entra espelhado, olhando para o parceiro, com o corte para fora da borda esquerda.
+  - A Petra, cortada também à esquerda, tem esse lado esmaecido. O Chama, inteiro, flutua.
+- Com movimento reduzido, o sorteio do começo continua, mas não há trocas sozinhas nem animação.
+
 ## v0.89.0 — Tela de modos de jogo nova
 
 - **A pergunta do modo virou a tela da referência do autor:** três painéis inclinados lado a lado, cada um com a arte de fundo, os personagens e a faixa escura do título no alto:
