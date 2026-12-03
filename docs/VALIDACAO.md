@@ -1,3 +1,9 @@
+# v0.85.0
+
+- `node tests/v083.test.js` (atualizado para a v3.1): ganchos da arena presentes no ataque e no revide, queimadura na camada da arena, 6 turnos na Fire Ball e 3 no revide, chave nova `chama-fogo.js?v=0.85.0` na arena e no laboratório.
+- `node scripts/check-chama-v3-browser.js`: Fire Ball com o cut-in e a arte do Chama carregada, −50 e queimadura de 6 turnos na carta; revide de 3 turnos no agressor; pausa congela o golpe sem dano e ele termina ao continuar; nenhum erro no console.
+- Conferido por captura de tela: a carta queimando com o fogo macio em toda a borda e o emblema com os turnos.
+
 # v0.84.0
 
 - `node tests/sem_banimentos.test.js`: sem banimentos, a primeira vez é a escolha 1/8 do Líder azul; as oito vezes são escolhas, Zeneerian e Zédia ficam banidos automaticamente (ninguém os escolhe) e saem oito personagens diferentes; funciona com 2 jogadores; sem a opção, começa pelo banimento.

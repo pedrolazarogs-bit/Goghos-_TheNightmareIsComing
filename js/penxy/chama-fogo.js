@@ -1,8 +1,10 @@
 /*!
- * Efeitos do CHAMA · v3 (integrado à arena GOGHOS v0.83.0: pausa/cancelamento, moldura da carta, camada da queimadura e cut-in com a arte)
- * Efeitos do CHAMA · v3 (JS puro, sem áudio externo: tudo desenhado em canvas e sintetizado com Web Audio)
- *   Estilo anime/mangá de luta: fogo em cel-shading com contorno de nanquim, linhas de velocidade, cut-in do personagem,
- *   faixa com o nome do golpe, hit-stop, câmera lenta, quadros de impacto em preto e branco/negativo, onomatopeias e tremor.
+ * Efeitos do CHAMA · v3.1 (integrado à arena GOGHOS v0.85.0: pausa/cancelamento, moldura da carta, camada da queimadura e cut-in com a arte)
+ * Efeitos do CHAMA · v3.1 (JS puro, sem áudio externo: tudo desenhado em canvas e sintetizado com Web Audio)
+ *   Encenação de anime/mangá de luta: linhas de velocidade, cut-in do personagem, faixa com o nome do golpe, hit-stop,
+ *   câmera lenta, quadros de impacto em preto e branco/negativo, onomatopeias e tremor.
+ *   O fogo é o da animação original (luzes macias somadas, línguas de fogo esticadas para cima), e a queimadura
+ *   contorna a carta inteira: as chamas nascem em toda a borda externa da arte e o miolo da carta continua à vista.
  *
  *   Fire Ball ........ Efeitos.bolaDeFogo(cartaOrigem, cartaAlvo, opções)   ataque: 50×6
  *   Esquentadinho .... Efeitos.queimar(carta, opções)                        passiva: dano contínuo por turno
@@ -43,7 +45,6 @@
   const FONTE = '"German Beauty","Arial Black",Impact,sans-serif';
   const TINTA = '#170806';                                         // nanquim (contorno)
   const FOGO = ['#c8160e', '#ff6a10', '#ffc12e', '#fff3c4'];      // vermelho, laranja, amarelo, miolo quase branco
-  const FUMO = ['#4a3c42', '#76666d'];                            // fumaça (sombra, luz)
   try { if (document.fonts) document.fonts.load('40px "German Beauty"'); } catch (e) { /* sem a API de fontes */ }
 
   /* ═════════ DESENHO BÁSICO ═════════ */
@@ -123,94 +124,63 @@
   }
   function anelT(g, x, y, r, cor, w) { if (r < 1 || w < 0.3) return; g.beginPath(); g.arc(x, y, r, 0, PI2); g.lineWidth = w * 2; g.strokeStyle = TINTA; g.stroke(); g.lineWidth = w; g.strokeStyle = cor; g.stroke(); }
 
-  /* ═════════ FOGO EM CEL-SHADING ═════════
-     Cada chama é uma "língua" (gota com a ponta na direção do movimento). Todas são desenhadas em camadas:
-     nanquim (um pouco maior) → vermelho → laranja → amarelo → miolo. Assim elas se fundem numa massa só, com um contorno único. */
-  function lingua(g, x, y, r, a, k) {
-    const c = Math.cos(a), s = Math.sin(a), px = -s, py = c;
-    g.moveTo(x + c * r * k, y + s * r * k);
-    g.quadraticCurveTo(x + c * r * 0.55 + px * r * 1.08, y + s * r * 0.55 + py * r * 1.08, x + px * r, y + py * r);
-    g.arc(x, y, r, a + Math.PI / 2, a + Math.PI * 1.5);
-    g.quadraticCurveTo(x + c * r * 0.55 - px * r * 1.08, y + s * r * 0.55 - py * r * 1.08, x + c * r * k, y + s * r * k);
+  /* ═════════ FOGO (o mesmo da animação original: luzes macias somadas, línguas esticadas para cima) ═════════ */
+  let SPR;
+  function sprites() {   // bolas de luz pré-desenhadas: amarelo, laranja, vermelho, fumaça
+    if (SPR) return SPR;
+    SPR = ['255,235,140', '255,130,30', '190,45,20', '44,38,42'].map(function (c) {
+      const k = tela(64, 64), g = k.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(' + c + ',1)'); gr.addColorStop(0.4, 'rgba(' + c + ',0.55)'); gr.addColorStop(1, 'rgba(' + c + ',0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return k;
+    });
+    return SPR;
   }
-  // chama: {x,y,vx,vy,r,life,age,k0,k1,ph,ay,atr,quente}
-  function chama(L, o) { L.push(Object.assign({ vx: 0, vy: 0, ay: 0, atr: 0, age: 0, life: 500, r: 10, k0: 1.5, k1: 2.6, ph: Math.random() * 9, quente: 1 }, o)); }
-  function passoChamas(L, dt) {
-    for (let i = L.length - 1; i >= 0; i--) {
-      const p = L[i]; p.age += dt * 1000; if (p.age >= p.life) { L.splice(i, 1); continue; }
-      const d = Math.exp(-p.atr * dt); p.vx *= d; p.vy = p.vy * d + p.ay * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+  // k: 0 chama (muda de cor com a idade) · 1 brasa · 2 fumaça. Anda, desenha e descarta as que acabaram.
+  function particulas(g, ps, dt) {
+    const S = sprites();
+    for (let i = ps.length - 1; i >= 0; i--) {
+      const p = ps[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.v -= dt; p.r += p.vr * dt;
+      if (p.v <= 0) { ps.splice(i, 1); continue; }
+      const r = Math.max(0.5, p.r), u = 1 - p.v / p.m, a = Math.max(0, p.v / p.m);
+      if (p.k === 2) { g.globalCompositeOperation = 'source-over'; g.globalAlpha = a * 0.35; g.drawImage(S[3], p.x - r, p.y - r, r * 2, r * 2); }
+      else if (p.k === 1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(S[0], p.x - r, p.y - r, r * 2, r * 2); }
+      else { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * 0.9; g.drawImage(S[u < 0.2 ? 0 : u < 0.55 ? 1 : 2], p.x - r * 0.75, p.y - r * 1.9, r * 1.5, r * 2.6); }   // língua de fogo: esticada para cima
     }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
-  const CAMADAS = [[1, null], [1, FOGO[0]], [0.74, FOGO[1]], [0.5, FOGO[2]], [0.27, FOGO[3]]];
-  function fogoToon(g, L, t, lw, tinta, cores) {
-    if (!L.length) return;
-    cores = cores || FOGO;
-    for (let j = 0; j < 5; j++) {
-      g.beginPath(); let algum = false;
-      for (let i = 0; i < L.length; i++) {
-        const p = L[i], u = p.age / p.life, h = 1 - u;
-        const r = p.r * Math.pow(1 - u, 0.6) * Math.min(1, 0.35 + p.age / 60);
-        if (r < 0.6) continue;
-        let f = 1;
-        if (j === 2) f = CAMADAS[2][0] * clamp((h - 0.1) / 0.3);
-        else if (j === 3) f = CAMADAS[3][0] * clamp((h - 0.36) / 0.25) * p.quente;
-        else if (j === 4) f = CAMADAS[4][0] * clamp((h - 0.6) / 0.22) * p.quente;
-        if (f <= 0.03) continue;
-        const sp = Math.hypot(p.vx, p.vy), a = (sp > 20 ? Math.atan2(p.vy, p.vx) : -Math.PI / 2) + Math.sin(t / 70 + p.ph) * 0.24;
-        const k = lerp(p.k0, p.k1, u);
-        if (j === 0) { const ro = r + lw; lingua(g, p.x, p.y, ro, a, (r * k + lw * 1.5) / ro); }
-        else { const rr = r * f, back = r * (1 - f) * 0.45; lingua(g, p.x - Math.cos(a) * back, p.y - Math.sin(a) * back, rr, a, k * (0.85 + 0.15 * f)); }
-        algum = true;
+  const fogo = (ps, x, y, vx, vy, v, r) => ps.push({ x: x, y: y, vx: vx, vy: vy, g: 0, v: v, m: v, r: r, vr: -r * 0.8 / v, k: 0 });
+  const brasa = (ps, x, y, vx, vy, v, r, g) => ps.push({ x: x, y: y, vx: vx, vy: vy, g: g, v: v, m: v, r: r, vr: 0, k: 1 });
+  const fumaca = (ps, x, y, r) => ps.push({ x: x, y: y, vx: rnd(-12, 12), vy: -rnd(30, 70), g: 0, v: 1.1, m: 1.1, r: r, vr: 22, k: 2 });
+  function bola(g, x, y, r, ang, t, k) {   // bola de fogo com borda tremulando
+    g.save(); g.translate(x, y); g.rotate(ang); g.scale(k, 1); g.globalCompositeOperation = 'lighter';
+    [[1.7, '255,70,10', 0.35], [1.25, '255,140,30', 0.6], [0.8, '255,215,100', 0.9], [0.42, '255,255,230', 1]].forEach(function (c, j) {
+      g.fillStyle = 'rgba(' + c[1] + ',' + c[2] + ')'; if (j === 0) { g.shadowColor = '#ff6a00'; g.shadowBlur = 24; } else g.shadowBlur = 0;
+      g.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const th = i / 24 * 6.283, w = 1 + 0.12 * Math.sin(th * 5 + t / 55 + j) + 0.08 * Math.sin(th * 3 - t / 37);
+        i ? g.lineTo(Math.cos(th) * r * c[0] * w, Math.sin(th) * r * c[0] * w) : g.moveTo(Math.cos(th) * r * c[0] * w, Math.sin(th) * r * c[0] * w);
       }
-      if (!algum) break;
-      g.fillStyle = j === 0 ? (tinta || TINTA) : cores[j - 1]; g.fill();
-    }
-  }
-  // nuvem de explosão: {x,y,vx,vy,R,life,age,atr,ph}; primeiro bola de fogo, depois fumaça que se desfaz
-  function puff(L, o) { L.push(Object.assign({ vx: 0, vy: 0, atr: 3, age: 0, life: 1000, R: 30, ph: Math.random() * 9, ay: -30 }, o)); }
-  function passoPuffs(L, dt) {
-    for (let i = L.length - 1; i >= 0; i--) {
-      const p = L[i]; p.age += dt * 1000; if (p.age >= p.life) { L.splice(i, 1); continue; }
-      const d = Math.exp(-p.atr * dt); p.vx *= d; p.vy = p.vy * d + p.ay * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-    }
-  }
-  function nuvemToon(g, L, t, lw) {
-    if (!L.length) return;
-    const fumo = [], fogo = [];
-    for (const p of L) {
-      const u = p.age / p.life, cres = easeOut(clamp(p.age / 160)), w = 1 + 0.06 * Math.sin(t / 55 + p.ph);
-      const s = clamp((u - 0.28) / 0.72);                          // fumaça
-      if (s > 0) { const rs = p.R * cres * (0.75 + 0.45 * s) * (1 - Math.pow(s, 2.4)) * w; if (rs > 0.8) fumo.push([p.x, p.y - p.R * 0.2 * s, rs]); }
-      const h = 1 - clamp(u / 0.5);                                 // fogo
-      if (h > 0) { const rf = p.R * cres * (0.55 + 0.45 * h) * w; if (rf > 0.8) fogo.push([p.x, p.y, rf, h]); }
-    }
-    const circulos = (lista, f, cor, dx, dy) => { g.beginPath(); let n = 0; for (const c of lista) { const r = f(c); if (r > 0.6) { g.moveTo(c[0] + dx * c[2] + r, c[1] + dy * c[2]); g.arc(c[0] + dx * c[2], c[1] + dy * c[2], r, 0, PI2); n++; } } if (n) { g.fillStyle = cor; g.fill(); } };
-    if (fumo.length) { circulos(fumo, c => c[2] + lw, TINTA, 0, 0); circulos(fumo, c => c[2], FUMO[0], 0, 0); circulos(fumo, c => c[2] * 0.62, FUMO[1], -0.22, -0.26); }
-    if (fogo.length) {
-      circulos(fogo, c => c[2] + lw, TINTA, 0, 0); circulos(fogo, c => c[2], FOGO[0], 0, 0);
-      circulos(fogo, c => c[2] * 0.8 * clamp((c[3] - 0.08) / 0.3), FOGO[1], -0.06, -0.08);
-      circulos(fogo, c => c[2] * 0.58 * clamp((c[3] - 0.35) / 0.25), FOGO[2], -0.1, -0.13);
-      circulos(fogo, c => c[2] * 0.32 * clamp((c[3] - 0.62) / 0.2), FOGO[3], -0.12, -0.16);
-    }
-  }
-  function bolaToon(g, x, y, r, a, t, estica, lw) {   // a bola de fogo: massa trêmula com contorno, núcleo deslocado para a frente
-    g.save(); g.translate(x, y); g.rotate(a); g.scale(estica, 1 / Math.sqrt(estica));
-    const esc = [[1, TINTA, lw], [1, FOGO[0], 0], [0.8, FOGO[1], 0], [0.58, FOGO[2], 0], [0.33, FOGO[3], 0]];
-    esc.forEach(function (c, j) {
-      const R = r * c[0] + c[2], dx = r * 0.14 * (j / 4); g.beginPath();
-      for (let i = 0; i <= 26; i++) {
-        const th = i / 26 * PI2, back = Math.max(0, -Math.cos(th)), w = 1 + 0.1 * Math.sin(th * 5 + t / 40 + j * 1.3) + 0.07 * Math.sin(th * 3 - t / 29) + back * 0.18 * (0.6 + 0.4 * Math.sin(t / 50 + th * 7));
-        const xx = dx + Math.cos(th) * R * w, yy = Math.sin(th) * R * w; i ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
-      }
-      g.closePath(); g.fillStyle = c[1]; g.fill();
+      g.fill();
     });
     g.restore();
   }
-  function brilho(g, x, y, r, a, cor) {   // luz aditiva (só ar quente, sem contorno)
+  function clarao(g, x, y, flash, R, ex, dt) {   // o clarão e a onda de calor da explosão (como na animação original)
+    const S = sprites();
+    g.save(); g.globalCompositeOperation = 'lighter';
+    if (flash > 0) { const r = R * (1.2 - flash * 0.3); g.globalAlpha = clamp(flash); g.drawImage(S[1], x - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2); g.drawImage(S[0], x - r, y - r, r * 2, r * 2); }
+    for (let i = ex.length - 1; i >= 0; i--) { const e = ex[i]; e.r += e.vr * dt; e.a -= dt * 2.4; if (e.a <= 0) { ex.splice(i, 1); continue; } g.globalAlpha = clamp(e.a * 0.8); g.drawImage(S[1], x - e.r, y - e.r, e.r * 2, e.r * 2); }
+    g.restore();
+  }
+  function brilho(g, x, y, r, a, cor) {   // luz aditiva (ar quente)
     if (a <= 0.01 || r < 1) return;
     g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(a);
     const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + (cor || '255,190,80') + ',.85)'); gr.addColorStop(0.45, 'rgba(' + (cor || '255,120,30') + ',.35)'); gr.addColorStop(1, 'rgba(255,60,10,0)');
     g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
+  }
+  function cunha(g, O, T, w0, w1, cor) {   // silhueta do jato (nos quadros de impacto)
+    const dx = T.x - O.x, dy = T.y - O.y, L = Math.hypot(dx, dy) || 1, px = -dy / L, py = dx / L;
+    g.beginPath(); g.moveTo(O.x + px * w0, O.y + py * w0); g.lineTo(T.x + px * w1, T.y + py * w1); g.arc(T.x, T.y, w1, Math.atan2(py, px), Math.atan2(-py, -px), true); g.lineTo(O.x - px * w0, O.y - py * w0); g.closePath(); g.fillStyle = cor; g.fill();
   }
 
   /* ═════════ PARTÍCULAS SIMPLES (brasas, riscos, cacos) ═════════ */
@@ -434,14 +404,14 @@
   function ataque(origem, alvo, op, calmo, turnos) {
     const ro = (op.arteOrigem || origem).getBoundingClientRect(), rt = (op.arteAlvo || alvo).getBoundingClientRect(), W = global.innerWidth, H = global.innerHeight;
     const O = fracao(ro, op.ponto), T = fracao(rt, op.mira), CO = centro(ro), CT = centro(rt);
-    const dx = T.x - O.x, dy = T.y - O.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, esc = escDe(ro), et = escDe(rt), lw = Math.max(2, 3 * esc);
+    const dx = T.x - O.x, dy = T.y - O.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, esc = escDe(ro), et = escDe(rt);
     const mx = (O.x + T.x) / 2, my = (O.y + T.y) / 2; let cx = mx - dy * 0.2, cy = my + dx * 0.2; if (cy > my) { cx = mx + dy * 0.2; cy = my - dx * 0.2; }   // trajetória em arco, curvando para cima
     const pos = u => { const v = 1 - u; return { x: v * v * O.x + 2 * v * u * cx + u * u * T.x, y: v * v * O.y + 2 * v * u * cy + u * u * T.y }; };
     const som = sonoriza(op), img = op.imagem || origem.querySelector('img');
     const tC = calmo ? 420 : 600, V = 290, tHit = tC + V, FIM = tHit + 1200, tAcende = tHit + 240;
     const sO = guarda(origem), sT = guarda(alvo), fO = filtroBase(origem), fT = filtroBase(alvo);
-    const F = [], NU = [], PT = [], AN = [], letras = [];
-    let tLanca = null, tBoom = null, tFogo = null, carimbo = null, rastro = [], seedV = 1, numDano = null;
+    const F = [], PT = [], AN = [], EX = [], letras = [];   // F: fogo, brasas e fumaça · PT: cacos e faíscas de mangá
+    let tLanca = null, tBoom = null, carimbo = null, rastro = [], seedV = 1, numDano = null, flash = 0, acc = 0;
     const lado = ux >= 0 ? 1 : -1, titulo = op.titulo === false ? null : (op.titulo === true ? 'FIRE BALL!' : String(op.titulo));
     const fh = clamp(Math.min(W, H) * 0.085, 40, 64), fw = Math.min(W - 24, fh * 7.4), fy = clamp(Math.min(ro.top, rt.top) - fh * 0.85, fh * 0.75 + 6, H - fh), fx = (CO.x + CT.x) / 2;
     const bh = clamp(Math.min(W, H) * 0.22, 80, 190), by = clamp(Math.min(CO.y, CT.y) - Math.max(ro.height, rt.height) * 0.12, bh * 0.62 + 6, H - bh * 0.62 - 6);
@@ -457,22 +427,22 @@
       { t: tC, fn: function (P) {   // lançamento
         tLanca = P.t; som('lanca'); som('voo', V / 1000); P.hit(70); P.impacto([['pos', 32]], O.x, O.y, extraLanca); P.tremor = Math.max(P.tremor, 4);
         AN.push({ t0: P.t, x: O.x, y: O.y, r0: 12 * esc, r1: 110 * esc, cor: '#ffd23f', w: 5 * esc, dur: 360 });
-        for (let i = 0; i < 10; i++) { const a = Math.atan2(uy, ux) + rnd(-1.1, 1.1), v = rnd(200, 520) * esc; chama(F, { x: O.x, y: O.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, atr: 5, r: rnd(9, 16) * esc, life: rnd(220, 360), k0: 1.4, k1: 2.4 }); }
+        for (let i = 0; i < 14; i++) { const a = Math.atan2(uy, ux) + rnd(-1.1, 1.1), v = rnd(160, 460) * esc; fogo(F, O.x, O.y, Math.cos(a) * v, Math.sin(a) * v, rnd(0.2, 0.34), rnd(9, 16) * esc); }
       } },
       { t: tHit, fn: function (P) {   // impacto
         tBoom = P.t; som('boom'); P.hit(130); P.impacto([['pos', 46], ['neg', 46], ['inv', 36]], T.x, T.y, extraBoom); P.lento(560, 0.25, 130); P.tremor = 15;
-        puff(NU, { x: T.x, y: T.y, R: 92 * et, life: 1300, atr: 2, ay: -40 * et });
-        for (let i = 0; i < 15; i++) { const a = rnd(0, PI2), v = rnd(180, 560) * et; puff(NU, { x: T.x + Math.cos(a) * 10, y: T.y + Math.sin(a) * 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 60 * et, R: rnd(30, 62) * et, life: rnd(900, 1400), atr: 4, ay: -60 * et }); }
-        for (let i = 0; i < 26; i++) { const a = rnd(0, PI2), v = rnd(250, 700) * et; chama(F, { x: T.x, y: T.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80 * et, atr: 3.2, ay: -200 * et, r: rnd(11, 22) * et, life: rnd(380, 720), k0: 1.5, k1: 2.8 }); }
-        for (let i = 0; i < 34; i++) { const a = rnd(0, PI2), v = rnd(260, 900) * et; pt(PT, { f: i % 3 ? 'brasa' : 'risco', x: T.x, y: T.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 200 * et, ay: 900 * et, atr: 1.2, s: rnd(2, 4.2) * et, life: rnd(500, 1100), cor: i % 2 ? '#ffd23f' : '#ff8a2a', len: 0.035 }); }
+        flash = 1; EX.push({ r: 10 * et, vr: 420 * et, a: 1 }, { r: 10 * et, vr: 250 * et, a: 1.25 });
+        for (let i = 0; i < 52; i++) { const a = rnd(0, PI2), v = rnd(120, 640) * et; brasa(F, T.x, T.y, Math.cos(a) * v, Math.sin(a) * v - 120, rnd(0.4, 1.0), rnd(2, 5.5) * et, 700); }
+        for (let i = 0; i < 38; i++) { const a = rnd(0, PI2), v = rnd(80, 340) * et; fogo(F, T.x, T.y, Math.cos(a) * v, Math.sin(a) * v - 60, rnd(0.35, 0.7), rnd(14, 28) * et); }
+        for (let i = 0; i < 10; i++) fumaca(F, T.x + rnd(-24, 24) * et, T.y + rnd(-12, 12) * et, rnd(16, 30) * et);
         for (let i = 0; i < 12; i++) { const a = rnd(0, PI2), v = rnd(300, 760) * et; pt(PT, { f: 'caco', x: T.x, y: T.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 300 * et, ay: 1500 * et, atr: 0.6, s: rnd(6, 11) * et, rot: rnd(0, 6), vr: rnd(-14, 14), life: rnd(700, 1000), cor: i % 3 ? '#3a2a2a' : '#ff8a2a' }); }
         for (let i = 0; i < 7; i++) pt(PT, { f: 'faisca', x: T.x + rnd(-1, 1) * rt.width * 0.7, y: T.y + rnd(-1, 1) * rt.height * 0.5, vy: -30, s: rnd(10, 18) * et, rot: rnd(0, 1), life: 520, cor: i % 2 ? '#fff3c4' : '#ffd23f' });
         AN.push({ t0: P.t, x: T.x, y: T.y, r0: 20 * et, r1: 230 * et, cor: '#ffd23f', w: 8 * et, dur: 520 }, { t0: P.t + 80, x: T.x, y: T.y, r0: 20 * et, r1: 300 * et, cor: '#ff5a12', w: 6 * et, dur: 640 }, { t0: P.t + 160, x: T.x, y: T.y, r0: 20 * et, r1: 250 * et, cor: '#fff', w: 4 * et, dur: 520 });
-        const R = sr(17); let acc = 0; wB = medir(P.g, boomTxt, tamB) * 1.04; for (let i = 0; i < boomTxt.length; i++) { const wl = medir(P.g, boomTxt[i], tamB); letras.push({ c: boomTxt[i], x: -wB / 2 + acc + wl / 2, dy: (R() - 0.5) * tamB * 0.26, rot: (R() - 0.5) * 0.36, k: 0.92 + R() * 0.18, at: i * 32 }); acc += wl * 1.04; }
+        const R = sr(17); let a2 = 0; wB = medir(P.g, boomTxt, tamB) * 1.04; for (let i = 0; i < boomTxt.length; i++) { const wl = medir(P.g, boomTxt[i], tamB); letras.push({ c: boomTxt[i], x: -wB / 2 + a2 + wl / 2, dy: (R() - 0.5) * tamB * 0.26, rot: (R() - 0.5) * 0.36, k: 0.92 + R() * 0.18, at: i * 32 }); a2 += wl * 1.04; }
         if (op.dano != null) numDano = { t0: P.t + 120, txt: '−' + op.dano };
         if (op.onImpacto) { try { op.onImpacto(); } catch (e) { console.error(e); } }
       } },
-      { t: tAcende, fn: function (P) { if (turnos > 0) { tFogo = P.t; Efeitos.queimar(op.alvoQueima ? op.alvoQueima(turnos) : alvo, { turnos: turnos, acumular: op.acumular !== false, som: op.som, volume: op.volume * 0.7 }).catch(function (e) { console.error(e); }); carimbo = { t0: P.t + 120 }; } } }
+      { t: tAcende, fn: function (P) { if (turnos > 0) { Efeitos.queimar(op.alvoQueima ? op.alvoQueima(turnos) : alvo, { turnos: turnos, acumular: op.acumular !== false, som: op.som, volume: op.volume * 0.7 }).catch(function (e) { console.error(e); }); carimbo = { t0: P.t + 120 }; } } }
     ];
 
     function desenhar(P) {
@@ -502,56 +472,52 @@
       if (usaCut) cutin(g, P.W, P.H, by, bh, img, op.rosto, (t - 170) / 90, (t - (tC - 110)) / 90, t, lado);
       /* faixa com o nome do golpe */
       if (titulo) faixa(g, P.W, fx, fy, fw, fh, titulo, turnos > 0 ? 'QUEIMA ' + turnos + ' TURNOS' : 'ATAQUE', (t - 90) / 170, (t - (tHit + 380)) / 200, ['#ffb22e', '#e8360f', '#a3120a']);
-      /* carga: chamas sugadas para a mão, anéis girando e a bola crescendo */
       if (t < tC) {
-        const n = Math.round(dt * 1000 * (0.06 + 0.22 * c));
-        for (let i = 0; i < n; i++) { const a = rnd(0, PI2), d = rnd(70, 120) * esc, tv = rnd(0.16, 0.24); chama(F, { x: O.x + Math.cos(a) * d, y: O.y + Math.sin(a) * d, vx: -Math.cos(a) * d / tv, vy: -Math.sin(a) * d / tv, r: rnd(5, 10) * esc * (0.6 + 0.6 * c), life: tv * 1000, k0: 1.6, k1: 2.4, quente: 0.8 }); }
-        if (Math.random() < dt * 30) { const a = rnd(0, PI2), d = rnd(60, 110) * esc; pt(PT, { f: 'risco', x: O.x + Math.cos(a) * d, y: O.y + Math.sin(a) * d, vx: -Math.cos(a) * d * 6, vy: -Math.sin(a) * d * 6, s: 2 * esc, life: 160, cor: '#ffe9a8', len: 0.03 }); }
-      }
-      passoChamas(F, dt); passoPuffs(NU, dt); passoPt(PT, dt);
-      if (t < tC) {
-        const r = lerp(5, 30, Math.pow(c, 1.4)) * esc;
-        brilho(g, O.x, O.y, r * 4, 0.7 * c);
-        g.save(); g.lineCap = 'round';   // dois anéis de fogo girando em volta
-        for (let k = 0; k < 2; k++) { const rr = r * (1.9 - 0.4 * c) + k * 8 * esc, a0 = t / (k ? -90 : 70) + k; [[7 * esc, TINTA], [4 * esc, k ? FOGO[1] : FOGO[2]]].forEach(function (s) { g.lineWidth = s[0]; g.strokeStyle = s[1]; g.beginPath(); g.arc(O.x, O.y, rr, a0, a0 + 2.2); g.stroke(); g.beginPath(); g.arc(O.x, O.y, rr, a0 + Math.PI, a0 + Math.PI + 1.6); g.stroke(); }); }
+        /* carga: o fogo se concentra na saída (chamas subindo da bola e brasas sugadas para dentro) */
+        const r = lerp(6, 30, Math.pow(c, 1.4)) * esc;
+        acc += dt * 60 * (1 + c * 3);
+        while (acc >= 1) { acc -= 1; fogo(F, O.x + rnd(-1, 1) * r, O.y + rnd(-0.5, 0.5) * r, rnd(-20, 20), rnd(-120, -50), 0.4, rnd(7, 14) * esc * (0.5 + c)); }
+        if (Math.random() < c * dt * 60) { const a = rnd(0, PI2), d = rnd(50, 90) * esc; brasa(F, O.x + Math.cos(a) * d, O.y + Math.sin(a) * d, -Math.cos(a) * d / 0.15, -Math.sin(a) * d / 0.15, 0.15, 3 * esc, 0); }
+        g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.shadowColor = '#ff6a00'; g.shadowBlur = 14 * esc;   // dois arcos de fogo girando em volta
+        for (let k = 0; k < 2; k++) { const rr = r * (1.9 - 0.4 * c) + k * 8 * esc, a0 = t / (k ? -90 : 70) + k; g.globalAlpha = 0.85 * c; g.lineWidth = 4 * esc; g.strokeStyle = k ? 'rgb(255,140,30)' : 'rgb(255,215,100)'; g.beginPath(); g.arc(O.x, O.y, rr, a0, a0 + 2.2); g.stroke(); g.beginPath(); g.arc(O.x, O.y, rr, a0 + Math.PI, a0 + Math.PI + 1.6); g.stroke(); }
         g.restore();
-        fogoToon(g, F, t, lw);
-        bolaToon(g, O.x, O.y, r, -Math.PI / 2, t, 1, lw);
+        particulas(g, F, dt);
+        bola(g, O.x, O.y, r, 0, t, 1);
         if (t > 150) {   // "FWOOO" tremendo
           const k = Math.min(5, ((t - 150) / 70) | 0), s = 'FWOOO'.slice(0, k), tam = clamp(30 * esc, 22, 46), qx = -uy, qy = ux, sgn = qy > 0 ? -1 : 1;
-          g.globalAlpha = 0.95; textoM(g, s, O.x + qx * sgn * 70 * esc - ux * 30 * esc + rnd(-1.5, 1.5), O.y + qy * sgn * 70 * esc - uy * 20 + rnd(-1.5, 1.5), tam, -0.15 * lado, '#fff6c8', '#ffb02e'); g.globalAlpha = 1;
+          textoM(g, s, O.x + qx * sgn * 70 * esc - ux * 30 * esc + rnd(-1.5, 1.5), O.y + qy * sgn * 70 * esc - uy * 20 + rnd(-1.5, 1.5), tam, -0.15 * lado, '#fff6c8', '#ffb02e');
         }
-      } else {
+      } else if (t < tHit) {
         /* o voo: bola esticada, rastro de chamas, linhas de movimento e imagens fantasma */
-        const u = clamp((t - tC) / V);
-        if (t < tHit) {
-          const ue = Math.pow(u, 1.25), p = pos(ue), q = pos(Math.min(1, ue + 0.03)), a = Math.atan2(q.y - p.y, q.x - p.x), r = 32 * esc;
-          rastro.push({ x: p.x, y: p.y }); if (rastro.length > 6) rastro.shift();
-          const n = Math.max(1, Math.round(dt * 1000 * 0.4));
-          for (let i = 0; i < n; i++) chama(F, { x: p.x + rnd(-8, 8) * esc, y: p.y + rnd(-8, 8) * esc, vx: -Math.cos(a) * rnd(60, 220) + rnd(-60, 60), vy: -Math.sin(a) * rnd(60, 220) + rnd(-60, 60) - 40, atr: 2, ay: -160, r: rnd(0.4, 0.75) * r, life: rnd(220, 380), k0: 1.4, k1: 2.6 });
-          g.save(); g.fillStyle = 'rgba(255,240,215,.8)';   // linhas de movimento atrás da bola
-          for (let k = 0; k < 7; k++) { const o = (k - 3) * r * 0.42, l = (90 + ((k * 53) % 5) * 26) * esc, bx = p.x - Math.cos(a) * r * 1.4 - Math.sin(a) * o, byy = p.y - Math.sin(a) * r * 1.4 + Math.cos(a) * o, w = 2 + (k % 3); g.beginPath(); g.moveTo(bx, byy); g.lineTo(bx - Math.cos(a) * l - Math.sin(a) * w, byy - Math.sin(a) * l + Math.cos(a) * w); g.lineTo(bx - Math.cos(a) * l + Math.sin(a) * w, byy - Math.sin(a) * l - Math.cos(a) * w); g.closePath(); g.fill(); }
-          g.restore();
-          rastro.forEach(function (o, k) { if (k < rastro.length - 1) { g.globalAlpha = 0.12 + 0.08 * k; g.fillStyle = FOGO[1]; g.beginPath(); g.arc(o.x, o.y, r * (0.7 + 0.05 * k), 0, PI2); g.fill(); g.globalAlpha = 1; } });
-          brilho(g, p.x, p.y, r * 3.4, 0.6);
-          fogoToon(g, F, t, lw);
-          bolaToon(g, p.x, p.y, r, a, t, 1.45, lw);
-        } else {
-          nuvemToon(g, NU, t, lw * 1.1);
-          fogoToon(g, F, t, lw);
-        }
+        const u = clamp((t - tC) / V), ue = Math.pow(u, 1.25), p = pos(ue), q = pos(Math.min(1, ue + 0.03)), a = Math.atan2(q.y - p.y, q.x - p.x), r = 30 * esc;
+        rastro.push({ x: p.x, y: p.y }); if (rastro.length > 6) rastro.shift();
+        acc += dt * 200;
+        while (acc >= 1) { acc -= 1; fogo(F, p.x + rnd(-6, 6) * esc, p.y + rnd(-6, 6) * esc, -Math.cos(a) * rnd(20, 80) + rnd(-30, 30), -Math.sin(a) * rnd(20, 80) + rnd(-30, 30), rnd(0.3, 0.5), rnd(10, 18) * esc); }
+        g.save(); g.fillStyle = 'rgba(255,240,215,.8)';   // linhas de movimento atrás da bola
+        for (let k = 0; k < 7; k++) { const o = (k - 3) * r * 0.42, l = (90 + ((k * 53) % 5) * 26) * esc, bx = p.x - Math.cos(a) * r * 1.6 - Math.sin(a) * o, byy = p.y - Math.sin(a) * r * 1.6 + Math.cos(a) * o, w = 2 + (k % 3); g.beginPath(); g.moveTo(bx, byy); g.lineTo(bx - Math.cos(a) * l - Math.sin(a) * w, byy - Math.sin(a) * l + Math.cos(a) * w); g.lineTo(bx - Math.cos(a) * l + Math.sin(a) * w, byy - Math.sin(a) * l - Math.cos(a) * w); g.closePath(); g.fill(); }
+        g.restore();
+        rastro.forEach(function (o, k) { if (k < rastro.length - 1) brilho(g, o.x, o.y, r * 2.2, 0.12 + 0.07 * k); });
+        particulas(g, F, dt);
+        bola(g, p.x, p.y, r, a, t, 1.5);
+      } else {
+        /* explosão: clarão, onda de calor e uma coluna de fogo que sobe do alvo por um instante */
+        const s = t - tBoom;
+        if (s < 480) { acc += dt * 130 * (1 - s / 480); while (acc >= 1) { acc -= 1; fogo(F, T.x + rnd(-34, 34) * et, T.y + rnd(-24, 24) * et, rnd(-40, 40), -rnd(80, 220) * et, rnd(0.4, 0.7), rnd(14, 26) * et * (1 - s / 480 * 0.5)); } }
+        flash = Math.max(0, flash - dt * 3.5);
+        clarao(g, T.x, T.y, flash, 150 * et, EX, dt);
+        particulas(g, F, dt);
       }
       if (tLanca != null && t - tLanca < 220) {   // FWOOSH! no lançamento
         const s = t - tLanca, tam = clamp(44 * esc, 30, 70);
         g.globalAlpha = s < 150 ? 1 : 1 - (s - 150) / 70; textoM(g, 'FWOOSH!', O.x - ux * 40 * esc, O.y - 70 * esc, tam * pop(s / 120), -0.2 * lado, '#fff6c8', '#ff9a1f'); g.globalAlpha = 1;
-        if (s < 120) { g.save(); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff3c4'; estrela(g, O.x, O.y, 46 * esc * (1 - s / 120 * 0.5), 8, s / 50, 21, 0.45); g.lineWidth = 3 * esc; g.strokeStyle = TINTA; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore(); }
+        if (s < 120) { g.save(); g.fillStyle = '#fff3c4'; estrela(g, O.x, O.y, 46 * esc * (1 - s / 120 * 0.5), 8, s / 50, 21, 0.45); g.lineWidth = 3 * esc; g.strokeStyle = TINTA; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore(); }
       }
       if (tBoom != null) {   // estrela de impacto e linhas de velocidade rápidas logo depois da explosão
         const s = t - tBoom;
         if (s < 240) { const k = s < 70 ? lerp(0.3, 1.15, s / 70) : lerp(1.15, 0.9, (s - 70) / 170); g.save(); g.fillStyle = '#ffe45e'; estrela(g, T.x, T.y, 130 * et * k, 12, 0.2 + s / 400, 33, 0.4); g.lineJoin = 'round'; g.lineWidth = 6 * et; g.strokeStyle = TINTA; g.stroke(); g.fill(); g.fillStyle = '#fff'; estrela(g, T.x, T.y, 70 * et * k, 9, 0.5, 34, 0.45); g.fill(); g.restore(); }
         if (s < 160 && !calmo) { g.globalAlpha = 0.6 * (1 - s / 160); linhasVel(g, T.x, T.y, P.W, P.H, 52, Math.min(P.W, P.H) * 0.14, '#fff', 77, 1.2); g.globalAlpha = 1; }
       }
-      desenharPt(g, PT); aneis(g, AN, t);
+      passoPt(PT, dt); desenharPt(g, PT); aneis(g, AN, t);
       if (tBoom != null) {   // BOOOM!! letra por letra, tremendo
         const s = t - tBoom, saiB = ease(clamp((s - 760) / 300)), bx = clamp(T.x, wB / 2 + 12, P.W - wB / 2 - 12), byy = Math.max(tamB * 0.8, T.y - rt.height * 0.62);
         if (saiB < 1) { g.globalAlpha = 1 - saiB; letras.forEach(function (l) { const u = (s - l.at) / 150; if (u <= 0) return; const tr = s < 520 && !calmo ? 3 * et : 0; textoM(g, l.c, bx + l.x + rnd(-tr, tr), byy + l.dy - 30 * et * saiB + rnd(-tr, tr), tamB * l.k * Math.max(0.2, pop(u)), l.rot, '#fff6b0', '#ff7a12', '#c8160e'); }); g.globalAlpha = 1; }
@@ -567,47 +533,38 @@
   }
 
   /* ═════════ ESQUENTADINHO: REVIDE (jato de chamas) ═════════ */
-  function jatoToon(g, O, T, w0, w1, ext, t, lw, seed, plano) {   // o jato de fogo: faixa que alarga até o alvo com bordas tremulando, em camadas
-    const dx = T.x - O.x, dy = T.y - O.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, px = -uy, py = ux, N = 22, Lm = L * clamp(ext);
-    if (Lm < 4) return;
-    (plano ? [[1, plano, 0]] : [[1, TINTA, lw], [1, FOGO[0], 0], [0.72, FOGO[1], 0], [0.46, FOGO[2], 0], [0.22, FOGO[3], 0]]).forEach(function (c, j) {
-      g.beginPath();
-      for (let s = 0; s <= 1; s += 1 / N) { const d = s * Lm, w = (lerp(w0, w1, s) * c[0] + c[2]) * (1 + 0.2 * Math.sin(s * 15 - t / 26 + j + seed) + 0.1 * Math.sin(s * 37 + t / 19)); const x = O.x + ux * d + px * w, y = O.y + uy * d + py * w; s ? g.lineTo(x, y) : g.moveTo(x, y); }
-      const wt = lerp(w0, w1, 1) * c[0] + c[2]; g.quadraticCurveTo(O.x + ux * (Lm + wt * 1.2), O.y + uy * (Lm + wt * 1.2), O.x + ux * Lm - px * wt, O.y + uy * Lm - py * wt);
-      for (let s = 1; s >= 0; s -= 1 / N) { const d = s * Lm, w = (lerp(w0, w1, s) * c[0] + c[2]) * (1 + 0.2 * Math.sin(s * 15 + t / 23 + j * 2 + seed) + 0.1 * Math.sin(s * 31 - t / 17)); g.lineTo(O.x + ux * d - px * w, O.y + uy * d - py * w); }
-      g.closePath(); g.fillStyle = c[1]; g.fill();
-    });
-  }
+  function puff(L, o) { L.push(Object.assign({ vx: 0, vy: 0, atr: 3, age: 0, life: 600, R: 10, ay: -40 }, o)); }   // vapor (nuvenzinhas brancas de raiva)
   function revide(origem, alvo, op, calmo, turnos) {
-    const ro = (op.arteOrigem || origem).getBoundingClientRect(), rt = (op.arteAlvo || alvo).getBoundingClientRect();
+    const ro = (op.arteOrigem || origem).getBoundingClientRect(), rt = (op.arteAlvo || alvo).getBoundingClientRect(), W = global.innerWidth, H = global.innerHeight;
     const O = fracao(ro, op.ponto), T = fracao(rt, op.mira), CO = centro(ro), CT = centro(rt);
-    const dx = T.x - O.x, dy = T.y - O.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, esc = escDe(ro), et = escDe(rt), lw = Math.max(2, 3 * esc), lado = ux >= 0 ? 1 : -1;
+    const dx = T.x - O.x, dy = T.y - O.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, ang = Math.atan2(dy, dx), esc = escDe(ro), et = escDe(rt), lw = Math.max(2, 3 * esc), lado = ux >= 0 ? 1 : -1;
     const som = sonoriza(op), sO = guarda(origem), sT = guarda(alvo), fO = filtroBase(origem), fT = filtroBase(alvo);
     const tJ = calmo ? 160 : 300, tC0 = tJ + 90, tJf = tJ + 380, FIM = tJf + 760, tAcende = tJf + 30;
-    const F = [], NU = [], PT = [], AN = [];
-    let tCont = null, tFim = null, tFogo = null, numDano = null, seedP = 1;
+    const F = [], NU = [], AN = [], EX = [];
+    let tCont = null, tFim = null, tFogo = null, numDano = null, seedP = 1, flash = 0, acc = 0, accJ = 0;
     const titulo = op.titulo === false ? null : (op.titulo === true ? 'ESQUENTADINHO!' : String(op.titulo));
-    const fh = clamp(Math.min(global.innerWidth, global.innerHeight) * 0.075, 36, 56), fw = Math.min(global.innerWidth - 24, fh * 8.6), fy = clamp(Math.min(ro.top, rt.top) - fh * 0.85, fh * 0.75 + 6, global.innerHeight - fh);
+    const fh = clamp(Math.min(W, H) * 0.075, 36, 56), fw = Math.min(W - 24, fh * 8.6), fy = clamp(Math.min(ro.top, rt.top) - fh * 0.85, fh * 0.75 + 6, H - fh);
     const veiaP = { x: ro.left + ro.width * (lado > 0 ? 0.24 : 0.76), y: ro.top + ro.height * 0.14 };
-    const extra = (g, tinta) => { g.fillStyle = tinta; estrela(g, T.x, T.y, 110 * et, 11, 0.3, 8, 0.4); g.fill(); jatoToon(g, O, T, 10 * esc, 46 * et, 1, 0, 0, 0, tinta); };
+    const extra = (g, tinta) => { g.fillStyle = tinta; estrela(g, T.x, T.y, 110 * et, 11, 0.3, 8, 0.4); g.fill(); cunha(g, O, T, 12 * esc, 46 * et, tinta); };
+    const explodir = function (n, k) {   // estouro no alvo (como na animação original)
+      flash = Math.max(flash, k); EX.push({ r: 10 * et, vr: 260 * et, a: 1 });
+      for (let i = 0; i < n * 1.6; i++) { const a = rnd(0, PI2), v = rnd(120, 520) * et; brasa(F, T.x, T.y, Math.cos(a) * v, Math.sin(a) * v - 120, rnd(0.4, 0.9), rnd(2, 5) * et, 700); }
+      for (let i = 0; i < n; i++) { const a = rnd(0, PI2), v = rnd(80, 300) * et; fogo(F, T.x, T.y, Math.cos(a) * v, Math.sin(a) * v - 60, rnd(0.35, 0.6), rnd(14, 24) * et); }
+      for (let i = 0; i < n * 0.3; i++) fumaca(F, T.x + rnd(-20, 20) * et, T.y + rnd(-10, 10) * et, rnd(14, 26) * et);
+    };
     const ev = [
       { t: 0, fn: function () { som('raiva'); } },
       { t: 60, fn: function () { if (titulo) som('faixa'); } },
-      { t: 120, fn: function (P) { som('vapor'); for (let i = 0; i < 7; i++) puff(NU, { x: ro.left + ro.width * rnd(0.2, 0.8), y: ro.top + ro.height * rnd(0.04, 0.12), vx: rnd(-60, 60), vy: -rnd(160, 260) * esc, R: rnd(8, 14) * esc, life: rnd(420, 620), atr: 2.5, ay: -40, vapor: true, age: rnd(0, 80) }); } },
-      { t: 230, fn: function () { for (let i = 0; i < 5; i++) puff(NU, { x: ro.left + ro.width * rnd(0.25, 0.75), y: ro.top + ro.height * 0.06, vx: rnd(-50, 50), vy: -rnd(180, 280) * esc, R: rnd(7, 12) * esc, life: rnd(380, 560), atr: 2.5, ay: -40, vapor: true }); } },
+      { t: 120, fn: function () { som('vapor'); for (let i = 0; i < 7; i++) puff(NU, { x: ro.left + ro.width * rnd(0.2, 0.8), y: ro.top + ro.height * rnd(0.04, 0.12), vx: rnd(-60, 60), vy: -rnd(160, 260) * esc, R: rnd(8, 14) * esc, life: rnd(420, 620), atr: 2.5, age: rnd(0, 80) }); } },
+      { t: 230, fn: function () { for (let i = 0; i < 5; i++) puff(NU, { x: ro.left + ro.width * rnd(0.25, 0.75), y: ro.top + ro.height * 0.06, vx: rnd(-50, 50), vy: -rnd(180, 280) * esc, R: rnd(7, 12) * esc, life: rnd(380, 560), atr: 2.5 }); } },
       { t: tJ, fn: function (P) { som('jato', (tJf - tJ) / 1000 + 0.1); P.tremor = Math.max(P.tremor, 3); } },
       { t: tC0, fn: function (P) {
         tCont = P.t; som('contato'); P.hit(70); P.impacto([['pos', 32], ['neg', 32]], T.x, T.y, extra); P.tremor = 9;
-        AN.push({ t0: P.t, x: T.x, y: T.y, r0: 14 * et, r1: 150 * et, cor: '#ffd23f', w: 6 * et, dur: 420 });
+        explodir(10, 0.9); AN.push({ t0: P.t, x: T.x, y: T.y, r0: 14 * et, r1: 150 * et, cor: '#ffd23f', w: 6 * et, dur: 420 });
         if (op.dano != null) numDano = { t0: P.t + 80, txt: '−' + op.dano };
         if (op.onImpacto) { try { op.onImpacto(); } catch (e) { console.error(e); } }
       } },
-      { t: tJf, fn: function (P) {
-        tFim = P.t; som('contato'); P.tremor = Math.max(P.tremor, 6);
-        puff(NU, { x: T.x, y: T.y, R: 60 * et, life: 1000, atr: 2, ay: -40 * et });
-        for (let i = 0; i < 9; i++) { const a = rnd(0, PI2), v = rnd(140, 380) * et; puff(NU, { x: T.x, y: T.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 40 * et, R: rnd(22, 40) * et, life: rnd(700, 1100), atr: 4, ay: -60 * et }); }
-        for (let i = 0; i < 16; i++) { const a = rnd(0, PI2), v = rnd(250, 700) * et; pt(PT, { f: 'brasa', x: T.x, y: T.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150, ay: 900 * et, atr: 1, s: rnd(2, 3.6) * et, life: rnd(400, 800), cor: i % 2 ? '#ffd23f' : '#ff8a2a' }); }
-      } },
+      { t: tJf, fn: function (P) { tFim = P.t; som('contato'); P.tremor = Math.max(P.tremor, 6); explodir(14, 1); } },
       { t: tAcende, fn: function (P) { if (turnos > 0) { tFogo = P.t; Efeitos.queimar(op.alvoQueima ? op.alvoQueima(turnos) : alvo, { turnos: turnos, acumular: op.acumular !== false, som: op.som, volume: op.volume * 0.7 }).catch(function (e) { console.error(e); }); } } }
     ];
     function desenhar(P) {
@@ -628,63 +585,87 @@
       /* durante o jato a tela inteira "corre" na direção dele */
       if (t >= tJ && t < tJf + 80 && !calmo) { seedP = t / 45 | 0; g.globalAlpha = 0.45; linhasParalelas(g, ux, uy, P.W, P.H, 34, '#fff1dc', seedP, 0); g.globalAlpha = 1; }
       if (titulo) faixa(g, P.W, (CO.x + CT.x) / 2, fy, fw, fh, titulo, turnos > 0 ? 'REVIDE · QUEIMA ' + turnos + ' TURNOS' : 'REVIDE', (t - 60) / 160, (t - (tJf + 300)) / 200, ['#ff7a3a', '#c8160e', '#5a0806']);
-      passoChamas(F, dt); passoPuffs(NU, dt); passoPt(PT, dt);
-      /* o vapor (nuvenzinhas brancas) e a veia de raiva */
-      const vap = NU.filter(p => p.vapor), exp = NU.filter(p => !p.vapor);
-      if (vap.length) { g.save(); vap.forEach(p => { const u = p.age / p.life, r = p.R * easeOut(clamp(p.age / 90)) * (1 - Math.pow(u, 1.6)) * (1 + 0.8 * u); if (r < 1) return; g.beginPath(); g.arc(p.x, p.y, r + lw, 0, PI2); g.fillStyle = TINTA; g.fill(); g.beginPath(); g.arc(p.x, p.y, r, 0, PI2); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(p.x - r * 0.25, p.y - r * 0.25, r * 0.45, 0, PI2); g.fillStyle = '#e6eef5'; g.fill(); }); g.restore(); }
-      if (t < tJf + 250) { const s = t, kv = s < 140 ? pop(s / 140) : 1 + 0.12 * Math.sin(s / 45), av = 1 - ease(clamp((t - tJf) / 250)); g.globalAlpha = av; veia(g, veiaP.x, veiaP.y, 34 * esc * kv, 0.2); g.globalAlpha = 1; }
+      /* o vapor e a veia de raiva */
+      for (let i = NU.length - 1; i >= 0; i--) { const p = NU[i]; p.age += dt * 1000; if (p.age >= p.life) { NU.splice(i, 1); continue; } const d = Math.exp(-p.atr * dt); p.vx *= d; p.vy = p.vy * d + p.ay * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+      if (NU.length) { g.save(); NU.forEach(p => { const u = p.age / p.life, r = p.R * easeOut(clamp(p.age / 90)) * (1 - Math.pow(u, 1.6)) * (1 + 0.8 * u); if (r < 1) return; g.beginPath(); g.arc(p.x, p.y, r + lw, 0, PI2); g.fillStyle = TINTA; g.fill(); g.beginPath(); g.arc(p.x, p.y, r, 0, PI2); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(p.x - r * 0.25, p.y - r * 0.25, r * 0.45, 0, PI2); g.fillStyle = '#e6eef5'; g.fill(); }); g.restore(); }
+      if (t < tJf + 250) { const kv = t < 140 ? pop(t / 140) : 1 + 0.12 * Math.sin(t / 45), av = 1 - ease(clamp((t - tJf) / 250)); g.globalAlpha = av; veia(g, veiaP.x, veiaP.y, 34 * esc * kv, 0.2); g.globalAlpha = 1; }
       if (t > 40 && t < tJ + 120) {   // "GRRR!"
         const tam = clamp(30 * esc, 22, 44), a2 = 1 - ease(clamp((t - tJ) / 120));
         g.globalAlpha = a2; textoM(g, 'GRRR!', clamp(ro.left + ro.width * (lado > 0 ? -0.05 : 1.05), 60, P.W - 60), ro.top + ro.height * 0.3, tam * pop((t - 40) / 160), -0.25 * lado, '#ffffff', '#ffb0a0', '#c8160e'); g.globalAlpha = 1;
       }
-      /* carga curtinha na boca e o jato */
-      if (t < tJ) { const c = clamp(t / tJ), r = lerp(4, 18, c) * esc; brilho(g, O.x, O.y, r * 4, 0.7 * c); if (Math.random() < dt * 40) { const a = rnd(0, PI2), d = rnd(40, 70) * esc; chama(F, { x: O.x + Math.cos(a) * d, y: O.y + Math.sin(a) * d, vx: -Math.cos(a) * d * 5, vy: -Math.sin(a) * d * 5, r: rnd(4, 7) * esc, life: 200 }); } fogoToon(g, F, t, lw); bolaToon(g, O.x, O.y, r, -Math.PI / 2, t, 1, lw); }
-      else if (t < tJf + 140) {
-        const ext = clamp((t - tJ) / 90), fecha = 1 - ease(clamp((t - tJf) / 140)), w0 = 12 * esc * fecha, w1 = (44 * et + 10 * Math.sin(t / 30)) * fecha;
-        const n = Math.round(dt * 1000 * 0.5 * fecha);
-        for (let i = 0; i < n; i++) { const a = Math.atan2(uy, ux) + rnd(-0.14, 0.14), sp = L * rnd(2.6, 3.6); chama(F, { x: O.x + ux * rnd(0, 20), y: O.y + uy * rnd(0, 20), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, atr: 1.4, r: rnd(10, 20) * esc, life: rnd(260, 360), k0: 1.4, k1: 2.6 }); }
-        if (tCont != null) for (let i = 0; i < n; i++) { const a = Math.atan2(uy, ux) + Math.PI + rnd(-1.4, 1.4), v = rnd(150, 420) * et; chama(F, { x: T.x, y: T.y, vx: Math.cos(a) * v * 0.6 + ux * 60, vy: Math.sin(a) * v - 120, atr: 3, ay: -240, r: rnd(10, 18) * et, life: rnd(260, 420), k0: 1.4, k1: 2.6 }); }
-        brilho(g, (O.x + T.x) / 2, (O.y + T.y) / 2, L * 0.6, 0.35 * fecha);
-        jatoToon(g, O, T, w0, w1, ext, t, lw, 1.7);
-        if (fecha > 0.2) { g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,240,.95)'; for (let k = 0; k < 8; k++) { const s1 = ((t / 160 + k / 8) % 1) * clamp(ext), s0 = Math.max(0, s1 - 0.09), o = Math.sin(k * 2.3) * lerp(w0, w1, s1) * 0.35; g.lineWidth = (2 + (k % 3)) * esc; g.beginPath(); g.moveTo(O.x + ux * L * s0 - uy * o, O.y + uy * L * s0 + ux * o); g.lineTo(O.x + ux * L * s1 - uy * o, O.y + uy * L * s1 + ux * o); g.stroke(); } g.restore(); }   // riscos de fluxo correndo no jato
-        fogoToon(g, F, t, lw);
-        if (tCont != null && t < tJf) { const s = t - tCont; g.save(); g.fillStyle = '#fff3c4'; estrela(g, T.x, T.y, (70 + 10 * Math.sin(t / 20)) * et, 10, t / 90, 61, 0.45); g.lineJoin = 'round'; g.lineWidth = 4 * et; g.strokeStyle = TINTA; g.stroke(); g.fill(); g.restore(); }
-      } else fogoToon(g, F, t, lw);
-      nuvemToon(g, exp, t, lw);
-      desenharPt(g, PT); aneis(g, AN, t);
-      if (tCont != null) {   // FWOOOM! ao longo do jato
-        const s = t - tCont, a3 = 1 - ease(clamp((s - 620) / 260)), tam = clamp(46 * et, 30, 72), ang = Math.atan2(uy, ux), rot = Math.abs(ang) > Math.PI / 2 ? ang + Math.PI : ang;
-        if (a3 > 0) { const qx = -uy, qy = ux, sg = qy > 0 ? -1 : 1, x = clamp((O.x + T.x) / 2 + qx * sg * 96 * et, 120, global.innerWidth - 120), y = Math.max(tam, (O.y + T.y) / 2 + qy * sg * 96 * et); g.globalAlpha = a3; textoM(g, 'FWOOOM!', x + (s < 400 && !calmo ? rnd(-2, 2) : 0), y, tam * Math.max(0.2, pop(s / 160)), rot * 0.6 - 0.08, '#fff6b0', '#ff7a12', '#c8160e'); g.globalAlpha = 1; }
+      if (t < tJ) {   // carga curtinha na boca
+        const c = clamp(t / tJ), r = lerp(8, 20, c) * esc;
+        acc += dt * 60 * (1 + c * 2);
+        while (acc >= 1) { acc -= 1; fogo(F, O.x + rnd(-1, 1) * r, O.y + rnd(-0.5, 0.5) * r, rnd(-20, 20), rnd(-120, -50), 0.4, rnd(7, 14) * esc * (0.5 + c)); }
+        particulas(g, F, dt); bola(g, O.x, O.y, r, 0, t, 1);
+      } else {
+        /* o jato de chamas (o mesmo da animação original, mais forte) e o fogo espirrando no alvo */
+        if (t < tJf + 60) {
+          accJ += dt * 560;
+          while (accJ >= 1) { accJ -= 1; const sp = rnd(0.8, 1.3) * L / 0.26, pa = ang + rnd(-0.16, 0.16); fogo(F, O.x, O.y, Math.cos(pa) * sp, Math.sin(pa) * sp, rnd(0.22, 0.38), rnd(13, 24) * esc); }
+          if (tCont != null) { acc += dt * 70; while (acc >= 1) { acc -= 1; const a = ang + Math.PI + rnd(-1.4, 1.4), v = rnd(150, 420) * et; fogo(F, T.x, T.y, Math.cos(a) * v * 0.6 + ux * 60, Math.sin(a) * v - 120, rnd(0.3, 0.5), rnd(12, 20) * et); } }
+          brilho(g, (O.x + T.x) / 2, (O.y + T.y) / 2, L * 0.6, 0.3);
+          brilho(g, O.x, O.y, 46 * esc, 0.8);
+        }
+        flash = Math.max(0, flash - dt * 5);
+        clarao(g, T.x, T.y, flash, 80 * et, EX, dt);
+        particulas(g, F, dt);
+        if (t < tJf) { g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,240,.85)'; for (let k = 0; k < 8; k++) { const s1 = ((t / 160 + k / 8) % 1) * clamp((t - tJ) / 90), s0 = Math.max(0, s1 - 0.09), o = Math.sin(k * 2.3) * lerp(10 * esc, 34 * et, s1) * 0.35; g.lineWidth = (2 + (k % 3)) * esc; g.beginPath(); g.moveTo(O.x + ux * L * s0 - uy * o, O.y + uy * L * s0 + ux * o); g.lineTo(O.x + ux * L * s1 - uy * o, O.y + uy * L * s1 + ux * o); g.stroke(); } g.restore(); }   // riscos de fluxo correndo no jato
+        if (tCont != null && t < tJf) { g.save(); g.fillStyle = '#fff3c4'; estrela(g, T.x, T.y, (70 + 10 * Math.sin(t / 20)) * et, 10, t / 90, 61, 0.45); g.lineJoin = 'round'; g.lineWidth = 4 * et; g.strokeStyle = TINTA; g.stroke(); g.fill(); g.restore(); }
+      }
+      aneis(g, AN, t);
+      if (tCont != null) {   // FWOOOM! ao lado do jato
+        const s = t - tCont, a3 = 1 - ease(clamp((s - 620) / 260)), tam = clamp(46 * et, 30, 72), rot = Math.abs(ang) > Math.PI / 2 ? ang + Math.PI : ang;
+        if (a3 > 0) { const qx = -uy, qy = ux, sg = qy > 0 ? -1 : 1, x = clamp((O.x + T.x) / 2 + qx * sg * 96 * et, 120, P.W - 120), y = Math.max(tam, (O.y + T.y) / 2 + qy * sg * 96 * et); g.globalAlpha = a3; textoM(g, 'FWOOOM!', x + (s < 400 && !calmo ? rnd(-2, 2) : 0), y, tam * Math.max(0.2, pop(s / 160)), rot * 0.6 - 0.08, '#fff6b0', '#ff7a12', '#c8160e'); g.globalAlpha = 1; }
       }
       if (numDano) { const s = (t - numDano.t0) / 900; if (s > 0 && s < 1) { g.globalAlpha = s < 0.7 ? 1 : 1 - (s - 0.7) / 0.3; textoM(g, numDano.txt, T.x + rt.width * 0.42, T.y - rt.height * 0.12 - 50 * et * easeOut(s), clamp(48 * et, 30, 72) * Math.max(0.3, pop(s * 4)), 0.08, '#ffffff', '#ffd23f', '#c8160e'); g.globalAlpha = 1; } }
-      if (tFogo != null) { const s = t - tFogo - 100, u = clamp(s / 200), saiC = ease(clamp((s - 480) / 220)); if (s > 0 && saiC < 1) { g.globalAlpha = 1 - saiC; const tam = clamp(30 * et, 22, 48), kk = u < 0.6 ? lerp(2.2, 0.92, ease(u / 0.6)) : lerp(0.92, 1, (u - 0.6) / 0.4); textoM(g, 'QUEIMOU! ×' + turnos, clamp(CT.x, 120, global.innerWidth - 120), Math.min(global.innerHeight - tam, rt.bottom + tam * 0.2), tam * kk, -0.08, '#ffffff', '#ffd23f', '#c8160e'); g.globalAlpha = 1; } }
+      if (tFogo != null) { const s = t - tFogo - 100, u = clamp(s / 200), saiC = ease(clamp((s - 480) / 220)); if (s > 0 && saiC < 1) { g.globalAlpha = 1 - saiC; const tam = clamp(30 * et, 22, 48), kk = u < 0.6 ? lerp(2.2, 0.92, ease(u / 0.6)) : lerp(0.92, 1, (u - 0.6) / 0.4); textoM(g, 'QUEIMOU! ×' + turnos, clamp(CT.x, 120, P.W - 120), Math.min(P.H - tam, rt.bottom + tam * 0.2), tam * kk, -0.08, '#ffffff', '#ffd23f', '#c8160e'); g.globalAlpha = 1; } }
     }
     function limpar() { devolve(sO); devolve(sT); }
     return rodar(FIM, ev, desenhar, limpar, calmo, op);
   }
 
-  /* ═════════ ESQUENTADINHO: QUEIMADURA (fica na carta enquanto durar) ═════════ */
+  /* ═════════ ESQUENTADINHO: QUEIMADURA (fica na carta enquanto durar, contornando a carta inteira) ═════════ */
   const mapa = new WeakMap();
   const WB = 360;   // largura de trabalho
-  function contorno(E) {   // pontos do contorno de onde as chamas nascem, silhueta e halo de calor
+  function hexBorda(W, H) {   // sem poder ler a imagem: o contorno hexagonal das cartas do jogo
+    const V = [[W / 2, 0], [W, H * 0.1], [W, H * 0.9], [W / 2, H], [0, H * 0.9], [0, H * 0.1]], out = [];
+    for (let i = 0; i < 6; i++) { const a = V[i], b = V[(i + 1) % 6], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); for (let s = 0; s < l; s += 3) out.push({ x: clamp(a[0] + dx * s / l, 0, W - 1), y: clamp(a[1] + dy * s / l, 0, H - 1), nx: dy / l, ny: -dx / l }); }
+    return out;
+  }
+  function contorno(E) {   // a borda EXTERNA da arte (com a direção "para fora" de cada ponto), a silhueta, o halo de calor e o miolo protegido
     const W = E.W, H = E.H, s = tela(W, H), gs = s.getContext('2d');
     gs.drawImage(E.img, 0, 0, W, H);
-    E.topo = []; E.lado = [];
+    E.borda = [];
     try {
-      const p = gs.getImageData(0, 0, W, H).data, A = (x, y) => p[(y * W + x) * 4 + 3] > 200;
-      for (let x = 4; x < W - 4; x += 3) for (let y = 0; y < H; y++) if (A(x, y)) { E.topo.push({ x: x, y: y }); break; }
-      for (let y = 4; y < H - 4; y += 4) {
-        for (let x = 0; x < W; x++) if (A(x, y)) { E.lado.push({ x: x, y: y }); break; }
-        for (let x = W - 1; x >= 0; x--) if (A(x, y)) { E.lado.push({ x: x, y: y }); break; }
+      const p = gs.getImageData(0, 0, W, H).data, Q = 2, gw = Math.ceil(W / Q), gh = Math.ceil(H / Q), cheio = new Uint8Array(gw * gh), fora = new Uint8Array(gw * gh), fila = [];
+      for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) cheio[gy * gw + gx] = p[((gy * Q) * W + gx * Q) * 4 + 3] > 150 ? 1 : 0;
+      const marca = (gx, gy) => { if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) return; const i = gy * gw + gx; if (cheio[i] || fora[i]) return; fora[i] = 1; fila.push(i); };
+      for (let gx = 0; gx < gw; gx++) { marca(gx, 0); marca(gx, gh - 1); }
+      for (let gy = 0; gy < gh; gy++) { marca(0, gy); marca(gw - 1, gy); }
+      for (let k = 0; k < fila.length; k++) { const i = fila[k], gx = i % gw, gy = (i / gw) | 0; marca(gx + 1, gy); marca(gx - 1, gy); marca(gx, gy + 1); marca(gx, gy - 1); }   // o lado de fora (buracos internos da arte não contam)
+      const vazio = (gx, gy) => gx < 0 || gy < 0 || gx >= gw || gy >= gh || fora[gy * gw + gx] === 1;
+      for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+        if (!cheio[gy * gw + gx]) continue;
+        if (!vazio(gx + 1, gy) && !vazio(gx - 1, gy) && !vazio(gx, gy + 1) && !vazio(gx, gy - 1)) continue;
+        let nx = 0, ny = 0; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (vazio(gx + dx, gy + dy)) { nx += dx; ny += dy; }
+        const l = Math.hypot(nx, ny); if (l < 0.01) continue;
+        E.borda.push({ x: gx * Q, y: gy * Q, nx: nx / l, ny: ny / l });
       }
-    } catch (err) { /* imagem de outra origem (ex.: file://): usa borda reta */ }
-    if (!E.topo.length) for (let x = 4; x < W - 4; x += 3) E.topo.push({ x: x, y: 0 });
-    if (!E.lado.length) for (let y = 4; y < H - 4; y += 6) { E.lado.push({ x: 0, y: y }); E.lado.push({ x: W - 1, y: y }); }
+    } catch (err) { /* imagem de outra origem (ex.: file://): usa o hexágono das cartas */ }
+    if (E.borda.length < 20) E.borda = hexBorda(W, H);
+    E.topo = E.borda.filter(b => b.ny < -0.35); if (!E.topo.length) E.topo = E.borda;
+    const encolhe = (c, d, blur) => { const x = c.getContext('2d'); if (blur && 'filter' in x) x.filter = 'blur(' + Math.round(blur) + 'px)'; x.translate(E.ox + W / 2, E.oy + H / 2); x.scale(1 - 2 * d / W, 1 - 2 * d / H); x.drawImage(s, -W / 2, -H / 2); return c; };
+    E.miolo = encolhe(tela(E.cv.width, E.cv.height), 0.11 * W, 0.04 * W);   // miolo: o fogo que entra na carta some, para a arte continuar à vista
+    const faixa2 = tela(E.cv.width, E.cv.height), gf = faixa2.getContext('2d');   // faixa colada na borda, que fica em brasa
+    gf.drawImage(s, E.ox, E.oy); gf.globalCompositeOperation = 'destination-out'; gf.drawImage(encolhe(tela(E.cv.width, E.cv.height), 0.045 * W, 0.012 * W), 0, 0);
+    gf.globalCompositeOperation = 'source-in'; const gb = gf.createLinearGradient(0, E.oy, 0, E.oy + H); gb.addColorStop(0, 'rgb(255,200,90)'); gb.addColorStop(1, 'rgb(255,90,20)'); gf.fillStyle = gb; gf.fillRect(0, 0, faixa2.width, faixa2.height);
+    E.brasa = faixa2;
     gs.globalCompositeOperation = 'source-in'; gs.fillStyle = 'rgb(255,110,30)'; gs.fillRect(0, 0, W, H);
     E.sil = s;
-    const h = tela(E.cv.width, E.cv.height), gh = h.getContext('2d');
-    gh.shadowColor = 'rgb(255,110,25)'; gh.shadowBlur = 0.09 * E.W; gh.drawImage(s, E.ox, E.oy);
-    gh.shadowBlur = 0; gh.globalCompositeOperation = 'destination-out'; gh.drawImage(s, E.ox, E.oy);
+    const h = tela(E.cv.width, E.cv.height), gh2 = h.getContext('2d');
+    gh2.shadowColor = 'rgb(255,120,30)'; gh2.shadowBlur = 0.09 * E.W; gh2.drawImage(s, E.ox, E.oy);
+    gh2.shadowBlur = 0; gh2.globalCompositeOperation = 'destination-out'; gh2.drawImage(s, E.ox, E.oy);
     E.halo = h;
   }
   const BADGE = '<svg viewBox="0 0 48 54" width="100%" height="100%" overflow="visible"><path d="M24 2c4 9 15 14 15 30a15 15 0 0 1-30 0c0-8 4-11 7-15 0 6 3 8 5 8-1-8-1-15 3-23z" fill="#ff5a14" stroke="' + TINTA + '" stroke-width="3.6" stroke-linejoin="round"/>' +
@@ -706,12 +687,12 @@
     try { d.animate([{ transform: 'translate(-50%,0) scale(.3) rotate(-14deg)', opacity: 0 }, { transform: 'translate(-50%,-16px) scale(1.35) rotate(6deg)', opacity: 1, offset: 0.16 }, { transform: 'translate(-50%,-24px) scale(1) rotate(-3deg)', opacity: 1, offset: 0.4 }, { transform: 'translate(-50%,-78px) scale(.95) rotate(-3deg)', opacity: 0 }], { duration: 1000, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove(); }
     catch (e) { setTimeout(() => d.remove(), 1000); }
   }
-  function nasce(E, forca) {   // uma língua de fogo saindo do contorno da carta
-    const ni = E.turnos > 0 ? Math.max(0.35, E.turnos / E.total) : 0.35, lado = E.lado.length && Math.random() < 0.38;
-    let p = lado ? E.lado[Math.random() * E.lado.length | 0] : E.topo[Math.random() * E.topo.length | 0];
-    if (lado && p.y > E.H * 0.62 && Math.random() < 0.7) p = E.lado[Math.random() * E.lado.length | 0];   // menos fogo na parte de baixo da carta
-    const r = rnd(0.05, 0.085) * E.W * (0.55 + 0.45 * ni) * (forca || 1), v = rnd(0.55, 1.0);
-    chama(E.ps, { x: E.ox + p.x + rnd(-3, 3), y: E.oy + p.y + rnd(0, 6), vx: rnd(-0.03, 0.03) * E.W + (lado ? (p.x < E.W / 2 ? -1 : 1) * rnd(4, 14) : 0), vy: -rnd(0.2, 0.42) * E.H * (0.55 + 0.45 * ni) * (forca || 1), ay: -0.1 * E.H, r: r, life: v * 1000, k0: 1.5, k1: 2.8 });
+  function nasce(E, forca) {   // uma língua de fogo saindo de um ponto qualquer do contorno, empurrada para fora e subindo
+    const ni = E.turnos > 0 ? Math.max(0.3, E.turnos / E.total) : 0.3, b = E.borda[Math.random() * E.borda.length | 0], up = Math.max(0, -b.ny), k = forca || 1;
+    const r = rnd(0.055, 0.1) * E.W * (0.55 + 0.45 * ni) * k * (0.8 + 0.2 * up), v = rnd(0.45, 0.85) * (0.75 + 0.25 * up);
+    const vx = b.nx * rnd(12, 40) + rnd(-0.02, 0.02) * E.W, vy = -rnd(0.13, 0.3) * E.H * (0.5 + 0.5 * ni) * (0.45 + 0.55 * up) * k + b.ny * rnd(6, 24);
+    const d0 = rnd(-6, 3);   // nasce encostada na borda (um pouco para dentro), para a moldura parecer pegando fogo
+    fogo(E.ps, E.ox + b.x + b.nx * d0, E.oy + b.y + b.ny * d0 + r * 0.6, vx, vy, v, r);
   }
   function quadroQ(E, t) {
     if (E.parou) return;
@@ -721,39 +702,39 @@
     const dt = Math.min(0.05, dt0); E.ult = t;
     if (!E.alvo.isConnected) { E.fora = (E.fora || 0) + dt; if (E.fora > 5) parar(E); return; }
     E.fora = 0;
-    const g = E.g, ni = E.turnos > 0 ? Math.max(0.35, E.turnos / E.total) : 0, calmo = calmoSistema;
+    const g = E.g, ni = E.turnos > 0 ? Math.max(0.3, E.turnos / E.total) : 0;   // intensidade cai conforme os turnos acabam
     E.vis += ((E.turnos > 0 ? 1 : 0) - E.vis) * Math.min(1, dt * 4);
-    const pf = Math.max(0, 1 - (t - E.pulso) / 320), ac0 = Math.max(0, 1 - (t - E.acende) / 700);   // pulso do tick / chama acendendo
+    const pf = Math.max(0, 1 - (t - E.pulso) / 300), ac0 = Math.max(0, 1 - (t - E.acende) / 700);   // pulso do tick / chama acendendo
     g.clearRect(0, 0, E.cv.width, E.cv.height);
     if (E.turnos > 0) {
-      const mult = (pf > 0.1 ? 3 : 1) * (ac0 > 0 ? 1 + 3 * ac0 : 1) * (calmo ? 0.5 : 1);
-      E.acc = (E.acc || 0) + (1.1 + 2.2 * ni) * mult * dt * 30;
-      while (E.acc >= 1) { E.acc -= 1; nasce(E, pf > 0.1 || ac0 > 0.3 ? 1.35 : 1); }
-      if (Math.random() < 0.35 * ni * mult) { const p = E.topo[Math.random() * E.topo.length | 0]; pt(E.pt, { f: 'brasa', x: E.ox + p.x, y: E.oy + p.y, vx: rnd(-50, 50), vy: -rnd(150, 320), atr: 0.6, s: rnd(2, 3.6), life: rnd(900, 1500), cor: Math.random() < 0.5 ? '#ffd23f' : '#ff8a2a' }); }
+      const mult = (t - E.pulso < 280 ? 3 : 1) * (t - E.acende < 700 ? 3 : 1) * (calmoSistema ? 0.5 : 1);
+      E.acc = (E.acc || 0) + (4 + 7 * ni) * mult * dt * 30;
+      while (E.acc >= 1) { E.acc -= 1; nasce(E, pf > 0.1 || ac0 > 0.3 ? 1.3 : 1); }
+      if (Math.random() < 0.4 * ni * mult) { const b = E.topo[Math.random() * E.topo.length | 0]; brasa(E.ps, E.ox + b.x, E.oy + b.y, rnd(-50, 50), -rnd(150, 320), rnd(1, 1.6), rnd(3, 6), 0); }
     }
     const fl = 0.7 + 0.3 * Math.sin(t / 90) * Math.sin(t / 37 + 1);
     g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = Math.min(1, ni * fl * 0.9 * E.vis + pf * 0.7 + ac0 * 0.5); g.drawImage(E.halo, 0, 0);          // halo de calor
-    g.globalAlpha = Math.min(1, (0.1 * ni * fl + 0.38 * pf + 0.3 * ac0) * E.vis); g.drawImage(E.sil, E.ox, E.oy);  // a carta esquenta
+    g.globalAlpha = Math.min(1, ni * fl * 0.9 * E.vis + pf * 0.6 + ac0 * 0.4); g.drawImage(E.halo, 0, 0);          // halo de calor em volta
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-    passoChamas(E.ps, dt); passoPuffs(E.fu, dt); passoPt(E.pt, dt);
-    if (E.fu.length) nuvemToon(g, E.fu, t, 3);
-    fogoToon(g, E.ps, t, 3.2, '#240806');
-    desenharPt(g, E.pt);
-    if (E.turnos <= 0 && E.vis < 0.02 && !E.ps.length && !E.fu.length && !E.pt.length && (E.acendeu || t - E.criado > 3000)) parar(E);   // só desliga depois de ter acendido (ou se nunca acender)
+    particulas(g, E.ps, dt);                                                                                       // o fogo (igual ao da animação original)
+    g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.72; g.drawImage(E.miolo, 0, 0);              // o que entrou no miolo da carta some: fica só a moldura de fogo
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, (0.45 * ni * fl + 0.5 * pf + 0.4 * ac0) * E.vis); g.drawImage(E.brasa, 0, 0);   // a borda em brasa
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, (0.12 * ni * fl + 0.3 * pf + 0.2 * ac0) * E.vis); g.drawImage(E.sil, E.ox, E.oy);   // a carta esquenta
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    if (E.turnos <= 0 && E.vis < 0.02 && !E.ps.length && (E.acendeu || t - E.criado > 3000)) parar(E);   // só desliga depois de ter acendido (ou se nunca acender)
   }
   function preparar(alvo) {
     let E = mapa.get(alvo);
     if (E) return E.pronto;
     const img = alvo.querySelector('img');
     if (!img) return Promise.reject(new Error('Efeitos.queimar: o elemento precisa conter um <img> com a arte da carta'));
-    E = { alvo: alvo, img: img, ps: [], fu: [], pt: [], turnos: 0, total: 1, vis: 0, pulso: -1e9, acende: -1e9, ult: 0 };
+    E = { alvo: alvo, img: img, ps: [], turnos: 0, total: 1, vis: 0, pulso: -1e9, acende: -1e9, ult: 0 };
     mapa.set(alvo, E);
     E.pronto = new Promise(function (resolve) {
       const montar = function () {
-        const W = WB, H = Math.round(WB * img.naturalHeight / img.naturalWidth), mx = Math.round(W * 0.22), mt = Math.round(H * 0.32), mb = Math.round(H * 0.08);
+        const W = WB, H = Math.round(WB * img.naturalHeight / img.naturalWidth), mx = Math.round(W * 0.24), mt = Math.round(H * 0.3), mb = Math.round(H * 0.1);
         Object.assign(E, { W: W, H: H, ox: mx, oy: mt });
-        E.cv = tela(W + 2 * mx, H + mt + mb); E.g = E.cv.getContext('2d');   // com folga em cima e nos lados para as chamas
+        E.cv = tela(W + 2 * mx, H + mt + mb); E.g = E.cv.getContext('2d');   // com folga em volta para as chamas
         if (global.getComputedStyle(alvo).position === 'static') alvo.style.position = 'relative';
         Object.assign(E.cv.style, { position: 'absolute', left: -mx / W * 100 + '%', top: -mt / H * 100 + '%', width: E.cv.width / W * 100 + '%', height: E.cv.height / H * 100 + '%', pointerEvents: 'none', zIndex: 3 });
         alvo.appendChild(E.cv);
@@ -766,7 +747,7 @@
     return E.pronto;
   }
   function labaredas(E, n, forca) { for (let i = 0; i < n; i++) nasce(E, forca); }
-  function fumacas(E, n) { for (let i = 0; i < n; i++) { const p = E.topo[Math.random() * E.topo.length | 0]; puff(E.fu, { x: E.ox + p.x, y: E.oy + p.y, vx: rnd(-20, 20), vy: -rnd(40, 90), R: rnd(0.035, 0.06) * E.W, life: rnd(900, 1300), atr: 1, ay: -10, age: 0.55 * 1100 }); } }
+  function fumacas(E, n) { for (let i = 0; i < n; i++) { const b = E.topo[Math.random() * E.topo.length | 0]; fumaca(E.ps, E.ox + b.x, E.oy + b.y, rnd(0.04, 0.07) * E.W); } }
 
   Efeitos.queimar = function (alvo, op) {
     op = Object.assign({ turnos: 6, acumular: true, som: true, volume: 0.8 }, op);
@@ -775,7 +756,7 @@
       E.turnos = novo || !op.acumular ? add : E.turnos + add;                                   // já queimando: soma os turnos (6 + 3 = 9)
       E.total = novo || !op.acumular ? E.turnos : Math.max(E.total, E.turnos);
       E.acende = performance.now(); E.acendeu = true; E.num.textContent = E.turnos; E.badge.style.display = '';
-      labaredas(E, novo ? 14 : 8, 1.4);
+      labaredas(E, novo ? 30 : 16, 1.3);
       if (!novo && op.acumular) numero(alvo, '+' + add, 'soma');                                // mostra quantos turnos foram somados
       poing(E.badge, novo);
       if (op.som && audio(op.volume)) (novo ? Som.acende : Som.soma)(ac.currentTime + 0.01);
@@ -786,14 +767,14 @@
     const E = mapa.get(alvo);
     if (!E || E.turnos <= 0) return Promise.resolve(false);
     E.turnos--; E.pulso = performance.now(); E.num.textContent = E.turnos;
-    labaredas(E, 10, 1.5); poing(E.badge, false);
-    for (let i = 0; i < 10; i++) { const p = E.topo[Math.random() * E.topo.length | 0]; pt(E.pt, { f: 'brasa', x: E.ox + p.x, y: E.oy + p.y, vx: rnd(-160, 160), vy: -rnd(200, 420), ay: 300, atr: 0.8, s: rnd(2.4, 4), life: rnd(500, 900), cor: i % 2 ? '#ffd23f' : '#ff8a2a' }); }
+    labaredas(E, 22, 1.4); poing(E.badge, false);
+    for (let i = 0; i < 12; i++) { const b = E.topo[Math.random() * E.topo.length | 0]; brasa(E.ps, E.ox + b.x, E.oy + b.y, rnd(-160, 160), -rnd(200, 420), rnd(0.5, 0.9), rnd(2.5, 4.5), 300); }
     if (!calmoSistema) { try { alvo.animate([{ translate: '0 0' }, { translate: '-5px 1px', offset: 0.15 }, { translate: '5px -1px', offset: 0.35 }, { translate: '-3px 0', offset: 0.6 }, { translate: '0 0' }], { duration: 300, composite: 'add' }); } catch (e) { /* sem animação */ } }
     if (op.numero && op.dano) numero(alvo, '−' + op.dano, 'dano');
     if (op.som && audio(op.volume)) Som.tick(ac.currentTime + 0.01);
     if (E.turnos <= 0) {   // acabou: o fogo apaga soltando fumaça
       E.badge.style.display = 'none';
-      fumacas(E, 9);
+      fumacas(E, 10);
       setTimeout(function () { if (op.numero) numero(alvo, 'PSSSH...', 'fumaca'); }, 260);
       if (op.som && ac) Som.apagar(ac.currentTime + 0.25);
     }

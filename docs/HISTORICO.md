@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## v0.85.0 — Chama v3.1
+
+- **Efeitos do Chama atualizados para a v3.1:** o fogo volta a ser o da animação original (luzes macias somadas e línguas de fogo esticadas para cima), no lugar do fogo de contorno de nanquim da v3. A encenação de mangá continua: cut-in com o rosto do Chama, faixa com o nome do golpe, linhas de velocidade, quadros de impacto, câmera lenta e “BOOOM!!”.
+- **Queimadura:** as chamas nascem em toda a borda externa da arte e contornam a carta inteira; o miolo da carta continua à vista. O emblema de fogo segue mostrando os turnos que faltam.
+- Os mesmos ajustes da arena da v0.83.0 foram reaplicados: pausa, cancelamento, mira na arte pintada, queimadura na camada da carta e arte do Chama pré-carregada para o cut-in. O laboratório do Chama também usa a v3.1.
+
 ## v0.84.0 — Seleção sem banimentos (modo temporário)
 
 - **Pular banimentos:** na pergunta do modo de jogo, a caixa **“Pular banimentos (vai direto às escolhas)”** faz a seleção começar nas oito escolhas, com **Zeneerian e Zédia já banidos** automaticamente (aparecem como “banido por Automático” e o registro da partida mostra “Banidos: Zeneerian, Zédia.”). Vale para 1 jogador e para os dois modos de 2 jogadores. As áreas de banidos ficam ocultas e os Líderes avisam “Sem banimentos: direto às escolhas!”.
