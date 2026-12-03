@@ -112,12 +112,10 @@ function open(options){
   '<div class="sel-row red" aria-label="Equipe vermelha">'+RED_ROW.map(id=>slot(id)).join('')+'</div>'+
   '<div class="sel-row blue" aria-label="Equipe azul">'+BLUE_ROW.map(id=>slot(id)).join('')+'</div>'+
   '<div class="sel-vs" aria-hidden="true">VS</div>'+
-  (askMode?'<div class="sel-modo" role="dialog" aria-label="Modo de jogo"><h2>Modo de jogo</h2><p>Dois jogadores revezam na mesma tela, cada um com o próprio personagem; os outros lugares são bots.</p>'+
-   '<div class="sel-modo-opcoes"><button type="button" data-modo="solo"><b>1 Jogador</b><small>Você e sete bots</small></button>'+
-   '<button type="button" data-modo="mesmo"><b>2 Jogadores · mesmo time</b><small>Jogador 1 e Jogador 2 na equipe azul</small></button>'+
-   '<button type="button" data-modo="separados"><b>2 Jogadores · times separados</b><small>Jogador 1 no azul, Jogador 2 no vermelho</small></button></div>'+
-   '<label class="sel-sem-bans"><input type="checkbox" id="sel-sem-bans"'+(semBans?' checked':'')+'> Pular banimentos (vai direto às escolhas)</label></div>':'');
+  // v0.89.0: a pergunta do modo é a tela de modos da referência (js/selecao/modos.js).
+  (askMode?root.GoghosModos.markup(semBans):'');
  host.append(screen);
+ if(askMode)root.GoghosModos.ligar(screen,mode=>chooseMode(mode));
  const $=selector=>screen.querySelector(selector);
  const picks=[...screen.querySelectorAll('.sel-pick')];
  let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null,waiting=!!options.aguardar||askMode;
@@ -329,8 +327,8 @@ function open(options){
   const running=modeChosen&&!waiting;
   const box=screen.querySelector('#sel-sem-bans');if(box)semBans=box.checked;
   st=S.create(deck,{mode,banimentos:!semBans});ctl.state=st;modeChosen=true;
-  if(running){$('.sel-modo')?.remove();startStep();return;}
-  $('.sel-modo')?.remove();
+  if(running){root.GoghosModos.sair(screen);startStep();return;}
+  root.GoghosModos.sair(screen);
   if(mode!=='solo')speak('blue',leaderOf('blue').name,mode==='mesmo'?'Jogador 1 e Jogador 2 no nosso time!':'Jogador 1 com a gente!',mode==='mesmo'?'Dois jogadores na equipe azul.':'Jogador 1 na equipe azul e Jogador 2 na vermelha.');
   if(mode==='separados')speak('red',leaderOf('red').name,'Jogador 2 joga com a gente!');
   if(semBans)speak('red',leaderOf('red').name,'Sem banimentos: direto às escolhas!');

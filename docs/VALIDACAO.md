@@ -1,3 +1,25 @@
+# v0.89.0
+
+- `node tests/modos.test.js`:
+  - Os três painéis têm os modos, os títulos e os subtítulos da referência; cada forma é um paralelogramo inclinado dentro da referência, e um painel não invade o outro.
+  - Os personagens de cada painel estão certos, todas as artes existem em `assets/modos-v089/` e os cinco mascotes respondem a um painel.
+  - O markup tem três botões com nome acessível, o diálogo com título, a caixa “Pular banimentos” (desmarcada por padrão e marcada quando pedido) e a face recortada; ele sai igual a cada chamada.
+  - A seleção usa a tela nova, a CSS tem as animações e o modo de movimento reduzido, as regras antigas saíram, as chaves v0.89.0 estão no HTML e o ZIP leva a tela.
+- `node scripts/check-modos-browser.js`:
+  - Em 1600 × 900: os títulos e subtítulos aparecem, as 15 artes carregam, há cinco mascotes e a tela ocupa o palco. As animações de espera estão rodando (respiração, balanço, céu, estrelas).
+  - Com o mouse no Coop, esse painel sobe, os outros escurecem (brightness 0,7), o Unicorn sobe e o Eletric desce. Fora dos painéis, o foco some.
+  - O canto do retângulo fora do paralelogramo não é painel (por `elementFromPoint`); o centro e o canto de baixo são.
+  - As setas passam o foco e dão a volta, sem o retângulo de foco do navegador.
+  - “Pular banimentos” marca. O clique em 1 Jogador muda o estado na hora (modo solo, sem banidos, vez de escolha), com clarão e 18 estrelas. A tela sai sozinha e a seleção aparece.
+  - Em 1280 × 720 com movimento reduzido: o palco escala e não há animações. Enter no painel em foco escolhe o modo separados, e a tela some na hora.
+  - Nenhum erro no console e nenhuma requisição falha.
+- `scripts/check-dois-jogadores-browser.js` foi atualizado para os títulos novos dos painéis.
+- `scripts/check-sem-banimentos-browser.js` passa com a caixa nova: o campo invisível da caixa fica por cima do quadrado desenhado, que não intercepta o clique.
+- Conferido por captura de tela, lado a lado com a referência: os painéis em espera, o foco, a escolha e a tela em 1280 × 720.
+- `tests/v081.test.js` foi atualizado com as chaves novas.
+- `scripts/check-perspectiva-browser.js` ficou mais estável. A primeira medida das filas agora espera a animação de entrada das cartas terminar (a segunda parte do teste já esperava). Antes, ele falhava ao acaso (“cartas de trás são menores”), também na v0.87.0. Depois da correção, passou 4 vezes seguidas.
+- Continuam falhando como antes desta versão (falhas antigas, não causadas por ela): `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+
 # v0.88.0
 
 - `node tests/deuses.test.js`:

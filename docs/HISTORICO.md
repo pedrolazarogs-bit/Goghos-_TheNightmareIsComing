@@ -1,5 +1,29 @@
 # Histórico de versões
 
+## v0.89.0 — Tela de modos de jogo nova
+
+- **A pergunta do modo virou a tela da referência do autor:** três painéis inclinados lado a lado, cada um com a arte de fundo, os personagens e a faixa escura do título no alto:
+  - **1 Jogador** (“Batalhe em uma arena sozinho vs bots!”): o Mike no campo;
+  - **2 Jogadores Coop** (“Você e seu amigo em uma equipe vs bots!”): Sam e Nully diante da árvore vermelha;
+  - **2 Jogadores VS** (“Desafie seu amigo em uma batalha!”): os dois demônios nas ruínas.
+- As posições, a escala de cada arte e o tamanho dos títulos foram medidos na própria referência (1920 × 1080) e convertidos para o palco da arena (1600 × 900).
+- **Fundo animado:** o céu estrelado e os pilares de cristal se alternam devagar, com raios de luz girando e estrelas piscando.
+- **Mascotes (improviso com as artes enviadas):** o Eletric, o Unicorn e a Petra espiam por trás dos painéis; o personagem de pedra fica no canto e o Chama flutua no alto, à esquerda. Eles balançam e reagem ao painel em foco: o mascote daquele painel sobe e os outros se abaixam.
+- **Animações de espera:**
+  - os painéis entram em sequência;
+  - os personagens respiram (os demônios do VS se encaram, inclinando-se);
+  - o fundo de cada painel se move devagar;
+  - um brilho cruza cada painel de tempos em tempos e estrelinhas piscam sobre a arte.
+- **Interação:**
+  - ao passar o mouse, o painel sobe, ganha um contorno de luz e aproxima a arte, o título fica dourado e os outros painéis escurecem;
+  - as setas do teclado passam o foco entre os painéis, e Enter escolhe;
+  - ao escolher, há um clarão no painel, estrelas saem do ponto do clique e os outros painéis se afastam antes de a seleção aparecer.
+  - Só a área do paralelogramo responde ao mouse.
+- **Pular banimentos** continua na mesma tela, numa caixa própria no canto inferior esquerdo, como na referência.
+- Com movimento reduzido ligado no sistema, as animações param e a tela some na hora da escolha.
+- Arquivos novos: `js/selecao/modos.js`, `css/modos.css` e as artes em `assets/modos-v089/`. As regras antigas da pergunta saíram de `css/selecao.css`.
+- Testes novos: `tests/modos.test.js` e `scripts/check-modos-browser.js` (`npm run test:modos`).
+
 ## v0.88.0 — Deuses primordiais e Fragmentos Primordiais
 
 - **Zeneerian e Zédia agora são os deuses do jogo.** Não aparecem na seleção (a grade mostra os dois com o selo **DEUS**, “3 fragmentos”) e só entram na batalha quando uma equipe junta os **3 Fragmentos Primordiais**.

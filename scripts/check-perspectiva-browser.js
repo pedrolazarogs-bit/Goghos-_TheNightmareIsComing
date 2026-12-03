@@ -14,6 +14,8 @@ s.cards.find(c=>c.id==='red-0').hp=1;s.order=[s.playerId,...s.order.filter(i=>i!
   await page.goto(lista(arena));
   await page.getByRole('button',{name:'Iniciar batalha'}).click();
   await page.waitForFunction(()=>{const s=GoghosBattle.snapshot();return s.phase==='active'&&!s.busy;},null,{timeout:20000});
+  // As cartas entram distribuídas (animação): mede só depois que tudo para.
+  await page.waitForFunction(()=>[...document.querySelectorAll('[data-battle-card]')].every(b=>!b.getAnimations({subtree:true}).some(a=>a.playState==='running'&&(/^card-deal/.test(a.animationName)||['left','top','width','height'].includes(a.transitionProperty)||(a.effect?.target===b&&a.effect.getComputedTiming().endTime!==Infinity)))),null,{timeout:10000});
   const boxes=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-battle-card]')].map(b=>{const r=b.getBoundingClientRect();return [b.dataset.battleCard,{d:+b.dataset.depth,x:r.x,y:r.y,w:r.width,h:r.height,z:+getComputedStyle(b).zIndex}];})));
   for(const team of ['blue','red']){
    const row=[0,1,2,3].map(i=>boxes[team+'-'+i]);
@@ -29,8 +31,7 @@ s.cards.find(c=>c.id==='red-0').hp=1;s.order=[s.playerId,...s.order.filter(i=>i!
   assert(boxes['red-0'].w<boxes['blue-0'].w,'A equipe vermelha está mais distante');
   // v0.73.0: filas alinhadas. Topo e base das molduras de cada fila caem em retas (mesma inclinação entre vizinhas),
   // as duas filas se espelham e as cartas da frente ficam com o centro na mesma altura; a equipe do jogador subiu.
-  // As cartas deslizam e entram em cena (transições e animações finitas): mede depois que tudo para.
-  await page.waitForFunction(()=>[...document.querySelectorAll('[data-battle-card]')].every(b=>!b.getAnimations({subtree:true}).some(a=>a.playState==='running'&&(/^card-deal/.test(a.animationName)||['left','top','width','height'].includes(a.transitionProperty)||(a.effect?.target===b&&a.effect.getComputedTiming().endTime!==Infinity)))),null,{timeout:10000});
+  // As cartas deslizam e entram em cena (transições e animações finitas): a espera lá em cima garante que tudo parou.
   const frames=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-battle-card]')].map(b=>{const f=GoghosCardShape.bounds(b);return [b.dataset.battleCard,{cx:f.x+f.w/2,top:f.y,bot:f.y+f.h,mid:f.y+f.h/2,h:f.h}];})));
   const slopes={};
   for(const team of ['blue','red']){

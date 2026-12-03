@@ -1,0 +1,122 @@
+/* GOGHOS · Tela de modos de jogo (v0.89.0), conforme a referência do autor. Palco de 1600 × 900 (referência × 0,8333).
+   Estrutura: .modos > fundo (céu estrelado e cristais), mascotes atrás dos painéis, três painéis (.modo) e a opção de
+   pular banimentos. Cada painel é um botão; a face (.modo-face) é recortada no paralelogramo, e o brilho do foco usa
+   drop-shadow no botão para seguir o recorte. */
+.sel .modos{position:absolute;inset:0;z-index:40;display:block;background:#2a1748;color:#fff;text-align:left;overflow:hidden;gap:0;backdrop-filter:none;
+ --mola:cubic-bezier(.2,1.35,.4,1);--suave:cubic-bezier(.45,0,.2,1);animation:modos-entra .45s ease-out both}
+.modos-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Fundo: céu estrelado e pilares de cristal se alternando devagar, raios girando e estrelas piscando. */
+.modos-fundo{position:absolute;inset:0;overflow:hidden}
+.modos-ceu{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;user-select:none}
+.modos-ceu.estrelas{animation:modos-ceu 26s var(--suave) infinite alternate}
+.modos-ceu.cristais{opacity:0;filter:saturate(1.15) brightness(.9);animation:modos-ceu 26s var(--suave) infinite alternate-reverse,modos-troca 28s ease-in-out infinite}
+.modos-raios{position:absolute;left:50%;top:46%;width:2200px;height:2200px;margin:-1100px 0 0 -1100px;border-radius:50%;
+ background:repeating-conic-gradient(from 0deg,#fff0 0deg 9deg,#fff3 12deg,#fff0 15deg 24deg);mix-blend-mode:soft-light;opacity:.55;
+ mask-image:radial-gradient(circle,#000 8%,#0000 55%);-webkit-mask-image:radial-gradient(circle,#000 8%,#0000 55%);animation:modos-gira 90s linear infinite}
+.modos-fundo:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 48%,#0000 50%,#140a2a8c)}
+.modos-pontos i,.modo-brilhos i{position:absolute;width:14px;height:14px;margin:-7px;scale:var(--s);pointer-events:none;
+ clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);background:#fff;filter:drop-shadow(0 0 4px #fff);
+ animation:modos-pisca var(--t) ease-in-out var(--a) infinite}
+
+/* Mascotes: espiam por trás dos painéis, balançam devagar e reagem ao painel em foco. */
+.modos-espias{position:absolute;inset:0;pointer-events:none}
+.espia{position:absolute;height:auto;user-select:none;transform-origin:50% 100%;transition:translate .5s var(--mola),scale .5s var(--mola),filter .4s;
+ animation:modos-espia-entra .9s var(--mola) calc(.55s + var(--k) * .09s) backwards,modos-balanca 3.6s ease-in-out calc(var(--k) * -.7s) infinite alternate;filter:drop-shadow(0 6px 10px #1209248c)}
+.espia.solta{animation:modos-espia-entra .9s var(--mola) .9s backwards,modos-flutua 2.8s ease-in-out infinite alternate}
+.espia.canto{transform-origin:100% 100%}
+.modos[data-foco] .espia{translate:0 26px;filter:drop-shadow(0 6px 10px #1209248c) brightness(.8)}
+.modos[data-foco] .espia.canto,.modos[data-foco] .espia.solta{translate:0 12px}
+.modos[data-foco=solo] .espia[data-de=solo],.modos[data-foco=mesmo] .espia[data-de=mesmo],.modos[data-foco=separados] .espia[data-de=separados]{translate:0 -24px;scale:1.06;filter:drop-shadow(0 6px 12px #1209248c) brightness(1.08)}
+.modos[data-foco=separados] .espia.canto[data-de=separados]{translate:-14px -18px}
+
+/* Painéis. */
+.modos-paineis{position:absolute;inset:0;pointer-events:none}
+.modos .modo{position:absolute;display:block;padding:0;margin:0;border:0;background:none;cursor:pointer;pointer-events:none;outline:none;
+ transform-origin:50% 60%;transition:transform .45s var(--mola),filter .35s;filter:drop-shadow(0 10px 16px #0d062066);
+ animation:modo-entra .8s var(--mola) calc(.12s + var(--i) * .11s) backwards}
+body .sel .modos .modo:focus,body .sel .modos .modo:focus-visible{outline:none}
+.modo-face{position:absolute;inset:0;display:block;overflow:hidden;pointer-events:auto;background:#123}
+.modo-face>*{position:absolute;display:block}
+.modo-fundo,.modo-chars,.modo-brilhos{inset:0}
+.modo-fundo-img{position:absolute;max-width:none;user-select:none;transform-origin:50% 55%;animation:modo-fundo 18s var(--suave) calc(var(--i) * -6s) infinite alternate;transition:scale .6s var(--suave)}
+.modo-chars{transform-origin:50% 100%;transition:transform .5s var(--mola);animation:modo-chars-entra .8s var(--mola) calc(.36s + var(--i) * .11s) backwards}
+/* As artes terminam cortadas embaixo: as animações esticam e inclinam a partir da base, sem levantar o corte. */
+.modo-char{position:absolute;max-width:none;user-select:none;transform-origin:50% 100%;animation:modo-respira 3.4s ease-in-out var(--fase,0s) infinite alternate}
+.modo-char.r2{animation-duration:3.9s;animation-delay:calc(var(--fase,0s) - 1.7s)}
+.modo-char.vs-a{animation-name:modo-vs-a;animation-duration:2.6s}
+.modo-char.vs-b{animation-name:modo-vs-b;animation-duration:2.6s}
+.modo-faixa{left:0;top:0;right:0;background:linear-gradient(#0a1324b3,#0a1426a0 70%,#0b16299c);box-shadow:0 1px 0 #ffffff1f}
+.modo-titulo,.modo-sub{white-space:nowrap;font-weight:400;color:#fff;transform:translateX(-50%);text-shadow:0 2px 0 #0007,0 0 14px #0006;pointer-events:none}
+.modo-titulo{top:var(--ty,24px);font-size:var(--tf,52px);line-height:1;letter-spacing:.5px;transition:transform .45s var(--mola),color .3s;animation:modo-texto-entra .6s ease-out calc(.5s + var(--i) * .11s) backwards}
+.modo-sub{top:var(--sy,83px);font-size:var(--sf,16px);line-height:1;transition:color .3s;animation:modo-texto-entra .6s ease-out calc(.6s + var(--i) * .11s) backwards}
+/* Brilho que cruza o painel de tempos em tempos. */
+.modo-luz{inset:0;background:linear-gradient(105deg,#fff0 38%,#ffffff2e 46%,#ffffff6b 50%,#ffffff2e 54%,#fff0 62%) no-repeat;background-size:300% 100%;background-position:130% 0;
+ mix-blend-mode:screen;animation:modo-luz 7.5s ease-in-out calc(2.2s + var(--i) * 1.4s) infinite;pointer-events:none}
+.modo-brilhos{pointer-events:none}
+.modo-brilhos i{width:12px;height:12px;margin:-6px}
+.modo-flash{inset:0;background:radial-gradient(ellipse at 50% 55%,#fff,#fffbe0e6 40%,#fff6);opacity:0;pointer-events:none}
+
+/* Foco (mouse ou teclado): o painel sobe, brilha no contorno e o personagem salta; os outros escurecem. */
+.modos[data-foco] .modo{filter:drop-shadow(0 8px 12px #0d062066) brightness(.7) saturate(.72)}
+.modos[data-foco=solo] .modo[data-modo=solo],.modos[data-foco=mesmo] .modo[data-modo=mesmo],.modos[data-foco=separados] .modo[data-modo=separados]{
+ z-index:2;transform:translateY(-10px) scale(1.035);filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px #ffe58a) drop-shadow(0 16px 22px #0d062080)}
+.modos[data-foco=solo] .modo[data-modo=solo] .modo-chars,.modos[data-foco=mesmo] .modo[data-modo=mesmo] .modo-chars,.modos[data-foco=separados] .modo[data-modo=separados] .modo-chars{transform:scale(1.07)}
+.modos[data-foco=solo] .modo[data-modo=solo] .modo-fundo-img,.modos[data-foco=mesmo] .modo[data-modo=mesmo] .modo-fundo-img,.modos[data-foco=separados] .modo[data-modo=separados] .modo-fundo-img{scale:1.07}
+.modos[data-foco=solo] .modo[data-modo=solo] .modo-titulo,.modos[data-foco=mesmo] .modo[data-modo=mesmo] .modo-titulo,.modos[data-foco=separados] .modo[data-modo=separados] .modo-titulo{transform:translateX(-50%) scale(1.06);color:#fff7d1}
+.modos[data-foco=solo] .modo[data-modo=solo] .modo-sub,.modos[data-foco=mesmo] .modo[data-modo=mesmo] .modo-sub,.modos[data-foco=separados] .modo[data-modo=separados] .modo-sub{color:#ffe27a}
+.modos[data-foco=solo] .modo[data-modo=solo] .modo-luz,.modos[data-foco=mesmo] .modo[data-modo=mesmo] .modo-luz,.modos[data-foco=separados] .modo[data-modo=separados] .modo-luz{animation:modo-luz-foco .9s ease-out both}
+.modos[data-foco=separados] .modo[data-modo=separados] .modo-char.vs-a{animation:modo-vs-a .5s ease-in-out infinite alternate}
+.modos[data-foco=separados] .modo[data-modo=separados] .modo-char.vs-b{animation:modo-vs-b .5s ease-in-out .25s infinite alternate}
+.modos[data-foco=mesmo] .modo[data-modo=mesmo] .modo-char{animation-duration:1.4s}
+.modos .modo:active{transform:translateY(-6px) scale(1.01)!important;transition-duration:.08s}
+
+/* Escolha e saída. */
+.modos .modo.escolhido .modo-flash{animation:modo-flash .55s ease-out both}
+.modos.saindo{pointer-events:none;animation:modos-sai .5s ease-in .26s both}
+.modos.saindo .modo:not(.escolhido){animation:modo-sai .42s ease-in both}
+.modos.saindo .modo:not(.escolhido)[data-modo=solo]{--sx:-60px}
+.modos.saindo .modo:not(.escolhido)[data-modo=separados]{--sx:60px}
+.modos.saindo .modo.escolhido{transform:translateY(-14px) scale(1.08);transition-duration:.35s}
+.modos.saindo .espia{translate:0 60px;transition-duration:.35s}
+.modos-faiscas{position:absolute;inset:0;pointer-events:none;z-index:5}
+.modos-faiscas i{position:absolute;width:20px;height:20px;margin:-10px;background:var(--c);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+ filter:drop-shadow(0 0 6px var(--c));animation:modos-faisca .75s cubic-bezier(.15,.7,.3,1) both}
+
+/* Pular banimentos: quadrado escuro e texto como na referência. */
+.sel .modos-bans{position:absolute;left:76px;top:793px;z-index:3;display:flex;align-items:center;gap:13px;margin:0;font-size:23px;line-height:1;color:#0b0812;
+ -webkit-text-stroke:5px #fff;paint-order:stroke fill;text-shadow:0 2px 8px #fff8;cursor:pointer;animation:modo-texto-entra .6s ease-out .9s backwards}
+.modos-bans input{position:absolute;left:0;top:50%;z-index:1;opacity:0;width:26px;height:26px;margin:-13px 0 0 -2px;cursor:pointer}
+.modos-caixa{position:relative;display:block;width:22px;height:22px;background:#5a0b57;border:2px solid #fff;box-shadow:0 0 0 2px #0b0812,0 3px 8px #0006;pointer-events:none;transition:transform .25s var(--mola),background .2s}
+.modos-caixa:after{content:'';position:absolute;left:5px;top:0;width:7px;height:13px;border:solid #fff;border-width:0 4px 4px 0;rotate:40deg;scale:0;transition:scale .25s var(--mola)}
+.modos-bans:hover .modos-caixa{transform:scale(1.12)}
+.modos-bans input:checked+.modos-caixa{background:#ff3aa0}
+.modos-bans input:checked+.modos-caixa:after{scale:1}
+.modos-bans input:focus-visible+.modos-caixa{outline:3px solid #ffd21f;outline-offset:3px}
+
+@keyframes modos-entra{from{opacity:0}}
+@keyframes modos-sai{to{opacity:0;filter:brightness(1.6)}}
+@keyframes modos-ceu{from{transform:scale(1) translate(0,0)}to{transform:scale(1.06) translate(-1.5%,1%)}}
+@keyframes modos-troca{0%,38%{opacity:0}50%,88%{opacity:.85}100%{opacity:0}}
+@keyframes modos-gira{to{transform:rotate(360deg)}}
+@keyframes modos-pisca{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+@keyframes modos-espia-entra{from{translate:0 120px;opacity:0}}
+@keyframes modos-balanca{from{transform:rotate(-2deg) translateY(4px)}to{transform:rotate(2deg) translateY(-3px)}}
+@keyframes modos-flutua{from{transform:translateY(6px) rotate(-4deg) scale(1,.98)}to{transform:translateY(-8px) rotate(4deg) scale(.97,1.03)}}
+@keyframes modo-entra{from{opacity:0;transform:translateY(70px) skewX(-7deg) scale(.94)}}
+@keyframes modo-chars-entra{from{opacity:0;transform:translateY(60px) scale(.9)}}
+@keyframes modo-texto-entra{from{opacity:0;translate:0 -14px}}
+@keyframes modo-fundo{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.07) translate(-14px,-6px)}}
+@keyframes modo-respira{from{transform:scale(1) skewX(0)}to{transform:scale(1.012,1.024) skewX(-.6deg)}}
+@keyframes modo-vs-a{from{transform:skewX(1deg) translateX(0) scaleY(1)}to{transform:skewX(-3.5deg) translateX(8px) scaleY(1.02)}}
+@keyframes modo-vs-b{from{transform:skewX(-1deg) translateX(0) scaleY(1)}to{transform:skewX(3.5deg) translateX(-8px) scaleY(1.02)}}
+@keyframes modo-luz{0%,70%{background-position:130% 0}100%{background-position:-30% 0}}
+@keyframes modo-luz-foco{from{background-position:130% 0}to{background-position:-30% 0}}
+@keyframes modo-flash{0%{opacity:0}25%{opacity:.85}100%{opacity:0}}
+@keyframes modo-sai{to{opacity:0;transform:translate(var(--sx,0),50px) scale(.94)}}
+@keyframes modos-faisca{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(var(--r));opacity:0}}
+
+@media (prefers-reduced-motion:reduce){
+ .modos,.modos *{animation:none!important;transition-duration:.01s!important}
+ .modos-ceu.cristais{opacity:0}
+}
