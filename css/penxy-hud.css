@@ -183,3 +183,25 @@ body.reduced #seat-banner.visible{animation:none;opacity:1;transform:translate(-
 #battle-message[data-seat="2"]{border-color:#ffb03a}
 .arena-header .control[data-seat="2"] strong{color:#ffb03a}
 .arena-header .control[data-seat="1"] strong{color:#2fd3ff}
+
+/* v0.88.0 · Fragmentos Primordiais: bandeja no meio, embaixo da tela (3 na série inteira, chegam com as cartas de apoio). */
+#fragment-tray{position:absolute;left:520px;top:772px;width:560px;height:122px;display:flex;justify-content:center;align-items:flex-end;gap:34px;z-index:15;pointer-events:none}
+#fragment-tray[hidden]{display:none}
+.fragment-group{display:flex;flex-direction:column;align-items:center;gap:5px}
+.fragment-group b{font-size:17px;line-height:1;color:#f4f1ea;letter-spacing:.04em;text-shadow:-2px 0 #0b0a0c,2px 0 #0b0a0c,0 -2px #0b0a0c,0 2px #0b0a0c,0 0 10px #c9b4ff99;white-space:nowrap}
+.fragment-group[data-team=red] b{color:#ffd0dc}
+.fragment-slots{display:flex;gap:12px}
+.fragment-slot{position:relative;display:block;width:56px;height:88px;border-radius:8px;border:3px dashed #f4f1ea66;background:#0b0a0c88;box-shadow:inset 0 0 12px #000a}
+.fragment-slot img{display:block;width:100%;height:100%;opacity:0;transition:opacity .3s}
+.fragment-slot.on{border:3px solid #0b0a0c;background:#0b0a0c;animation:fragment-glow 2.4s linear infinite}
+.fragment-slot.on img{opacity:1}
+@keyframes fragment-glow{0%{box-shadow:0 0 12px 2px #c9b4ffcc}25%{box-shadow:0 0 12px 2px #ffb3d1cc}50%{box-shadow:0 0 12px 2px #ffd6a8cc}75%{box-shadow:0 0 12px 2px #c8f7a8cc}100%{box-shadow:0 0 12px 2px #a8e6ffcc}}
+.fragment-group[data-god="1"] .fragment-slot{opacity:.35;border-style:solid}
+body.reduced .fragment-slot.on{animation:none;box-shadow:0 0 10px 2px #c9b4ffcc}
+/* Escolha do deus (diálogo da arena). */
+#battle-dialog[data-kind=god]{max-width:min(760px,94vw)}
+.god-options{display:flex;gap:22px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.god-option{margin:0;display:flex;flex-direction:column;align-items:center;max-width:300px;text-align:center}
+.god-option img{height:min(300px,38vh);filter:drop-shadow(0 6px 10px #000a)}
+.god-option figcaption b{display:block;font-size:22px;margin-top:4px}
+.god-option figcaption small{display:block;font-size:13px;line-height:1.3;opacity:.9}

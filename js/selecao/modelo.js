@@ -22,9 +22,13 @@ const ORDER=Object.freeze([
  ...['blue-0','red-0','red-1','blue-1','blue-2','red-2','red-3','blue-3'].map(seat=>Object.freeze({type:'pick',seat}))
 ]);
 const seatById=id=>SEATS.find(seat=>seat.id===id)||null;
-// Sem banimentos (temporário): estes ficam banidos automaticamente, sem lugar de quem baniu.
-const AUTO_BANS=Object.freeze(['Zeneerian','Zédia']);
+// v0.88.0: os dois deuses (Zeneerian e Zédia) não entram na seleção. Só chegam à batalha quando um jogador junta
+// os 3 Fragmentos Primordiais; na grade aparecem como DEUS, sem poder ser banidos nem escolhidos.
+const GODS=Object.freeze(['Zeneerian','Zédia']);
+// Sem banimentos (temporário): com os deuses fora da seleção, nada mais fica banido automaticamente.
+const AUTO_BANS=Object.freeze([]);
 const AUTO_SEAT=Object.freeze({id:'auto',team:'',slot:-1,name:'Automático',leader:false,controller:'regra'});
+const GOD_SEAT=Object.freeze({id:'deus',team:'',slot:-1,name:'Fragmentos Primordiais',leader:false,controller:'regra'});
 // Modo de 2 jogadores (v0.81.0): o Jogador 1 fica no lugar de sempre (blue-2); o Jogador 2 entra na mesma equipe
 // (blue-1) ou na adversária (red-2). Os outros lugares continuam com bots.
 const MODES=Object.freeze({solo:null,mesmo:'blue-1',separados:'red-2'});
@@ -43,10 +47,11 @@ function power(c){
 function create(deck,options={}){
  if(!Array.isArray(deck)||deck.length<ORDER.length)throw new Error('A seleção precisa de pelo menos '+ORDER.length+' personagens.');
  const mode=MODES[options.mode]!==undefined?options.mode:'solo';
- // Modo temporário (v0.84.0): banimentos:false começa direto nas escolhas, com Zeneerian e Zédia já banidos.
+ // Modo temporário (v0.84.0): banimentos:false começa direto nas escolhas.
  const semBanimentos=options.banimentos===false;
  const bans=semBanimentos?AUTO_BANS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0).map(index=>({seat:AUTO_SEAT.id,index})):[];
- return {phase:'draft',step:semBanimentos?ORDER.findIndex(o=>o.type==='pick'):0,mode,semBanimentos,seats:seatsFor(mode),names:deck.map(c=>c.name),power:deck.map(power),bans,picks:{},history:[]};
+ return {phase:'draft',step:semBanimentos?ORDER.findIndex(o=>o.type==='pick'):0,mode,semBanimentos,seats:seatsFor(mode),names:deck.map(c=>c.name),power:deck.map(power),bans,picks:{},history:[],
+  gods:GODS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0)};
 }
 function current(s){
  if(s.phase!=='draft')return null;
@@ -54,6 +59,7 @@ function current(s){
  return {...entry,index:s.step,seat:seatIn(s,entry.seat),number:ORDER.slice(0,s.step+1).filter(o=>o.type===entry.type).length,total:ORDER.filter(o=>o.type===entry.type).length};
 }
 function statusOf(s,index){
+ if(s.gods?.includes(index))return {type:'god',seat:GOD_SEAT};
  const ban=s.bans.find(b=>b.index===index);
  if(ban)return {type:'ban',seat:seatIn(s,ban.seat)};
  const seat=Object.keys(s.picks).find(id=>s.picks[id]===index);
@@ -89,7 +95,7 @@ function lineups(s){
  const second=seatsOf(s).find(seat=>seat.human===2);
  return {blue:team('blue'),red:team('red'),player:SEATS.find(seat=>seat.controller==='player').id,...(second?{player2:second.id}:{})};
 }
-const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,AUTO_BANS,seatsFor,seatIn,seatById,power,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
+const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,AUTO_BANS,GODS,seatsFor,seatIn,seatById,power,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
  playerSeat:()=>SEATS.find(seat=>seat.controller==='player')});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosSelecao=api;
 })(globalThis);

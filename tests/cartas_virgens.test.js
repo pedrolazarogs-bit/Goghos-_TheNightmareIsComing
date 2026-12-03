@@ -16,7 +16,9 @@ for(const [name,role] of Object.entries(classes)){
  assert(c.face?.startsWith('assets/cartas-virgens-v066/'),name+' usa a carta virgem');
  assert(fs.existsSync(path.join(root,c.face)),c.face);
 }
-assert.equal(M.deck.filter(c=>c.face).length,Object.keys(classes).length);
+assert.equal(M.deck.filter(c=>c.face?.startsWith('assets/cartas-virgens-v066/')).length,Object.keys(classes).length);
+// v0.88.0: os dois deuses têm carta virgem própria, enviada pelo autor.
+for(const n of ['Zeneerian','Zédia'])assert(fs.existsSync(path.join(root,M.deck.find(c=>c.name===n).face)),n);
 assert.equal(M.deck.find(c=>c.name==='Dashow Only').damageReduction,0.05,'Escudo -5% impresso na carta');
 assert.equal(M.deck.find(c=>c.name==='Z-Zus').damageReduction,0.2,'Escudo -20% impresso na carta');
 for(const file of manifest.files)assert(fs.existsSync(path.join(root,'assets/cartas-virgens-v066',file.file)),file.file);

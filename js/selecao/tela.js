@@ -178,10 +178,10 @@ function open(options){
    button.classList.toggle('is-selectable',!status&&playerTurn());
    button.classList.toggle('is-hint',playerTurn()&&hint===index&&selected!==index&&!status);
    button.setAttribute('aria-pressed',String(selected===index));
-   button.querySelector('.sel-stamp').textContent=status?(status.type==='ban'?'BANNED':'ESCOLHIDO'):'';
-   button.querySelector('.sel-owner').textContent=status?status.seat.name:'';
+   button.querySelector('.sel-stamp').textContent=status?(status.type==='god'?'DEUS':status.type==='ban'?'BANNED':'ESCOLHIDO'):'';
+   button.querySelector('.sel-owner').textContent=status?(status.type==='god'?'3 fragmentos':status.seat.name):'';
    button.dataset.team=status?status.seat.team:'';
-   button.setAttribute('aria-label',c.name+(status?(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name:', disponível')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&!status?', sugerido pelo Líder':''));
+   button.setAttribute('aria-label',c.name+(status?(status.type==='god'?', deus: só entra na batalha com os 3 Fragmentos Primordiais':(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name):', disponível')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&!status?', sugerido pelo Líder':''));
   });
   for(const box of screen.querySelectorAll('.sel-ban-slot')){
    const ban=st.bans.find(b=>b.seat===box.dataset.seat);

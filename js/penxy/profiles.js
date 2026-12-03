@@ -4,7 +4,7 @@
 const rows=[
  ['Mike','Retaguarda','Destroyer','rearguard','Anula o dano dos ataques de Assassin.'],
  ['Unicorn','Estrela Celeste','Suporte','celestial','Uma vez por rodada, fortalece outro aliado até o fim da rodada: +90 PV atuais e máximos, +35 de dano e +1 VEL, até 9.'],
- ['Zeneerian',"I'm God",'Assassin','immune','Ignora os efeitos das habilidades de outros personagens.'],
+ ['Zeneerian',"I'm God",'Assassin','immune','Deus primordial: só entra na batalha quando um jogador junta os 3 Fragmentos Primordiais. Presença: o ataque atinge todos os oponentes de uma vez, sem esquiva e sem Parry. Ignora os efeitos das habilidades de outros personagens.'],
  ['Sheriff · roxo','Na Mira','Destroyer','aim','Entra em campo camuflado. Só atacantes com velocidade igual ou menor que a dele conseguem mirá-lo. Zeneerian ignora a camuflagem.','Striker'],
  ['Vaglar · preto','Escrita Mortal','Mago','book','Ao entrar em campo, marca um rival aleatório. Na sua vez, executa o alvo marcado e marca outro para a próxima vez. Se receber dois ataques consecutivos, o livro elimina Vaglar.','Vaglar'],
  ['Linx','Afiação 5','Fighter','sharpen','As garras causam 45% da vida máxima do alvo.','Linix'],
@@ -14,7 +14,7 @@ const rows=[
  ['Zuri','Cura Vitalícia','Suporte','zuri','Ataca com a Espada Primordial (90). Uma vez por rodada, pode restaurar completamente a vida de todos os aliados vivos.'],
  ['Rawlin','Estátua','Fighter','stone','Ao entrar em campo, tenta petrificar um rival com 1–3 no d6. Na sua vez, despedaça a estátua e tenta petrificar outro rival para a próxima vez. Sem estátua, pode atacar com Oxtail (110) e tentar petrificar o alvo. Um aliado pode libertar a vítima com 1–3 no d6.','Rayvilin'],
  ['Sarck','Jumpscare','Assassin','scare','Se sobreviver ao dano inimigo, elimina o agressor. Dano letal elimina Sarck antes do Jumpscare, mesmo com efeitos aliados que normalmente o deixariam com 1 PV. A carta não tem iniciativa numérica.'],
- ['Zédia','Imortal','Suporte','immortal','Enquanto Zédia estiver viva, seus aliados, exceto Sarck, não podem ser eliminados.'],
+ ['Zédia','Imortal','Suporte','immortal','Deusa primordial: só entra na batalha quando um jogador junta os 3 Fragmentos Primordiais. Enquanto Zédia estiver viva, seus aliados, exceto Sarck, não podem ser eliminados (VIVA!: ficam com 1 PV). Ela é imune a eliminação instantânea.'],
  ['Fomor','Alma Tomada','Mago','soul','Cada aliado ou rival eliminado concede a Fonior +40 PV atuais e máximos e +5 ATQ por alma.','Fonior'],
  ['Rayyb','Soninho','Suporte','sleep','Faz um rival dormir. Na vez dele, desperta com 1 ou 2 no dado.'],
  ['Dashow Only','Player 2','Tank','switch','Na própria vez, troca de lugar com o WOHS, a segunda forma (Assassin, 160 PV, 130 ATQ com o Heart Attack, 7 VEL). Cada forma tem a própria vida; a que sai recupera 15 PV a cada turno corrido, até a vida máxima da carta dela. Se a forma em campo cair, a outra assume o lugar, mas perde a troca.'],
@@ -59,6 +59,13 @@ const revised={
  'Elish':{maxHp:450,baseAtk:100,speed:7},
  'Petra':{image:'assets/arena/petra.webp',sheet:'petra'},
  'Chama':{image:'assets/arena/chama.webp',maxHp:190,baseAtk:50,hits:6,speed:5,breath:1,cardBadge:3,sheet:'chama'},
+ // v0.88.0: cartas dos deuses enviadas pelo autor (versão virgem: o jogo escreve os valores, como nas outras cartas virgens).
+ // Zeneerian: 7 VEL, 100 de ataque (Presence), 999 de vida, fôlego 12 e o escudo 5.5. Zédia: sem velocidade ("-"), sem ataque
+ // ("- | Nothing"), 999 de vida e fôlego 0.
+ 'Zeneerian':{face:'assets/arena/deuses/zeneerian-virgem.webp',image:'assets/arena/deuses/zeneerian.webp',portrait:'assets/arena/deuses/zeneerian.webp',queueArt:'assets/arena/deuses/zeneerian.webp',
+  maxHp:999,baseAtk:100,hits:1,speed:7,breath:12,attackName:'Presence',cardBadge:'5.5'},
+ 'Zédia':{face:'assets/arena/deuses/zedia-virgem.webp',image:'assets/arena/deuses/zedia.webp',portrait:'assets/arena/deuses/zedia.webp',queueArt:'assets/arena/deuses/zedia.webp',
+  maxHp:999,baseAtk:null,hits:1,speed:null,breath:0,attackName:'Nothing'},
  'Sarck':{image:'assets/arena/sarck.webp',maxHp:260,baseAtk:null,speed:null,breath:0,attackName:'Steel Jaw',sheet:'sarck'}
 };
 // Cartas virgens enviadas pelo autor (v0.66.0): a moldura já traz os ícones; o jogo escreve os valores.
@@ -75,7 +82,7 @@ function deck(characters){
  return [...new Set(names)].map(source=>{
   const index=characters.findIndex(c=>c.name===source),base=characters[index]||absent[source];
   const [,title,role,skill,description,alias]=rows.find(row=>row[0]===source)||[];
-  const face=faces[source]?'assets/cartas-virgens-v066/'+faces[source]+'.webp':null;
+  const face=faces[source]?'assets/cartas-virgens-v066/'+faces[source]+'.webp':(revised[source]?.face||null);
   return {...base,...revised[source],face,index,name:alias||source,title,role:role||({Unicorn:'Suporte',Mike:'Destroyer',Penxy:'Assassin'})[source],skill,description,...(secondForms[source]?{secondForm:secondForms[source]}:{})};
  });
 }

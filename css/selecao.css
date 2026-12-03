@@ -72,6 +72,10 @@
 .sel-pick[data-status=pick] .sel-faixa{opacity:.55;filter:sepia(.85) saturate(2) brightness(1.18)}
 .sel-pick[data-status=pick] .sel-faixa:after{content:'';position:absolute;inset:0;clip-path:var(--wedge);background:#fff1786b}
 .sel-pick[data-status=pick] .sel-stamp{color:#fff6b8;-webkit-text-stroke:1.4cqw #6b5410;opacity:.92}
+/* v0.88.0: os deuses ficam fora da seleção (só entram com os 3 Fragmentos Primordiais). */
+.sel-pick[data-status=god] .sel-faixa{filter:grayscale(1) brightness(.62)}
+.sel-pick[data-status=god] .sel-faixa:after{content:"";position:absolute;inset:0;clip-path:var(--wedge);background:linear-gradient(135deg,#c9b4ff55,#ffb3d155,#ffd6a855,#c8f7a855,#a8e6ff55)}
+.sel-pick[data-status=god] .sel-stamp{color:#f4f1ea;-webkit-text-stroke:1.4cqw #2a1f3a;opacity:.95}
 .sel-owner{position:absolute;left:4%;bottom:-3%;z-index:2;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;font-size:10cqw;line-height:1.2;color:var(--sel-ink);background:#fff;pointer-events:none}
 .sel-owner:empty{display:none}
 .sel-pick[data-team=red] .sel-owner{background:#ff8fa3}.sel-pick[data-team=blue] .sel-owner{background:var(--sel-blue)}

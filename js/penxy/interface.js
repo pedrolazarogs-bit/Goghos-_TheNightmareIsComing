@@ -163,6 +163,8 @@ function resolveMove(action){
 }
 // Barn (v0.87.0): os efeitos da Hipnose medem os pontos na camada sobre a arte pintada da carta.
 if(window.Efeitos?.hipnose)Efeitos.hipnose.hostDe=el=>ArenaCardEffects.artHost(el);
+// v0.88.0: os efeitos dos deuses também usam a camada da arte das cartas SVG.
+for(const key of ['zeneerian','zedia'])if(window.Efeitos?.[key])Efeitos[key].hostDe=el=>ArenaCardEffects.artHost(el);
 function effectOptions(signal){
  return {...ArenaCardEffects.sound(),signal,encerrar:()=>!fullEffects(),pausado:()=>state.paused||dialog.open||document.hidden};
 }
@@ -234,7 +236,14 @@ async function presentMove(move,signal){
    if(defense.kind==='parry')await Efeitos.parry(card,from,effectOptions(signal));
    else if(defense.kind==='dodge'){if(window.Efeitos?.esquiva)await Efeitos.esquiva(card,from,{...effectOptions(signal),olho:eyeOf(card)});}
    else if(defense.kind==='duel')continue; // o Duelista do Sheriff é mostrado antes do golpe, em perform() e em cast()
+   else if(['viva','zediaImmune','ignored'].includes(defense.kind))await presentGodDefense(move,defense,signal);
    else await mikeFx.block({card,from,damage:defense.damage,attackerClass:'Assassin'});
+  }
+  // O deus caiu: Zeneerian se desfaz em tinta / o coração da Zédia se parte; os fragmentos voltam ao vazio.
+  for(const fall of move.godFalls||[]){
+   if(!fullEffects()||!await whenPlaying(signal))break;
+   const card=cardElement(fall.id),fx=godFx(fall.id);
+   if(card&&fx){godAuras.delete(fall.id);try{await fx.derrota(card,{...effectOptions(signal),restaurar:true});}catch(error){console.warn('Derrota do deus',error);}}
   }
   for(const hit of move.oniBlocks||[]){
    const card=cardElement(hit.recipient),active=oniAuras.get(hit.recipient);
@@ -355,6 +364,116 @@ function syncHypnosis(){
   if(H.alvo(card)&&!linked)H.remover(card);
   if(H.hipnotizado(card)&&!(c.hp&&c.status.some(e=>e.type==='hypnosis')))H.remover(card);
  }
+}
+// ═══ Deuses primordiais (v0.88.0) ═══
+// Bandeja dos Fragmentos Primordiais no meio, embaixo da tela; com os 3, o jogador escolhe Zeneerian ou Zédia.
+const godAuras=new Map();let fragmentShown=0;
+const godFx=id=>{const c=state.cards.find(x=>x.id===id);return c?.skill==='immune'?window.Efeitos?.zeneerian:c?.skill==='immortal'?window.Efeitos?.zedia:null;};
+const fragmentTray=document.createElement('section');
+fragmentTray.id='fragment-tray';fragmentTray.setAttribute('aria-label','Fragmentos Primordiais');
+stage.append(fragmentTray);
+function renderFragments(){
+ const f=state.fragments;if(!f){fragmentTray.hidden=true;return;}
+ const teams=M.humanTeams(state),label=t=>teams.length>1?(t==='blue'?' · Azul':' · Vermelho'):'';
+ fragmentTray.hidden=state.phase==='ready';
+ if(fragmentTray.dataset.teams!==teams.join()){
+  fragmentTray.dataset.teams=teams.join();
+  fragmentTray.innerHTML=teams.map(t=>'<div class="fragment-group" data-team="'+t+'"><b></b><div class="fragment-slots">'+
+   [0,1,2].map(i=>'<span class="fragment-slot" data-slot="'+i+'"><img alt="" src="assets/arena/fragmento.webp"></span>').join('')+'</div></div>').join('');
+ }
+ for(const group of fragmentTray.querySelectorAll('.fragment-group')){
+  const t=group.dataset.team,n=f[t]||0,god=state.god?.team===t?state.cards.find(c=>c.id===state.god.id):null;
+  group.querySelector('b').textContent=god?god.name+' em campo'+label(t):'Fragmentos '+n+'/'+M.FRAGMENTS+label(t);
+  group.dataset.god=god?'1':'';
+  group.querySelectorAll('.fragment-slot').forEach((slot,i)=>{
+   const on=i<n;if(slot.classList.contains('on')!==on){slot.classList.toggle('on',on);slot.style.opacity='';slot.style.scale='';slot.style.filter='';}
+   slot.setAttribute('aria-label','Fragmento '+(i+1)+(on?': obtido':': vazio'));
+  });
+ }
+ fragmentTray.title='Há só 3 Fragmentos Primordiais na série. Eles chegam ao acaso junto com as cartas de apoio; com os 3, escolha qual deus invocar.'+(f.void?' No vazio: '+f.void+'.':'');
+ queueMicrotask(godFlow);
+}
+// Fragmento novo: o efeito toca na carta da bandeja; com os 3 juntos, abre a escolha do deus.
+function godFlow(){
+ if(busy||state.phase!=='active'||dialog.open)return;
+ const last=state.fragments?.last;
+ if(last&&last.sequence>fragmentShown){
+  fragmentShown=last.sequence;
+  const slot=fragmentTray.querySelector('.fragment-group[data-team="'+last.team+'"] .fragment-slot[data-slot="'+(last.count-1)+'"]');
+  if(slot&&fullEffects()&&window.Efeitos?.zeneerian){
+   const signal=lockAction();say('Fragmento Primordial '+last.count+'/'+M.FRAGMENTS+'!');
+   Efeitos.zeneerian.fragmento(slot,{...effectOptions(signal),n:last.count}).catch(error=>console.warn('Fragmento',error)).finally(()=>finishAction(signal));
+   return;
+  }
+ }
+ if(state.godChoice)askGod();
+}
+function askGod(){
+ const team=state.godChoice?.team;if(!team||dialog.open)return;
+ const two=M.humanTeams(state).length>1,options=M.godOptions(state);
+ const card=o=>{const p=M.deck[o.art];return '<figure class="god-option"><img alt="" src="'+(p.face||p.image)+'"><figcaption><b>'+escape(o.name)+'</b><small>'+escape(p.title)+' · '+escape(p.description)+'</small></figcaption></figure>';};
+ openDialog('god','Os 3 Fragmentos Primordiais',
+  '<p>'+(two?'A equipe '+teamName(team)+' juntou':'Você juntou')+' os 3 Fragmentos Primordiais. Escolha qual deus invocar: ele entra na batalha na equipe '+teamName(team)+'. Se ele cair, os fragmentos voltam ao vazio.</p><div class="god-options">'+options.map(card).join('')+'</div>',
+  options.map((o,i)=>({label:'Invocar '+o.name,primary:i===0,run:()=>summon(o.key)})));
+}
+async function summon(key){
+ const team=state.godChoice?.team;
+ const fragments=[...fragmentTray.querySelectorAll('.fragment-group[data-team="'+team+'"] .fragment-slot.on')];
+ closeDialog();
+ const r=M.summonGod(state,key,now());
+ if(!r){render();return;}
+ const signal=lockAction();
+ render();
+ const card=cardElement(r.id),fx=godFx(r.id);
+ say(r.name+' foi invocado!');
+ try{
+  if(card&&fx&&fullEffects()){
+   if(key==='zeneerian')await fx.invocar(card,{...effectOptions(signal),fragmentos:fragments});
+   else await fx.invocar(card,{...effectOptions(signal),aliados:state.cards.filter(c=>c.hp&&c.team===r.team&&c.id!==r.id&&c.skill!=='scare').map(c=>cardElement(c.id)).filter(Boolean)});
+  }
+ }catch(error){console.warn('Invocação',error);}
+ finally{for(const f of fragments){f.style.opacity='';}finishAction(signal);}
+}
+// Auras enquanto o deus estiver em campo; os aliados da Zédia (exceto Sarck) mostram a auréola de proteção.
+function syncGods(){
+ const Z=window.Efeitos?.zeneerian,Zd=window.Efeitos?.zedia;if(!Z&&!Zd)return;
+ const live=fullEffects()&&state.phase==='active'?state.cards.filter(c=>c.god&&c.hp):[];
+ for(const [id,card] of godAuras)if(!live.some(c=>c.id===id)||cardElement(id)!==card){godFx(id)?.remover(card);Zd?.remover(card);Z?.remover(card);godAuras.delete(id);}
+ for(const c of live){
+  const card=cardElement(c.id);if(!card)continue;
+  if(!godAuras.has(c.id)&&!busy){godAuras.set(c.id,card);(c.skill==='immune'?Z:Zd)?.aura(card,true).catch(()=>{});}
+ }
+ if(Zd)for(const c of state.cards){
+  const card=cardElement(c.id);if(!card)continue;
+  const zedia=live.find(z=>z.skill==='immortal'&&z.team===c.team);
+  const want=!!zedia&&c.hp>0&&!c.god&&c.skill!=='scare';
+  if(want&&!Zd.protegido(card)&&godAuras.has(zedia.id))Zd.proteger(card,true).catch(()=>{});
+  else if(!want&&Zd.protegido(card))Zd.proteger(card,false);
+ }
+}
+function clearGods(){
+ for(const [id,card] of godAuras){window.Efeitos?.zeneerian?.remover(card);window.Efeitos?.zedia?.remover(card);}
+ godAuras.clear();
+ for(const card of stage.querySelectorAll('[data-battle-card]'))if(window.Efeitos?.zedia?.protegido(card))Efeitos.zedia.proteger(card,false,{});
+}
+async function presentGodDefense(move,d,signal){
+ const target=cardElement(d.target),source=d.source?cardElement(d.source):null;
+ try{
+  if(d.kind==='viva'&&window.Efeitos?.zedia){
+   const zedia=cardElement(d.source),hit=move.hits.find(h=>h.recipient===d.target);
+   say('VIVA! · Zédia salvou '+state.cards.find(c=>c.id===d.target).name+' (1 PV).');
+   await Efeitos.zedia.viva(zedia,target,{...effectOptions(signal),de:d.from?cardElement(d.from):null,dano:hit?.damage||undefined,vida:1});
+  }else if(d.kind==='zediaImmune'&&window.Efeitos?.zedia){
+   const c=d.source&&state.cards.find(x=>x.id===d.source);
+   say('Zédia é imune a eliminação instantânea.');
+   await Efeitos.zedia.imune(target,source,{...effectOptions(signal),nome:c?M.deck[c.art].title||c.name:'Execução'});
+  }else if(d.kind==='ignored'&&window.Efeitos?.zeneerian){
+   // Até duas habilidades ignoradas por golpe, para a Presença não virar uma fila longa de efeitos.
+   if(move.defenses.filter(x=>x.kind==='ignored').indexOf(d)>1)return;
+   say("I'M GOD · "+d.name+' ignorada.');
+   await Efeitos.zeneerian.ignorar(target,source,{...effectOptions(signal),nome:String(d.name).toLocaleUpperCase('pt-BR')});
+  }
+ }catch(error){console.warn('Efeito dos deuses',error);}
 }
 function syncCelestialAuras(){
  const allies=fullEffects()&&state.phase==='active'?state.cards.filter(c=>c.hp&&c.status.some(e=>e.type==='celestial')):[];
@@ -477,7 +596,7 @@ function clearStoneEffects(){
  for(const card of stage.querySelectorAll('[data-battle-card]')) Efeitos.estatua.remover(card);
 }
 function clearOniAuras(){for(const item of oniAuras.values())item.aura.parar();oniAuras.clear();}
-function cancelTimers(){window.DdxFX?.clear();stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
+function cancelTimers(){clearGods();window.DdxFX?.clear();stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
 function say(text){
  const message=$('battle-message');if(message.textContent===text)return;
  message.textContent=text;
@@ -495,7 +614,7 @@ function openDialog(kind,title,body,actions=[]){
  dialogOwner=document.activeElement;
  dialog.dataset.kind=kind;
  dialogKind=kind;$('dialog-title').textContent=title;$('dialog-body').innerHTML=body;$('dialog-actions').replaceChildren();
- $('dialog-close').hidden=kind==='setup'||kind==='result';
+ $('dialog-close').hidden=kind==='setup'||kind==='result'||kind==='god';
  for(const action of actions){if(compact&&kind==='info'&&action.run===closeDialog)continue;const b=document.createElement('button');b.textContent=action.label;b.className=action.primary?'primary':'';b.addEventListener('click',action.run);$('dialog-actions').append(b);}
  if(!dialog.open){
   if(compact && kind!=='setup' && kind!=='result')dialog.show();
@@ -735,9 +854,9 @@ function renderQueue(){
 function render(){hideTip();drawInfo();queueMicrotask(syncSwitchAura);
  document.body.dataset.phase=state.phase;
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:3},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
- renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncKnightArmor();syncHypnosis();
+ renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
  syncTurnClock();
- $('red-alive').textContent=alive('red').length+'/4';$('blue-alive').textContent=alive('blue').length+'/4';
+ $('red-alive').textContent=alive('red').length+'/'+state.cards.filter(c=>c.team==='red').length;$('blue-alive').textContent=alive('blue').length+'/'+state.cards.filter(c=>c.team==='blue').length;
  $('pass-turn').disabled=state.phase!=='active'||state.paused||busy||selectedSupport!==null||isAutomatic()||!!M.pendingSupportReward(state);
  $('round').textContent='RODADA '+state.round;$('pause').disabled=state.phase!=='active';$('pause').textContent=state.paused?'Retomar':'Pausar';document.body.classList.toggle('paused',state.paused);
  const current=M.current(state);
@@ -886,7 +1005,7 @@ function perform(targetId,controller='player',mana){
  const magnum=M.prepareMagnum(actor),duel=M.prepareDuel(actor,victim),heart=actor.skill==='switch'&&!!actor.secondForm;
  const plan=magnum||duel||['switch','stone','fish','heal'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
  const planned=plan?.result||null,landed=!planned||planned.damage>0;
- const ownNumber=['combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
+ const ownNumber=['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
  let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null;
  target.classList.remove('tc-hit');
  function impact(){
@@ -904,7 +1023,7 @@ function perform(targetId,controller='player',mana){
   if(visuals&&!move.blocks.some(hit=>hit.recipient===targetId)&&!special&&!ownNumber&&!['celestial','hunt'].includes(victim.skill)&&result.damage>0&&actor.skill!=='protect'&&!move.reactions.some(hit=>hit.reaction==='revide'&&hit.recipient===targetId))effects.push(victim.skill==='book'?VaglarFX.damage(target,result.damage):FX.damage(target,result.damage,{sound:actor.name!=='Penxy'}));
   damageFx=Promise.all(effects);
   const formFall=move.formFalls?.[0];
-  say(formFall?formFall.fallen+' caiu · '+formFall.entered+' assume o lugar e perde a troca.':result.duel?'Duelista · '+actor.name+' tirou '+result.duel.dado+(result.duel.eliminou?' e '+victim.name+' sacou primeiro: '+actor.name+' eliminado!':' · resistiu ao saque do '+victim.name+'.'):
+  say(result.presence?'Presença · '+result.presence.map(d=>state.cards.find(c=>c.id===d.id).name+' −'+d.damage).join(' · '):formFall?formFall.fallen+' caiu · '+formFall.entered+' assume o lugar e perde a troca.':result.duel?'Duelista · '+actor.name+' tirou '+result.duel.dado+(result.duel.eliminou?' e '+victim.name+' sacou primeiro: '+actor.name+' eliminado!':' · resistiu ao saque do '+victim.name+'.'):
       move.defenses.some(d=>d.kind==='rearguard')?'Retaguarda · ataque anulado!':result.parried?'Parry · '+victim.name+' bloqueou o ataque!':result.dodged?victim.name+' esquivou!':
       result.magnum?'I Magnum · '+actor.name+' tirou '+result.magnum.dado+(result.magnum.eliminou?' · '+victim.name+' eliminado!':result.magnum.dado>=4?' · o tiro passou raspando.':' · sem efeito.'):
       result.rayvilin?'Oxtail · '+actor.name+' tirou '+result.rayvilin.dado+' no d6 · '+(result.rayvilin.petrificado?'alvo petrificado':'alvo resistiu'):
@@ -972,6 +1091,15 @@ function perform(targetId,controller='player',mana){
       const hit=finalMove?.hits.find(h=>h.target===id&&h.source===actor.id&&!h.reaction);
       return hit?.recipient===id?hit.damage:0;
      }});
+   }else if(visuals&&actor.skill==='immune'&&window.Efeitos?.zeneerian){
+    // Presença (v0.88.0): a onda de nanquim atinge todos os oponentes; esquiva e Parry falham.
+    say('Presença · Zeneerian atinge todos os oponentes.');
+    const foes=state.cards.filter(c=>c.hp&&c.team!==actor.team).sort((a,b)=>(b.id===targetId)-(a.id===targetId)||a.slot-b.slot);
+    const reacoes=foes.map(c=>c.status.some(e=>['stone','sleep','stun','hypnosis'].includes(e.type))?null:c.role==='Assassin'?'esquiva':c.role==='Fighter'&&M.profile(c).cardBadge?'parry':null);
+    let resolved=false;
+    await Efeitos.zeneerian.presenca(source,foes.map(c=>cardElement(c.id)).filter(Boolean),{...effectOptions(signal),dano:M.attackPower(state,actor),reacoes,
+     onImpacto:()=>{if(!resolved){resolved=true;impact();}}});
+    if(!resolved)impact();
    }else if(visuals&&actor.skill==='electric'&&window.Efeitos?.trovao3000W){
     say('3000 W · Eletric atingirá toda a equipe adversária.');
     const targets=state.cards.filter(c=>c.hp&&c.team!==actor.team&&(c.skill!=='aim'||actor.skill==='immune'||M.effectiveSpeed(actor)<=M.effectiveSpeed(c))).map(c=>cardElement(c.id)).filter(Boolean);
@@ -1066,7 +1194,7 @@ function perform(targetId,controller='player',mana){
  return true;
 }
 function finishMove(text,move){
- if((move?.hypnosisHits?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
+ if((move?.godFalls?.length||move?.hypnosisHits?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
   const signal=lockAction();
   render();if(text)say(text);
   presentMove(move,signal).catch(error=>console.warn('Efeito de combate',error)).finally(()=>finishAction(signal));
@@ -1448,7 +1576,7 @@ if(compact){
   }
  });
 }
-$('dialog-close').addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{if(dialogKind==='setup'||dialogKind==='result')e.preventDefault();});dialog.addEventListener('close',()=>{syncTurnClock();schedule();});
+$('dialog-close').addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{if(dialogKind==='setup'||dialogKind==='result'||dialogKind==='god')e.preventDefault();});dialog.addEventListener('close',()=>{syncTurnClock();schedule();});
 document.addEventListener('visibilitychange',()=>{hiddenPause=document.hidden;setPaused();});window.addEventListener('resize',fit);
 const turnTimer=document.createElement('span');
 turnTimer.id='turn-time';

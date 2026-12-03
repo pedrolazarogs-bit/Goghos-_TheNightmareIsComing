@@ -37,7 +37,7 @@ for(const [face,attackerDies] of [[1,false],[3,false],[4,true],[6,true]]){
  const r=M.attack(s,cav.id,sh.id,10,null,null,null,null,0,null,{face:2});assert.equal(r.dodged,false);assert(sh.hp<sh.maxHp);}
 // Zeneerian ignora o Duelista.
 {const s=battle(['Sheriff','Z-Zus','Elish','Zuri'],['Zeneerian','Endrik','Petra','DD-X']),sh=by(s,'Sheriff'),z=by(s,'Zeneerian');turnOf(s,z);
- assert.equal(M.prepareDuel(z,sh),null);const r=M.attack(s,z.id,sh.id,10);assert.equal(r.duel,undefined);assert.equal(sh.hp,0);}
+ assert.equal(M.prepareDuel(z,sh),null);const hp=sh.hp;const r=M.attack(s,z.id,sh.id,10);assert.equal(r.duel,undefined);assert.equal(sh.hp,Math.max(0,hp-100),'Presença (100) acerta sem Duelista');assert(z.hp>0);}
 // Cardume (DD-X) também é ataque: cai no Duelista.
 for(const [face,attackerDies] of [[2,false],[5,true]]){
  const s=battle(['Sheriff','Z-Zus','Elish','Zuri'],['DD-X','Endrik','Petra','Cavaleiro']),sh=by(s,'Sheriff'),dd=by(s,'DD-X');turnOf(s,dd);

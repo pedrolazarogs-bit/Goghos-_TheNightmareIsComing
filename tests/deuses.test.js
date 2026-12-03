@@ -1,0 +1,127 @@
+// v0.88.0: deuses primordiais (Zeneerian e Zédia) — só entram com os 3 Fragmentos Primordiais, que chegam junto com as cartas de apoio.
+const assert=require('node:assert/strict');
+const M=require('../js/penxy/battle.js');
+const S=require('../js/selecao/modelo.js');
+const idx=n=>M.roster.indexOf(n);
+const by=(s,id)=>s.cards.find(c=>c.id===id);
+
+// 1) Seleção: os deuses aparecem como DEUS e ninguém bane nem escolhe.
+{
+ for(const banimentos of [true,false]){
+  const st=S.create(M.deck,{banimentos});
+  for(const name of S.GODS){const i=idx(name);assert.equal(S.statusOf(st,i).type,'god');assert(!S.available(st).includes(i));}
+  assert.deepEqual(st.bans,[],'sem banimentos automáticos');
+  let guard=0;
+  while(st.phase==='draft'&&guard++<40){const t=S.current(st),i=S.botChoice(st,()=>0);assert(!S.GODS.includes(M.deck[i].name));assert(!S.act(st,t.seat.id,idx('Zeneerian')));assert(S.act(st,t.seat.id,i));}
+  const l=S.lineups(st);assert(![...l.blue,...l.red].some(i=>S.GODS.includes(M.deck[i].name)));
+ }
+ // O sorteio rápido da batalha também não escolhe deuses.
+ for(let k=0;k<20;k++){const q=M.create();assert(M.start(q,0,idx('Sam')));assert(!q.cards.some(c=>S.GODS.includes(c.name)));}
+}
+
+function battle(blue=['Elish','Zuri','Mike','Unicorn'],red=['Z-Zus','Endrik','DD-X','Eletric']){
+ const s=M.create();
+ assert(M.start(s,0,{blue:blue.map(idx),red:red.map(idx),player:'blue-0'}));
+ for(const c of s.cards){c.status=[];if(c.team==='blue')c.maxHp=c.hp=5000;}
+ s.blockedTurn='';
+ return s;
+}
+let clock=1;
+const pass=s=>{const r=M.pass(s,clock++);return r;};
+// Passa vezes até a condição valer (ou o limite).
+const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!=='active')return false;if(!pass(s))return cond();}return cond();};
+
+// 2) Os 3 fragmentos chegam com as cartas de apoio; com os 3, a partida espera a escolha do deus.
+{
+ const s=battle();s.fragmentChance=1;
+ assert.deepEqual({v:s.fragments.void,b:s.fragments.blue,r:s.fragments.red},{v:3,b:0,r:0});
+ assert(until(s,()=>s.fragments.blue===1),'1º fragmento junto com a carta de apoio');
+ assert.equal(s.supportRewards.filter(r=>r.claimed).length,1,'um fragmento por carta de apoio entregue');
+ assert(s.events.some(e=>/Fragmento Primordial 1\/3 para a equipe azul/.test(e.text)));
+ assert(until(s,()=>s.fragments.blue===3),'3 fragmentos');
+ assert.equal(s.fragments.void,0);assert.equal(s.fragments.red,0,'só equipes com jogador recebem cartas e fragmentos');
+ assert.deepEqual(s.godChoice,{team:'blue'});
+ assert.deepEqual(M.godOptions(s).map(o=>o.name),['Zeneerian','Zédia']);
+ assert.equal(M.pass(s,clock++),false,'a partida espera a escolha do deus');
+ const cur=M.current(s).id;
+ const r=M.summonGod(s,'zeneerian',clock++);
+ assert.equal(r.id,'blue-4');
+ const z=by(s,'blue-4');
+ assert.equal(z.name,'Zeneerian');assert.equal(z.maxHp,999);assert.equal(z.atk,100);assert.equal(z.speed,7);assert.equal(z.controller,'bot');assert(z.god);
+ assert(s.order.includes('blue-4'));assert.equal(M.current(s).id,cur,'a vez continua com quem estava');
+ assert.equal(s.godChoice,null);assert.equal(s.fragments.blue,0);assert.equal(s.fragments.void,0);
+ assert.equal(M.summonGod(s,'zedia',clock++),null,'só uma invocação');
+ // Com o deus em campo não aparecem fragmentos novos.
+ const before=s.supportRewards.length;s.supports.blue=[null,null,null];
+ until(s,()=>s.supportRewards.length>before);
+ assert.equal(s.fragments.blue+s.fragments.red+s.fragments.void,0);
+ // 3) Presença: 100 (ataque impresso) em todos os oponentes, sem esquiva, sem Parry, sem redução de dano, sem proteção nem Retaguarda.
+ for(const c of s.cards)if(c.team==='red'){c.maxHp=c.hp=2000;c.status=[];}
+ by(s,'red-0').link=null;
+ assert(until(s,()=>M.current(s).id==='blue-4'),'vez do Zeneerian');
+ const hp=Object.fromEntries(s.cards.filter(c=>c.team==='red').map(c=>[c.id,c.hp]));
+ const res=M.resolveHits(s,()=>M.attack(s,'blue-4','red-2',clock++,'bot'));
+ assert(res.result.presence,'ataque em área');
+ for(const id of Object.keys(hp))assert.equal(by(s,id).hp,hp[id]-100,'100 em '+by(s,id).name);
+ assert.equal(res.defenses.length,0,'sem esquiva nem Parry');
+ assert(res.hits.every(h=>h.presence));
+ assert(s.events.some(e=>/Zeneerian · Presença →/.test(e.text)));
+ // 4) O deus continua na equipe na rodada seguinte, restaurado.
+ for(const c of s.cards)if(c.team==='red')c.hp=1;
+ by(s,'blue-4').hp=500;
+ assert(until(s,()=>M.current(s).id==='blue-4'));
+ M.attack(s,'blue-4','red-0',clock++,'bot');
+ assert.equal(s.phase,'round-end');assert.equal(s.roundWinner,'blue');
+ M.continueRound(s,clock++);
+ assert.equal(by(s,'blue-4').hp,999,'deus restaurado na rodada nova');
+ // 5) Se o deus cair, os 3 fragmentos voltam ao vazio e ele sai da equipe na rodada seguinte.
+ // Um golpe fatal num Zeneerian atordoado (sem esquiva) derruba o deus.
+ const foe=s.cards.find(c=>c.name==='Endrik');
+ const sx=M.resolveHits(s,()=>{const t=by(s,'blue-4');t.hp=1;t.status=[{type:'stun',name:'Atordoado',source:foe.id,turns:2}];s.cursor=s.order.indexOf(foe.id);s.blockedTurn='';return M.attack(s,foe.id,'blue-4',clock++,'bot');});
+ assert.equal(by(s,'blue-4').hp,0,'Zeneerian caiu');
+ assert.equal(s.god,null);assert.deepEqual([s.fragments.void,s.fragments.blue,s.fragments.red],[3,0,0]);
+ assert(sx.godFalls.some(f=>f.id==='blue-4'));
+ assert(s.events.some(e=>/os 3 Fragmentos Primordiais voltam ao vazio/.test(e.text)));
+ for(const c of s.cards)if(c.team==='blue'&&c.id!=='blue-4')c.hp=1;
+ for(const c of s.cards)if(c.team==='red')c.hp=0;
+ s.phase='round-end';M.continueRound(s,clock++);
+ assert(!s.cards.some(c=>c.id==='blue-4'),'sem deus na rodada seguinte');
+}
+
+// 6) Zédia: aliados não são eliminados (VIVA!, ficam com 1 PV) e ela é imune a eliminação instantânea.
+{
+ const s=battle(['Elish','Zuri','Mike','Unicorn'],['Nully','Sheriff','Sarck','Endrik']);
+ s.fragments={void:0,blue:3,red:0,last:null};s.godChoice={team:'blue'};
+ assert.equal(M.summonGod(s,'zedia',clock++).name,'Zédia');
+ const zd=by(s,'blue-4');assert.equal(zd.maxHp,999);assert.equal(zd.atk,null);assert.equal(zd.speed,null);
+ assert(!s.order.includes('blue-4'),'sem velocidade, a Zédia não entra na fila (não age)');
+ const elish=by(s,'blue-0');elish.hp=50;
+ const nully=s.cards.find(c=>c.name==='Nully'),sheriff=s.cards.find(c=>c.name==='Sheriff');
+ // Corte comum fatal num aliado: VIVA.
+ s.cursor=s.order.indexOf(nully.id);s.blockedTurn='';
+ const v=M.resolveHits(s,()=>M.attack(s,nully.id,'blue-0',clock++,'bot',{face:3}));
+ assert.equal(elish.hp,1,'o aliado fica com 1 PV');
+ assert(v.defenses.some(d=>d.kind==='viva'&&d.source==='blue-4'&&d.target==='blue-0'));
+ // Katana com 6 (execução) na Zédia: imune.
+ s.cursor=s.order.indexOf(nully.id);s.blockedTurn='';
+ const k=M.resolveHits(s,()=>M.attack(s,nully.id,'blue-4',clock++,'bot',{face:6}));
+ assert.equal(zd.hp,999,'execução não elimina a Zédia');
+ assert(k.defenses.some(d=>d.kind==='zediaImmune'&&d.target==='blue-4'));
+ // Magnum do Sheriff com 1: imune.
+ s.cursor=s.order.indexOf(sheriff.id);s.blockedTurn='';
+ M.attack(s,sheriff.id,'blue-4',clock++,'bot',null,null,null,0,{face:1});
+ assert.equal(zd.hp,999,'Magnum não elimina a Zédia');
+ // Dano comum derruba a Zédia, e os aliados voltam a cair.
+ zd.hp=10;s.cursor=s.order.indexOf(nully.id);s.blockedTurn='';
+ M.attack(s,nully.id,'blue-4',clock++,'bot',{face:3});
+ assert.equal(zd.hp,0,'Zédia cai por dano');
+ assert.deepEqual([s.fragments.void,s.fragments.blue],[3,0],'fragmentos voltam ao vazio');
+}
+
+// 7) Sem carta de apoio entregue, não há fragmento; com chance zero, nenhum.
+{
+ const s=battle();s.fragmentChance=0;
+ until(s,()=>s.supportRewards.length>=3,300);
+ assert(s.supportRewards.length>=1);assert.equal(s.fragments.void,3);
+}
+console.log('PASS deuses: fora da seleção, 3 fragmentos com as cartas de apoio, escolha do deus, Presença de 100 em área, VIVA da Zédia, imunidade e volta dos fragmentos ao vazio.');

@@ -5,6 +5,12 @@ const rules=typeof module!=='undefined'&&module.exports?require('../lab/battle')
 const buildDeck=typeof module!=='undefined'&&module.exports?require('./profiles'):root.GoghosProfileDeck;
 const deck=buildDeck(rules.characters),roster=deck.map(c=>c.name),speed=deck.map(c=>c.speed);
 const SUPPORT_LIMIT=3,SUPPORT_INTERVAL=3;
+// v0.88.0 · Deuses primordiais (referência do autor): Zeneerian e Zédia não entram na seleção. Há só 3 Fragmentos
+// Primordiais na série inteira; eles chegam aleatoriamente junto com as cartas de apoio. Quem junta os 3 escolhe qual
+// deus invocar, e o deus entra na equipe dele. Se o deus cair, os 3 fragmentos voltam ao vazio.
+const GODS=Object.freeze({zeneerian:roster.indexOf('Zeneerian'),zedia:roster.indexOf('Zédia')});
+const GOD_ARTS=Object.freeze(Object.values(GODS).filter(i=>i>=0));
+const FRAGMENTS=3,FRAGMENT_CHANCE=1/3;
 const opposite=team=>team==='blue'?'red':'blue';
 function record(s,type,text,now){s.events.unshift({index:++s.sequence,type,text,ms:elapsed(s,now)});s.events.length=Math.min(s.events.length,1000);}
 function elapsed(s,now){return s.startedAt===null?0:Math.max(0,(s.endedAt??now)-s.startedAt);}
@@ -44,12 +50,39 @@ function advance(s,now){
   s.cursor=s.order.indexOf(next(s).id);
  }else{
   sortQueue(s,actor.id);
+  const delivered=s.supportRewards.length;
   rules.advance(s,now);
+  for(const reward of s.supportRewards.slice(delivered))if(reward.claimed)fragmentWithSupport(s,reward.team||'blue',now);
  }
  beginTurn(s,now);
 }
+// Sorteio do fragmento que acompanha uma carta de apoio entregue. Com o deus em campo, os fragmentos estão fundidos nele.
+function fragmentRoll(s){s.fragmentSeed=(Math.imul(1664525,s.fragmentSeed>>>0)+1013904223)>>>0;return s.fragmentSeed/4294967296;}
+function fragmentWithSupport(s,team,now){
+ const f=s.fragments;
+ if(!f||s.god||s.godChoice||f.void<=0||fragmentRoll(s)>=(s.fragmentChance??FRAGMENT_CHANCE))return false;
+ f.void--;f[team]++;f.last={team,count:f[team],sequence:s.sequence+1};s.revision++;
+ record(s,'fragmento','Fragmento Primordial '+f[team]+'/'+FRAGMENTS+' para a equipe '+(team==='blue'?'azul':'vermelha')+', junto com a carta de apoio.',now);
+ if(f[team]>=FRAGMENTS){s.godChoice={team};record(s,'fragmento','Os 3 Fragmentos Primordiais estão juntos: escolha qual deus invocar.',now);}
+ return true;
+}
+function godOptions(s){return s.godChoice?Object.entries(GODS).filter(([,art])=>art>=0).map(([key,art])=>({key,art,name:deck[art].name})):[];}
+// O jogador que juntou os fragmentos escolhe o deus; ele entra na equipe como um quinto personagem (bot) e age pela velocidade.
+function summonGod(s,key,now){
+ const choice=s.godChoice,art=GODS[key];
+ if(!choice||!(art>=0)||!Number.isFinite(now)||s.phase!=='active')return null;
+ const team=choice.team,id=team+'-4';
+ s.fragments[team]=0;s.godChoice=null;
+ s.god={team,art,key,id};
+ s.cards=s.cards.filter(c=>c.id!==id);
+ const god=makeCard(s,team,4,art);
+ s.cards.push(god);
+ const keep=current(s)?.id;sortQueue(s,keep);
+ s.revision++;record(s,'deus',god.name+' foi invocado pela equipe '+(team==='blue'?'azul':'vermelha')+' com os 3 Fragmentos Primordiais.',now);
+ return {id,team,key,name:god.name};
+}
 function pass(s,now){
- if(s.phase!=='active'||s.paused||rules.pendingSupportReward(s)||!Number.isFinite(now))return false;
+ if(s.phase!=='active'||s.paused||rules.pendingSupportReward(s)||s.godChoice||!Number.isFinite(now))return false;
  if(automaticTurn(s)){
   const actor=current(s),target=markedTarget(s,actor);
   if(target){
@@ -115,21 +148,26 @@ function setupRound(s,now){
  s.celestialUsed=[];
  s.zuriUsed=[];
  s.haunt=null;
- s.cards=['blue','red'].flatMap(team=>s.lineups[team].map((art,i)=>{
-  const c=deck[art],id=team+'-'+i;
-  const baseAtk=c.baseAtk??(c.skill==='sharpen'?120:null);
-  const f=c.skill==='switch'&&c.secondForm;
-  return {id,team,slot:i,art,name:c.name,role:c.role,skill:c.skill,speed:c.speed,hp:c.maxHp,maxHp:c.maxHp,
-   ...(c.role==='Mago'?{mana:3}:{}),baseAtk,hits:c.hits,atk:baseAtk===null?null:baseAtk*c.hits,status:[],souls:0,
-   // A segunda forma começa na reserva com a vida cheia da própria carta.
-   ...(f?{reserveHp:f.maxHp,reserveForm:{name:f.name,role:f.role,maxHp:f.maxHp,baseAtk:f.baseAtk,hits:f.hits,atk:f.baseAtk*f.hits,speed:f.speed}}:{}),
-   controller:s.singlePlayer?(rules.humans(s).includes(id)?'player':'bot'):null};
- }));
+ s.cards=['blue','red'].flatMap(team=>s.lineups[team].map((art,i)=>makeCard(s,team,i,art)));
+ // O deus invocado continua na equipe nas rodadas seguintes (restaurado como os outros) até cair.
+ if(s.god)s.cards.push(makeCard(s,s.god.team,4,s.god.art));
  s.openingMarks=s.cards.filter(c=>['hunt','stone','book'].includes(c.skill)).map(c=>assignMark(s,c,now)).filter(Boolean);
  sortQueue(s);s.lastStrike=[];s.blockedTurn='';s.draw=false;
  s.speedActed=[];s.speedCycle=1;s.turnNumber++;s.cursor=0;s.last=null;s.roundWinner=null;s.phase='active';s.paused=false;s.revision++;
 }
-function create(singlePlayer=true){return {...rules.create({seed:Math.floor(Math.random()*4294967296)}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[]};}
+function makeCard(s,team,i,art){
+ const c=deck[art],id=team+'-'+i;
+ const baseAtk=c.baseAtk??(c.skill==='sharpen'?120:null);
+ const f=c.skill==='switch'&&c.secondForm;
+ return {id,team,slot:i,art,name:c.name,role:c.role,skill:c.skill,speed:c.speed,hp:c.maxHp,maxHp:c.maxHp,
+  ...(c.role==='Mago'?{mana:3}:{}),baseAtk,hits:c.hits,atk:baseAtk===null?null:baseAtk*c.hits,status:[],souls:0,
+  // A segunda forma começa na reserva com a vida cheia da própria carta.
+  ...(f?{reserveHp:f.maxHp,reserveForm:{name:f.name,role:f.role,maxHp:f.maxHp,baseAtk:f.baseAtk,hits:f.hits,atk:f.baseAtk*f.hits,speed:f.speed}}:{}),
+  ...(GOD_ARTS.includes(art)?{god:true}:{}),
+  controller:s.singlePlayer?(rules.humans(s).includes(id)?'player':'bot'):null};
+}
+function create(singlePlayer=true){const seed=Math.floor(Math.random()*4294967296);return {...rules.create({seed}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[],
+ fragments:{void:FRAGMENTS,blue:0,red:0,last:null},fragmentSeed:(seed^0x9e3779b9)>>>0,god:null,godChoice:null};}
 function start(s,now,choice){
  if(s.phase!=='ready'||!Number.isFinite(now))return false;
  let lineups=choice||s.lineups,draft=null;
@@ -142,7 +180,7 @@ function start(s,now,choice){
   lineups={blue:choice.blue,red:choice.red};draft=choice.draft||null;
  }else if(s.singlePlayer){
   if(!Number.isInteger(choice)||choice<0||choice>=roster.length)return false;
-  const pool=roster.map((_,index)=>index).filter(index=>index!==choice);
+  const pool=roster.map((_,index)=>index).filter(index=>index!==choice&&!GOD_ARTS.includes(index));
   const bots=Array.from({length:7},()=>{
    const index=Math.floor(Math.random()*pool.length);
    return pool.splice(index,1)[0];
@@ -166,7 +204,7 @@ function automaticTurn(s){
  return !!(s.phase==='active'&&!s.blockedTurn&&c?.hp&&(c.skill==='book'||c.skill==='stone'&&markedTarget(s,c)));
 }
 function canAct(s,actor,id,controller){
- return s.phase==='active'&&!s.paused&&!rules.pendingSupportReward(s)&&actor&&actor.id===id&&actor.hp>0&&
+ return s.phase==='active'&&!s.paused&&!rules.pendingSupportReward(s)&&!s.godChoice&&actor&&actor.id===id&&actor.hp>0&&
   !s.blockedTurn&&!automaticTurn(s)&&(!s.singlePlayer||actor.controller===controller);
 }
 function effectiveSpeed(c){return c.speed===null?null:Math.min(9,c.speed+(c.starSpeed||0))+(c.status.find(e=>e.type==='slow')?.speedDelta||0);}
@@ -261,10 +299,16 @@ function survivesFatal(s,c){
  // A fatal hit must defeat Sarck before Jumpscare can react.
  return c.skill!=='immune'&&c.skill!=='scare'&&(c.lease||allyWith(s,c,'immortal')||c.skill==='oni');
 }
-function eliminate(s,victim,source,now,expiry=false){
+function eliminate(s,victim,source,now,expiry=false,fromDamage=false){
  if(!victim.hp)return;
+ // Zédia (v0.88.0): imune a eliminação instantânea (Jumpscare, Devorador, Duelista...). Só cai por dano.
+ if(victim.skill==='immortal'&&!fromDamage&&!expiry&&source!==victim){zediaImmune(s,victim,source,now);return;}
  if(!expiry&&survivesFatal(s,victim)){
-  if(!victim.lease&&!allyWith(s,victim,'immortal'))victim.lease=s.turnNumber+(victim.skill==='oni'?4:2);
+  const zedia=allyWith(s,victim,'immortal');
+  // VIVA!: o aliado ia ser eliminado e a Zédia não deixa (fica com 1 PV).
+  if(zedia)moveCollectors.get(s)?.defenses.push({kind:'viva',source:zedia.id,target:victim.id,from:source?.id||null,damage:victim.hp});
+  if(zedia)record(s,'VIVA',zedia.name+' salvou '+victim.name+': fica com 1 PV.',now);
+  if(!victim.lease&&!zedia)victim.lease=s.turnNumber+(victim.skill==='oni'?4:2);
   victim.hp=1;return;
  }
  // v0.79.0: quando uma forma do Dashow Only cai e a outra tem vida na reserva, a outra assume o lugar e a troca acaba.
@@ -297,13 +341,23 @@ function eliminate(s,victim,source,now,expiry=false){
   c.status=c.status.filter(e=>!(e.source===victim.id&&['stone','guitar','hypnosis','book'].includes(e.type)));
  }
  record(s,'eliminação',victim.name+' foi eliminado.',now);
+ // O deus caiu: os 3 Fragmentos Primordiais voltam ao vazio e podem ser encontrados de novo com as cartas de apoio.
+ if(victim.god&&s.god?.id===victim.id){
+  s.god=null;s.fragments={void:FRAGMENTS,blue:0,red:0,last:null};
+  moveCollectors.get(s)?.godFalls?.push({id:victim.id,name:victim.name});
+  record(s,'fragmento',victim.name+' caiu: os 3 Fragmentos Primordiais voltam ao vazio.',now);
+ }
  if(victim.skill==='shark'&&source?.hp&&source.team!==victim.team&&source.skill!=='immune'&&roll(s,victim,now)<=2)
   eliminate(s,source,victim,now);
+}
+function zediaImmune(s,victim,source,now){
+ moveCollectors.get(s)?.defenses.push({kind:'zediaImmune',source:source?.id||null,target:victim.id});
+ record(s,'Imune',victim.name+' é imune a eliminação instantânea'+(source?' ('+source.name+')':'')+'.',now);
 }
 // Capture resolved recipients only for the action being presented, including area and end-of-turn damage.
 const moveCollectors=new WeakMap();
 function resolveHits(s,action){
- const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[]};moveCollectors.set(s,move);
+ const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[]};moveCollectors.set(s,move);
  try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){
@@ -326,17 +380,19 @@ function finishStrike(s,recipients,now){
  }
  s.lastStrike=[...recipients];
 }
-function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,burn=false,hypnosis=false,stoneExecution=false,bookExecution=false,strike,followUp=false}={}){
+function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,burn=false,hypnosis=false,presence=false,stoneExecution=false,bookExecution=false,strike,followUp=false}={}){
  if(!target.hp)return 0;
- const victim=recipient(s,target);
- if(victim.skill==='rearguard'&&source?.role==='Assassin'&&(basic||execution)){
+ // Presença do Zeneerian (I'm God): ignora as habilidades dos outros, então não há proteção do Z-Zus nem Retaguarda.
+ const victim=presence?target:recipient(s,target);
+ if(execution&&victim.skill==='immortal'){zediaImmune(s,victim,source,now);return 0;}
+ if(!presence&&victim.skill==='rearguard'&&source?.role==='Assassin'&&(basic||execution)){
   moveCollectors.get(s)?.defenses.push({kind:'rearguard',source:source.id,target:victim.id,damage:amount});
   record(s,'Retaguarda',victim.name+' anulou o ataque de '+source.name+'.',now);
   return 0;
  }
  const before=victim.hp;
  // A hipnose do Barn é dano fixo: não sofre redução de dano.
- const reduction=hypnosis||victim.skill==='armor'&&!basic?0:profileOf(victim).damageReduction||0;
+ const reduction=hypnosis||presence||victim.skill==='armor'&&!basic?0:profileOf(victim).damageReduction||0;
  let damage=execution?before:Math.max(0,amount);
  if(basic){
   const strike={...source,atk:amount+(followUp?0:source.starDamage||0)+(source.skill==='oni'&&source.lease?30:0)};
@@ -344,12 +400,13 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,
  }
  const incoming=damage;
  if(!execution&&reduction)damage=Math.round(damage*(100-Math.round(reduction*100))/100);
- if(damage>=before)eliminate(s,victim,source,now);
+ if(damage>=before)eliminate(s,victim,source,now,false,!execution);
  else victim.hp-=damage;
  const lost=before-victim.hp;
  if(damage>0)strike?.add(victim.id);
  const event={target:target.id,recipient:victim.id,damage:lost,source:source?.id,burn};
  if(hypnosis)event.hypnosis=true;
+ if(presence)event.presence=true;
  if(victim.skill==='oni'&&damage>=before&&victim.hp===1&&victim.lease)event.oniBlocked=true;
  if(stoneExecution)event.stoneExecution=true;
  if(bookExecution)event.bookExecution=true;
@@ -479,6 +536,8 @@ function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRol
   if(!settleRound(s,now))advance(s,now);
   return {actor:actor.id,target:target.id,damage:0,dodged:false,parried:false,defeated:false,duel:{dado:drawn.dado,eliminou:drawn.eliminou},attackerDefeated:!actor.hp,roundWinner:s.roundWinner,winner:s.winner};
  }
+ // Presença (Zeneerian, v0.88.0): o ataque atinge todos os oponentes de uma vez, sem esquiva e sem Parry.
+ if(actor.skill==='immune')return presenceAttack(s,actor,target,now);
  const neighbors=actor.skill==='air'?airNeighbors(s,actor,target):[];
  const before=target.hp,strike=new Set();
  const dodged=assassinDodges(s,actor,target,now);
@@ -549,6 +608,26 @@ function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRol
  record(s,'ataque',actor.name+' → '+target.name+' · '+outcome,now);
  if(!settleRound(s,now))advance(s,now);
  return {actor:actor.id,target:target.id,damage,dodged,parried:parried&&!damage,defeated:!target.hp,rayvilin,magnum:magnumShot,fury,roundWinner:s.roundWinner,winner:s.winner};
+}
+const PRESENCE_IGNORES=Object.freeze(['scare','fire','rearguard','armor','duel','protect','shark']);
+function presenceAttack(s,actor,target,now){
+ const foes=living(s).filter(c=>c.team!==actor.team&&participant(s,c)).sort((a,b)=>(a.id===target.id?-1:0)-(b.id===target.id?-1:0)||a.slot-b.slot);
+ const strike=new Set(),total=attackPower(s,actor),before=target.hp,dealt=[];
+ for(const foe of foes){
+  if(!foe.hp)continue;
+  const lost=hit(s,actor,foe,total,now,{presence:true,strike});dealt.push({id:foe.id,damage:lost,defeated:!foe.hp});
+  // I'm God: as habilidades que reagiriam ao golpe (ou o protegeriam) são ignoradas.
+  if(PRESENCE_IGNORES.includes(foe.skill)&&(foe.skill!=='shark'||!foe.hp)&&(foe.skill!=='protect'||foe.link))
+   moveCollectors.get(s)?.defenses.push({kind:'ignored',source:foe.id,target:actor.id,name:deck[foe.art].title});
+ }
+ // Um apoio de reforço armado no Zeneerian vale para a Presença inteira e é gasto uma vez.
+ const boost=[...Object.values(s.supports).flat(),...s.supportEffects].find(slot=>slot?.status==='armed'&&slot.targetId===actor.id&&rules.supportCards.find(c=>c.id===slot.id)?.effect==='boost');
+ if(boost){boost.status='spent';s.supportEffects=s.supportEffects.filter(e=>e.status==='armed');}
+ finishStrike(s,strike,now);
+ s.last=actor.id;s.revision++;
+ record(s,'ataque',actor.name+' · Presença → '+dealt.map(d=>byId(s,d.id).name+' '+d.damage).join(', ')+' PV.',now);
+ if(!settleRound(s,now))advance(s,now);
+ return {actor:actor.id,target:target.id,damage:Math.max(0,before-target.hp),dodged:false,parried:false,defeated:!target.hp,presence:dealt,roundWinner:s.roundWinner,winner:s.winner};
 }
 function options(s,c,controller){
  if(!canAct(s,current(s),c?.id,controller))return [];
@@ -644,6 +723,6 @@ function activateSupport(s,i,id,now){
 }
 function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s,now);beginTurn(s,now);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
-const api=Object.freeze({...rules,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,GODS,FRAGMENTS,FRAGMENT_CHANCE,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

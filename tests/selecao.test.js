@@ -20,14 +20,15 @@ assert.equal(S.TURN_MS,15000);
 
 // Validação das ações.
 const s=S.create(M.deck);
-assert.equal(S.available(s).length,M.deck.length);
+assert.equal(S.available(s).length,M.deck.length-2,'os dois deuses ficam fora da seleção (v0.88.0)');
 assert.equal(S.current(s).seat.id,'red-0');
 assert.equal(S.act(s,'blue-0',0),false,'Só o lugar da vez age');
 assert.equal(S.act(s,'red-0',-1),false);
 assert.equal(S.act(s,'red-0',1.5),false);
 assert.equal(S.act(s,'red-0',M.deck.length),false);
 const strongest=S.botChoice(s,()=>0);
-assert.equal(M.deck[strongest].name,'Zeneerian','Os bots começam pelos personagens mais fortes');
+assert.equal(strongest,S.available(s).sort((a,b)=>s.power[b]-s.power[a]||a-b)[0],'Os bots começam pelos personagens mais fortes');
+assert.notEqual(M.deck[strongest].name,'Zeneerian','deuses fora da seleção');
 assert(S.act(s,'red-0',strongest,'bot'));
 assert.deepEqual(S.statusOf(s,strongest),{type:'ban',seat:S.seatById('red-0')});
 assert(!S.available(s).includes(strongest));
