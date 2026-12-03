@@ -1,12 +1,14 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.87.0 — Hipnose do Barn**
+**v0.88.0 — Deuses primordiais**
+
+**Os deuses chegaram.** Zeneerian e Zédia saem da seleção e só entram na batalha com os 3 Fragmentos Primordiais, que chegam ao acaso junto com as cartas de apoio e ficam na bandeja embaixo da tela. Com os 3, escolha qual deus invocar: o Zeneerian ataca todos os oponentes de uma vez com a Presença, e a Zédia não deixa os aliados caírem (VIVA!). Se o deus cair, os fragmentos voltam ao vazio.
 
 **Barn hipnotiza.** Efeitos novos da Hipnose, e agora o hipnotizado sofre 120 de dano fixo (o ataque impresso do Barn) a cada vez do Barn.
 
 [Jogar a arena no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/arena-batalha.html) · [Abrir o jogo pelo menu](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/index.html?menu=1)
 
-**Sem banimentos.** Na pergunta do modo, marque “Pular banimentos” para ir direto às escolhas, com Zeneerian e Zédia já banidos (ou use `?banimentos=0`). Modo temporário.
+**Sem banimentos.** Na pergunta do modo, marque “Pular banimentos” para ir direto às escolhas (ou use `?banimentos=0`). Modo temporário.
 
 **Chama v3.1.** Fire Ball e Esquentadinho em estilo mangá: cut-in com o rosto do Chama, faixa com o nome do golpe e “BOOOM!!”, com o fogo macio da animação original contornando por igual a moldura da carta que queima.
 
@@ -78,7 +80,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.87.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.88.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

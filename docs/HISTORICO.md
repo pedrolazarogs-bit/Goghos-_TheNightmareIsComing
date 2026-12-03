@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## v0.88.0 — Deuses primordiais e Fragmentos Primordiais
+
+- **Zeneerian e Zédia agora são os deuses do jogo.** Não aparecem na seleção (a grade mostra os dois com o selo **DEUS**, “3 fragmentos”) e só entram na batalha quando uma equipe junta os **3 Fragmentos Primordiais**.
+- **Fragmentos:** existem só 3 em toda a série. Eles chegam ao acaso **junto com as cartas de apoio**, com 1 chance em 3 por carta entregue. Por isso só a equipe de um jogador recebe fragmentos (os bots não ganham cartas de apoio). Os fragmentos ficam na **bandeja no meio, embaixo da tela**, com a arte nova do Fragmento Primordial. Cada fragmento novo toca o efeito do Zeneerian na carta da bandeja.
+- **Escolha do deus:** com os 3 juntos, a partida pausa numa janela no centro da tela com as duas cartas impressas, e o jogador escolhe **Invocar Zeneerian** ou **Invocar Zédia**. Não dá para fechar a janela sem escolher. O deus entra como **5ª carta da equipe**, no fundo da fila (controlado pelo bot), com o efeito de invocação. Ele continua nas rodadas seguintes, restaurado como os outros. Só há um deus em campo por vez, e enquanto ele estiver vivo não aparecem fragmentos novos. **Se o deus cair, os 3 fragmentos voltam ao vazio** e podem ser encontrados de novo.
+- **Zeneerian** (números da carta impressa: 999 de vida, 100 de ataque, velocidade 7, fôlego 12): a **Presença** atinge todos os oponentes de uma vez, sem esquiva, sem Parry e sem redução de dano. Ela também ignora proteção, Retaguarda, Duelista, fogo, Sarck e o tubarão; a interface mostra quais habilidades foram ignoradas.
+- **Zédia** (999 de vida, sem ataque, sem velocidade e fôlego 0, como na carta impressa): não age. Enquanto ela estiver viva, **os aliados, exceto Sarck, não podem ser eliminados**: o golpe fatal os deixa com 1 PV, com o efeito **VIVA!**. Ela é **imune a eliminação instantânea** (execução da katana, Magnum do Sheriff), mas cai com dano comum.
+- **Pular banimentos** deixou de banir Zeneerian e Zédia automaticamente, porque agora eles já ficam fora da seleção.
+- A fila da perspectiva ganhou a 5ª posição (gerada por `scripts/perspectiva-filas.py`) para a carta do deus.
+- Testes novos: `tests/deuses.test.js` e `scripts/check-deuses-browser.js` (`npm run test:deuses`).
+
 ## v0.87.0 — Hipnose do Barn
 
 - **Efeitos novos do Barn (Hipnose)**, no estilo mangá: cut-in com o rosto do Barn, pêndulo, espirais e olhos hipnotizados no alvo, que fica com as espirais e o emblema de hipnose enquanto estiver preso. Desfazer a hipnose ou trocar de alvo faz o antigo acordar com o efeito de libertação.

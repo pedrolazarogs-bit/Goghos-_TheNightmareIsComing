@@ -15,11 +15,13 @@
 .single-player-arena .team.blue .combat-card[data-depth="1"]{left:166.1px;top:32.0px;width:185.4px;height:308.9px;z-index:13}
 .single-player-arena .team.blue .combat-card[data-depth="2"]{left:281.0px;top:54.1px;width:156.8px;height:261.4px;z-index:12}
 .single-player-arena .team.blue .combat-card[data-depth="3"]{left:365.3px;top:70.3px;width:135.9px;height:226.6px;z-index:11}
+.single-player-arena .team.blue .combat-card[data-depth="4"]{left:429.8px;top:82.7px;width:119.9px;height:199.9px;z-index:10}
 .single-player-arena .team.red{left:869.5px;top:341.5px;width:417.0px;height:308.4px}
 .single-player-arena .team.red .combat-card[data-depth="0"]{left:232.0px;top:0.0px;width:185.0px;height:308.4px;z-index:14}
 .single-player-arena .team.red .combat-card[data-depth="1"]{left:126.5px;top:26.1px;width:151.4px;height:252.3px;z-index:13}
 .single-player-arena .team.red .combat-card[data-depth="2"]{left:53.5px;top:44.2px;width:128.1px;height:213.5px;z-index:12}
 .single-player-arena .team.red .combat-card[data-depth="3"]{left:0.0px;top:57.4px;width:111.0px;height:185.0px;z-index:11}
+.single-player-arena .team.red .combat-card[data-depth="4"]{left:-40.9px;top:67.5px;width:98.0px;height:163.3px;z-index:10}
 /* Área de clique no formato da carta (o botão em si não recebe o ponteiro). Teclado e leitores de tela continuam no botão. */
 .single-player-arena .team .combat-card{pointer-events:none}
 .single-player-arena .team .combat-card>.card-hit{position:absolute;left:10.35%;top:13.44%;width:79.30%;height:79.45%;clip-path:polygon(50.0% 0.0%,74.1% 10.8%,86.9% 10.1%,92.0% 16.5%,99.9% 21.3%,91.9% 31.0%,91.9% 50.0%,91.9% 62.6%,97.5% 69.0%,94.3% 72.2%,98.1% 82.3%,96.8% 82.5%,86.5% 81.8%,76.2% 88.4%,69.3% 87.8%,50.3% 100.0%,48.9% 99.6%,30.9% 87.8%,23.7% 88.4%,13.4% 81.8%,2.0% 82.4%,5.8% 72.2%,2.5% 69.0%,8.1% 62.6%,8.1% 50.0%,8.1% 31.0%,0.2% 21.2%,8.1% 16.4%,13.1% 10.1%,25.8% 10.8%);pointer-events:auto;cursor:pointer}

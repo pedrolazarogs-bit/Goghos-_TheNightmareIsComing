@@ -25,13 +25,15 @@ async function newPage(browser){
    if(shots)await page.screenshot({path:shots+'/sem-bans-modo.png'});
    await page.locator('.sel-modo [data-modo="solo"]').click();
    const s=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
-   assert.equal(s.turn.type,'pick');assert.equal(s.bans.length,2);
-   for(const name of ['Zeneerian','Zédia'])assert.equal(await page.locator('.sel-pick[aria-label^="'+name+', banido"]').count(),1,name+' banido automaticamente');
+   assert.equal(s.turn.type,'pick');assert.equal(s.bans.length,0);
+   // v0.88.0: os deuses ficam fora da seleção (selo DEUS) e ninguém é banido automaticamente.
+   for(const name of ['Zeneerian','Zédia'])assert.equal(await page.locator('.sel-pick[aria-label^="'+name+', deus"]').count(),1,name+' marcado como deus');
+   assert.equal(await page.locator('.sel-pick[aria-label*=", banido"]').count(),0,'sem banidos automáticos');
    assert(await page.locator('#selecao.sel-sem-bans').count(),'áreas de banidos ocultas');
    assert.equal(await page.locator('.sel-bans.red').evaluate(e=>getComputedStyle(e).visibility),'hidden');
    if(shots){await page.waitForTimeout(600);await page.screenshot({path:shots+'/sem-bans-escolha.png'});}
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   pergunta do modo: "Pular banimentos" começa nas escolhas com Zeneerian e Zédia banidos');
+   console.log('ok   pergunta do modo: "Pular banimentos" começa nas escolhas, sem banidos e com Zeneerian e Zédia como deuses');
   }
   // 2) Pelo endereço, até a batalha: oito escolhas, nenhum banido.
   {
@@ -39,13 +41,13 @@ async function newPage(browser){
    await acelerarSelecao(page);
    await page.goto(arena+(arena.includes('?')?'&':'?')+'jogadores=1&banimentos=0');
    const r=await concluirSelecao(page,{personagem:['Chama','Sam','Linix','Elish']});
-   assert.deepEqual(r.bans.map(b=>b.index).length,2);
+   assert.deepEqual(r.bans,[],'sem banidos');
    const b=await page.evaluate(()=>GoghosBattle.snapshot());
    assert.equal(b.cards.length,8);assert.equal(new Set(b.cards.map(c=>c.name)).size,8);
    const escolha=r.history.find(h=>h.seat==='blue-2').name;
    assert.equal(b.cards.find(c=>c.id==='blue-2').name,escolha,'o jogador joga com o que escolheu');
    assert(!b.cards.some(c=>['Zeneerian','Zédia'].includes(c.name)),'Zeneerian e Zédia fora da partida');
-   assert(b.events.some(e=>e.text==='Banidos: Zeneerian, Zédia.'),'registro dos banidos');
+   assert(!b.events.some(e=>/^Banidos:/.test(e.text)),'nenhum banido no registro');
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   ?banimentos=0: oito escolhas e batalha sem Zeneerian e Zédia');
   }
@@ -58,6 +60,6 @@ async function newPage(browser){
    assert.equal(await page.evaluate(()=>GoghosSelecaoTela.snapshot().turn.type),'ban');
    await page.close();
   }
-  console.log('PASS sem banimentos: opção na pergunta do modo (Zeneerian e Zédia banidos), ?banimentos=0 e padrão com banimentos.');
+  console.log('PASS sem banimentos: opção na pergunta do modo (sem banidos; Zeneerian e Zédia são deuses), ?banimentos=0 e padrão com banimentos.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

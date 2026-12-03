@@ -411,7 +411,7 @@ function godFlow(){
 function askGod(){
  const team=state.godChoice?.team;if(!team||dialog.open)return;
  const two=M.humanTeams(state).length>1,options=M.godOptions(state);
- const card=o=>{const p=M.deck[o.art];return '<figure class="god-option"><img alt="" src="'+(p.face||p.image)+'"><figcaption><b>'+escape(o.name)+'</b><small>'+escape(p.title)+' · '+escape(p.description)+'</small></figcaption></figure>';};
+ const card=o=>{const p=M.deck[o.art];return '<figure class="god-option"><img alt="" src="'+(p.image||p.face)+'"><figcaption><b>'+escape(o.name)+'</b><small>'+escape(p.title)+' · '+escape(p.description)+'</small></figcaption></figure>';};
  openDialog('god','Os 3 Fragmentos Primordiais',
   '<p>'+(two?'A equipe '+teamName(team)+' juntou':'Você juntou')+' os 3 Fragmentos Primordiais. Escolha qual deus invocar: ele entra na batalha na equipe '+teamName(team)+'. Se ele cair, os fragmentos voltam ao vazio.</p><div class="god-options">'+options.map(card).join('')+'</div>',
   options.map((o,i)=>({label:'Invocar '+o.name,primary:i===0,run:()=>summon(o.key)})));
@@ -425,7 +425,7 @@ async function summon(key){
  const signal=lockAction();
  render();
  const card=cardElement(r.id),fx=godFx(r.id);
- say(r.name+' foi invocado!');
+ say(r.name+(key==='zedia'?' foi invocada!':' foi invocado!'));
  try{
   if(card&&fx&&fullEffects()){
    if(key==='zeneerian')await fx.invocar(card,{...effectOptions(signal),fragmentos:fragments});
@@ -617,7 +617,7 @@ function openDialog(kind,title,body,actions=[]){
  $('dialog-close').hidden=kind==='setup'||kind==='result'||kind==='god';
  for(const action of actions){if(compact&&kind==='info'&&action.run===closeDialog)continue;const b=document.createElement('button');b.textContent=action.label;b.className=action.primary?'primary':'';b.addEventListener('click',action.run);$('dialog-actions').append(b);}
  if(!dialog.open){
-  if(compact && kind!=='setup' && kind!=='result')dialog.show();
+  if(compact && kind!=='setup' && kind!=='result' && kind!=='god')dialog.show();
   else dialog.showModal();
  }
  syncTurnClock();

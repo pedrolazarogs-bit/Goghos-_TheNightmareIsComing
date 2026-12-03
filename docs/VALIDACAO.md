@@ -1,3 +1,23 @@
+# v0.88.0
+
+- `node tests/deuses.test.js`:
+  - Seleção: os deuses aparecem como DEUS, ninguém os bane nem escolhe (com e sem banimentos), e não há banimento automático. O sorteio rápido da batalha também não escolhe deuses.
+  - Fragmentos: chegam um por carta de apoio entregue, só para a equipe do jogador. Com os 3, a partida espera a escolha (passar a vez é recusado).
+  - Invocação do Zeneerian: entra como `blue-4` com 999/100/7, controlado pelo bot, e a vez continua com quem estava. Só há uma invocação. Com o deus em campo não aparecem fragmentos.
+  - Presença: tira exatamente 100 de cada um dos 4 oponentes, sem defesas e com o golpe marcado como Presença.
+  - O deus continua na rodada seguinte restaurado (999). Quando cai, os 3 fragmentos voltam ao vazio e ele sai da equipe na rodada seguinte.
+  - Zédia: 999 de vida, sem ataque e sem velocidade, fora da fila. O VIVA! deixa o aliado com 1 PV. Katana com 6 e Magnum não a eliminam. Dano comum a derruba, e os fragmentos voltam ao vazio.
+  - Com chance zero, nenhum fragmento.
+  - Arena: scripts e chaves novas, 5ª posição da fila e artes dos deuses e do fragmento.
+- `node scripts/check-sem-banimentos-browser.js` (atualizado): com “Pular banimentos”, Zeneerian e Zédia aparecem como deuses, ninguém é banido e o registro não lista banidos.
+- `node scripts/check-deuses-browser.js`:
+  - Zeneerian: a bandeja aparece no meio, embaixo, com 2/3. O 3º fragmento chega com a carta de apoio (o efeito toca na carta da bandeja) e abre a escolha centralizada com os dois deuses. A escolha não tem botão de fechar e o Esc não a descarta. A invocação recebe os 3 fragmentos da bandeja. A carta entra na posição 4 da fila com a aura, e a bandeja mostra “Zeneerian em campo”. Na vez dele, a Presença recebe os 4 oponentes e o registro mostra o golpe.
+  - Zédia: a invocação abençoa os 3 aliados, exceto Sarck. A auréola fica nos aliados certos, a carta entra na posição 4 e fica fora da fila. O registro diz “Zédia foi invocada”. Com os aliados a 1 PV, o primeiro golpe fatal dispara o VIVA! e ninguém protegido cai.
+  - Nenhum erro no console nos dois casos.
+- Conferido por captura de tela: a bandeja com 2/3 e 3/3, a janela de escolha com as duas cartas impressas, as invocações, a Presença com −100 nos quatro oponentes e as auréolas da Zédia.
+- `tests/selecao.test.js`, `tests/sem_banimentos.test.js`, `tests/cartas_virgens.test.js` e `tests/sheriff.test.js` foram atualizados para os deuses fora da seleção. `tests/v081.test.js`, `tests/v082.test.js` e `tests/v086.test.js` foram atualizados com as chaves novas.
+- Continuam falhando como antes desta versão (falhas antigas, não causadas por ela): `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+
 # v0.87.0
 
 - `node tests/barn.test.js`: atributos impressos do Barn (330 de vida, 120 de ataque, velocidade 3, fôlego 6) e a descrição nova; hipnotizar não dá dano; na vez seguinte do Barn o hipnotizado perde exatamente 120 (também contra redução de dano) e o registro mostra o dano; trocar de alvo acorda o antigo e o novo passa a sofrer o dano; desfazer encerra o dano; Barn petrificado não causa dano; o golpe vem marcado como hipnose para a interface.

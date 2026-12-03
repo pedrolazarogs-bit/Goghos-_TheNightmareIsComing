@@ -124,4 +124,16 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
  until(s,()=>s.supportRewards.length>=3,300);
  assert(s.supportRewards.length>=1);assert.equal(s.fragments.void,3);
 }
+// 8) Arena: scripts dos efeitos carregados, chaves novas, 5ª posição da fila e bandeja dos fragmentos.
+{
+ const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
+ const html=fs.readFileSync(path.join(root,'arena-batalha.html'),'utf8');
+ for(const f of ['zeneerian-efeitos.js?v=0.88.0','zedia-efeitos.js?v=0.88.0','js/penxy/battle.js?v=0.88.0','interface.js?v=0.88.0','penxy-hud.css?v=0.88.0','arena-perspectiva.css?v=0.88.0'])assert(html.includes(f),f);
+ assert(html.indexOf('zedia-efeitos.js')<html.indexOf('interface.js'),'efeitos antes da interface');
+ const css=fs.readFileSync(path.join(root,'css/arena-perspectiva.css'),'utf8');
+ for(const t of ['blue','red'])assert(css.includes('.team.'+t+' .combat-card[data-depth="4"]'),'5ª posição da fila '+t);
+ for(const f of ['assets/arena/fragmento.webp','assets/arena/deuses/zeneerian.webp','assets/arena/deuses/zeneerian-virgem.webp','assets/arena/deuses/zedia.webp','assets/arena/deuses/zedia-virgem.webp'])assert(fs.existsSync(path.join(root,f)),f);
+ const ui=fs.readFileSync(path.join(root,'js/penxy/interface.js'),'utf8');
+ assert(ui.includes("id='fragment-tray'")||ui.includes('fragment-tray'),'bandeja dos fragmentos');
+}
 console.log('PASS deuses: fora da seleção, 3 fragmentos com as cartas de apoio, escolha do deus, Presença de 100 em área, VIVA da Zédia, imunidade e volta dos fragmentos ao vazio.');

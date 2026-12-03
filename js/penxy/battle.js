@@ -78,7 +78,7 @@ function summonGod(s,key,now){
  const god=makeCard(s,team,4,art);
  s.cards.push(god);
  const keep=current(s)?.id;sortQueue(s,keep);
- s.revision++;record(s,'deus',god.name+' foi invocado pela equipe '+(team==='blue'?'azul':'vermelha')+' com os 3 Fragmentos Primordiais.',now);
+ s.revision++;record(s,'deus',god.name+(key==='zedia'?' foi invocada':' foi invocado')+' pela equipe '+(team==='blue'?'azul':'vermelha')+' com os 3 Fragmentos Primordiais.',now);
  return {id,team,key,name:god.name};
 }
 function pass(s,now){

@@ -28,6 +28,7 @@ files += [p.relative_to(root).as_posix() for p in sorted((root/'js/penxy').glob(
 files += [p.relative_to(root).as_posix() for p in sorted((root/'assets/arena/card-faces').glob('*.webp'))]
 files += [p.relative_to(root).as_posix() for p in sorted((root/'assets/arena/character-sheets').glob('*.webp'))]
 files += ['assets/arena/'+name+'.webp' for name in ('petra','chama','sarck','fonior')]
+files += [p.relative_to(root).as_posix() for p in sorted((root/'assets/arena/deuses').glob('*.webp'))]+['assets/arena/fragmento.webp']   # v0.88.0: deuses e Fragmento Primordial
 files += ['js/lab/'+name+'.js' for name in ['characters','supports','battle']]
 files += [p.relative_to(root).as_posix() for p in sorted((root/'assets/supports-v051').glob('*.png'))]
 files += ['js/ui/card_values.js','js/config.js','js/ui/presentation_fx.js','js/ui/soundtrack.js']

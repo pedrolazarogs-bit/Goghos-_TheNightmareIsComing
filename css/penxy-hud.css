@@ -199,9 +199,14 @@ body.reduced #seat-banner.visible{animation:none;opacity:1;transform:translate(-
 .fragment-group[data-god="1"] .fragment-slot{opacity:.35;border-style:solid}
 body.reduced .fragment-slot.on{animation:none;box-shadow:0 0 10px 2px #c9b4ffcc}
 /* Escolha do deus (diálogo da arena). */
-#battle-dialog[data-kind=god]{max-width:min(760px,94vw)}
-.god-options{display:flex;gap:22px;justify-content:center;margin-top:12px;flex-wrap:wrap}
-.god-option{margin:0;display:flex;flex-direction:column;align-items:center;max-width:300px;text-align:center}
-.god-option img{height:min(300px,38vh);filter:drop-shadow(0 6px 10px #000a)}
+/* Centralizada e modal (a partida espera a escolha), com as duas cartas impressas lado a lado. */
+#battle-dialog[data-kind=god],.compact-arena #battle-dialog[data-kind=god],.single-player-arena #battle-dialog[data-kind=god]{position:fixed;inset:0;margin:auto;width:min(720px,94vw);max-width:none;height:fit-content;max-height:92dvh;padding:18px 22px;text-align:center}
+#battle-dialog[data-kind=god]::backdrop,.compact-arena #battle-dialog[data-kind=god]::backdrop{background:radial-gradient(ellipse at 50% 45%,#0a061a66,#0a061ad9);backdrop-filter:blur(2px)}
+#battle-dialog[data-kind=god] h1{margin:2px 0 6px}
+#battle-dialog[data-kind=god] #dialog-body>p{margin:0 0 4px;font-size:14px;line-height:1.35}
+#battle-dialog[data-kind=god] #dialog-actions{justify-content:center;gap:14px;flex-wrap:wrap}
+.god-options{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+.god-option{margin:0;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.god-option img{height:min(330px,44dvh);max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 10px #000a)}
 .god-option figcaption b{display:block;font-size:22px;margin-top:4px}
 .god-option figcaption small{display:block;font-size:13px;line-height:1.3;opacity:.9}
