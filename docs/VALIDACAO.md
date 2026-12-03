@@ -1,3 +1,9 @@
+# v0.84.0
+
+- `node tests/sem_banimentos.test.js`: sem banimentos, a primeira vez é a escolha 1/8 do Líder azul; as oito vezes são escolhas, Zeneerian e Zédia ficam banidos automaticamente (ninguém os escolhe) e saem oito personagens diferentes; funciona com 2 jogadores; sem a opção, começa pelo banimento.
+- `node scripts/check-sem-banimentos-browser.js`: a caixa vem desmarcada; marcada, “1 Jogador” começa nas escolhas com as áreas de banidos ocultas; com `?jogadores=1&banimentos=0`, a grade mostra Zeneerian e Zédia banidos, a seleção termina e a batalha começa com oito personagens diferentes, sem os dois e com o personagem escolhido pelo jogador, e o registro mostra “Banidos: Zeneerian, Zédia.”; sem a opção, começa pelo banimento; nenhum erro no console.
+- Continuam passando `tests/selecao.test.js`, `tests/dois_jogadores.test.js`, `tests/v081.test.js` e `tests/v082.test.js` (chaves atualizadas).
+
 # v0.83.0
 
 - `node tests/v083.test.js`: a v3 mantém os ganchos da arena (pausa e cancelamento no ataque e no revide, medida pela arte da carta, queimadura na camada da arena com `acumular`, `queimar.remover`, cut-in com a arte informada); Fire Ball queima 6 turnos e o revide 3; chaves novas no HTML e no laboratório.

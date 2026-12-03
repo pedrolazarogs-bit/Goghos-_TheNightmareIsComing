@@ -1,5 +1,5 @@
 // Esta edição contém somente a apresentação e o menu inicial.
 (function(G){
 'use strict';
-G.CONFIG=Object.freeze({version:'0.83.0'});
+G.CONFIG=Object.freeze({version:'0.84.0'});
 })(globalThis.GOGHOS=globalThis.GOGHOS||{});

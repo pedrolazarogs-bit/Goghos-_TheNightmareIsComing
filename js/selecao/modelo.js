@@ -22,6 +22,9 @@ const ORDER=Object.freeze([
  ...['blue-0','red-0','red-1','blue-1','blue-2','red-2','red-3','blue-3'].map(seat=>Object.freeze({type:'pick',seat}))
 ]);
 const seatById=id=>SEATS.find(seat=>seat.id===id)||null;
+// Sem banimentos (temporário): estes ficam banidos automaticamente, sem lugar de quem baniu.
+const AUTO_BANS=Object.freeze(['Zeneerian','Zédia']);
+const AUTO_SEAT=Object.freeze({id:'auto',team:'',slot:-1,name:'Automático',leader:false,controller:'regra'});
 // Modo de 2 jogadores (v0.81.0): o Jogador 1 fica no lugar de sempre (blue-2); o Jogador 2 entra na mesma equipe
 // (blue-1) ou na adversária (red-2). Os outros lugares continuam com bots.
 const MODES=Object.freeze({solo:null,mesmo:'blue-1',separados:'red-2'});
@@ -31,7 +34,7 @@ function seatsFor(mode='solo'){
   seat.id===second?Object.freeze({...seat,name:'Jogador 2',controller:'player',human:2}):seat));
 }
 const seatsOf=s=>s?.seats||SEATS;
-const seatIn=(s,id)=>seatsOf(s).find(seat=>seat.id===id)||null;
+const seatIn=(s,id)=>id===AUTO_SEAT.id?AUTO_SEAT:seatsOf(s).find(seat=>seat.id===id)||null;
 // Força impressa usada só para orientar os bots: vida, dano total e velocidade.
 function power(c){
  const atk=c.baseAtk===null||c.baseAtk===undefined?120:c.baseAtk*(c.hits||1);
@@ -40,7 +43,10 @@ function power(c){
 function create(deck,options={}){
  if(!Array.isArray(deck)||deck.length<ORDER.length)throw new Error('A seleção precisa de pelo menos '+ORDER.length+' personagens.');
  const mode=MODES[options.mode]!==undefined?options.mode:'solo';
- return {phase:'draft',step:0,mode,seats:seatsFor(mode),names:deck.map(c=>c.name),power:deck.map(power),bans:[],picks:{},history:[]};
+ // Modo temporário (v0.84.0): banimentos:false começa direto nas escolhas, com Zeneerian e Zédia já banidos.
+ const semBanimentos=options.banimentos===false;
+ const bans=semBanimentos?AUTO_BANS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0).map(index=>({seat:AUTO_SEAT.id,index})):[];
+ return {phase:'draft',step:semBanimentos?ORDER.findIndex(o=>o.type==='pick'):0,mode,semBanimentos,seats:seatsFor(mode),names:deck.map(c=>c.name),power:deck.map(power),bans,picks:{},history:[]};
 }
 function current(s){
  if(s.phase!=='draft')return null;
@@ -83,7 +89,7 @@ function lineups(s){
  const second=seatsOf(s).find(seat=>seat.human===2);
  return {blue:team('blue'),red:team('red'),player:SEATS.find(seat=>seat.controller==='player').id,...(second?{player2:second.id}:{})};
 }
-const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,seatsFor,seatIn,seatById,power,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
+const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,AUTO_BANS,seatsFor,seatIn,seatById,power,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
  playerSeat:()=>SEATS.find(seat=>seat.controller==='player')});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosSelecao=api;
 })(globalThis);

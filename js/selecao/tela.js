@@ -82,7 +82,8 @@ function open(options){
  // Modo (v0.81.0): 'solo', 'mesmo' (2 jogadores na equipe azul) ou 'separados' (Jogador 2 na equipe vermelha).
  // Sem modo informado, a tela pergunta antes de começar (nos testes automatizados, segue com 1 jogador).
  const askMode=!S.MODES.hasOwnProperty(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
- let st=S.create(deck,{mode:askMode?'solo':options.modo||'solo'});
+ let semBans=options.banimentos===false;   // v0.84.0 (temporário): pular os banimentos
+ let st=S.create(deck,{mode:askMode?'solo':options.modo||'solo',banimentos:!semBans});
  const requested=deck.findIndex(c=>c.name===options.requested);
  const screen=document.createElement('section');
  screen.id='selecao';screen.className='sel';screen.setAttribute('aria-label','Seleção de personagens: banimento e escolha');
@@ -114,7 +115,8 @@ function open(options){
   (askMode?'<div class="sel-modo" role="dialog" aria-label="Modo de jogo"><h2>Modo de jogo</h2><p>Dois jogadores revezam na mesma tela, cada um com o próprio personagem; os outros lugares são bots.</p>'+
    '<div class="sel-modo-opcoes"><button type="button" data-modo="solo"><b>1 Jogador</b><small>Você e sete bots</small></button>'+
    '<button type="button" data-modo="mesmo"><b>2 Jogadores · mesmo time</b><small>Jogador 1 e Jogador 2 na equipe azul</small></button>'+
-   '<button type="button" data-modo="separados"><b>2 Jogadores · times separados</b><small>Jogador 1 no azul, Jogador 2 no vermelho</small></button></div></div>':'');
+   '<button type="button" data-modo="separados"><b>2 Jogadores · times separados</b><small>Jogador 1 no azul, Jogador 2 no vermelho</small></button></div>'+
+   '<label class="sel-sem-bans"><input type="checkbox" id="sel-sem-bans"'+(semBans?' checked':'')+'> Pular banimentos (vai direto às escolhas)</label></div>':'');
  host.append(screen);
  const $=selector=>screen.querySelector(selector);
  const picks=[...screen.querySelectorAll('.sel-pick')];
@@ -162,7 +164,7 @@ function open(options){
   screen.dataset.actor=t?t.seat.controller:'';
   screen.dataset.team=t?t.seat.team:'';
   screen.classList.toggle('sel-ready',!t);
-  screen.dataset.human=t?.seat.human||'';screen.dataset.modo=st.mode;
+  screen.dataset.human=t?.seat.human||'';screen.dataset.modo=st.mode;screen.classList.toggle('sel-sem-bans',!!st.semBanimentos);
   const title=$('#sel-title'),heading=!t?'EQUIPES PRONTAS!':t.seat.controller==='player'?(st.mode==='solo'?'SUA VEZ!':'VEZ DO '+t.seat.name.toUpperCase()+'!'):'VEZ DE '+t.seat.name+'!';
   if(title.textContent!==heading){
    title.textContent=heading;
@@ -316,8 +318,8 @@ function open(options){
  ctl.close=()=>{clearInterval(timer);screen.remove();};
  ctl.snapshot=()=>({...JSON.parse(JSON.stringify(st)),turn:turn(),selected,hint,eyed,remainingMs:Math.max(0,deadline-clock())});
  active=ctl;
- speak('red',leaderOf('red').name,'Eu começo banindo!');
- speak('blue',leaderOf('blue').name,'Fique de olho no tempo: 15 s por vez.','A seleção começou! Cada participante bane um personagem.');
+ speak('red',leaderOf('red').name,semBans?'Sem banimentos: direto às escolhas!':'Eu começo banindo!');
+ speak('blue',leaderOf('blue').name,'Fique de olho no tempo: 15 s por vez.',semBans?'A seleção começou sem banimentos: cada participante escolhe um personagem.':'A seleção começou! Cada participante bane um personagem.');
  // Com aguardar (fim do fade da recarga) ou com a pergunta do modo, a tela aparece parada e o relógio só começa depois.
  let modeChosen=!askMode,faded=!options.aguardar;
  function go(){if(active!==ctl||!modeChosen||!faded||!waiting)return;waiting=false;last=clock();startStep();}
@@ -325,11 +327,13 @@ function open(options){
   // Também aceita trocar o modo antes da primeira ação da seleção (usado pelos testes e pelo endereço da página).
   if((modeChosen&&st.step>0)||!S.MODES.hasOwnProperty(mode))return;
   const running=modeChosen&&!waiting;
-  st=S.create(deck,{mode});ctl.state=st;modeChosen=true;
+  const box=screen.querySelector('#sel-sem-bans');if(box)semBans=box.checked;
+  st=S.create(deck,{mode,banimentos:!semBans});ctl.state=st;modeChosen=true;
   if(running){$('.sel-modo')?.remove();startStep();return;}
   $('.sel-modo')?.remove();
   if(mode!=='solo')speak('blue',leaderOf('blue').name,mode==='mesmo'?'Jogador 1 e Jogador 2 no nosso time!':'Jogador 1 com a gente!',mode==='mesmo'?'Dois jogadores na equipe azul.':'Jogador 1 na equipe azul e Jogador 2 na vermelha.');
   if(mode==='separados')speak('red',leaderOf('red').name,'Jogador 2 joga com a gente!');
+  if(semBans)speak('red',leaderOf('red').name,'Sem banimentos: direto às escolhas!');
   deadline=clock()+turnMs();render();go();
  }
  ctl.chooseMode=chooseMode;

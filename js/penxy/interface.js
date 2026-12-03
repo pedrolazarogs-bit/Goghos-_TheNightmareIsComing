@@ -517,7 +517,7 @@ function showSetup(aguardar){
    dialog.close();dialogKind='';
    // v0.81.0: ?jogadores=2&times=mesmo|separados (ou ?jogadores=1) pula a pergunta do modo.
    const players=params.get('jogadores'),modo=players==='1'?'solo':players==='2'?(params.get('times')==='separados'?'separados':'mesmo'):undefined;
-   GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:startFromSelection,aguardar,modo});
+   GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:startFromSelection,aguardar,modo,banimentos:params.get('banimentos')!=='0'});
    return;
   }
   const options=M.roster.map((name,i)=>'<option value="'+i+'">'+escape(name)+(M.speed[i]===null?' · reação ao dano':'')+'</option>').join('');

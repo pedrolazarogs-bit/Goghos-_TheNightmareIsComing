@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## v0.84.0 — Seleção sem banimentos (modo temporário)
+
+- **Pular banimentos:** na pergunta do modo de jogo, a caixa **“Pular banimentos (vai direto às escolhas)”** faz a seleção começar nas oito escolhas, com **Zeneerian e Zédia já banidos** automaticamente (aparecem como “banido por Automático” e o registro da partida mostra “Banidos: Zeneerian, Zédia.”). Vale para 1 jogador e para os dois modos de 2 jogadores. As áreas de banidos ficam ocultas e os Líderes avisam “Sem banimentos: direto às escolhas!”.
+- Pelo endereço: `?banimentos=0` (por exemplo, `?jogadores=1&banimentos=0`).
+- Sem a opção, nada muda: a seleção continua com os banimentos.
+- É um modo temporário, feito para ser fácil de remover depois.
+- Testes novos: `tests/sem_banimentos.test.js` e `scripts/check-sem-banimentos-browser.js` (`npm run test:sem-banimentos`).
+
 ## v0.83.0 — Efeitos do Chama v3
 
 - **Chama com os efeitos novos (v3), em estilo anime/mangá:** fogo com contorno de nanquim, linhas de velocidade, faixa com o nome do golpe, quadros de impacto, onomatopeias, tremor e câmera lenta no acerto. O som continua sintetizado e segue o volume e o mudo da arena.

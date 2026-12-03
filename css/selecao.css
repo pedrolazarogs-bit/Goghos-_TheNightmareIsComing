@@ -178,3 +178,8 @@ body.reduced .sel *,body.reduced .sel *:before,body.reduced .sel *:after{animati
 .sel-slot[data-human="2"] .sel-seat-name{background:#ff9d2e;color:#1a1022}
 .sel-slot[data-human="1"] .sel-seat-name{background:#2fd3ff;color:#1a1022}
 .sel[data-human="2"] .sel-title{color:#ffb03a}
+
+/* v0.84.0 (temporário) · Opção de pular os banimentos e áreas de banidos ocultas nesse modo. */
+.sel-sem-bans{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;font-size:20px;color:#fff;cursor:pointer}
+.sel-sem-bans input{width:22px;height:22px;accent-color:#ff5aa8}
+.sel.sel-sem-bans .sel-bans,.sel.sel-sem-bans .sel-ban-area{visibility:hidden}

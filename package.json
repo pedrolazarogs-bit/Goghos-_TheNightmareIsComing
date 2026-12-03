@@ -1,11 +1,11 @@
 {
   "name": "goghos-tcg",
-  "version": "0.83.0",
+  "version": "0.84.0",
   "private": true,
   "description": "GOGHOS — abertura, menu e batalha 4×4",
   "scripts": {
     "dev": "python3 -m http.server 8000",
-    "test": "node tests/striker_profile.test.js && node tests/arena_opening_passives.test.js && node tests/menu_only.test.js && node tests/loading_screen.test.js && node tests/intro_presenter.test.js && node tests/soundtrack.test.js && node tests/laboratorio.test.js && node tests/battle_lab.test.js && node tests/supports.test.js && node tests/speed_cycles.test.js && node tests/support_hand.test.js && node tests/live_card_values.test.js && node tests/arena_ownership.test.js && node tests/penxy_arena.test.js && node tests/profile_skills.test.js && node tests/selecao.test.js && node tests/cartas_virgens.test.js && node tests/efeitos_v067.test.js && node tests/sheriff.test.js && node tests/efeitos_v072.test.js && node tests/v073.test.js && node tests/wohs.test.js && node tests/ia.test.js && node tests/regras_classes.test.js && node tests/tributo_suporte.test.js && node tests/v077.test.js && node tests/v078.test.js && node tests/dashow_queda.test.js && node tests/v080.test.js && node tests/dois_jogadores.test.js && node tests/v081.test.js && node tests/v082.test.js && node tests/v083.test.js",
+    "test": "node tests/striker_profile.test.js && node tests/arena_opening_passives.test.js && node tests/menu_only.test.js && node tests/loading_screen.test.js && node tests/intro_presenter.test.js && node tests/soundtrack.test.js && node tests/laboratorio.test.js && node tests/battle_lab.test.js && node tests/supports.test.js && node tests/speed_cycles.test.js && node tests/support_hand.test.js && node tests/live_card_values.test.js && node tests/arena_ownership.test.js && node tests/penxy_arena.test.js && node tests/profile_skills.test.js && node tests/selecao.test.js && node tests/cartas_virgens.test.js && node tests/efeitos_v067.test.js && node tests/sheriff.test.js && node tests/efeitos_v072.test.js && node tests/v073.test.js && node tests/wohs.test.js && node tests/ia.test.js && node tests/regras_classes.test.js && node tests/tributo_suporte.test.js && node tests/v077.test.js && node tests/v078.test.js && node tests/dashow_queda.test.js && node tests/v080.test.js && node tests/dois_jogadores.test.js && node tests/v081.test.js && node tests/v082.test.js && node tests/v083.test.js && node tests/sem_banimentos.test.js",
     "test:browser": "node scripts/check-menu-only-browser.js",
     "test:lab": "node scripts/check-laboratorio-browser.js && node scripts/check-opponent-browser.js",
     "package:menu": "python3 scripts/package-menu-battle.py",
@@ -26,6 +26,7 @@
     "test:v080": "node scripts/check-v080-browser.js",
     "test:cenario": "node scripts/check-cenario-browser.js",
     "test:chama": "node scripts/check-chama-v3-browser.js",
+    "test:sem-banimentos": "node scripts/check-sem-banimentos-browser.js",
     "test:sheriff-dashow": "node scripts/check-sheriff-dashow-browser.js",
     "test:rayvilin": "node scripts/check-rayvilin-browser.js",
     "test:ia": "node scripts/check-ia-browser.js",
