@@ -1,3 +1,9 @@
+# v0.87.0
+
+- `node tests/barn.test.js`: atributos impressos do Barn (330 de vida, 120 de ataque, velocidade 3, fôlego 6) e a descrição nova; hipnotizar não dá dano; na vez seguinte do Barn o hipnotizado perde exatamente 120 (também contra redução de dano) e o registro mostra o dano; trocar de alvo acorda o antigo e o novo passa a sofrer o dano; desfazer encerra o dano; Barn petrificado não causa dano; o golpe vem marcado como hipnose para a interface.
+- `node scripts/check-barn-browser.js`: hipnotizar pela habilidade roda o efeito com os ganchos da arena e deixa os estados na camada da arte do alvo; na vez seguinte do Barn o efeito de dano mostra 120 e a vida cai 120; desfazer acorda o alvo e limpa os estados; nenhum erro no console.
+- `tests/v081.test.js`, `tests/v082.test.js`, `tests/v083.test.js` e `tests/v086.test.js` com as chaves novas.
+
 # v0.86.0
 
 - `node tests/v086.test.js`: a queimadura usa a camada própria com a silhueta da moldura, posicionada pela moldura pintada; acender, apagar, pulso e remoção usam essa camada; o desgaste da Petra continua na arte; chaves novas.

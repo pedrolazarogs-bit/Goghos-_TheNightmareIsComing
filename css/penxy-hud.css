@@ -153,6 +153,9 @@
 /* v0.86.0 · Camada da queimadura do Chama: exatamente sobre a moldura pintada, com a silhueta dela. */
 .card-fx-burn{position:absolute;pointer-events:none;z-index:2}
 .card-fx-burn>img{display:block;width:100%;height:100%;opacity:0}
+/* v0.87.0 · Camada sobre a arte pintada para os efeitos da Hipnose do Barn. */
+.card-fx-host{position:absolute;pointer-events:none;z-index:2}
+.card-fx-host>img{display:block;width:100%;height:100%;opacity:0}
 
 #support-hand .support-ready { outline: 2px solid #ffe09b; }
 #support-hand [aria-pressed="true"] { outline: 3px solid #7dffa6; }

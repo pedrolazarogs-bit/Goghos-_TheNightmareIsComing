@@ -131,6 +131,7 @@ function resolveMove(action){
  // Duelista: o atacante eliminado pelo saque continua à vista até o efeito do Sheriff terminar.
  if(fullEffects())for(const d of move.defenses)if(d.kind==='duel'&&d.drawn&&!state.cards.find(c=>c.id===d.source)?.hp)cardElement(d.source)?.classList.add('falling');
  move.reactions=move.hits.filter(hit=>hit.reaction);
+ move.hypnosisHits=move.hits.filter(hit=>hit.hypnosis);
  move.oniBlocks=move.hits.filter(hit=>hit.oniBlocked);
  if(fullEffects())for(const id of move.oniDeaths)cardElement(id)?.classList.add('falling');
  move.blocks=move.hits.filter(hit=>hit.armorBlocked);
@@ -160,6 +161,8 @@ function resolveMove(action){
  if(move.fallen&&fullEffects())cardElement(hero.id).classList.add('falling');
  return move;
 }
+// Barn (v0.87.0): os efeitos da Hipnose medem os pontos na camada sobre a arte pintada da carta.
+if(window.Efeitos?.hipnose)Efeitos.hipnose.hostDe=el=>ArenaCardEffects.artHost(el);
 function effectOptions(signal){
  return {...ArenaCardEffects.sound(),signal,encerrar:()=>!fullEffects(),pausado:()=>state.paused||dialog.open||document.hidden};
 }
@@ -293,6 +296,12 @@ async function presentMove(move,signal){
     await ArenaCardEffects.fireball(source,target,victim,{...options,tipo:'revide',queimar:victim.hp?3:0});
    }
   }
+ // Barn (v0.87.0): no começo da vez dele, o hipnotizado sofre o dano fixo.
+  for(const hit of move.hypnosisHits||[]){
+   if(signal.aborted||!fullEffects()||!window.Efeitos?.hipnose||!await whenPlaying(signal))break;
+   const barn=cardElement(hit.source),victim=cardElement(hit.recipient);
+   if(barn&&victim)await Efeitos.hipnose.dano(barn,victim,{...effectOptions(signal),dano:hit.damage});
+  }
  }finally{
   await characterEffects;
   const vital=move.zuriHeal?move.heals.filter(h=>h.source===move.zuriActor&&h.target!==move.zuriActor):[];
@@ -336,6 +345,16 @@ async function presentMove(move,signal){
 function clearCelestialAuras(){
  for(const aura of celestialAuras.values())aura.remove();
  celestialAuras.clear();
+}
+// Barn (v0.87.0): tira os estados persistentes da Hipnose quando o motor já não tem a hipnose (fim, troca, queda, rodada nova).
+function syncHypnosis(){
+ const H=window.Efeitos?.hipnose;if(!H)return;
+ for(const c of state.cards){
+  const card=cardElement(c.id);if(!card)continue;
+  const linked=c.hp&&c.skill==='hypnosis'&&c.link&&state.cards.find(t=>t.id===c.link)?.status.some(e=>e.type==='hypnosis'&&e.source===c.id);
+  if(H.alvo(card)&&!linked)H.remover(card);
+  if(H.hipnotizado(card)&&!(c.hp&&c.status.some(e=>e.type==='hypnosis')))H.remover(card);
+ }
 }
 function syncCelestialAuras(){
  const allies=fullEffects()&&state.phase==='active'?state.cards.filter(c=>c.hp&&c.status.some(e=>e.type==='celestial')):[];
@@ -716,7 +735,7 @@ function renderQueue(){
 function render(){hideTip();drawInfo();queueMicrotask(syncSwitchAura);
  document.body.dataset.phase=state.phase;
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:3},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
- renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncKnightArmor();
+ renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncKnightArmor();syncHypnosis();
  syncTurnClock();
  $('red-alive').textContent=alive('red').length+'/4';$('blue-alive').textContent=alive('blue').length+'/4';
  $('pass-turn').disabled=state.phase!=='active'||state.paused||busy||selectedSupport!==null||isAutomatic()||!!M.pendingSupportReward(state);
@@ -1047,7 +1066,7 @@ function perform(targetId,controller='player',mana){
  return true;
 }
 function finishMove(text,move){
- if((move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
+ if((move?.hypnosisHits?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
   const signal=lockAction();
   render();if(text)say(text);
   presentMove(move,signal).catch(error=>console.warn('Efeito de combate',error)).finally(()=>finishAction(signal));
@@ -1160,6 +1179,26 @@ async function cast(actor,choice){
    say('Cardume · DD-X → '+victim.name);ddxAudio();
    await DdxFX.cardume(cardElement(actor.id),cardElement(choice.target),{hits:4,damages:fishDamages(dealt,4),onImpact:impact});
   }catch(error){console.warn('Cardume',error);}
+  try{
+   if(!move&&await whenPlaying(signal))impact();
+   if(move?.result&&!signal.aborted)await presentMove(move,signal);
+  }finally{finishAction(signal);}
+  return;
+ }
+ // Barn (v0.87.0): Hipnose (a troca de alvo sai com o efeito de troca) e o fim da hipnose.
+ if(['hypnosis','release'].includes(choice.action)&&actor.skill==='hypnosis'&&fullEffects()&&window.Efeitos?.hipnose){
+  const signal=lockAction(),barn=cardElement(actor.id),old=actor.link,target=cardElement(choice.action==='release'?old:choice.target);
+  let move;
+  const impact=()=>{if(!move&&!signal.aborted){move=apply();render();}};
+  try{
+   if(choice.action==='hypnosis'){
+    say('Hipnose · Barn → '+state.cards.find(c=>c.id===choice.target).name+(old?' (troca)':''));
+    await Efeitos.hipnose(barn,target,{...effectOptions(signal),onImpacto:impact});
+   }else if(target){
+    impact();say('Barn desfaz a hipnose.');
+    await Efeitos.hipnose.libertar(target,{...effectOptions(signal),barn});
+   }
+  }catch(error){console.warn('Hipnose do Barn',error);}
   try{
    if(!move&&await whenPlaying(signal))impact();
    if(move?.result&&!signal.aborted)await presentMove(move,signal);

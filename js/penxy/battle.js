@@ -326,7 +326,7 @@ function finishStrike(s,recipients,now){
  }
  s.lastStrike=[...recipients];
 }
-function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,burn=false,stoneExecution=false,bookExecution=false,strike,followUp=false}={}){
+function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,burn=false,hypnosis=false,stoneExecution=false,bookExecution=false,strike,followUp=false}={}){
  if(!target.hp)return 0;
  const victim=recipient(s,target);
  if(victim.skill==='rearguard'&&source?.role==='Assassin'&&(basic||execution)){
@@ -335,7 +335,8 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,
   return 0;
  }
  const before=victim.hp;
- const reduction=victim.skill==='armor'&&!basic?0:profileOf(victim).damageReduction||0;
+ // A hipnose do Barn é dano fixo: não sofre redução de dano.
+ const reduction=hypnosis||victim.skill==='armor'&&!basic?0:profileOf(victim).damageReduction||0;
  let damage=execution?before:Math.max(0,amount);
  if(basic){
   const strike={...source,atk:amount+(followUp?0:source.starDamage||0)+(source.skill==='oni'&&source.lease?30:0)};
@@ -348,6 +349,7 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,
  const lost=before-victim.hp;
  if(damage>0)strike?.add(victim.id);
  const event={target:target.id,recipient:victim.id,damage:lost,source:source?.id,burn};
+ if(hypnosis)event.hypnosis=true;
  if(victim.skill==='oni'&&damage>=before&&victim.hp===1&&victim.lease)event.oniBlocked=true;
  if(stoneExecution)event.stoneExecution=true;
  if(bookExecution)event.bookExecution=true;
@@ -398,7 +400,18 @@ function beginTurn(s,now){
  const sleep=c.status.find(e=>e.type==='sleep');
  if(sleep&&roll(s,c,now)<=2)c.status=c.status.filter(e=>e!==sleep);
  const blocked=c.status.find(e=>IMMOBILE.includes(e.type)&&!(e.type==='hypnosis'&&immobile(byId(s,e.source))));
- if(blocked){s.blockedTurn=blocked.name;record(s,'controle',c.name+' · '+blocked.name,now);}
+ if(blocked){s.blockedTurn=blocked.name;record(s,'controle',c.name+' · '+blocked.name,now);return;}
+ hypnosisDamage(s,c,now);
+}
+// Hipnose do Barn (v0.87.0, referência do autor): no começo de cada vez do Barn, o oponente hipnotizado
+// sofre dano fixo igual ao ataque impresso dele (120 · Hypnosis). Barn imobilizado não mantém a hipnose ativa.
+function hypnosisDamage(s,c,now){
+ if(c.skill!=='hypnosis'||!c.link||!c.hp||immobile(c))return;
+ const t=byId(s,c.link);
+ if(!t?.hp||!t.status.some(e=>e.type==='hypnosis'&&e.source===c.id))return;
+ const dealt=hit(s,c,t,c.baseAtk,now,{react:false,hypnosis:true});
+ record(s,'hipnose',c.name+' · '+t.name+' hipnotizado sofre '+dealt+' de dano.',now);
+ if(!t.hp)settleRound(s,now);
 }
 // Afiação 5 do Linix (v0.78.0: 35% → 45% da vida máxima do alvo).
 const sharpenFraction=0.45;

@@ -81,6 +81,27 @@ const ArenaCardEffects=(()=>{
   }
   if(hit.damage&&layer.level)E.desgaste.golpe(layer.art,sound());
  }
- function clear(){for(const button of layers.keys())remove(button);}
- return {sound,fireball,sync,pulse,clear,remove};
+ // Barn (v0.87.0): camada exatamente sobre a arte pintada da carta, com um <img> da mesma arte.
+ // Os efeitos da Hipnose medem a gema, os olhos e o rosto nela e prendem ali os estados persistentes.
+ const artHosts=new Map();
+ function artHost(button){
+  const svg=button?.querySelector?.('svg.original-card'),art=svg?.querySelector('image:not(.card-health image)');
+  if(!art)return null;
+  let host=artHosts.get(button);
+  if(!host||!host.isConnected){
+   host=document.createElement('span');host.className='card-fx-host';host.setAttribute('aria-hidden','true');
+   const img=new Image();img.alt='';host.append(img);button.append(host);artHosts.set(button,host);
+  }
+  const img=host.firstChild,src=art.getAttribute('href')||art.getAttribute('xlink:href')||'';
+  if(img.getAttribute('src')!==src)img.src=src;
+  const W=button.offsetWidth,H=button.offsetHeight,vb=svg.viewBox.baseVal,VW=vb?.width||1536,VH=vb?.height||2230;
+  if(W&&H){
+   const k=Math.min(W/VW,H/VH),ox=(W-VW*k)/2,oy=H-VH*k,num=n=>Number(art.getAttribute(n))||0;
+   const x=ox+num('x')*k,y=oy+num('y')*k,w=(num('width')||VW)*k,h=(num('height')||VH)*k;
+   Object.assign(host.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%'});
+  }
+  return host;
+ }
+ function clear(){for(const button of layers.keys())remove(button);for(const [button,host] of artHosts){window.Efeitos?.hipnose?.remover(button);host.remove();}artHosts.clear();}
+ return {sound,fireball,sync,pulse,clear,remove,artHost};
 })();

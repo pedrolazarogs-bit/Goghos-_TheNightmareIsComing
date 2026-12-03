@@ -24,7 +24,7 @@ const rows=[
  ['Sam','Mega Combo','Fighter','combo','Role um d6 por golpe. Cada face inédita conta como um acerto e vale 40 de dano. A primeira repetição encerra o combo sem contar como acerto. Máximo de 6 acertos.'],
  ['Endrik','Devorador','Destroyer','shark','Ao cair, o tubarão elimina quem derrotou Endrik se o dado mostrar 1 ou 2.'],
  ['Jonh','Rebelde','Fighter','guitar','Crava a guitarra no alvo. Ela causa 40 de dano por turno corrido e impede novos ataques até ser recuperada.'],
- ['Barn','Hipnose','Suporte','hypnosis','Barn e seu alvo ficam impedidos de agir. Barn pode trocar o alvo ou desfazer a hipnose na própria vez.'],
+ ['Barn','Hipnose','Suporte','hypnosis','Barn hipnotiza um oponente e nenhum dos dois age. Na própria vez, Barn pode trocar o alvo ou desfazer a hipnose, e o hipnotizado sofre 120 de dano fixo a cada vez do Barn.'],
  ['Nully','Corte Preciso','Assassin','katana','Resultados de 1 a 5 causam de 45 a 220 de dano. Com 6, o corte executa o alvo.'],
  ['Chama','Esquentadinho','Mago','fire','Ao atacar, incendeia o rival por 6 pulsos de 50. Ao sofrer um ataque, queima o agressor por 3 pulsos de 35.'],
  ['Vaglar · azul','Voadora','Fighter','kick','O segundo ataque causa +40 de dano. Com 1 ou 2 no dado, atordoa por dois turnos corridos.','Stally'],

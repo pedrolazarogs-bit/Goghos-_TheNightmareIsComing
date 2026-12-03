@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## v0.87.0 — Hipnose do Barn
+
+- **Efeitos novos do Barn (Hipnose)**, no estilo mangá: cut-in com o rosto do Barn, pêndulo, espirais e olhos hipnotizados no alvo, que fica com as espirais e o emblema de hipnose enquanto estiver preso. Desfazer a hipnose ou trocar de alvo faz o antigo acordar com o efeito de libertação.
+- **Regra nova (da referência do autor):** o hipnotizado sofre **120 de dano fixo a cada vez do Barn**. O valor é o ataque impresso na carta do Barn (“120 Atk | Hypnosis”); o 160 do arquivo de efeitos era só um exemplo. O dano é fixo: não sofre redução de dano (Z-Zus leva 120, não 96). Hipnotizar não causa dano na hora; o dano começa na vez seguinte do Barn. Se o Barn estiver imobilizado (petrificado, por exemplo), não há dano.
+- A descrição da carta foi atualizada: “Barn hipnotiza um oponente e nenhum dos dois age. Na própria vez, Barn pode trocar o alvo ou desfazer a hipnose, e o hipnotizado sofre 120 de dano fixo a cada vez do Barn.”
+- Integração com a arena: o efeito congela na pausa, para se a partida for cancelada e fica preso a uma camada sobre a arte pintada da carta (as cartas da arena são SVG); os estados somem quando a hipnose acaba ou a carta sai de campo.
+- Testes novos: `tests/barn.test.js` e `scripts/check-barn-browser.js` (`npm run test:barn`).
+
 ## v0.86.0 — Contorno da queimadura do Chama
 
 - **O fogo da queimadura agora contorna a carta por igual.** Antes, o efeito seguia o contorno da arte do personagem, esticada numa caixa que não tinha o formato nem o tamanho da moldura visível; por isso o fogo saía torto, mais grosso de um lado e fora das pontas. Agora a queimadura tem uma camada própria, colocada exatamente sobre a moldura pintada e com a silhueta dela (a mesma que os outros efeitos usam), e o fogo nasce em toda a borda, inclusive nas pontas de cima e de baixo.
