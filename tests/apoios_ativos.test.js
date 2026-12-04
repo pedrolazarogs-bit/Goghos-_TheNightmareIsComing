@@ -1,4 +1,4 @@
-// v0.92.0: identificação dos apoios ativos no personagem — o ícone da carta de apoio armada (Na Moleira, Escudo Volátil)
+// v0.92.0/v0.92.1: identificação dos apoios ativos no personagem — o ícone da carta de apoio armada (Na Moleira, Escudo Volátil)
 // aparece em 3D na lateral visível da carta (azul à direita, vermelho espelhado à esquerda) e some quando o efeito é gasto.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -101,10 +101,16 @@ assert(ui.includes("syncSupportBadges(button,c,team==='blue'?'right':'left');"),
 assert(ui.includes("syncSupportBadges(portrait,c,'left');"),'retrato do jogador');
 assert(ui.includes("', apoio ativo: '+actives.map(x=>x.name).join(' e ')"),'leitor de tela anuncia o apoio ativo');
 assert(ui.includes("'Apoio ativo · '+x.name+': '+x.description"),'painel da carta descreve o apoio ativo');
-assert(ui.includes('GoghosCardShape?.layoutBox(host)'),'a camada acompanha a moldura da carta');
-for(const rule of ['.support-badges{position:absolute','.support-badges[data-side=left] .support-badge{left:12%}','@keyframes sb-entra','@keyframes sb-sai','@keyframes sb-balanca','.combat-card.dead .support-badges{display:none}','body.reduced .sb-gem'])assert(css.includes(rule),rule);
+assert(ui.includes('function badgeBox(host)')&&ui.includes('shape?.layoutBox(host)'),'a camada acompanha a moldura da carta');
+// v0.92.1: ícone menor (24% da largura da carta, era 34%) e o retrato não empurra mais as camadas do ícone.
+assert(css.includes('top:calc(29% + var(--i,0) * 16%);width:24%;'),'ícone menor, empilhamento proporcional');
+assert(css.includes('#portrait .support-badge .sb-gem img{position:absolute;inset:0;width:100%;height:100%;animation:none}'),'regras do retrato não pegam o ícone');
+const bb=ui.slice(ui.indexOf('function badgeBox(host)'),ui.indexOf('function placeBadges('));
+assert(bb.length>0&&!bb.includes('getBoundingClientRect'),'moldura só com medidas de layout (animações não deslocam o ícone)');
+assert(ui.includes('new ResizeObserver(')&&ui.includes('badgeResize?.observe(host)'),'a camada acompanha a carta quando ela muda de tamanho');
+for(const rule of ['.support-badges{position:absolute','.support-badges[data-side=left] .support-badge{left:11%}','@keyframes sb-entra','@keyframes sb-sai','@keyframes sb-balanca','.combat-card.dead .support-badges{display:none}','body.reduced .sb-gem'])assert(css.includes(rule),rule);
 assert(/@media\(prefers-reduced-motion:reduce\)\{\.sb-gem/.test(css),'sem animação para quem reduz movimento');
 const arena=read('arena-batalha.html');
-for(const f of ['js/penxy/battle.js?v=0.92.0','js/penxy/interface.js?v=0.92.0','css/penxy-hud.css?v=0.92.0'])assert(arena.includes(f),f);
-assert(arena.includes('Arena 4×4 · v0.92.0'));
+for(const f of ['js/penxy/battle.js?v=0.92.0','js/penxy/interface.js?v=0.92.1','css/penxy-hud.css?v=0.92.1'])assert(arena.includes(f),f);
+assert(arena.includes('Arena 4×4 · v0.92.1'));
 console.log('ok apoios ativos: ícone 3D da carta armada no personagem (Na Moleira e Escudo), um por efeito, some ao gastar; azul à direita e vermelho à esquerda');

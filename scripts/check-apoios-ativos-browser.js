@@ -1,4 +1,4 @@
-// v0.92.0: identificação dos apoios ativos na arena — o ícone 3D da carta armada aparece na lateral visível da carta
+// v0.92.0/v0.92.1: identificação dos apoios ativos na arena — o ícone 3D da carta armada aparece na lateral visível da carta
 // (azul à direita, vermelho espelhado à esquerda), no retrato do jogador, no painel e no leitor de tela, e some quando gasto.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -53,13 +53,27 @@ const ARMED="s.supports.blue=[{id:'escudo-volatil',instanceId:'a',status:'armed'
    assert.equal(elish.side,'right');assert.equal(sam.side,'left');
    for(const b of [...elish.list,...cav.list])assert(b.visible&&b.x>0.6,'azul: na lateral direita (x='+b.x.toFixed(2)+')');
    for(const b of sam.list)assert(b.visible&&b.x<0.4,'vermelho: espelhado na lateral esquerda (x='+b.x.toFixed(2)+')');
-   for(const b of cav.list)assert(b.w>0.2&&b.w<0.5,'tamanho legível (w='+b.w.toFixed(2)+')');
+   for(const b of cav.list)assert(b.w>0.1&&b.w<0.3,'tamanho legível (w='+b.w.toFixed(2)+')');
+   // A camada acompanha a moldura da carta mesmo depois de a carta mudar de tamanho (sem medida velha nos vermelhos).
+   const align=await page.evaluate(()=>['blue-0','blue-1','red-1'].map(id=>{const card=document.querySelector('[data-battle-card="'+id+'"]'),layer=card.querySelector(':scope > .support-badges'),box=GoghosCardShape.layoutBox(card);
+    return [id,Math.abs(parseFloat(layer.style.top)-box.top/card.offsetHeight*100),Math.abs(parseFloat(layer.style.height)-box.height/card.offsetHeight*100)];}));
+   for(const [id,dt,dh] of align)assert(dt<0.5&&dh<0.5,id+': camada alinhada à moldura (Δtop '+dt.toFixed(2)+'%, Δaltura '+dh.toFixed(2)+'%)');
+   // v0.92.1: menor na arte — 24% da largura da moldura (antes 34%), medido no layout (sem a rotação 3D).
+   const frac=await page.evaluate(()=>[...document.querySelectorAll('.support-badges .support-badge')].map(b=>b.offsetWidth/b.parentElement.offsetWidth));
+   for(const f of frac)assert(Math.abs(f-0.24)<0.01,'ícone com 24% da moldura (f='+f.toFixed(3)+')');
    const ys=elish.list.map(b=>b.y).sort();assert(ys[1]-ys[0]>0.1,'dois ícones empilhados, sem sobrepor');
    assert.match(cav.aria,/apoio ativo: Escudo Volátil/);
    assert.match(elish.aria,/apoio ativo: Na Moleira e Escudo Volátil|apoio ativo: Escudo Volátil e Na Moleira/);
    // Retrato do jogador: os mesmos ícones.
    const retrato=await page.evaluate(()=>[...document.querySelectorAll('.support-badges .support-badge')].filter(b=>!b.closest('[data-battle-card]')).map(b=>b.dataset.support).sort());
    assert.deepEqual(retrato,['escudo-volatil','na-moleira'],'retrato do jogador');
+   // No retrato, as camadas do ícone ficam dentro do ícone (as regras de imagem do retrato não as deslocam) e nada sai cortado.
+   const geo=await page.evaluate(()=>{const p=document.getElementById('portrait'),pr=p.getBoundingClientRect();
+    return [...p.querySelectorAll('.support-badge')].map(b=>{const r=b.getBoundingClientRect(),imgs=[...b.querySelectorAll('img')];
+     return {inside:r.top>=pr.top-1&&r.bottom<=pr.bottom+1&&r.left>=pr.left-1&&r.right<=pr.right+1,
+      offset:imgs.every(i=>i.offsetTop===0&&i.offsetLeft===0&&i.offsetWidth===b.offsetWidth&&i.offsetHeight===b.offsetHeight),
+      anim:imgs.every(i=>getComputedStyle(i).animationName==='none')};});});
+   for(const g of geo){assert(g.inside,'ícone inteiro dentro do retrato');assert(g.offset,'camadas no lugar');assert(g.anim,'sem a animação de entrada do retrato');}
    // Carta pronta na mão não aparece em ninguém.
    assert.equal(await page.evaluate(()=>document.querySelectorAll('[data-battle-card] .support-badge').length),4,'só os 4 apoios armados (a carta pronta não conta)');
    // Painel da carta: descreve o apoio ativo.

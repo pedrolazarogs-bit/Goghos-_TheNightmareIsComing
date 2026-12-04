@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v0.92.1 — Ícone do apoio ativo menor
+
+- **Menor na arte:** o ícone do apoio ativo passou de 34% para 24% da largura da carta (cerca de 70% do tamanho anterior). Com dois ícones no mesmo personagem, o espaço entre eles diminuiu na mesma proporção. Continuam na lateral que fica à mostra (direita na equipe azul, esquerda na vermelha).
+- **Retrato do jogador corrigido:**
+  - As regras da imagem do retrato (posição −68 px, sombra e animação de entrada) também pegavam as camadas do ícone, que subiam e saíam cortadas no alto. Agora o ícone não herda essas regras.
+  - A moldura usada pelos ícones passou a ser a do desenho da carta, que no retrato é maior que a caixa recortada. Os dois ícones aparecem inteiros, na lateral esquerda.
+- **Cartas vermelhas na altura certa:** a camada dos ícones guardava a medida de quando a carta tinha outro tamanho e ficava alta demais. Agora a posição é recalculada sempre que a carta (ou o desenho do retrato) muda de tamanho, e a moldura usa só medidas de layout, que não mudam com as animações das cartas.
+- Nenhuma regra mudou.
+
 ## v0.92.0 — Identificação dos apoios ativos
 
 - **Ícone do apoio ativo no personagem:** seguindo a referência do autor (o Cavaleiro com o Escudo Volátil), a carta de apoio que está armada num personagem aparece em cima da carta dele.

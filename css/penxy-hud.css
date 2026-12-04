@@ -218,9 +218,9 @@ body.reduced .fragment-slot.on{animation:none;box-shadow:0 0 10px 2px #c9b4ffcc}
 /* v0.92.0 · Identificação dos apoios ativos (referência do autor): o ícone da carta de apoio, como uma pedra com espessura,
    no lado da carta que as cartas da frente não cobrem (azul à direita, vermelha à esquerda). A camada cobre a moldura. */
 .support-badges{position:absolute;z-index:7;pointer-events:none}
-.support-badge{position:absolute;left:88%;top:calc(31% + var(--i,0) * 22%);width:34%;aspect-ratio:1;translate:-50% -50%;perspective:420px;container-type:inline-size;
+.support-badge{position:absolute;left:89%;top:calc(29% + var(--i,0) * 16%);width:24%;aspect-ratio:1;translate:-50% -50%;perspective:420px;container-type:inline-size;
  filter:drop-shadow(0 .5cqw 0 #0b0a0c) drop-shadow(0 0 1.6cqw #000a)}
-.support-badges[data-side=left] .support-badge{left:12%}
+.support-badges[data-side=left] .support-badge{left:11%}
 .sb-gem{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(-24deg) rotateX(6deg);animation:sb-balanca 4.6s ease-in-out infinite}
 .support-badges[data-side=left] .sb-gem{animation-direction:reverse}
 .sb-gem img{position:absolute;inset:0;width:100%;height:100%;display:block;backface-visibility:visible}
@@ -234,5 +234,9 @@ body.reduced .fragment-slot.on{animation:none;box-shadow:0 0 10px 2px #c9b4ffcc}
 .support-badge.sai{animation:sb-sai .52s ease-in both}
 @keyframes sb-sai{0%{opacity:1;scale:1;filter:brightness(1) drop-shadow(0 0 0 #fff)}35%{opacity:1;scale:1.25;filter:brightness(2.2) drop-shadow(0 0 4cqw #fff)}100%{opacity:0;scale:1.6;filter:brightness(3) drop-shadow(0 0 6cqw #fff)}}
 .combat-card.dead .support-badges{display:none}
+/* O retrato tem regras para a própria imagem (#portrait img: posição, sombra e entrada); o ícone não herda nenhuma. */
+#portrait .support-badge .sb-gem img{position:absolute;inset:0;width:100%;height:100%;animation:none}
+#portrait .support-badge .sb-lado{filter:brightness(calc(.92 - var(--z) * .07)) saturate(1.15)}
+#portrait .support-badge .sb-face{filter:drop-shadow(0 0 2.4cqw #ffffff8c)}
 body.reduced .sb-gem,body.reduced .support-badge.entra,body.reduced .support-badge.sai{animation:none}
 @media(prefers-reduced-motion:reduce){.sb-gem,.support-badge.entra,.support-badge.sai{animation:none}}

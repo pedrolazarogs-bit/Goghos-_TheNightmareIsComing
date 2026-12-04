@@ -1,3 +1,18 @@
+# v0.92.1
+
+- `node tests/apoios_ativos.test.js` (atualizado):
+  - O ícone tem 24% da largura da carta, e o empilhamento ficou proporcional (16%). O lado vermelho fica a 11%.
+  - O retrato tem a regra que impede as regras de imagem dele de pegar as camadas do ícone.
+  - A moldura dos ícones (`badgeBox`) usa só medidas de layout, sem `getBoundingClientRect`, e a camada acompanha a carta pelo `ResizeObserver`.
+  - Chaves v0.92.1 de `interface.js` e `penxy-hud.css` e o título v0.92.1.
+- `node scripts/check-apoios-ativos-browser.js` (atualizado):
+  - Cada ícone (campo e retrato) mede 24% da largura da moldura no layout.
+  - A camada da Elish, do Cavaleiro e do Sam (vermelho) fica alinhada à moldura da carta, com diferença menor que 0,5%.
+  - No retrato, os 2 ícones ficam inteiros dentro da caixa, as camadas ficam no lugar (sem o deslocamento de −68 px) e não recebem a animação de entrada do retrato.
+- Chaves v0.92.1 de `interface.js` e `penxy-hud.css` nos testes que conferem chaves (`deuses`, `v081`, `v082`, `estatisticas`, `v086`, `eletric`, `monte`).
+- No ZIP v0.92.1 (servido em `batalha.html`) passaram `check-apoios-ativos`, `check-monte`, `check-deuses`, `check-dois-jogadores`, `check-estatisticas`, `check-eletric`, `check-rodadas` e `check-selecao`.
+- Testes de unidade que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+
 # v0.92.0
 
 - `node tests/apoios_ativos.test.js` (novo):

@@ -745,6 +745,27 @@ const supportById=id=>M.supportCards.find(card=>card.id===id);
 // v0.92.0 · Identificação dos apoios ativos (referência do autor): enquanto um apoio estiver armado num personagem, o
 // ícone da carta de apoio aparece na carta dele, como uma pedra com espessura que balança em 3D. Fica no lado que as
 // cartas da frente não cobrem (equipe azul à direita, vermelha à esquerda); com dois apoios, um embaixo do outro.
+// Moldura da carta dentro do host. No retrato, o desenho da carta é maior que a caixa (recortada): a moldura sai do próprio svg.
+// Usa só medidas de layout (sem getBoundingClientRect), para que as animações das cartas não desloquem a moldura.
+function badgeBox(host){
+ const shape=window.GoghosCardShape,box=shape?.layoutBox(host),svg=host.querySelector(':scope > svg'),W=host.offsetWidth,H=host.offsetHeight;
+ if(!svg||!box||!W||!H)return box;
+ const sw=svg.clientWidth,sh=svg.clientHeight;
+ if(!sw||!sh||Math.abs(sw-W)<1&&Math.abs(sh-H)<1)return box;
+ const cs=getComputedStyle(svg),x=parseFloat(cs.left)||0,y=parseFloat(cs.top)||0;
+ const vb=svg.viewBox?.baseVal,VW=vb?.width||1536,VH=vb?.height||2230,s=Math.min(sw/VW,sh/VH),F=shape.FRAME;
+ const ox=x+(sw-VW*s)/2,oy=y+sh-VH*s;
+ return {left:ox+F.x*s,top:oy+F.y*s,width:F.w*s,height:F.h*s};
+}
+function placeBadges(host,layer){
+ const box=badgeBox(host),W=host.offsetWidth,H=host.offsetHeight;
+ if(box?.width&&W&&H)layer.style.cssText='left:'+(box.left/W*100).toFixed(3)+'%;top:'+(box.top/H*100).toFixed(3)+'%;width:'+(box.width/W*100).toFixed(3)+'%;height:'+(box.height/H*100).toFixed(3)+'%';
+}
+// A carta (ou o desenho do retrato) muda de tamanho sem novo render: a camada dos ícones acompanha.
+const badgeHosts=new Set();
+const badgeResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
+ for(const host of badgeHosts){const layer=host.isConnected&&host.querySelector(':scope > .support-badges');if(layer)placeBadges(host,layer);else{badgeHosts.delete(host);badgeResize.unobserve(host);}}
+}):null;
 function syncSupportBadges(host,c,side){
  const list=c?.hp&&state.phase==='active'?M.activeSupports(state,c.id):[];
  let layer=host.querySelector(':scope > .support-badges');
@@ -752,8 +773,9 @@ function syncSupportBadges(host,c,side){
  if(!layer){layer=document.createElement('span');layer.className='support-badges';layer.setAttribute('aria-hidden','true');host.append(layer);}
  layer.dataset.side=side;
  // A camada cobre a moldura da carta (em % do botão): os selos acompanham a carta quando ela muda de tamanho.
- const box=window.GoghosCardShape?.layoutBox(host),W=host.offsetWidth,H=host.offsetHeight;
- if(box?.width&&W&&H)layer.style.cssText='left:'+(box.left/W*100).toFixed(3)+'%;top:'+(box.top/H*100).toFixed(3)+'%;width:'+(box.width/W*100).toFixed(3)+'%;height:'+(box.height/H*100).toFixed(3)+'%';
+ placeBadges(host,layer);
+ if(!badgeHosts.has(host)){badgeHosts.add(host);badgeResize?.observe(host);}
+ const svg=host.querySelector(':scope > svg');if(svg)badgeResize?.observe(svg);
  const want=new Set(list.map(x=>x.id)),animate=fullEffects();
  for(const el of layer.querySelectorAll('.support-badge:not(.sai)'))if(!want.has(el.dataset.support)){
   // O apoio foi gasto (o escudo bloqueou, o soco saiu): a pedra brilha e some.

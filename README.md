@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.92.0 — Identificação dos apoios ativos**
+**v0.92.1 — Ícone do apoio ativo menor**
+
+**Ícone do apoio mais discreto.** O ícone do apoio ativo ficou menor na carta (cerca de 70% do tamanho anterior) e continua na lateral à mostra. No retrato do jogador, os ícones agora aparecem inteiros, na lateral, sem cortar no alto. Nas cartas vermelhas, eles ficam na altura certa.
 
 **Veja quem está com apoio.** Quando você usa o Escudo Volátil ou a Na Moleira, o ícone da carta aparece em 3D na lateral da carta do personagem, com o valor impresso (−80 ou +50), balançando de leve. Ele aparece na lateral que fica à mostra no campo (direita na equipe azul, esquerda na vermelha) e também no seu retrato. Com dois apoios no mesmo personagem, os ícones ficam um embaixo do outro. Quando o efeito é gasto, o ícone brilha e some.
 
@@ -90,7 +92,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.92.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.92.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 
