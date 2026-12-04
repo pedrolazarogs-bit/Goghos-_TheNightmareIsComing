@@ -9,7 +9,7 @@ const rows=[
  ['Vaglar · preto','Escrita Mortal','Mago','book','Ao entrar em campo, marca um rival aleatório. Na sua vez, executa o alvo marcado e marca outro para a próxima vez. Se receber dois ataques consecutivos, o livro elimina Vaglar.','Vaglar'],
  ['Linx','Afiação 5','Fighter','sharpen','As garras causam 45% da vida máxima do alvo.','Linix'],
  ['Draktar','Caça-clisma','Assassin','hunt','Duble Blade causa dois cortes de 70. Ao entrar em campo, marca automaticamente uma presa aleatória. Contra ela, causa 240 de dano e tem prioridade na fila. Se a presa cair, a marca passa para outro rival disponível.'],
- ['Elish','Def ou Atk?','Suporte','heal','Pode atacar ou gastar a ação para curar um oponente pelo valor do ataque básico.'],
+ ['Elish','Def ou Atk?','Suporte','heal','Atk: ataca um oponente. Def: gasta a ação para curar um aliado pelo valor do ataque básico.'],
  ['Daztirry','Adrenalina Oni','Fighter','oni','Ao sofrer dano fatal, Daztirry permanece imortal por 4 turnos corridos após o turno de ativação e recebe +30 ATQ durante esse período. Ao fim da imortalidade, vira pó.'],
  ['Zuri','Cura Vitalícia','Suporte','zuri','Ataca com a Espada Primordial (90). Uma vez por rodada, pode restaurar completamente a vida de todos os aliados vivos.'],
  ['Rawlin','Estátua','Fighter','stone','Ao entrar em campo, tenta petrificar um rival com 1–3 no d6. Na sua vez, despedaça a estátua e tenta petrificar outro rival para a próxima vez. Sem estátua, pode atacar com Oxtail (110) e tentar petrificar o alvo. Um aliado pode libertar a vítima com 1–3 no d6.','Rayvilin'],

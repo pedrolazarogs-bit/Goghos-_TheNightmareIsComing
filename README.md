@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.90.1 — Eletric com os valores da ficha do autor**
+**v0.91.0 — Monte de cartas e Elish curando aliados**
+
+**Ganhe cartas do monte.** A cada volta da fila de velocidade, você ganha uma carta de um monte escondido, sorteada pela raridade: as comuns saem mais, as lendárias menos, e o Fragmento Primordial é a mais rara de todas. Cartas de apoio vão para a mão (até 3); fragmentos vão para a linha embaixo da tela (até 5 cartas). Sem espaço, a carta não entra, sem perguntas. E a Elish agora cura os aliados, não os oponentes.
 
 **Eletric está certa.** A Eletric agora tem os valores da ficha do autor: 5 de velocidade, fôlego 1, 3 de mana, 200 de ataque e 200 de vida. O 3000W é passivo e eletrocuta todos os oponentes de uma vez, com 200 de dano em cada um. O painel da carta mostra o novo texto e a ficha ilustrada.
 
@@ -86,7 +88,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.90.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.91.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

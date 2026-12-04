@@ -1,4 +1,4 @@
-// v0.88.0: deuses primordiais na arena — bandeja dos Fragmentos Primordiais, 3º fragmento com a carta de apoio,
+// v0.88.0: deuses primordiais na arena — bandeja dos Fragmentos Primordiais (v0.91.0: linha inferior), 3º fragmento do monte,
 // escolha do deus, invocação (5ª carta da fila), Presença do Zeneerian em área e VIVA! da Zédia.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -67,11 +67,12 @@ async function summon(page,name){
 (async()=>{
  const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
-  // 1) Zeneerian: o 3º fragmento chega com a carta de apoio, abre a escolha e o deus entra como 5ª carta da fila.
+  // 1) Zeneerian: o 3º fragmento sai do monte, abre a escolha e o deus entra como 5ª carta da fila.
   {
    const {page,errors}=await open(browser,{blue:['Elish','Zuri','Mike','Unicorn'],red:['Z-Zus','Endrik','Sam','Chama']},
-    "s.fragmentChance=1;s.fragments={void:1,blue:2,red:0,last:null};for(const c of s.cards){if(c.team==='blue'){c.maxHp=c.hp=5000;}else{c.maxHp=c.hp=Math.max(c.hp,900);}}");
-   assert.equal(await trayLabel(page),'Fragmentos 2/3');assert.equal(await slotsOn(page),2,'bandeja com 2 fragmentos');
+    "s.montePesos={comum:0,raro:0,epico:0,lendario:0,primordial:1};s.fragments={void:1,blue:2,red:0,last:null};for(const c of s.cards){if(c.team==='blue'){c.maxHp=c.hp=5000;}else{c.maxHp=c.hp=Math.max(c.hp,900);}}");
+   assert.equal(await trayLabel(page),'Fragmentos 2/3 · 2/5');assert.equal(await slotsOn(page),2,'linha inferior com 2 fragmentos');
+   assert.equal(await page.evaluate(()=>document.querySelectorAll('#fragment-tray .fragment-group[data-team="blue"] .fragment-slot').length),5,'linha inferior com 5 espaços');
    const tray=await page.locator('#fragment-tray').boundingBox();
    assert(tray.y>650&&tray.x>450&&tray.x+tray.width<1150,'bandeja no meio, embaixo da tela');
    assert(await passUntil(page,()=>{const d=document.getElementById('battle-dialog');return d.open&&d.dataset.kind==='god';}),'3º fragmento → escolha do deus');
@@ -79,7 +80,7 @@ async function summon(page,name){
    assert(fragment.some(c=>c.n===3&&c.signal),'efeito do 3º fragmento na carta da bandeja');
    assert.equal(await slotsOn(page),3);
    const s0=await snap(page);
-   assert(s0.events.some(e=>/Fragmento Primordial 3\/3 para a equipe azul, junto com a carta de apoio/.test(e.text)));
+   assert(s0.events.some(e=>/Fragmento Primordial 3\/3 para a equipe azul: a carta mais rara do monte/.test(e.text)));
    await summon(page,'Zeneerian');
    await page.waitForFunction(()=>window.CHAMADAS.some(c=>c.tag==='zeneerian.invocar'),null,{timeout:10000});
    const inv=(await calls(page,'zeneerian.invocar'))[0];
@@ -87,7 +88,7 @@ async function summon(page,name){
    if(shots){await page.waitForTimeout(2200);await page.screenshot({path:shots+'/deuses-zeneerian-invocacao.png'});}
    await page.waitForFunction(()=>!GoghosBattle.snapshot().busy,null,{timeout:30000});
    assert.equal(await page.locator('[data-battle-card="blue-4"]').getAttribute('data-depth'),'4','5ª posição da fila');
-   assert.equal(await trayLabel(page),'Zeneerian em campo');
+   assert.equal(await trayLabel(page),'Zeneerian em campo · 0/5');
    await page.waitForFunction(()=>window.CHAMADAS.some(c=>c.tag==='zeneerian.aura'&&c.id==='blue-4'),null,{timeout:5000});
    const z=(await snap(page)).cards.find(c=>c.id==='blue-4');
    assert.deepEqual([z.name,z.maxHp,z.atk,z.speed,z.controller],['Zeneerian',999,100,7,'bot'],'números da carta impressa');
@@ -105,7 +106,7 @@ async function summon(page,name){
    const {page,errors}=await open(browser,{blue:['Elish','Zuri','Sarck','Unicorn'],red:['Z-Zus','Endrik','Sam','Nully']},
     // Aliados com 1 PV: o primeiro golpe dos bots vermelhos já seria fatal (ninguém age antes da escolha do deus).
     "s.fragments={void:0,blue:3,red:0,last:null};s.godChoice={team:'blue'};for(const c of s.cards){if(c.team==='red'){c.maxHp=c.hp=Math.max(c.hp,900);}else if(c.skill!=='scare'){c.hp=1;}}");
-   assert.equal(await trayLabel(page),'Fragmentos 3/3');
+   assert.equal(await trayLabel(page),'Fragmentos 3/3 · 3/5');
    await summon(page,'Zédia');
    await page.waitForFunction(()=>window.CHAMADAS.some(c=>c.tag==='zedia.invocar'),null,{timeout:10000});
    const inv=(await calls(page,'zedia.invocar'))[0];
@@ -134,6 +135,6 @@ async function summon(page,name){
    assert.deepEqual(errors,[],'sem erros no console (Zédia)');
    await page.close();
   }
-  console.log('PASS check-deuses-browser: bandeja dos fragmentos, 3º fragmento com a carta de apoio, escolha centralizada e obrigatória, Zeneerian e Zédia como 5ª carta, Presença nos 4 oponentes, auréola e VIVA! da Zédia.');
+  console.log('PASS check-deuses-browser: linha inferior com os fragmentos, 3º fragmento do monte, escolha centralizada e obrigatória, Zeneerian e Zédia como 5ª carta, Presença nos 4 oponentes, auréola e VIVA! da Zédia.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

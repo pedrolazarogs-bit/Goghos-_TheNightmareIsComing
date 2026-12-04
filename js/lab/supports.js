@@ -1,9 +1,12 @@
 // Original support cards and HUD icons. Unclear effects remain pending.
+// v0.91.0: raridade pela cor da carta, como nas medalhas do projeto: Azul = Comum, Verde = Raro, Roxa = Épico,
+// Holográfica = Lendário (a Máscara ainda não tem carta).
 (function(root){
 'use strict';
 const cards=[
   {
     "id": "bandeide",
+    "rarity": "comum",
     "name": "Bandeide",
     "description": "Cure um aliado em um piscar de olhos. +70.",
     "effect": "heal",
@@ -13,6 +16,7 @@ const cards=[
   },
   {
     "id": "na-moleira",
+    "rarity": "comum",
     "name": "Na Moleira",
     "description": "O próximo ataque causa 50 pontos de dano a mais.",
     "effect": "boost",
@@ -22,6 +26,7 @@ const cards=[
   },
   {
     "id": "escudo-volatil",
+    "rarity": "raro",
     "name": "Escudo Volátil",
     "description": "O próximo ataque bloqueia 80 pontos de dano.",
     "effect": "guard",
@@ -31,6 +36,7 @@ const cards=[
   },
   {
     "id": "papakill",
+    "rarity": "lendario",
     "name": "Papakill",
     "description": "Se o oponente estiver com menos de 40 pontos de saúde, o mesmo é eliminado instantaneamente.",
     "effect": "execute",
@@ -40,6 +46,7 @@ const cards=[
   },
   {
     "id": "brisa",
+    "rarity": "raro",
     "name": "Brisa",
     "description": "Sempre que um aliado é eliminado, outro aliado pode curar +30 pontos de saúde.",
     "effect": null,
@@ -49,6 +56,7 @@ const cards=[
   },
   {
     "id": "sortudo",
+    "rarity": "epico",
     "name": "Sortudo",
     "description": "Nas próximas 2 jogadas você tem prioridade em qualquer rolamento de dado dentro do jogo.",
     "effect": null,
@@ -58,6 +66,7 @@ const cards=[
   },
   {
     "id": "uma-maozinha",
+    "rarity": "lendario",
     "name": "Uma mãozinha",
     "description": "Seu aliado mais fraco copia a saúde do personagem mais resistente da sua equipe.",
     "effect": null,
@@ -67,6 +76,7 @@ const cards=[
   },
   {
     "id": "ultima-chance",
+    "rarity": "lendario",
     "name": "Última chance",
     "description": "O aliado que estiver abaixo de 100 pontos de vida causará +50 de dano por ataque.",
     "effect": null,
@@ -76,6 +86,7 @@ const cards=[
   },
   {
     "id": "recruta",
+    "rarity": "lendario",
     "name": "Recruta",
     "description": "Agora você pode ter +1 aliado em sua equipe.",
     "effect": null,
@@ -85,6 +96,7 @@ const cards=[
   },
   {
     "id": "mascara",
+    "rarity": null,
     "name": "Máscara",
     "description": "Carta completa ainda não recebida.",
     "effect": null,

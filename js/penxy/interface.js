@@ -239,7 +239,7 @@ async function presentMove(move,signal){
    else if(['viva','zediaImmune','ignored'].includes(defense.kind))await presentGodDefense(move,defense,signal);
    else await mikeFx.block({card,from,damage:defense.damage,attackerClass:'Assassin'});
   }
-  // O deus caiu: Zeneerian se desfaz em tinta / o coração da Zédia se parte; os fragmentos voltam ao vazio.
+  // O deus caiu: Zeneerian se desfaz em tinta / o coração da Zédia se parte; os fragmentos voltam ao monte.
   for(const fall of move.godFalls||[]){
    if(!fullEffects()||!await whenPlaying(signal))break;
    const card=cardElement(fall.id),fx=godFx(fall.id);
@@ -372,25 +372,31 @@ const godFx=id=>{const c=state.cards.find(x=>x.id===id);return c?.skill==='immun
 const fragmentTray=document.createElement('section');
 fragmentTray.id='fragment-tray';fragmentTray.setAttribute('aria-label','Fragmentos Primordiais');
 stage.append(fragmentTray);
+// v0.91.0: a bandeja virou a linha inferior — até 5 cartas (itens, habilidades especiais e fragmentos, juntos). Por
+// enquanto só os Fragmentos Primordiais chegam aqui, sorteados do monte a cada reset da contagem de velocidade.
+const ROW_ART={fragmento:'assets/arena/fragmento.webp'};
 function renderFragments(){
  const f=state.fragments;if(!f){fragmentTray.hidden=true;return;}
  const teams=M.humanTeams(state),label=t=>teams.length>1?(t==='blue'?' · Azul':' · Vermelho'):'';
  fragmentTray.hidden=state.phase==='ready';
  if(fragmentTray.dataset.teams!==teams.join()){
-  fragmentTray.dataset.teams=teams.join();
+  fragmentTray.dataset.teams=teams.join();fragmentTray.dataset.count=String(teams.length);
   fragmentTray.innerHTML=teams.map(t=>'<div class="fragment-group" data-team="'+t+'"><b></b><div class="fragment-slots">'+
-   [0,1,2].map(i=>'<span class="fragment-slot" data-slot="'+i+'"><img alt="" src="assets/arena/fragmento.webp"></span>').join('')+'</div></div>').join('');
+   Array.from({length:M.ROW_LIMIT},(_,i)=>'<span class="fragment-slot" data-slot="'+i+'"><img alt="" src="assets/arena/fragmento.webp"></span>').join('')+'</div></div>').join('');
  }
  for(const group of fragmentTray.querySelectorAll('.fragment-group')){
-  const t=group.dataset.team,n=f[t]||0,god=state.god?.team===t?state.cards.find(c=>c.id===state.god.id):null;
-  group.querySelector('b').textContent=god?god.name+' em campo'+label(t):'Fragmentos '+n+'/'+M.FRAGMENTS+label(t);
+  const t=group.dataset.team,row=M.bottomRow(state,t),n=f[t]||0,god=state.god?.team===t?state.cards.find(c=>c.id===state.god.id):null;
+  group.querySelector('b').textContent=(god?god.name+' em campo':'Fragmentos '+n+'/'+M.FRAGMENTS)+' · '+row.length+'/'+M.ROW_LIMIT+label(t);
   group.dataset.god=god?'1':'';
+  group.setAttribute('aria-label','Linha inferior'+label(t)+': '+row.length+' de '+M.ROW_LIMIT+' cartas');
   group.querySelectorAll('.fragment-slot').forEach((slot,i)=>{
-   const on=i<n;if(slot.classList.contains('on')!==on){slot.classList.toggle('on',on);slot.style.opacity='';slot.style.scale='';slot.style.filter='';}
-   slot.setAttribute('aria-label','Fragmento '+(i+1)+(on?': obtido':': vazio'));
+   const card=row[i],on=!!card,type=card?.type||'';
+   if(slot.classList.contains('on')!==on||slot.dataset.type!==type){slot.classList.toggle('on',on);slot.dataset.type=type;slot.style.opacity='';slot.style.scale='';slot.style.filter='';}
+   const img=slot.firstChild,src=ROW_ART[type];if(src&&img.getAttribute('src')!==src)img.src=src;
+   slot.setAttribute('aria-label','Espaço '+(i+1)+(on?': '+card.name:': vazio'));
   });
  }
- fragmentTray.title='Há só 3 Fragmentos Primordiais na série. Eles chegam ao acaso junto com as cartas de apoio; com os 3, escolha qual deus invocar.'+(f.void?' No vazio: '+f.void+'.':'');
+ fragmentTray.title='Linha inferior: até '+M.ROW_LIMIT+' cartas (itens, habilidades especiais e fragmentos). A cada reset da contagem de velocidade você ganha uma carta do monte; sem espaço, ela não entra. Há só 3 Fragmentos Primordiais na série, a carta mais rara do monte; com os 3, escolha qual deus invocar.'+(f.void?' No monte: '+f.void+'.':'');
  queueMicrotask(godFlow);
 }
 // Fragmento novo: o efeito toca na carta da bandeja; com os 3 juntos, abre a escolha do deus.
@@ -413,12 +419,12 @@ function askGod(){
  const two=M.humanTeams(state).length>1,options=M.godOptions(state);
  const card=o=>{const p=M.deck[o.art];return '<figure class="god-option"><img alt="" src="'+(p.image||p.face)+'"><figcaption><b>'+escape(o.name)+'</b><small>'+escape(p.title)+' · '+escape(p.description)+'</small></figcaption></figure>';};
  openDialog('god','Os 3 Fragmentos Primordiais',
-  '<p>'+(two?'A equipe '+teamName(team)+' juntou':'Você juntou')+' os 3 Fragmentos Primordiais. Escolha qual deus invocar: ele entra na batalha na equipe '+teamName(team)+'. Se ele cair, os fragmentos voltam ao vazio.</p><div class="god-options">'+options.map(card).join('')+'</div>',
+  '<p>'+(two?'A equipe '+teamName(team)+' juntou':'Você juntou')+' os 3 Fragmentos Primordiais. Escolha qual deus invocar: ele entra na batalha na equipe '+teamName(team)+'. Se ele cair, os fragmentos voltam ao monte.</p><div class="god-options">'+options.map(card).join('')+'</div>',
   options.map((o,i)=>({label:'Invocar '+o.name,primary:i===0,run:()=>summon(o.key)})));
 }
 async function summon(key){
  const team=state.godChoice?.team;
- const fragments=[...fragmentTray.querySelectorAll('.fragment-group[data-team="'+team+'"] .fragment-slot.on')];
+ const fragments=[...fragmentTray.querySelectorAll('.fragment-group[data-team="'+team+'"] .fragment-slot.on[data-type="fragmento"]')];
  closeDialog();
  const r=M.summonGod(state,key,now());
  if(!r){render();return;}
@@ -810,7 +816,7 @@ function renderHand(){
   offer.hidden=false;offer.firstElementChild.textContent=supportById(pending.id).name+' · Mão cheia. Clique no apoio que deseja trocar.';
  }else if(latest.claimed&&receiptUid!==latest.uid){
   receiptUid=latest.uid;clearTimeout(receiptTimer);offer.hidden=false;
-  offer.firstElementChild.textContent='+ '+supportById(latest.id).name;
+  offer.firstElementChild.textContent='+ '+supportById(latest.id).name+(latest.rarity?' · '+(M.RARITIES.find(r=>r.id===latest.rarity)?.name||''):'');
   receiptTimer=setTimeout(()=>{if(!M.pendingSupportReward(state))offer.hidden=true;},5000);
  }else if(latest.discarded)offer.hidden=true;
 }

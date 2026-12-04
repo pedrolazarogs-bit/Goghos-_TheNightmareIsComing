@@ -185,7 +185,11 @@ body.reduced #seat-banner.visible{animation:none;opacity:1;transform:translate(-
 .arena-header .control[data-seat="1"] strong{color:#2fd3ff}
 
 /* v0.88.0 · Fragmentos Primordiais: bandeja no meio, embaixo da tela (3 na série inteira, chegam com as cartas de apoio). */
-#fragment-tray{position:absolute;left:520px;top:772px;width:560px;height:122px;display:flex;justify-content:center;align-items:flex-end;gap:34px;z-index:15;pointer-events:none}
+#fragment-tray{position:absolute;left:520px;top:772px;width:560px;height:122px;display:flex;justify-content:center;align-items:flex-end;gap:30px;z-index:15;pointer-events:none}
+/* v0.91.0: linha inferior com 5 espaços; com duas equipes de jogadores, cartas menores para caber lado a lado. */
+#fragment-tray[data-count="2"] .fragment-slots{gap:7px}
+#fragment-tray[data-count="2"] .fragment-slot{width:45px;height:71px}
+#fragment-tray[data-count="2"] .fragment-group b{font-size:14px}
 #fragment-tray[hidden]{display:none}
 .fragment-group{display:flex;flex-direction:column;align-items:center;gap:5px}
 .fragment-group b{font-size:17px;line-height:1;color:#f4f1ea;letter-spacing:.04em;text-shadow:-2px 0 #0b0a0c,2px 0 #0b0a0c,0 -2px #0b0a0c,0 2px #0b0a0c,0 0 10px #c9b4ff99;white-space:nowrap}

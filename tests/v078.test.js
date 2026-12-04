@@ -25,7 +25,8 @@ for(const name of ['Endrik','Petra','Mike','P.ULLYS','Striker']){
 assert.equal(M.sharpenFraction,0.45);assert.equal(deck('Elish').baseAtk,100);assert.equal(deck('Rayvilin').baseAtk,110);assert.equal(M.SOUL_ATTACK,5);
 {const s=battle(['Linix','Elish','Zuri','Unicorn'],['Petra','Cavaleiro','DD-X','Barn']);const l=by(s,'Linix'),c=by(s,'Petra');turnOf(s,l);const before=c.hp;
  const r=dice(6,()=>M.attack(s,l.id,c.id,10));if(!r.parried&&!r.dodged)assert.equal(before-c.hp,Math.round(c.maxHp*0.45),'Afiação 45%');}
-{const s=battle(['Elish','Sam','Zuri','Unicorn'],['Petra','Cavaleiro','DD-X','Barn']);const e=by(s,'Elish'),p=by(s,'Petra');turnOf(s,e);p.hp=50;assert(M.useSkill(s,e.id,'heal',p.id,10,'bot'));assert.equal(p.hp,150,'Cura da Elish = ataque 100');}
+// v0.91.0: a cura da Elish vai para um aliado (antes este teste curava a Petra, uma oponente).
+{const s=battle(['Elish','Sam','Zuri','Unicorn'],['Petra','Cavaleiro','DD-X','Barn']);const e=by(s,'Elish'),a=by(s,'Sam'),p=by(s,'Petra');turnOf(s,e);a.hp=50;p.hp=50;assert.equal(M.useSkill(s,e.id,'heal',p.id,10,'bot'),false,'não cura oponente');assert(M.useSkill(s,e.id,'heal',a.id,10,'bot'));assert.equal(a.hp,150,'Cura da Elish = ataque 100');}
 {const s=battle(['Fonior','Elish','Zuri','Unicorn'],['Petra','Cavaleiro','DD-X','Barn']);const f=by(s,'Fonior'),p=by(s,'Petra');turnOf(s,f);const atk=f.atk;p.hp=1;M.attack(s,f.id,p.id,10,'player',null,null,undefined,1);assert.equal(f.atk,atk+5,'+5 de ataque pela alma');}
 // Cartas e textos mostram os valores novos.
 const context={GoghosBattleLab:M};for(const f of ['../js/ui/card_values','../js/penxy/art'])vm.runInNewContext(fs.readFileSync(require.resolve(f),'utf8'),context);

@@ -33,9 +33,11 @@ function battle(blue,red,player2){
 // Times separados: na vez de um bot vermelho, o assento ativo é o Jogador 2 (mão vermelha); na de um azul, o Jogador 1.
 {const s=battle(['Endrik','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn'],'red-2');
  for(let i=0;i<10;i++){const c=M.current(s);assert.equal(s.playerId,c.team==='red'?'red-2':'blue-0');assert.equal(M.handTeam(s),c.team);M.pass(s,10+i);}
- // Cada equipe com uma pessoa ganha a própria carta de apoio no reset de velocidade.
- const before=s.supportRewards.length,hands=['blue','red'].map(t=>s.supports[t].filter(Boolean).length);let guard=0;const cycles=s.completedCycles;
+ // Cada equipe com uma pessoa ganha a própria carta do monte no reset de velocidade (v0.91.0: só apoios no sorteio, para o teste).
+ s.montePesos={primordial:0};
+ const before=s.supportRewards.length,hands=['blue','red'].map(t=>s.supports[t].filter(Boolean).length);let guard=0;const cycles=s.completedCycles,drawn=s.draws.length;
  while(s.completedCycles===cycles&&guard++<20)M.pass(s,100+guard);
+ assert.deepEqual(s.draws.slice(drawn).map(d=>d.team).sort(),['blue','red'],'Uma carta do monte para cada equipe');
  const got=s.supportRewards.slice(before);assert.deepEqual(got.map(r=>r.team).sort(),['blue','red'],'Uma carta para cada equipe');
  assert.deepEqual(['blue','red'].map((t,i)=>s.supports[t].filter(Boolean).length-hands[i]),[1,1],'Cada carta vai para a mão da própria equipe');}
 // 1 jogador continua igual: só a equipe azul recebe apoios.

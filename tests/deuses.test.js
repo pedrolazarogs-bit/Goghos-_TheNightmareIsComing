@@ -31,12 +31,13 @@ const pass=s=>{const r=M.pass(s,clock++);return r;};
 // Passa vezes até a condição valer (ou o limite).
 const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!=='active')return false;if(!pass(s))return cond();}return cond();};
 
-// 2) Os 3 fragmentos chegam com as cartas de apoio; com os 3, a partida espera a escolha do deus.
+// 2) Os 3 fragmentos saem do monte (v0.91.0: só fragmentos no sorteio, para o teste); com os 3, a partida espera a escolha do deus.
 {
- const s=battle();s.fragmentChance=1;
+ const s=battle();s.montePesos={comum:0,raro:0,epico:0,lendario:0,primordial:1};
  assert.deepEqual({v:s.fragments.void,b:s.fragments.blue,r:s.fragments.red},{v:3,b:0,r:0});
- assert(until(s,()=>s.fragments.blue===1),'1º fragmento junto com a carta de apoio');
- assert.equal(s.supportRewards.filter(r=>r.claimed).length,1,'um fragmento por carta de apoio entregue');
+ assert(until(s,()=>s.fragments.blue===1),'1º fragmento sai do monte');
+ assert.deepEqual(s.draws.map(d=>[d.type,d.placed,d.team]),[['fragmento',true,'blue']],'uma carta por reset');
+ assert.equal(s.supportRewards.length,0,'o fragmento não vem junto com uma carta de apoio');
  assert(s.events.some(e=>/Fragmento Primordial 1\/3 para a equipe azul/.test(e.text)));
  assert(until(s,()=>s.fragments.blue===3),'3 fragmentos');
  assert.equal(s.fragments.void,0);assert.equal(s.fragments.red,0,'só equipes com jogador recebem cartas e fragmentos');
@@ -51,9 +52,11 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
  assert(s.order.includes('blue-4'));assert.equal(M.current(s).id,cur,'a vez continua com quem estava');
  assert.equal(s.godChoice,null);assert.equal(s.fragments.blue,0);assert.equal(s.fragments.void,0);
  assert.equal(M.summonGod(s,'zedia',clock++),null,'só uma invocação');
- // Com o deus em campo não aparecem fragmentos novos.
- const before=s.supportRewards.length;s.supports.blue=[null,null,null];
- until(s,()=>s.supportRewards.length>before);
+ // Com o deus em campo os fragmentos estão fundidos nele: o monte não tem fragmentos e só saem cartas de apoio.
+ assert(M.monte(s).every(c=>c.type==='apoio'));
+ s.montePesos=null;const before=s.draws.length;s.supports.blue=[null,null,null];
+ until(s,()=>s.draws.length>before);
+ assert(s.draws.slice(before).every(d=>d.type==='apoio'));
  assert.equal(s.fragments.blue+s.fragments.red+s.fragments.void,0);
  // 3) Presença: 100 (ataque impresso) em todos os oponentes, sem esquiva, sem Parry, sem redução de dano, sem proteção nem Retaguarda.
  for(const c of s.cards)if(c.team==='red'){c.maxHp=c.hp=2000;c.status=[];}
@@ -74,14 +77,15 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
  assert.equal(s.phase,'round-end');assert.equal(s.roundWinner,'blue');
  M.continueRound(s,clock++);
  assert.equal(by(s,'blue-4').hp,999,'deus restaurado na rodada nova');
- // 5) Se o deus cair, os 3 fragmentos voltam ao vazio e ele sai da equipe na rodada seguinte.
+ // 5) Se o deus cair, os 3 fragmentos voltam ao monte e ele sai da equipe na rodada seguinte.
  // Um golpe fatal num Zeneerian atordoado (sem esquiva) derruba o deus.
  const foe=s.cards.find(c=>c.name==='Endrik');
  const sx=M.resolveHits(s,()=>{const t=by(s,'blue-4');t.hp=1;t.status=[{type:'stun',name:'Atordoado',source:foe.id,turns:2}];s.cursor=s.order.indexOf(foe.id);s.blockedTurn='';return M.attack(s,foe.id,'blue-4',clock++,'bot');});
  assert.equal(by(s,'blue-4').hp,0,'Zeneerian caiu');
  assert.equal(s.god,null);assert.deepEqual([s.fragments.void,s.fragments.blue,s.fragments.red],[3,0,0]);
  assert(sx.godFalls.some(f=>f.id==='blue-4'));
- assert(s.events.some(e=>/os 3 Fragmentos Primordiais voltam ao vazio/.test(e.text)));
+ assert(s.events.some(e=>/os 3 Fragmentos Primordiais voltam ao monte/.test(e.text)));
+ assert.equal(M.monte(s).filter(c=>c.type==='fragmento').length,3,'de volta ao monte');
  for(const c of s.cards)if(c.team==='blue'&&c.id!=='blue-4')c.hp=1;
  for(const c of s.cards)if(c.team==='red')c.hp=0;
  s.phase='round-end';M.continueRound(s,clock++);
@@ -115,20 +119,20 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
  zd.hp=10;s.cursor=s.order.indexOf(nully.id);s.blockedTurn='';
  M.attack(s,nully.id,'blue-4',clock++,'bot',{face:3});
  assert.equal(zd.hp,0,'Zédia cai por dano');
- assert.deepEqual([s.fragments.void,s.fragments.blue],[3,0],'fragmentos voltam ao vazio');
+ assert.deepEqual([s.fragments.void,s.fragments.blue],[3,0],'fragmentos voltam ao monte');
 }
 
-// 7) Sem carta de apoio entregue, não há fragmento; com chance zero, nenhum.
+// 7) Sem peso para o Primordial, nenhum fragmento sai do monte (as cartas de apoio continuam saindo).
 {
- const s=battle();s.fragmentChance=0;
+ const s=battle();s.montePesos={primordial:0};
  until(s,()=>s.supportRewards.length>=3,300);
- assert(s.supportRewards.length>=1);assert.equal(s.fragments.void,3);
+ assert(s.supportRewards.length>=1);assert.equal(s.fragments.void,3);assert(s.draws.every(d=>d.type==='apoio'));
 }
 // 8) Arena: scripts dos efeitos carregados, chaves novas, 5ª posição da fila e bandeja dos fragmentos.
 {
  const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
  const html=fs.readFileSync(path.join(root,'arena-batalha.html'),'utf8');
- for(const f of ['zeneerian-efeitos.js?v=0.88.0','zedia-efeitos.js?v=0.88.0','js/penxy/battle.js?v=0.90.0','interface.js?v=0.90.1','penxy-hud.css?v=0.88.0','arena-perspectiva.css?v=0.88.0'])assert(html.includes(f),f);
+ for(const f of ['zeneerian-efeitos.js?v=0.88.0','zedia-efeitos.js?v=0.88.0','js/penxy/battle.js?v=0.91.0','interface.js?v=0.91.0','penxy-hud.css?v=0.91.0','arena-perspectiva.css?v=0.88.0'])assert(html.includes(f),f);
  assert(html.indexOf('zedia-efeitos.js')<html.indexOf('interface.js'),'efeitos antes da interface');
  const css=fs.readFileSync(path.join(root,'css/arena-perspectiva.css'),'utf8');
  for(const t of ['blue','red'])assert(css.includes('.team.'+t+' .combat-card[data-depth="4"]'),'5ª posição da fila '+t);
@@ -136,4 +140,4 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
  const ui=fs.readFileSync(path.join(root,'js/penxy/interface.js'),'utf8');
  assert(ui.includes("id='fragment-tray'")||ui.includes('fragment-tray'),'bandeja dos fragmentos');
 }
-console.log('PASS deuses: fora da seleção, 3 fragmentos com as cartas de apoio, escolha do deus, Presença de 100 em área, VIVA da Zédia, imunidade e volta dos fragmentos ao vazio.');
+console.log('PASS deuses: fora da seleção, 3 fragmentos do monte, escolha do deus, Presença de 100 em área, VIVA da Zédia, imunidade e volta dos fragmentos ao vazio.');

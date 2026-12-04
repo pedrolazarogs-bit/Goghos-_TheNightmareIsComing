@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## v0.91.0 — Monte de cartas e Elish curando aliados
+
+- **Monte de cartas:** uma lista escondida (não aparece na partida) com todas as cartas que o jogador pode ganhar: cartas de apoio, de habilidade especial, de itens e os Fragmentos Primordiais. Por enquanto ele só tem as cartas de apoio que já funcionam e os 3 fragmentos; não foram criadas cartas provisórias de item nem de habilidade especial.
+- **Uma carta por reset da contagem de velocidade:** sempre que a fila chega ao último e volta ao mais rápido, cada equipe com jogador ganha uma carta do monte, sorteada pela raridade. Os bots não ganham cartas, como antes.
+- **Raridade (quanto mais rara, mais difícil):**
+  - pesos do sorteio: Comum 16, Raro 8, Épico 6, Lendário 4 e Primordial (Fragmento) 1;
+  - a raridade de cada carta de apoio vem da cor da carta, como nas medalhas do projeto: Azul = Comum (Bandeide e Na Moleira), Verde = Raro (Escudo Volátil e Brisa), Roxa = Épico (Sortudo), Holográfica = Lendário (Papakill, Uma mãozinha, Última chance e Recruta);
+  - no começo da série, cada sorteio dá: Bandeide 34%, Na Moleira 34%, Escudo Volátil 17%, Papakill 8,5% e cada Fragmento Primordial 2,1% (6,4% para qualquer um dos 3, menos que a carta Lendária);
+  - as cartas de apoio voltam ao monte (há cópias à vontade); os fragmentos são só 3 na série: saem do monte quando entram na linha inferior e só voltam se o deus cair.
+- **Mãos com limite, sem pergunta:**
+  - a mão de apoios guarda até 3 cartas;
+  - a linha inferior, no meio embaixo da tela, guarda até 5 cartas (itens, habilidades especiais e fragmentos, juntos) e agora mostra 5 espaços com o contador (“Fragmentos 1/3 · 1/5”);
+  - sem vaga na mão daquela carta, ela simplesmente não entra: não há pergunta de troca nem de descarte, e a carta continua no monte. Um apoio já usado libera a vaga.
+- **Fragmentos Primordiais** deixam de vir junto com as cartas de apoio: agora são cartas do monte (as mais raras). Com os 3, continua a escolha do deus.
+- **Mudança na regra antiga:** antes só havia carta com os 4 personagens da equipe em campo. A nova descrição só tem a mão cheia como exceção, então a carta chega mesmo com aliados caídos.
+- O aviso da carta recebida mostra a raridade (“+ Bandeide · Comum”).
+- **Elish (“Def ou Atk?”):** a habilidade cura um aliado ferido pelo valor do ataque básico (100). Antes a cura aparecia nos oponentes. Agora ela ataca um oponente ou cura um aliado; o oponente nunca recebe cura. Na arena, tocar num oponente mostra só ATACAR e tocar num aliado ferido mostra a Habilidade. O texto da carta passou a “Atk: ataca um oponente. Def: gasta a ação para curar um aliado pelo valor do ataque básico.”
+
 ## v0.90.1 — Eletric com os valores da ficha do autor
 
 - **Eletric segue a ficha enviada pelo autor** (Mago, Power “3000W”, Passivo, Dano em área), no combate, na carta, no painel e nos textos:

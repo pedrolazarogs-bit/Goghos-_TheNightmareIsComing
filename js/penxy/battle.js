@@ -6,11 +6,27 @@ const buildDeck=typeof module!=='undefined'&&module.exports?require('./profiles'
 const deck=buildDeck(rules.characters),roster=deck.map(c=>c.name),speed=deck.map(c=>c.speed);
 const SUPPORT_LIMIT=3,SUPPORT_INTERVAL=3;
 // v0.88.0 · Deuses primordiais (referência do autor): Zeneerian e Zédia não entram na seleção. Há só 3 Fragmentos
-// Primordiais na série inteira; eles chegam aleatoriamente junto com as cartas de apoio. Quem junta os 3 escolhe qual
-// deus invocar, e o deus entra na equipe dele. Se o deus cair, os 3 fragmentos voltam ao vazio.
+// Primordiais na série inteira; eles saem do monte de cartas (v0.91.0), como a carta mais rara. Quem junta os 3 escolhe qual
+// deus invocar, e o deus entra na equipe dele. Se o deus cair, os 3 fragmentos voltam ao monte.
 const GODS=Object.freeze({zeneerian:roster.indexOf('Zeneerian'),zedia:roster.indexOf('Zédia')});
 const GOD_ARTS=Object.freeze(Object.values(GODS).filter(i=>i>=0));
-const FRAGMENTS=3,FRAGMENT_CHANCE=1/3;
+const FRAGMENTS=3;
+// v0.91.0 · Monte de cartas (pedido do autor). O monte não aparece na partida: é a lista com todas as cartas que o jogador
+// pode ganhar (cartas de apoio, de habilidade especial, de itens e os 3 Fragmentos Primordiais). A cada reset da
+// contagem de velocidade (a fila chega ao último e volta ao mais rápido), cada equipe com jogador ganha uma carta do
+// monte, sorteada pela raridade: quanto mais rara, mais difícil; o Fragmento Primordial é a mais rara de todas.
+// Mão de apoios: até 3 cartas. Linha inferior (itens, habilidades especiais e fragmentos, juntos): até 5. Sem vaga na
+// mão daquela carta, ela simplesmente não entra (sem pergunta nem troca) e continua no monte.
+// Por enquanto o monte só tem as cartas de apoio que já funcionam e os fragmentos (ainda não há itens nem habilidades especiais).
+const RARITIES=Object.freeze([
+ {id:'comum',name:'Comum',color:'Azul',weight:16},
+ {id:'raro',name:'Raro',color:'Verde',weight:8},
+ {id:'epico',name:'Épico',color:'Roxa',weight:6},
+ {id:'lendario',name:'Lendário',color:'Holográfica',weight:4},
+ {id:'primordial',name:'Primordial',color:'Fragmento',weight:1}
+]);
+const ROW_LIMIT=5;
+const FRAGMENT_CARD=Object.freeze({type:'fragmento',id:'fragmento',name:'Fragmento Primordial',rarity:'primordial'});
 const opposite=team=>team==='blue'?'red':'blue';
 function record(s,type,text,now){s.events.unshift({index:++s.sequence,type,text,ms:elapsed(s,now)});s.events.length=Math.min(s.events.length,1000);}
 function elapsed(s,now){return s.startedAt===null?0:Math.max(0,(s.endedAt??now)-s.startedAt);}
@@ -56,21 +72,64 @@ function advance(s,now){
   s.cursor=s.order.indexOf(next(s).id);
  }else{
   sortQueue(s,actor.id);
-  const delivered=s.supportRewards.length;
+  const cycles=s.completedCycles;
   rules.advance(s,now);
-  for(const reward of s.supportRewards.slice(delivered))if(reward.claimed)fragmentWithSupport(s,reward.team||'blue',now);
+  if(s.completedCycles>cycles)drawCycleCards(s,now);
  }
  beginTurn(s,now);
 }
-// Sorteio do fragmento que acompanha uma carta de apoio entregue. Com o deus em campo, os fragmentos estão fundidos nele.
-function fragmentRoll(s){s.fragmentSeed=(Math.imul(1664525,s.fragmentSeed>>>0)+1013904223)>>>0;return s.fragmentSeed/4294967296;}
-function fragmentWithSupport(s,team,now){
- const f=s.fragments;
- if(!f||s.god||s.godChoice||f.void<=0||fragmentRoll(s)>=(s.fragmentChance??FRAGMENT_CHANCE))return false;
- f.void--;f[team]++;f.last={team,count:f[team],sequence:s.sequence+1};s.revision++;
- record(s,'fragmento','Fragmento Primordial '+f[team]+'/'+FRAGMENTS+' para a equipe '+(team==='blue'?'azul':'vermelha')+', junto com a carta de apoio.',now);
- if(f[team]>=FRAGMENTS){s.godChoice={team};record(s,'fragmento','Os 3 Fragmentos Primordiais estão juntos: escolha qual deus invocar.',now);}
- return true;
+// O monte agora: as cartas de apoio que funcionam (sempre há cópias) e os Fragmentos Primordiais que estão no vazio
+// (só 3 na série; com o deus em campo eles estão fundidos nele e não voltam ao monte até ele cair).
+function monte(s){
+ const cards=rules.supportCards.filter(c=>c.effect&&c.card&&c.rarity).map(c=>({type:'apoio',id:c.id,name:c.name,rarity:c.rarity}));
+ const f=s.fragments,free=f&&!s.god&&!s.godChoice?Math.max(0,f.void):0;
+ for(let i=0;i<free;i++)cards.push({...FRAGMENT_CARD});
+ return cards;
+}
+function rarityWeight(s,rarity){const w=s.montePesos?.[rarity]??RARITIES.find(r=>r.id===rarity)?.weight;return Number.isFinite(w)&&w>0?w:0;}
+// Chance de cada carta sair no próximo sorteio (soma 1).
+function monteChances(s){
+ const cards=monte(s),total=cards.reduce((n,c)=>n+rarityWeight(s,c.rarity),0);
+ return cards.map(c=>({...c,chance:total?rarityWeight(s,c.rarity)/total:0}));
+}
+function drawCard(s){
+ const cards=monte(s),total=cards.reduce((n,c)=>n+rarityWeight(s,c.rarity),0);
+ if(!(total>0))return null;
+ s.rewardSeed=(Math.imul(1664525,s.rewardSeed>>>0)+1013904223)>>>0;
+ let x=s.rewardSeed/4294967296*total;
+ for(const c of cards){x-=rarityWeight(s,c.rarity);if(x<0)return c;}
+ return cards.at(-1);
+}
+// Linha inferior da equipe: os fragmentos e, quando existirem, os itens e as habilidades especiais (s.row).
+function bottomRow(s,team){
+ const n=s.fragments?.[team]||0;
+ return [...Array.from({length:n},()=>({...FRAGMENT_CARD})),...(s.row?.[team]||[])];
+}
+function freeSupportSlot(s,team){return s.supports[team].findIndex(slot=>!slot||slot.status==='spent');}
+function drawCycleCards(s,now){
+ const teams=rules.humanTeams(s);
+ for(const team of teams){
+  const label=teams.length>1?(team==='blue'?' (Azul)':' (Vermelho)'):'';
+  const card=drawCard(s);if(!card)continue;
+  const rarity=RARITIES.find(r=>r.id===card.rarity)?.name||'';
+  const draw={uid:(s.drawSequence=(s.drawSequence||0)+1),team,type:card.type,id:card.id,name:card.name,rarity:card.rarity,round:s.round,cycle:s.speedCycle-1,placed:false};
+  if(card.type==='apoio'){
+   if(freeSupportSlot(s,team)>=0){
+    const reward={uid:++s.rewardSequence,id:card.id,team,round:s.round,cycle:s.speedCycle-1,seen:false,claimed:false,discarded:false,rarity:card.rarity};
+    s.supportRewards.push(reward);
+    record(s,'apoio recebido',card.name+' ('+rarity+')'+label+': carta do monte recebida no reset da contagem de velocidade.',now);
+    draw.placed=rules.claimSupportReward(s,reward.uid,now);
+   }else record(s,'monte',card.name+' ('+rarity+')'+label+': mão de apoios cheia ('+SUPPORT_LIMIT+'/'+SUPPORT_LIMIT+'); a carta não entra e continua no monte.',now);
+  }else if(card.type==='fragmento'){
+   if(bottomRow(s,team).length<ROW_LIMIT){
+    const f=s.fragments;
+    f.void--;f[team]++;f.last={team,count:f[team],sequence:s.sequence+1};draw.placed=true;
+    record(s,'fragmento','Fragmento Primordial '+f[team]+'/'+FRAGMENTS+' para a equipe '+(team==='blue'?'azul':'vermelha')+': a carta mais rara do monte.',now);
+    if(f[team]>=FRAGMENTS){s.godChoice={team};record(s,'fragmento','Os 3 Fragmentos Primordiais estão juntos: escolha qual deus invocar.',now);}
+   }else record(s,'monte','Fragmento Primordial'+label+': linha inferior cheia ('+ROW_LIMIT+'/'+ROW_LIMIT+'); a carta não entra e continua no monte.',now);
+  }
+  (s.draws||(s.draws=[])).push(draw);s.revision++;
+ }
 }
 function godOptions(s){return s.godChoice?Object.entries(GODS).filter(([,art])=>art>=0).map(([key,art])=>({key,art,name:deck[art].name})):[];}
 // O jogador que juntou os fragmentos escolhe o deus; ele entra na equipe como um quinto personagem (bot) e age pela velocidade.
@@ -174,8 +233,9 @@ function makeCard(s,team,i,art){
   ...(GOD_ARTS.includes(art)?{god:true}:{}),
   controller:s.singlePlayer?(rules.humans(s).includes(id)?'player':'bot'):null};
 }
-function create(singlePlayer=true){const seed=Math.floor(Math.random()*4294967296);return {...rules.create({seed}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[],
- fragments:{void:FRAGMENTS,blue:0,red:0,last:null},fragmentSeed:(seed^0x9e3779b9)>>>0,god:null,godChoice:null};}
+function create(singlePlayer=true){const seed=Math.floor(Math.random()*4294967296);return {...rules.create({seed,cycleRewards:false}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[],
+ // v0.91.0: as cartas chegam do monte (drawCycleCards), não mais do sorteio de apoios do laboratório.
+ fragments:{void:FRAGMENTS,blue:0,red:0,last:null},god:null,godChoice:null,draws:[],drawSequence:0,row:{blue:[],red:[]}};}
 function start(s,now,choice){
  if(s.phase!=='ready'||!Number.isFinite(now))return false;
  let lineups=choice||s.lineups,draft=null;
@@ -351,11 +411,11 @@ function eliminate(s,victim,source,now,expiry=false,fromDamage=false){
   c.status=c.status.filter(e=>!(e.source===victim.id&&['stone','guitar','hypnosis','book'].includes(e.type)));
  }
  record(s,'eliminação',victim.name+' foi eliminado.',now);
- // O deus caiu: os 3 Fragmentos Primordiais voltam ao vazio e podem ser encontrados de novo com as cartas de apoio.
+ // O deus caiu: os 3 Fragmentos Primordiais voltam ao monte e podem ser sorteados de novo.
  if(victim.god&&s.god?.id===victim.id){
   s.god=null;s.fragments={void:FRAGMENTS,blue:0,red:0,last:null};
   moveCollectors.get(s)?.godFalls?.push({id:victim.id,name:victim.name});
-  record(s,'fragmento',victim.name+' caiu: os 3 Fragmentos Primordiais voltam ao vazio.',now);
+  record(s,'fragmento',victim.name+' caiu: os 3 Fragmentos Primordiais voltam ao monte.',now);
  }
  if(victim.skill==='shark'&&source?.hp&&source.team!==victim.team&&source.skill!=='immune'&&roll(s,victim,now)<=2)
   eliminate(s,source,victim,now);
@@ -651,7 +711,8 @@ function options(s,c,controller){
  if(c.skill==='protect'&&!c.link)for(const t of available.filter(t=>t.team===c.team&&t!==c&&t.skill!=='immune'))add('protect',t,'Proteger '+t.name);
  if(c.skill==='switch'&&!c.switchLost)self('switch',c.secondForm?'Voltar à primeira forma':'Ativar Player 2');
  if(c.link&&['hypnosis','guitar'].includes(c.skill))self('release',c.skill==='guitar'?'Recuperar guitarra':'Encerrar '+deck[c.art].title);
- if(c.skill==='heal')for(const t of foes.filter(t=>t.hp<t.maxHp))add('heal',t,'Curar '+t.name);
+ // v0.91.0: Elish (“Def ou Atk?”) ataca um oponente ou cura um aliado ferido — nunca cura o oponente.
+ if(c.skill==='heal')for(const t of available.filter(t=>t.team===c.team&&t.id!==c.id&&t.hp<t.maxHp))add('heal',t,'Curar '+t.name);
  const labels={sleep:'Adormecer',guitar:'Cravar guitarra em',hypnosis:'Hipnotizar',kick:'Voadora em',fish:'Cardume em'};
  if(labels[c.skill]&&!(c.link&&['book','guitar','stone'].includes(c.skill)))for(const t of foes.filter(t=>t.id!==c.link))add(c.skill,t,labels[c.skill]+' '+t.name);
  return out;
@@ -736,6 +797,6 @@ function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;se
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,GODS,FRAGMENTS,FRAGMENT_CHANCE,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,GODS,FRAGMENTS,RARITIES,ROW_LIMIT,monte,monteChances,drawCard,bottomRow,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

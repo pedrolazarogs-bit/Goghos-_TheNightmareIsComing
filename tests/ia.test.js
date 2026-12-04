@@ -15,9 +15,11 @@ const nameOf=(s,d)=>s.cards.find(c=>c.id===d.target)?.name;
 // Cura Vitalícia quando os aliados estão quase caindo.
 {const s=battle(['Zuri','Sam','Elish','Endrik'],['Petra','Cavaleiro','DD-X','Unicorn']);for(const n of ['Sam','Elish','Endrik'])by(s,n).hp=Math.round(by(s,n).maxHp*0.2);turnOf(s,by(s,'Zuri'));
  const d=IA.decide(M,s,{now:10});assert.equal(d.kind,'skill');assert.equal(d.choice.action,'zuriHeal');}
-// Elish nunca gasta a vez curando um inimigo.
-{const s=battle(['Elish','Sam','Zuri','Endrik'],['Petra','Cavaleiro','DD-X','Unicorn']);for(const n of ['Petra','Cavaleiro','DD-X','Unicorn'])by(s,n).hp=Math.round(by(s,n).maxHp*0.5);turnOf(s,by(s,'Elish'));
- const d=IA.decide(M,s,{now:10});assert(d.ranking.some(r=>r.kind==='skill'&&r.choice.action==='heal'),'A opção de curar existe');assert.notEqual(d.choice?.action,'heal');}
+// Elish (v0.91.0): a cura vai só para aliados feridos; inimigos feridos nunca aparecem como alvo da cura.
+{const s=battle(['Elish','Sam','Zuri','Endrik'],['Petra','Cavaleiro','DD-X','Unicorn']);for(const n of ['Petra','Cavaleiro','DD-X','Unicorn','Sam'])by(s,n).hp=Math.round(by(s,n).maxHp*0.5);turnOf(s,by(s,'Elish'));
+ const d=IA.decide(M,s,{now:10}),heals=d.ranking.filter(r=>r.kind==='skill'&&r.choice.action==='heal');
+ assert.deepEqual(heals.map(r=>nameOf(s,r.choice)),['Sam'],'A cura só oferece o aliado ferido');
+ if(d.kind==='skill')assert.equal(s.cards.find(c=>c.id===d.choice.target).team,'blue');}
 // O Duelista do Sheriff (4–6 elimina quem ataca) pesa: com um alvo melhor, o Sheriff fica para depois.
 {const s=battle(['Sam','Elish','Zuri','Endrik'],['Sheriff','Cavaleiro','DD-X','Unicorn']);by(s,'Unicorn').hp=200;turnOf(s,by(s,'Sam'));
  const d=IA.decide(M,s,{now:10});assert.equal(d.kind,'attack');assert.notEqual(nameOf(s,d),'Sheriff');}

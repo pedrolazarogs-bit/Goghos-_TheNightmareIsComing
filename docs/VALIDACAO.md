@@ -1,3 +1,27 @@
+# v0.91.0
+
+- `node tests/monte.test.js` (novo):
+  - As raridades vão de Comum a Primordial, cada uma mais difícil que a anterior, e as cartas de apoio têm a raridade da cor da carta.
+  - O monte tem só as 4 cartas de apoio que funcionam e os 3 fragmentos (nenhum item ou habilidade especial provisória). As chances somam 1, cada fragmento é mais raro que qualquer outra carta e os 3 juntos saem menos que a carta Lendária. Em 20 000 sorteios, as frequências seguem a raridade e ficam perto das chances.
+  - Uma carta por reset, só para a equipe com jogador. A carta de apoio entra na mão; com a mão cheia (3/3), não entra, a mão fica igual, não há carta oferecida nem pergunta de troca, e o registro diz que ela continua no monte. Um apoio gasto libera a vaga. A carta chega mesmo com um aliado caído.
+  - O fragmento vai para a linha inferior, sem carta de apoio junto. Com a linha cheia (5/5, completada só no teste), ele não entra e fica no monte. Com os 3, abre a escolha do deus e o monte fica sem fragmentos.
+  - Com dois jogadores em equipes separadas, cada equipe ganha a própria carta.
+  - Elish: a cura só aparece para aliados feridos (sem ela mesma), curar o oponente é recusado, atacar o oponente continua valendo, a cura no aliado é de 100 e, sem aliado ferido, não há cura. O texto da carta é o novo.
+  - A arena tem a linha inferior com 5 espaços, os textos novos e as chaves v0.91.0.
+- `node scripts/check-monte-browser.js` (novo), na arena:
+  - A linha inferior começa com 5 espaços vazios e “Fragmentos 0/3 · 0/5”, no meio embaixo da tela.
+  - No 1º reset, a carta de apoio entra na mão e o aviso mostra a raridade.
+  - Com a mão de apoios cheia, a carta sorteada não entra, a mão fica igual e não aparece aviso, botão de descarte ou troca.
+  - Um Fragmento Primordial do monte ocupa 1 dos 5 espaços (“Fragmentos 1/3 · 1/5”), sem carta de apoio junto.
+  - Elish: tocar no Unicorn (oponente) mostra só ATACAR; tocar no Sam (aliado ferido) mostra a Habilidade, que cura +100 (1000 → 1100) sem mexer no oponente.
+- Atualizados para o monte:
+  - `tests/deuses.test.js` e `scripts/check-deuses-browser.js` (fragmentos do monte, rótulo “· n/5”, textos “voltam ao monte”);
+  - `tests/dois_jogadores.test.js` (uma carta do monte para cada equipe).
+- Atualizados para a Elish: `tests/ia.test.js` (a cura só oferece o aliado ferido) e `tests/v078.test.js` (a cura de 100 vai para um aliado; antes o teste curava a Petra, uma oponente).
+- Chaves v0.91.0 de `battle.js`, `interface.js`, `profiles.js`, `supports.js` e `penxy-hud.css` nos testes que conferem chaves.
+- No ZIP v0.91.0 (servido em `batalha.html`) passaram `check-monte`, `check-deuses`, `check-dois-jogadores`, `check-estatisticas`, `check-rodadas`, `check-selecao` e `check-eletric`.
+- Testes de unidade que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena` (aleatório, falha na linha 23 ou 31 também no commit anterior), `profile_skills` e `supports`.
+
 # v0.90.1
 
 - `node tests/eletric.test.js` (novo):
