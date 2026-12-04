@@ -1,5 +1,27 @@
 # Histórico de versões
 
+## v0.90.0 — Tela de estatísticas no fim das partidas
+
+- **Toda série termina na tela de estatísticas**, montada sobre a referência do autor (1920 × 1080), na vitória e na derrota:
+  - **à esquerda**, sobre o céu escurecido: o resultado (VITÓRIA em dourado ou DERROTA em vermelho), **Abates**, **Dano**, **Aproveitamento** e **Tempo total em batalha**, e embaixo o **Tier** com os ícones enviados (SSS, SS, S, A, B, C, D e F);
+  - **no meio**: as recompensas, com a moeda e o troféu enviados (**+ moedas**, **+ XP** em magenta e **± troféus**);
+  - **à direita**: a arte do personagem que o jogador usou, presa ao canto da tela. O Penxy foi recortado da própria referência. Mike, Sam, Nully, Unicorn, Eletric, Petra e Chama usam os recortes da tela de modos, e os outros personagens mostram a carta, inclinada e flutuando.
+- **Contadores da série no motor:** dano causado e sofrido, abates, quedas, cura, ataques, habilidades e vezes passadas por escolha, por carta, somados em todas as rodadas.
+- **Desempenho (0 a 100) e Tier** (improviso, como pedido):
+  - o desempenho junta 35% da participação no dano da equipe (cura conta 80%), 25% dos abates, 15% da sobrevivência, 10% das ações (contra vezes passadas por escolha) e 15% dos pontos da equipe na série;
+  - Tier: SSS a partir de 92, SS 84, S 75, A 63, B 50, C 38, D 25 e F abaixo disso;
+  - o aproveitamento acompanha o Tier: LENDÁRIO, INCRÍVEL, EXCELENTE, ÓTIMO, BOM, REGULAR, RUIM e PÉSSIMO.
+- **Recompensas crescem por igual com o desempenho (D) e dependem do resultado:**
+  - vitória: 60 + 0,9·D moedas, 25 + 0,45·D de XP e +(20 + D/5) troféus (de 60 a 150 moedas, 25 a 70 XP e +20 a +40 troféus);
+  - derrota: 20 + 0,5·D moedas, 5 + 0,2·D de XP e −(45 − D/3) troféus (de 20 a 70 moedas, 5 a 25 XP e −45 a −12 troféus);
+  - o exemplo da referência confere: derrota com Tier D e aproveitamento ruim (desempenho 30) dá +35 moedas, +11 XP e −35 troféus.
+- **Perfil salvo no navegador:** moedas, XP, troféus e partidas somam no mesmo perfil do menu, então as moedas e as partidas do menu mudam depois de cada série. O nível do menu (Lv) passou a seguir o XP (1 nível a cada 100). Com dois jogadores, o perfil recebe as recompensas do Jogador 1.
+- **Botões:** na vitória, **Continuar** leva à comemoração (`vitoria.html`), como antes; na derrota, **Jogar de novo** ou **Menu**. Com dois jogadores, botões “Jogador 1” e “Jogador 2” mostram as estatísticas de cada um (começa pelo vencedor).
+- **Animação:** o painel escuro entra pela esquerda; o título cai com um tremor; as linhas entram uma a uma com os números subindo; as recompensas saltam (a moeda gira, o XP pulsa, o troféu sobe ou cai balançando); o Tier bate na tela com um clarão e um anel de luz e depois fica brilhando. As nuvens andam devagar, a arte respira (Penxy, Chama e cartas flutuam) e, na vitória, estrelinhas piscam em volta da arte.
+- **Sons sintetizados**, sem arquivos, seguindo o mudo e o volume do jogo: entrada, acorde de vitória ou queda de derrota, um toque por linha, moeda, XP, troféu ganho ou perdido, a batida do Tier (mais brilhante quanto melhor o Tier) e os botões.
+- Clicar ou apertar Enter durante a entrada mostra tudo de uma vez. Com movimento reduzido, a tela aparece pronta, sem animação. O foco fica preso na tela e vai para o botão no fim da entrada.
+- **ZIP:** passa a levar a tela de estatísticas e a comemoração (`vitoria.html`, que faltava). No ZIP, o botão Menu some (não há menu) e a comemoração volta para `batalha.html`.
+
 ## v0.89.2 — Sons de interação na tela de modos
 
 - **A tela de modos ganhou sons**, sintetizados na hora (Web Audio), sem arquivos de áudio:

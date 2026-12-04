@@ -14,6 +14,12 @@ const FRAGMENTS=3,FRAGMENT_CHANCE=1/3;
 const opposite=team=>team==='blue'?'red':'blue';
 function record(s,type,text,now){s.events.unshift({index:++s.sequence,type,text,ms:elapsed(s,now)});s.events.length=Math.min(s.events.length,1000);}
 function elapsed(s,now){return s.startedAt===null?0:Math.max(0,(s.endedAt??now)-s.startedAt);}
+// v0.90.0 · Estatísticas da série para a tela de fim de partida, por carta (o id da carta é o mesmo em todas as rodadas):
+// dano causado e sofrido, abates, cura, ataques, habilidades, vezes passadas por escolha e quedas.
+function stat(s,c){
+ if(!c?.id)return null;if(!s.stats)s.stats={};
+ return s.stats[c.id]||(s.stats[c.id]={damage:0,taken:0,kills:0,falls:0,healing:0,attacks:0,skills:0,passes:0});
+}
 function current(s){return s.cards.find(c=>c.id===s.order[s.cursor])||null;}
 function next(s){if(s.phase!=='active')return null;
  if(s.haunt){const {owner,target}=s.haunt;return s.cards.find(c=>c.id===(current(s).id===owner?target:owner));}
@@ -86,6 +92,7 @@ function pass(s,now){
  if(automaticTurn(s)){
   const actor=current(s),target=markedTarget(s,actor);
   if(target){
+   stat(s,actor).skills++;
    target.status=target.status.filter(e=>e.type!==actor.skill||e.source!==actor.id);
    hit(s,actor,target,target.hp,now,{execution:true,stoneExecution:actor.skill==='stone',bookExecution:actor.skill==='book'});
    s.last=actor.id;
@@ -99,6 +106,7 @@ function pass(s,now){
   }
   s.revision++;return true;
  }
+ if(!s.blockedTurn)stat(s,current(s)).passes++;
  record(s,s.blockedTurn?'controle':'tempo',current(s).name+' passou a vez'+(s.blockedTurn?' · '+s.blockedTurn:'')+'.',now);
  advance(s,now);s.revision++;return true;
 }
@@ -275,6 +283,7 @@ function updateWear(c){
 }
 function recordHeal(s,c,value,source){
  if(value>0)moveCollectors.get(s)?.heals.push({target:c.id,value,source:source?.id});
+ if(value>0&&source)stat(s,source).healing+=value;
 }
 function heal(s,c,n,source){
  if(!c.hp)return;
@@ -323,6 +332,7 @@ function eliminate(s,victim,source,now,expiry=false,fromDamage=false){
  }
  if(expiry&&victim.skill==='oni')moveCollectors.get(s)?.oniDeaths.push(victim.id);
  victim.hp=0;victim.link=null;
+ stat(s,victim).falls++;if(source&&source!==victim&&source.team!==victim.team)stat(s,source).kills++;
  if(s.haunt&&participant(s,victim))leaveHaunt(s,now);
  for(const c of living(s)){
   if(c.link===victim.id){
@@ -403,6 +413,7 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,react=true,
  if(damage>=before)eliminate(s,victim,source,now,false,!execution);
  else victim.hp-=damage;
  const lost=before-victim.hp;
+ if(lost>0){stat(s,victim).taken+=lost;if(source&&source.team!==victim.team)stat(s,source).damage+=lost;}
  if(damage>0)strike?.add(victim.id);
  const event={target:target.id,recipient:victim.id,damage:lost,source:source?.id,burn};
  if(hypnosis)event.hypnosis=true;
@@ -723,6 +734,8 @@ function activateSupport(s,i,id,now){
 }
 function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s,now);beginTurn(s,now);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
-const api=Object.freeze({...rules,GODS,FRAGMENTS,FRAGMENT_CHANCE,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,useSkill,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack,continueRound,pause,elapsed,opposite});
+// Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
+function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
+const api=Object.freeze({...rules,GODS,FRAGMENTS,FRAGMENT_CHANCE,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

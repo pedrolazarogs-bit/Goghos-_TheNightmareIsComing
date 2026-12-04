@@ -10,7 +10,7 @@ const format=value=>count(value).toLocaleString('pt-BR');
 let active=null;
 function data(){
  let state={coins:180,matches:0,owned:[]};
- // Apenas consulta os contadores antigos; esta edição não altera progresso nem moedas.
+ // O menu só consulta o perfil. Desde a v0.90.0 a tela de estatísticas do fim da partida soma moedas, XP, troféus e partidas.
  try{const saved=JSON.parse(localStorage.getItem('goghos.sanctuary.v1')||'null');if(saved&&typeof saved==='object')state={...state,...saved};}catch{}
  return {state,title:'Vigilante',mode:{name:'5×5',tag:'GOGHOS'}};
 }
@@ -33,7 +33,7 @@ function html(){
  <div class="cosmos-shortcuts"><span class="cosmos-decor cosmos-shortcut cosmos-shop cosmos-pop cosmos-button" style="--delay:.9s">${art('shop')}<span>Loja</span></span><span class="cosmos-decor cosmos-shortcut cosmos-deck cosmos-pop cosmos-button" style="--delay:1s">${art('deck')}<span>Deck</span></span><span class="cosmos-decor cosmos-shortcut cosmos-ranked cosmos-pop cosmos-button" style="--delay:1.1s">${art('trophy')}<span>Ranked</span></span></div>
  <span class="cosmos-decor cosmos-mode cosmos-pop cosmos-button" style="--delay:1.2s"><small>${safe(mode.tag)}</small><strong>${safe(modeLabel)}</strong></span>
  <span class="cosmos-decor cosmos-play cosmos-pop cosmos-button" style="--delay:1.3s"><span class="cosmos-float">${art('play')}<b>Play</b></span></span>
- <div class="cosmos-reference-decor" aria-hidden="true"><div class="cosmos-reference-characters"><img src="assets/menu-v036/deck.webp" alt=""><b>?</b><span>Characters</span></div><div class="cosmos-reference-season"><img src="assets/menu-v041/season.png" alt=""><span>S1</span></div><div class="cosmos-reference-progress"><img src="assets/menu-v041/progress.png" alt=""><span>1</span></div><div class="cosmos-reference-level"><small>Lv</small><b>1</b></div></div>
+ <div class="cosmos-reference-decor" aria-hidden="true"><div class="cosmos-reference-characters"><img src="assets/menu-v036/deck.webp" alt=""><b>?</b><span>Characters</span></div><div class="cosmos-reference-season"><img src="assets/menu-v041/season.png" alt=""><span>S1</span></div><div class="cosmos-reference-progress"><img src="assets/menu-v041/progress.png" alt=""><span>1</span></div><div class="cosmos-reference-level"><small>Lv</small><b>${1+Math.floor(count(state.xp)/100)}</b></div></div>
  <div class="cosmos-stars" aria-hidden="true">${particles}</div>
  <footer class="cosmos-footer"><span class="cosmos-decor">Crônicas</span><span class="cosmos-decor">The Nightmare Is Coming</span><small>v${safe(G.CONFIG?.version||'')} · Beta</small></footer>
  </div></section>`;

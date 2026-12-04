@@ -1,0 +1,121 @@
+/* GOGHOS · Tela de estatísticas do fim da partida (v0.90.0). Palco de 1920 × 1080 (coordenadas da referência),
+   escalado para caber na janela (--k). O céu e o painel escuro cobrem a janela inteira; a arte do personagem fica
+   presa ao canto de baixo à direita da janela, onde as artes recortadas escondem o corte. */
+@font-face{font-family:'German Beauty';src:url('../assets/menu-v036/german_beauty.ttf') format('truetype');font-display:swap}
+.est{position:fixed;inset:0;z-index:4000;overflow:hidden;background:#3c8ff0;color:#fff;font-family:'German Beauty',system-ui,sans-serif;
+ -webkit-user-select:none;user-select:none;outline:none;--k:1}
+.est *{box-sizing:border-box}
+.est-ceu{position:absolute;inset:-3% -6% -3% -3%;background:url('../assets/cenarios-v066/ceu.webp') 50% 18%/cover no-repeat;animation:est-nuvens 70s linear infinite alternate}
+.est-palco{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--k));transform-origin:50% 50%}
+/* Painel escuro da esquerda, estendido para além do palco (janelas mais largas ou mais altas que 16:9). */
+.est-painel{position:absolute;left:-2400px;top:-700px;width:3212px;height:2480px;
+ background:linear-gradient(180deg,rgba(9,20,72,.93) 0,rgba(9,20,72,.93) 30%,rgba(14,40,92,.88) 50%,rgba(26,74,92,.84) 71%,rgba(26,74,92,.84) 100%);
+ box-shadow:14px 0 46px rgba(4,10,40,.28)}
+.est-titulo{position:absolute;left:62px;top:52px;width:800px;margin:0;text-align:center;font:400 118px/1 'German Beauty',system-ui,sans-serif;
+ letter-spacing:0;color:#ee3a46;transform:rotate(-3deg);text-shadow:0 6px 0 rgba(70,0,14,.35)}
+.est[data-resultado="vitoria"] .est-titulo{color:#ffd84a;text-shadow:0 7px 0 #c2541b,0 0 34px rgba(255,196,60,.55)}
+/* Dois jogadores: escolhe de quem são as estatísticas. */
+.est-quem{position:absolute;left:40px;top:222px;display:flex;gap:14px}
+.est-quem-botao{font:400 34px/1 'German Beauty',system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.1);border:4px solid rgba(255,255,255,.55);
+ border-radius:14px;padding:10px 22px 8px;cursor:pointer;transform:skewX(-8deg);transition:background .15s,transform .15s,border-color .15s}
+.est-quem-botao:hover{background:rgba(255,255,255,.22);transform:skewX(-8deg) scale(1.05)}
+.est-quem-botao[aria-pressed="true"]{background:#ffd84a;border-color:#000;color:#1b1203}
+.est-quem-botao:focus-visible{outline:4px solid #fff;outline-offset:4px}
+.est-numeros{position:absolute;left:36px;top:338px}
+.est-linha{margin:0;height:97px;font-size:58px;line-height:97px;white-space:nowrap;text-shadow:0 4px 0 rgba(0,0,0,.3)}
+.est-linha b{font-weight:400}
+/* Recompensas no meio (moedas, XP e troféus), como na referência. */
+.est-premios{position:absolute;left:0;top:0;margin:0;padding:0;list-style:none}
+.est-premio{position:absolute;display:flex;align-items:center;gap:14px;white-space:nowrap;font-size:94px;line-height:1;text-shadow:0 0 3px rgba(8,26,84,.7),0 5px 0 rgba(0,0,0,.25),0 0 22px rgba(8,26,84,.6)}
+.est-premio b{font-weight:400;display:flex;align-items:center;gap:20px}
+.est-premio b i{font-style:normal;font-size:.9em}
+.est-moedas{left:748px;top:290px}
+.est-moedas img{width:84px;height:auto;filter:drop-shadow(0 6px 0 rgba(0,0,0,.18))}
+.est-xp{left:752px;top:425px}
+.est-xp em{font-style:normal;color:#d831f2;font-size:1.02em;margin-left:4px;text-shadow:0 5px 0 rgba(60,0,80,.25),0 0 18px rgba(255,255,255,.35)}
+.est-trofeus{left:762px;top:662px}
+.est-trofeus img{width:124px;height:auto;filter:drop-shadow(0 6px 0 rgba(0,0,0,.2))}
+/* Tier. */
+.est-tier{position:absolute;left:118px;top:768px;display:flex;align-items:center;gap:84px}
+.est-tier-nome{font-size:110px;line-height:1;color:#ffe0a2;letter-spacing:2px;text-shadow:0 6px 0 rgba(90,40,0,.35)}
+.est-tier-lugar{position:relative;display:block;width:236px;height:236px}
+.est-tier-icone{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:est-tier-brilho 2.6s ease-in-out infinite}
+.est[data-tier="sss"] .est-tier-lugar,.est[data-tier="ss"] .est-tier-lugar{width:280px;height:262px;margin-top:-12px}
+.est-onda{position:absolute;left:50%;top:50%;width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:50%;border:8px solid #fff;opacity:0;pointer-events:none}
+/* Arte do personagem: presa ao canto de baixo à direita da janela, na mesma escala do palco. */
+.est-lado{position:absolute;right:0;bottom:0;width:1920px;height:1080px;transform:scale(var(--k));transform-origin:100% 100%;pointer-events:none}
+.est-arte-lugar{position:absolute;inset:0}
+.est-arte{position:absolute}
+.est-arte img{display:block;width:100%;height:100%;object-fit:contain;transform-origin:100% 100%;animation:est-respira 4.6s ease-in-out infinite}
+.est-arte[data-flutua] img{transform-origin:50% 50%;animation:est-flutua 3.8s ease-in-out infinite}
+.est-arte[data-tipo="recorte"]{right:0;bottom:0;width:770px;height:1000px}
+.est-arte[data-tipo="recorte"] img{object-position:100% 100%}
+.est-arte[data-arte="penxy"]{width:766px;height:978px;bottom:8px}
+.est-arte[data-arte="nully"],.est-arte[data-arte="unicorn"],.est-arte[data-arte="eletric"]{width:860px;height:860px}
+.est-arte[data-corte] img{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 13%);mask-image:linear-gradient(90deg,transparent 0,#000 13%)}
+.est-arte[data-tipo="solto"]{left:1250px;top:120px;width:600px;height:800px}
+.est-arte[data-tipo="solto"] img{filter:drop-shadow(0 0 40px rgba(255,140,40,.55))}
+.est-arte[data-tipo="carta"]{left:1190px;top:96px;width:660px;height:880px;transform:rotate(5deg)}
+.est-arte[data-tipo="carta"] img{filter:drop-shadow(0 26px 30px rgba(10,30,90,.45));transform-origin:50% 50%;animation:est-flutua 4.4s ease-in-out infinite}
+/* Brilhos em volta da arte (só na vitória). */
+.est-brilhos{position:absolute;inset:0;pointer-events:none;display:none}
+.est[data-resultado="vitoria"] .est-brilhos{display:block}
+.est-brilhos i{position:absolute;left:var(--x);top:var(--y);width:34px;height:34px;scale:var(--s);background:#fff8c8;
+ clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 8px #ffe066);
+ animation:est-pisca 2.4s var(--d) ease-in-out infinite}
+/* Botões. */
+.est-acoes{position:absolute;left:722px;top:842px;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.est-botao{font:400 44px/1 'German Beauty',system-ui,sans-serif;color:#15100a;background:#fff;border:6px solid #000;border-radius:16px;
+ padding:13px 40px 10px;cursor:pointer;transform:skewX(-8deg);box-shadow:0 8px 0 #000;transition:transform .14s,box-shadow .14s,filter .14s}
+.est-primario{background:linear-gradient(180deg,#ffe36b,#ffb52e);font-size:56px;padding:16px 54px 12px}
+.est-botao:hover{transform:skewX(-8deg) translateY(-3px) scale(1.04);filter:brightness(1.06);box-shadow:0 11px 0 #000}
+.est-botao:active{transform:skewX(-8deg) translateY(5px);box-shadow:0 3px 0 #000}
+.est-botao:focus-visible{outline:5px solid #fff;outline-offset:5px}
+
+/* Entrada (só enquanto .est-anima; ao pular ou terminar, tudo fica no estado final). */
+.est-anima{animation:est-aparece .35s ease-out both}
+.est-anima .est-painel{animation:est-painel .6s cubic-bezier(.2,.8,.2,1) both}
+.est-anima .est-arte{animation:est-arte .85s .15s cubic-bezier(.2,.9,.25,1.08) both}
+.est-anima .est-titulo{animation:est-titulo .6s var(--t-titulo) cubic-bezier(.2,1.5,.4,1) both}
+.est-anima .est-palco{animation:est-tremor .4s calc(var(--t-titulo) + .38s) both,est-tremor .45s calc(var(--t-tier) + .12s) both}
+.est-anima .est-quem{animation:est-sobe .4s calc(var(--t-titulo) + .3s) both}
+.est-anima .est-linha{animation:est-linha .5s calc(var(--t-linhas) + var(--i) * var(--t-passo)) cubic-bezier(.2,.9,.3,1.25) both}
+.est-anima .est-premio{animation:est-premio .55s calc(var(--t-premios) + var(--i) * var(--t-passoPremio)) cubic-bezier(.2,1.6,.4,1) both}
+.est-anima .est-moedas img{animation:est-moeda .9s var(--t-premios) ease-out both}
+.est-anima .est-xp em{animation:est-xp .8s calc(var(--t-premios) + var(--t-passoPremio)) ease-out both}
+.est-anima .est-trofeus img{animation:est-trofeu-sobe .9s calc(var(--t-premios) + 2 * var(--t-passoPremio)) ease-out both}
+.est-anima .est-trofeus[data-sinal="menos"] img{animation:est-trofeu-cai .9s calc(var(--t-premios) + 2 * var(--t-passoPremio)) ease-out both}
+.est-anima .est-tier-nome{animation:est-linha .5s calc(var(--t-tier) - .4s) cubic-bezier(.2,.9,.3,1.25) both}
+.est-anima .est-tier-icone{animation:est-tier .62s var(--t-tier) cubic-bezier(.15,1.55,.35,1) both,est-tier-brilho 2.6s calc(var(--t-tier) + .62s) ease-in-out infinite}
+.est-anima .est-onda{animation:est-onda .7s calc(var(--t-tier) + .08s) ease-out both}
+.est-anima .est-acoes{animation:est-sobe .45s var(--t-acoes) both}
+/* Troca de jogador (dois jogadores): tudo surge de uma vez. */
+.est.est-troca .est-titulo{animation:est-titulo .45s cubic-bezier(.2,1.5,.4,1) both}
+.est.est-troca .est-linha,.est.est-troca .est-premio{animation:est-premio .4s calc(var(--i) * .05s) cubic-bezier(.2,1.6,.4,1) both}
+.est.est-troca .est-tier-icone{animation:est-tier .5s cubic-bezier(.15,1.55,.35,1) both,est-tier-brilho 2.6s .5s ease-in-out infinite}
+.est.est-troca .est-onda{animation:est-onda .6s .1s ease-out both}
+.est.est-troca .est-arte{animation:est-arte .6s cubic-bezier(.2,.9,.25,1.08) both}
+
+@keyframes est-aparece{from{opacity:0}}
+@keyframes est-nuvens{to{transform:translateX(3%)}}
+@keyframes est-painel{from{transform:translateX(-1000px)}}
+@keyframes est-arte{from{opacity:0;transform:translate(180px,260px)}}
+@keyframes est-titulo{0%{opacity:0;transform:rotate(-14deg) scale(2.5)}60%{opacity:1}100%{transform:rotate(-3deg) scale(1)}}
+@keyframes est-tremor{0%,100%{translate:0 0}20%{translate:-12px 7px}40%{translate:10px -6px}60%{translate:-7px 4px}80%{translate:4px -2px}}
+@keyframes est-linha{from{opacity:0;transform:translateX(-70px)}}
+@keyframes est-premio{0%{opacity:0;transform:scale(.3)}60%{opacity:1}}
+@keyframes est-sobe{from{opacity:0;transform:translateY(40px)}}
+@keyframes est-moeda{0%{transform:rotateY(0) scale(.6)}70%{transform:rotateY(720deg) scale(1.15)}100%{transform:rotateY(720deg) scale(1)}}
+@keyframes est-xp{0%{transform:scale(.4);filter:brightness(2)}55%{transform:scale(1.25)}100%{transform:scale(1);filter:none}}
+@keyframes est-trofeu-sobe{0%{transform:translateY(40px) scale(.6)}50%{transform:translateY(-22px) scale(1.12)}100%{transform:none}}
+@keyframes est-trofeu-cai{0%{transform:translateY(-50px) scale(1.1)}40%{transform:translateY(10px) rotate(0)}55%{transform:rotate(-12deg)}70%{transform:rotate(10deg)}85%{transform:rotate(-5deg)}100%{transform:none}}
+@keyframes est-tier{0%{opacity:0;transform:scale(3.4) rotate(-28deg);filter:blur(10px) brightness(2.5)}55%{opacity:1;filter:blur(0) brightness(1.6)}100%{transform:none;filter:none}}
+@keyframes est-tier-brilho{0%,100%{filter:drop-shadow(0 0 6px rgba(255,255,255,.25))}50%{filter:drop-shadow(0 0 22px rgba(255,255,255,.6)) brightness(1.12)}}
+@keyframes est-onda{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(2.3)}}
+@keyframes est-respira{0%,100%{transform:scale(1)}50%{transform:scale(1.014)}}
+@keyframes est-flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+@keyframes est-pisca{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+
+/* Movimento reduzido: sem animações (o estado final aparece direto). */
+.est-quieto,.est-quieto *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.est,.est *{animation:none!important;transition:none!important}}

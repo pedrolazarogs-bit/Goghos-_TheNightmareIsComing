@@ -34,12 +34,16 @@ files += ['js/lab/'+name+'.js' for name in ['characters','supports','battle']]
 files += [p.relative_to(root).as_posix() for p in sorted((root/'assets/supports-v051').glob('*.png'))]
 files += ['js/ui/card_values.js','js/config.js','js/ui/presentation_fx.js','js/ui/soundtrack.js']
 files += ['assets/arena/music/The_Last_Gambit.mp3','assets/arena/music/Final_Gambit.mp3']
+# v0.90.0: tela de estatísticas do fim da partida (Penxy recortado, moeda, troféu e ícones de Tier).
+files += ['css/estatisticas.css','js/ui/estatisticas.js']+[p.relative_to(root).as_posix() for p in sorted((root/'assets/estatisticas-v090').glob('*.webp'))]
 for folder in ['characters-v047','turn-order-v050']:
     files += [p.relative_to(root).as_posix() for p in sorted((root/'assets'/folder).glob('*.png'))]
 files = list(dict.fromkeys(files))
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out,'w',ZIP_DEFLATED) as z:
-    z.writestr('batalha.html',(root/'arena-batalha.html').read_text().replace('href="arena-batalha.html"','href="batalha.html"'))
+    # No ZIP não há menu: o botão Menu da tela de estatísticas some e a comemoração volta para a batalha.
+    z.writestr('batalha.html',(root/'arena-batalha.html').read_text().replace('href="arena-batalha.html"','href="batalha.html"').replace('data-menu="index.html?menu=1"','data-menu=""'))
+    z.writestr('vitoria.html',(root/'vitoria.html').read_text().replace("'arena-batalha.html'","'batalha.html'").replace('index.html?menu=1','batalha.html'))
     for name in files:z.write(root/name,name)
     z.writestr('LEIA-ME.txt','GOGHOS v'+version+'\nExtraia a pasta inteira e abra batalha.html. Na seleção, bana um personagem, escolha o seu e clique em Iniciar batalha.\n')
 print(out)

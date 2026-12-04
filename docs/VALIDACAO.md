@@ -1,3 +1,21 @@
+# v0.90.0
+
+- `node tests/estatisticas.test.js` (novo):
+  - O exemplo da referência confere: derrota com 0 abates e 420 de dano dá desempenho 30, Tier D, aproveitamento RUIM, +35 moedas, +11 XP e −35 troféus.
+  - Os Tiers vão de SSS a F e não pioram com mais desempenho.
+  - Para todo desempenho de 0 a 100, as recompensas não caem, a vitória rende mais que a derrota, a vitória dá troféus e a derrota tira. Extremos: vitória de 60 a 150 moedas, 25 a 70 XP e +20 a +40 troféus; derrota de 20 a 70 moedas, 5 a 25 XP e −45 a −12 troféus.
+  - Mais dano, abates, sobrevivência ou pontos aumentam o desempenho; passar a vez por escolha diminui.
+  - Em três séries simuladas, os contadores do motor são inteiros, cada abate creditado é uma queda da equipe adversária, e o resumo da tela traz o nome, os abates, o dano, o placar e as recompensas da fórmula.
+  - Ataque inválido não conta e passar a vez por escolha conta. Com dois jogadores, há um resumo para cada.
+  - As artes (Penxy, moeda, troféu, 8 Tiers e os recortes) existem. A arena carrega a tela antes da interface e a chama no fim da série, e Continuar leva à comemoração. O ZIP leva a tela e a `vitoria.html`.
+- `node scripts/check-estatisticas-browser.js` (novo), com a série encurtada (uma rodada por golpe):
+  - **Vitória:** a tela abre na arena em vez de ir direto à comemoração. Mostra VITÓRIA, “Abates: 3” e o dano real do motor, as recompensas da fórmula, o ícone do Tier certo e a arte recortada do Sam. Os sons de entrada, vitória, linhas, moeda, XP, troféu e Tier tocaram. O perfil ficou com 180 + moedas, o XP, os troféus e 1 partida. A arte encosta no canto de baixo à direita, e todos os textos ficam dentro da tela. Continuar abre `vitoria.html` com personagem Sam e adversário 0.
+  - **Derrota:** mostra DERROTA, troféus negativos e os botões Jogar de novo e Menu (no ZIP, só Jogar de novo). O perfil que já existia acumulou as recompensas (moedas, XP, troféus e 5 partidas). Jogar de novo fecha a tela e volta à seleção.
+  - **Dois jogadores (dados montados):** a tela começa pelo vencedor, Enter pula a entrada, os botões trocam o jogador (VITÓRIA com Penxy e Tier SS, DERROTA com a carta do Cavaleiro e Tier C) e o Tab fica dentro da tela. Com movimento reduzido, tudo aparece pronto, sem nenhuma animação. Com o som desligado, nada toca.
+- Atualizados para as chaves v0.90.0 de `battle.js` e `interface.js`: `tests/deuses.test.js`, `tests/v081.test.js` e `tests/v082.test.js`.
+- No ZIP v0.90.0 (servido em `batalha.html`) passaram `check-estatisticas`, `check-rodadas`, `check-modos`, `check-sem-banimentos`, `check-selecao`, `check-dois-jogadores`, `check-deuses` e `check-barn`.
+- Testes de unidade que já falhavam antes, com a mesma mensagem no commit anterior: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+
 # v0.89.2
 
 - `node tests/modos.test.js` (atualizado):

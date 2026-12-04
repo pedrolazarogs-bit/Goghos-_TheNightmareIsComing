@@ -1503,19 +1503,29 @@ function showResult(){const finished=state.phase==='finished',winner=state.round
   music.setContext('silent',{immediate:true});
   // Com duas pessoas, a vitória é de quem está na equipe vencedora (nos times separados, só uma delas).
   const owner=twoPlayers()?M.humans(state).map(id=>state.cards.find(c=>c.id===id)).find(c=>c?.team===state.winner):player();
+  let celebration=null;
   if(owner?.team===state.winner){
-   const url=new URL('vitoria.html',location.href);
+   celebration=new URL('vitoria.html',location.href);
    const prefs=GOGHOS.PresentationFX.getPreferences();
-   url.search=new URLSearchParams({
+   celebration.search=new URLSearchParams({
     personagem:owner.name,adversario:state.score[M.opposite(owner.team)],
     segundos:Math.floor(M.elapsed(state,now())/1000),
     volume:prefs.muted||prefs.musicMuted?0:prefs.volume*prefs.musicVolume,
     sfx:prefs.muted||prefs.volume===0?0:1,
     reduzido:reduced?1:0
    });
-   location.replace(url);
+  }
+  // v0.90.0: a tela de estatísticas fecha toda partida (vitória ou derrota). Na vitória, Continuar leva à comemoração.
+  const stats=window.GoghosEstatisticas;
+  if(stats){
+   CardTouch.close();if(dialog.open)closeDialog();
+   const menu=document.body.dataset.menu;
+   stats.mostrar(stats.resumo(state,{ms:M.elapsed(state,now()),deck:M.deck}),{reduzido:reduced,
+    continuar:celebration?()=>location.replace(celebration):null,jogarDeNovo:()=>restart(),menu:menu?()=>location.assign(new URL(menu,location.href)):null});
+   say(owner?.team===state.winner?'Vitória! Veja as estatísticas da partida.':'Derrota. Veja as estatísticas da partida.');
    return;
   }
+  if(celebration){location.replace(celebration);return;}
  }
  if(!finished){startRoundTransition();return;}
  openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?'Três vitórias conquistadas. Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}beginNextRound();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
@@ -1525,7 +1535,7 @@ function restart(){
  music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();
  recarga.mostrar({contexto:'selecao'}).then(()=>{const fading=recarga.ocultar();resetSeries(fading);});
 }
-function resetSeries(aguardar){music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();shownSeat=0;selectedSupport=null;clockTurn=-1;inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup(aguardar);}
+function resetSeries(aguardar){window.GoghosEstatisticas?.fechar();music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();shownSeat=0;selectedSupport=null;clockTurn=-1;inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup(aguardar);}
 function setPaused(){const value=manualPause||hiddenPause;if(state.phase==='active'){M.pause(state,value,now());CardTouch.close();clearTimeout(aiTimer);render();schedule();}}
 CardTouch.init({inlineDetails:inform,selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackCandidate(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>state.haunt?.owner===state.playerId?'Sair da mente':'Habilidade',onAbility:c=>{
  const choices=playerChoices(player()).filter(o=>o.target===c.id);
