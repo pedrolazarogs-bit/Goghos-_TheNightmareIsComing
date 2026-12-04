@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## v0.89.2 — Sons de interação na tela de modos
+
+- **A tela de modos ganhou sons**, sintetizados na hora (Web Audio), sem arquivos de áudio:
+  - **passar o mouse num painel:** sininho com um sopro de brilho; cada painel tem o seu tom (1 Jogador mais grave, VS mais agudo);
+  - **setas do teclado:** um toque curto a cada painel;
+  - **escolher o modo:** batida grave, sopro e estrelinhas, com a melodia de cada modo (1 Jogador: arpejo; Coop: o arpejo em dueto; VS: acorde de choque com tinido metálico);
+  - **“Pular banimentos”:** dois toques subindo ao marcar e descendo ao desmarcar, e um tique ao passar o mouse;
+  - **extra entrando num painel:** um puf de brilho com estrelinhas e um “boing”, bem baixinho, porque acontece sozinho.
+- Os sons seguem as preferências do jogo: com o som desligado, nada toca, e o volume é o mesmo do resto do jogo.
+- O navegador só libera o áudio depois do primeiro clique ou tecla na página. Antes disso, passar o mouse não faz som; o clique que escolhe o modo já toca.
+- Arquivo novo: `js/selecao/modos-sons.js`. Sem ele, a tela funciona em silêncio.
+
 ## v0.89.1 — Extras no lugar dos personagens da tela de modos
 
 - **Os mascotes não voam mais pela tela.** Eletric, Unicorn, Petra, o personagem de pedra e o Chama agora entram **de vez em quando dentro dos painéis, no lugar dos personagens** (Mike, Sam, Nully e os demônios), como pedido pelo autor.

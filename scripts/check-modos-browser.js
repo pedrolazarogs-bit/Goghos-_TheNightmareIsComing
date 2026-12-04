@@ -1,6 +1,7 @@
 // v0.89.0: tela de modos de jogo conforme a referência do autor — três painéis com arte, foco pelo mouse e pelas setas,
 // recorte do paralelogramo, "Pular banimentos", saída animada e versão sem movimento.
 // v0.89.1: sem mascotes voando; os extras entram às vezes no lugar dos personagens dos painéis (troca animada e sorteio).
+// v0.89.2: sons de interação (passar, foco, caixa, troca e escolher), com o som do jogo ligado e desligado.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {executablePath}=require('./lib/selecao');
@@ -111,6 +112,36 @@ const centro=async loc=>{const b=await loc.boundingBox();return [b.x+b.width/2,b
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   painéis da referência, troca animada pelos extras (espelhados à esquerda, Chama flutuando), foco pelo mouse e setas, recorte, "Pular banimentos" e saída animada');
   }
+  // 5a) Sons: nada antes do primeiro clique (o navegador não deixa); depois, cada interação toca o seu som e o sinal
+  // chega à saída. Com o som do jogo desligado, nada toca.
+  for(const mudo of [false,true]){
+   const {page,errors}=await newPage(browser);
+   if(mudo)await page.addInitScript(()=>localStorage.setItem('goghos.presentation.v1',JSON.stringify({muted:true,volume:.38})));
+   await page.goto(arena);
+   await page.locator('.modos').waitFor({timeout:30000});await page.waitForTimeout(1600);
+   const sons=()=>page.evaluate(()=>GoghosModosSons.estado().tocados);
+   const pico=async()=>{let m=0;for(let i=0;i<10;i++){await page.waitForTimeout(20);m=Math.max(m,await page.evaluate(()=>GoghosModosSons.pico()));}return m;};
+   await page.mouse.move(...await centro(page.locator('.modo[data-modo="solo"]')));await page.waitForTimeout(150);
+   assert.deepEqual(await sons(),[],'antes do primeiro clique, silêncio');
+   await page.mouse.click(800,885);   // clique fora dos painéis libera o áudio
+   const picos={};
+   await page.mouse.move(...await centro(page.locator('.modo[data-modo="mesmo"]')));picos.passar=await pico();
+   await page.locator('.modo[data-modo="mesmo"]').focus();await page.keyboard.press('ArrowRight');await page.waitForTimeout(100);
+   await page.mouse.move(110,805);await page.waitForTimeout(120);
+   await page.locator('#sel-sem-bans').check();await page.waitForTimeout(120);await page.locator('#sel-sem-bans').uncheck();await page.waitForTimeout(120);
+   await page.evaluate(()=>GoghosModos.trocar(document,'separados',1,'eletric'));await page.waitForTimeout(450);picos.troca=await pico();
+   await page.locator('.modo[data-modo="separados"]').click();picos.escolher=await pico();
+   const tocados=await sons();
+   if(mudo){assert.deepEqual(tocados,[],'com o som do jogo desligado, nada toca');}
+   else{
+    for(const n of ['passar','foco','passar-caixa','caixa','troca','escolher'])assert(tocados.includes(n),'som '+n+': '+tocados);
+    assert.equal(tocados.filter(n=>n==='caixa').length,2,'marcar e desmarcar');
+    assert(picos.passar>.01&&picos.escolher>.05,'o sinal chega à saída: '+JSON.stringify(picos));
+    assert.equal(await page.evaluate(()=>GoghosModosSons.estado().contexto),'running');
+   }
+   assert.deepEqual(errors,[]);await page.close();
+   console.log(mudo?'ok   sons com o som do jogo desligado: nenhum':'ok   sons: silêncio antes do primeiro clique; depois passar, foco, caixa (marcar e desmarcar), troca e escolher, com sinal na saída (pico '+picos.escolher.toFixed(2)+' ao escolher)');
+  }
   // 5b) Sorteio (esperas encurtadas): os extras entram e saem sozinhos, no máximo dois em cena, nenhum repetido,
   // e o painel em foco não troca.
   {
@@ -156,6 +187,6 @@ const centro=async loc=>{const b=await loc.boundingBox();return [b.x+b.width/2,b
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   1280 × 720 escala o palco; com movimento reduzido, sem animações nem trocas sozinhas; Enter escolhe e a tela sai na hora');
   }
-  console.log('PASS tela de modos (v0.89.1): referência do autor, extras no lugar dos personagens, interações, idle, teclado, recorte e movimento reduzido.');
+  console.log('PASS tela de modos (v0.89.2): referência do autor, extras no lugar dos personagens, sons, interações, idle, teclado, recorte e movimento reduzido.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

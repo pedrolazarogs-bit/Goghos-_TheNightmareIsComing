@@ -1,6 +1,6 @@
 {
   "name": "goghos-tcg",
-  "version": "0.89.1",
+  "version": "0.89.2",
   "private": true,
   "description": "GOGHOS — abertura, menu e batalha 4×4",
   "scripts": {

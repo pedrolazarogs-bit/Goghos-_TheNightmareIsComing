@@ -1,5 +1,6 @@
 // v0.89.0: tela de modos de jogo conforme a referência do autor (três painéis com arte e "Pular banimentos").
 // v0.89.1: os extras do autor entram às vezes no lugar dos personagens dos painéis (sem mascotes voando).
+// v0.89.2: sons de interação (js/selecao/modos-sons.js).
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -84,7 +85,28 @@ assert(!/\.espia|modos-balanca|modos-espia/.test(css),'regras dos mascotes remov
 assert(css.includes('.modo-char.vira{scale:-1 1}'),'extras espelhados');
 assert(!read('css/selecao.css').includes('.sel-modo-opcoes'),'regras antigas da pergunta removidas');
 const arena=read('arena-batalha.html');
-for(const f of ['css/selecao.css?v=0.89.0','css/modos.css?v=0.89.1','js/selecao/modos.js?v=0.89.1','js/selecao/tela.js?v=0.89.0'])assert(arena.includes(f),f);
-assert(arena.indexOf('js/selecao/modos.js')<arena.indexOf('js/selecao/tela.js'),'modos.js antes de tela.js');
+for(const f of ['css/selecao.css?v=0.89.0','css/modos.css?v=0.89.1','js/selecao/modos-sons.js?v=0.89.2','js/selecao/modos.js?v=0.89.2','js/selecao/tela.js?v=0.89.0'])assert(arena.includes(f),f);
+assert(arena.indexOf('js/selecao/modos-sons.js')<arena.indexOf('js/selecao/modos.js')&&arena.indexOf('js/selecao/modos.js')<arena.indexOf('js/selecao/tela.js'),'sons, modos e tela, nessa ordem');
 assert(read('scripts/package-arena-original.py').includes("'css/modos.css'")&&read('scripts/package-arena-original.py').includes('modos-v089'),'ZIP leva a tela de modos');
-console.log('ok modos: painéis da referência, extras no lugar dos personagens com o corte escondido, markup, integração e chaves v0.89.1');
+
+// Sons (v0.89.2): sintetizados, sem arquivos; seguem as preferências do jogo; sem áudio liberado, nada toca.
+const sons=read('js/selecao/modos-sons.js');
+{
+ const c={GOGHOS:{PresentationFX:{getPreferences:()=>({muted:false,volume:.38})}}};c.window=c;c.globalThis=c;
+ vm.runInNewContext(sons,c);const S=c.GoghosModosSons;
+ assert.deepEqual([...S.SONS].sort(),['caixa','escolher','foco','passar','passar-caixa','troca']);
+ assert.equal(S.tocar('passar',{modo:'solo'}),false,'sem clique ou tecla antes, o navegador não deixa tocar');
+ assert.equal(S.tocar('inexistente'),false);
+ assert.deepEqual(JSON.parse(JSON.stringify(S.estado())),{liberado:false,contexto:'nenhum',tocados:[]});
+ assert.equal(S.pico(),0);
+}
+assert(/getPreferences/.test(sons)&&/muted/.test(sons)&&/volume/.test(sons),'usa mudo e volume das preferências do jogo');
+assert(!/new Audio\(|\.mp3|\.wav|\.ogg/.test(sons),'sem arquivos de áudio');
+assert(/addEventListener\('pointerdown',liberar/.test(sons)&&/addEventListener\('keydown',liberar/.test(sons),'libera o áudio no primeiro clique ou tecla');
+const modosJs=read('js/selecao/modos.js');
+for(const [n,onde] of [['passar','pointerenter'],['escolher','click'],['foco','para.focus()'],['caixa','change'],['passar-caixa','.modos-bans'],['troca','puf(v,novo)']]){
+ assert(modosJs.includes("som('"+n+"'"),'som '+n);
+ const i=modosJs.indexOf("som('"+n+"'");assert(modosJs.lastIndexOf(onde,i)>i-260,'som '+n+' perto de '+onde);
+}
+assert(modosJs.includes('root.GoghosModosSons?.tocar('),'sem o módulo de sons, a tela funciona em silêncio');
+console.log('ok modos: painéis da referência, extras no lugar dos personagens com o corte escondido, markup, sons, integração e chaves v0.89.2');

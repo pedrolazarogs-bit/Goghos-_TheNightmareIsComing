@@ -1,8 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.89.1 — Tela de modos de jogo nova**
+**v0.89.2 — Tela de modos de jogo nova, agora com sons**
 
-**Escolha o modo com estilo.** A tela antes da seleção segue a referência do autor: três painéis com arte (1 Jogador, 2 Jogadores Coop e 2 Jogadores VS), personagens que respiram e um céu estrelado que se alterna com os cristais. De vez em quando, o Eletric, o Unicorn, a Petra, o personagem de pedra ou o Chama entram num painel no lugar de um personagem e depois devolvem o lugar. Ao passar o mouse, o painel sobe e brilha; ao escolher, há um clarão e estrelas antes de abrir a seleção. As setas do teclado também funcionam.
+**Escolha o modo com estilo.** A tela antes da seleção segue a referência do autor: três painéis com arte (1 Jogador, 2 Jogadores Coop e 2 Jogadores VS), personagens que respiram e um céu estrelado que se alterna com os cristais. De vez em quando, o Eletric, o Unicorn, a Petra, o personagem de pedra ou o Chama entram num painel no lugar de um personagem e depois devolvem o lugar. Passar o mouse, usar as setas, marcar “Pular banimentos” e escolher o modo têm sons próprios, que seguem o volume do jogo. Ao passar o mouse, o painel sobe e brilha; ao escolher, há um clarão e estrelas antes de abrir a seleção. As setas do teclado também funcionam.
 
 **Os deuses chegaram.** Zeneerian e Zédia saem da seleção e só entram na batalha com os 3 Fragmentos Primordiais, que chegam ao acaso junto com as cartas de apoio e ficam na bandeja embaixo da tela. Com os 3, escolha qual deus invocar: o Zeneerian ataca todos os oponentes de uma vez com a Presença, e a Zédia não deixa os aliados caírem (VIVA!). Se o deus cair, os fragmentos voltam ao vazio.
 
@@ -82,7 +82,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.89.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.89.2.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

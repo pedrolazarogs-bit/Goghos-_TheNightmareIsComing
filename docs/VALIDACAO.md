@@ -1,3 +1,21 @@
+# v0.89.2
+
+- `node tests/modos.test.js` (atualizado):
+  - O módulo de sons tem os seis sons e não usa arquivos de áudio.
+  - Sem um clique ou tecla antes, nada toca.
+  - Usa o mudo e o volume das preferências do jogo e libera o áudio no primeiro clique ou tecla.
+  - Cada som está ligado ao seu evento na tela.
+  - As chaves v0.89.2 estão no HTML, na ordem sons → modos → tela.
+- `node scripts/check-modos-browser.js` (atualizado), com o som ligado:
+  - Antes do primeiro clique, passar o mouse não toca nada.
+  - Depois de um clique fora dos painéis, tocaram, nesta ordem: passar, foco, tique da caixa, caixa duas vezes (marcar e desmarcar), troca e escolher. O contexto de áudio está rodando.
+  - O sinal chega à saída: pico de cerca de 0,1 ao passar e 0,29 ao escolher.
+- `node scripts/check-modos-browser.js` (atualizado), com o som desligado: nada toca.
+- Os três sons de escolher, tocados um por vez no navegador, chegam à saída: pico de 0,25 no 1 Jogador, 0,24 no Coop e 0,25 no VS.
+- No ZIP v0.89.2, `check-modos`, `check-sem-banimentos` e `check-selecao` passaram.
+- `check-dois-jogadores` deu tempo esgotado uma vez na batalha dos times separados, depois da tela de modos. Em seguida passou duas vezes seguidas. Essa falha intermitente já tinha aparecido antes desta versão.
+- Uma prévia dos 12 sons foi gravada com o mesmo código (OfflineAudioContext). Os níveis de pico relativos ficaram: passar 0,35, foco 0,18, caixa 0,19 a 0,20, troca 0,11 e escolher 0,87 a 0,89.
+
 # v0.89.1
 
 - `node tests/modos.test.js` (atualizado):

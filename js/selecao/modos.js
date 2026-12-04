@@ -76,6 +76,8 @@ function markup(semBans){
  '</div>';
 }
 const calmo=()=>root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+// v0.89.2: sons de interação (js/selecao/modos-sons.js); sem o módulo, a tela funciona em silêncio.
+const som=(nome,dados)=>root.GoghosModosSons?.tocar(nome,dados);
 const sorte=()=>Math.random();
 const vagaDe=(tela,modo,vaga)=>tela.querySelector('.modo[data-modo="'+modo+'"] .modo-vaga[data-vaga="'+vaga+'"]');
 const emCenaNa=v=>[...v.querySelectorAll('.modo-quem')].filter(q=>q.dataset.estado==='dentro'&&!q.classList.contains('sai')).pop();
@@ -108,7 +110,7 @@ function trocar(host,modo,vaga,nome,animar=true){
  antes.forEach(q=>{q.classList.add('sai');aoFim(q,'modo-quem-sai',()=>{if(q.classList.contains('sai')){q.classList.remove('sai');q.dataset.estado='fora';}},900);});
  // O novo já conta como em cena (nenhum outro painel o sorteia), mas só aparece quando o anterior começa a afundar.
  novo.dataset.estado='dentro';novo.classList.add('espera');
- depois(()=>{novo.classList.remove('espera');novo.classList.add('entra');puf(v,novo);aoFim(novo,'modo-quem-entra',()=>novo.classList.remove('entra'),1600);},antes.length?200:0);
+ depois(()=>{novo.classList.remove('espera');novo.classList.add('entra');puf(v,novo);som('troca');aoFim(novo,'modo-quem-entra',()=>novo.classList.remove('entra'),1600);},antes.length?200:0);
  return true;
 }
 // Estrelinhas e um anel de luz no lugar onde o personagem entra.
@@ -157,22 +159,25 @@ function ligar(host,escolher){
  const botoes=[...tela.querySelectorAll('.modo')];
  const foco=m=>{if(m)tela.dataset.foco=m;else delete tela.dataset.foco;};
  for(const b of botoes){
-  b.addEventListener('pointerenter',()=>foco(b.dataset.modo));
+  b.addEventListener('pointerenter',()=>{if(tela.dataset.foco!==b.dataset.modo&&!tela.classList.contains('saindo'))som('passar',{modo:b.dataset.modo});foco(b.dataset.modo);});
   b.addEventListener('pointerleave',()=>{if(!tela.classList.contains('teclado')||document.activeElement!==b)foco(null);});
   b.addEventListener('focus',()=>{if(tela.classList.contains('teclado'))foco(b.dataset.modo);});
   b.addEventListener('blur',()=>{if(tela.dataset.foco===b.dataset.modo)foco(null);});
   b.addEventListener('pointerdown',()=>tela.classList.remove('teclado'));
-  b.addEventListener('click',event=>{event.stopPropagation();if(tela.classList.contains('saindo'))return;festa(tela,b,event);escolher(b.dataset.modo);});
+  b.addEventListener('click',event=>{event.stopPropagation();if(tela.classList.contains('saindo'))return;som('escolher',{modo:b.dataset.modo});festa(tela,b,event);escolher(b.dataset.modo);});
  }
  tela.addEventListener('keydown',event=>{
   const passo={ArrowRight:1,ArrowLeft:-1,ArrowDown:1,ArrowUp:-1}[event.key];
   if(event.key==='Tab'||passo)tela.classList.add('teclado');
   if(!passo)return;
   const de=botoes.indexOf(document.activeElement);if(de<0&&!event.target.closest('.modos-paineis'))return;
-  event.preventDefault();const para=botoes[(Math.max(0,de)+passo+botoes.length)%botoes.length];para.focus();foco(para.dataset.modo);
+  event.preventDefault();const para=botoes[(Math.max(0,de)+passo+botoes.length)%botoes.length];para.focus();foco(para.dataset.modo);som('foco',{modo:para.dataset.modo});
  });
  // Respiração sem sincronia: cada carga começa num ponto diferente do ciclo.
  tela.style.setProperty('--fase',(-Math.random()*4).toFixed(2)+'s');
+ const caixa=tela.querySelector('#sel-sem-bans');
+ caixa?.addEventListener('change',()=>som('caixa',{marcada:caixa.checked}));
+ tela.querySelector('.modos-bans')?.addEventListener('pointerenter',()=>som('passar-caixa'));
  rodizio(tela);
 }
 // Clarão no painel escolhido e estrelas saindo do ponto do clique (ou do centro, pelo teclado).
