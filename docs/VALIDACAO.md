@@ -1,3 +1,23 @@
+# v0.92.0
+
+- `node tests/apoios_ativos.test.js` (novo):
+  - Sem apoio armado, nenhum personagem tem apoio ativo; cartas prontas na mão não contam.
+  - Escudo Volátil ativado pela mão fica armado no personagem do jogador e aparece só nele, com o ícone `assets/supports-v051/escudo-volatil-icon.png` (o −80 da referência). Bandeide (instantâneo) não deixa ícone. Na Moleira ativada depois aparece junto com o Escudo.
+  - Um ícone por efeito (o mesmo efeito repetido aparece uma vez). Os efeitos armados fora da mão (`supportEffects`) também contam, inclusive na equipe vermelha. Um efeito gasto some.
+  - Exemplo jogável: com a Na Moleira, a carta da Elish mostra o ataque +50. Depois do ataque, a Na Moleira é gasta e some. O Escudo no Cavaleiro continua até um oponente atacá-lo. Esse ataque causa menos dano que o mesmo golpe numa cópia sem o Escudo, e então o Escudo é gasto e some.
+  - A interface tem a camada de ícones (azul à direita, vermelho à esquerda, retrato), o texto do leitor de tela, o painel “Apoio ativo · …”, as animações `sb-entra`, `sb-sai` e `sb-balanca`, a regra de movimento reduzido e as chaves v0.92.0.
+- `node scripts/check-apoios-ativos-browser.js` (novo), na arena:
+  - Com Na Moleira e Escudo na Elish, Escudo no Cavaleiro e um Escudo armado no Sam (vermelho), aparecem exatamente esses 4 ícones. A Zuri, sem apoio, e a carta pronta na mão não ganham ícone.
+  - Cada ícone usa a arte da carta, com 6 camadas de espessura. Na equipe azul fica na lateral direita da carta; na vermelha, espelhado na esquerda. O tamanho fica entre 20% e 50% da largura da carta, e os dois ícones da Elish ficam empilhados sem sobrepor.
+  - O leitor de tela anuncia “apoio ativo: Escudo Volátil”. O retrato do jogador mostra os mesmos 2 ícones. O painel do Cavaleiro diz “Apoio ativo · Escudo Volátil: …”.
+  - A Elish ataca o Unicorn: o ícone da Na Moleira sai e o do Escudo fica.
+  - Tocar no Escudo Volátil da mão arma o apoio na Elish, e o ícone aparece nela.
+  - Com movimento reduzido, os ícones aparecem sem animação.
+  - Nenhum dos cenários tem erro no console.
+- Chaves v0.92.0 de `battle.js`, `interface.js` e `penxy-hud.css` nos testes que conferem chaves (`deuses`, `v081`, `v082`, `estatisticas`, `v086`, `eletric`, `monte`).
+- No ZIP v0.92.0 (servido em `batalha.html`) passaram `check-apoios-ativos`, `check-monte`, `check-deuses`, `check-dois-jogadores`, `check-estatisticas`, `check-eletric`, `check-rodadas` e `check-selecao`.
+- Testes de unidade que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+
 # v0.91.0
 
 - `node tests/monte.test.js` (novo):

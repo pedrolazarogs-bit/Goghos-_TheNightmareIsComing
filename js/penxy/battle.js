@@ -105,6 +105,15 @@ function bottomRow(s,team){
  const n=s.fragments?.[team]||0;
  return [...Array.from({length:n},()=>({...FRAGMENT_CARD})),...(s.row?.[team]||[])];
 }
+// v0.92.0: apoios ativos (armados) num personagem — Na Moleira (+50 no próximo ataque) e Escudo Volátil (bloqueia 80 no
+// próximo ataque recebido) — para a identificação na carta. Um por efeito, como no jogo (não acumulam).
+function activeSupports(s,cardId){
+ const seen=new Set();
+ return [...Object.values(s.supports||{}).flat(),...(s.supportEffects||[])]
+  .filter(slot=>slot?.status==='armed'&&slot.targetId===cardId)
+  .map(slot=>rules.supportCards.find(c=>c.id===slot.id))
+  .filter(c=>c&&!seen.has(c.effect)&&seen.add(c.effect));
+}
 function freeSupportSlot(s,team){return s.supports[team].findIndex(slot=>!slot||slot.status==='spent');}
 function drawCycleCards(s,now){
  const teams=rules.humanTeams(s);
@@ -797,6 +806,6 @@ function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;se
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,GODS,FRAGMENTS,RARITIES,ROW_LIMIT,monte,monteChances,drawCard,bottomRow,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,GODS,FRAGMENTS,RARITIES,ROW_LIMIT,monte,monteChances,drawCard,bottomRow,activeSupports,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

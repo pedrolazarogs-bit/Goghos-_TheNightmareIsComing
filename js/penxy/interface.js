@@ -570,7 +570,7 @@ function drawInfo(){
  sheet.hidden=!profile.sheet;
  if(profile.sheet)sheet.href='assets/arena/character-sheets/'+profile.sheet+'.webp';
  box.querySelector('p').textContent=c.hp+'/'+c.maxHp+' PV · '+(c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':M.attackPower(state,c)??'—')+' ATQ · '+(c.speed===null?'—':M.effectiveSpeed(c))+' VEL · '+(profile.breath??'—')+' Fôlego';
- box.querySelector('small').textContent=[c.hp?'':'Eliminado',...c.status.map(e=>e.name),c.secondForm?'Player 2 ativo':'',c.reserveHp!==undefined?'Forma em reserva: '+c.reserveHp+' PV':'',c.switchLost?'Troca perdida: a outra forma caiu.':'',abilityText(c),c.role==='Suporte'?'Tributo · Recupera '+Math.round(M.SUPPORT_TRIBUTE*100)+'% da própria vida máxima a cada dois turnos corridos.':'',c.role==='Fighter'&&profile.cardBadge?'Parry · bloqueia ao tirar 1–'+profile.cardBadge+' no d6, exceto contra Destroyer.':'',c.role==='Destroyer'?'Tributo · Fúria: ao atacar, rola um d6; com '+(M.DESTROYER_TRIBUTE.faces===2?'1 ou 2':'1–'+M.DESTROYER_TRIBUTE.faces)+', +'+M.DESTROYER_TRIBUTE.bonus+' de dano.':'',c.role==='Assassin'?'Tributo · Esquiva: cada ponto de velocidade acima do atacante vale uma face do d6. Com 6 ou mais, esquiva garantida. Magos ignoram a esquiva.':''].filter(Boolean).join(' · ');
+ box.querySelector('small').textContent=[c.hp?'':'Eliminado',...c.status.map(e=>e.name),...(c.hp?M.activeSupports(state,c.id).map(x=>'Apoio ativo · '+x.name+': '+x.description):[]),c.secondForm?'Player 2 ativo':'',c.reserveHp!==undefined?'Forma em reserva: '+c.reserveHp+' PV':'',c.switchLost?'Troca perdida: a outra forma caiu.':'',abilityText(c),c.role==='Suporte'?'Tributo · Recupera '+Math.round(M.SUPPORT_TRIBUTE*100)+'% da própria vida máxima a cada dois turnos corridos.':'',c.role==='Fighter'&&profile.cardBadge?'Parry · bloqueia ao tirar 1–'+profile.cardBadge+' no d6, exceto contra Destroyer.':'',c.role==='Destroyer'?'Tributo · Fúria: ao atacar, rola um d6; com '+(M.DESTROYER_TRIBUTE.faces===2?'1 ou 2':'1–'+M.DESTROYER_TRIBUTE.faces)+', +'+M.DESTROYER_TRIBUTE.bonus+' de dano.':'',c.role==='Assassin'?'Tributo · Esquiva: cada ponto de velocidade acima do atacante vale uma face do d6. Com 6 ou mais, esquiva garantida. Magos ignoram a esquiva.':''].filter(Boolean).join(' · ');
 }
 function closeInfo(){inspectedId=null;drawInfo();}
 $('close-info').onclick=closeInfo;
@@ -716,7 +716,8 @@ function renderTeam(team){
   const marks=c.hp&&state.phase==='active'?[...c.status.filter(e=>e.type==='stone'||e.type==='book').map(e=>e.name)]:[];
   if(c.hp&&state.phase==='active'&&state.cards.some(h=>h.hp&&h.skill==='hunt'&&h.link===c.id))marks.push('Presa');
   button.dataset.passiveMark=!fullEffects()?marks.join(' · '):'';
-  button.setAttribute('aria-label',c.name+(marks.length?', '+marks.join(', '):'')+', equipe '+teamName(c.team)+', '+c.hp+' de '+c.maxHp+' PV'+(c.controller==='player'?(twoPlayers()?', '+seatLabel(c.id):', seu personagem'):', bot')+(active?', vez atual':''));
+  const actives=c.hp&&state.phase==='active'?M.activeSupports(state,c.id):[];
+  button.setAttribute('aria-label',c.name+(marks.length?', '+marks.join(', '):'')+(actives.length?', apoio ativo: '+actives.map(x=>x.name).join(' e '):'')+', equipe '+teamName(c.team)+', '+c.hp+' de '+c.maxHp+' PV'+(c.controller==='player'?(twoPlayers()?', '+seatLabel(c.id):', seu personagem'):', bot')+(active?', vez atual':''));
   button.disabled=!c.hp;
   // Marca J1/J2 nas cartas das duas pessoas.
   let tag=button.querySelector('.seat-tag');
@@ -731,6 +732,7 @@ function renderTeam(team){
   }
   ArenaArt.updateHealth(button,c);
   syncCloak(button,c);
+  syncSupportBadges(button,c,team==='blue'?'right':'left');
   ArenaCardEffects.sync(c,button,fullEffects()&&state.phase==='active',busy);
   const manaBadge=button.querySelector('.printed-mana');if(manaBadge)manaBadge.textContent=c.mana;
   const wearSpeed=button.querySelector('.printed-speed');if(wearSpeed)wearSpeed.textContent=M.effectiveSpeed(c)??'—';
@@ -740,6 +742,35 @@ function renderTeam(team){
  });
 }
 const supportById=id=>M.supportCards.find(card=>card.id===id);
+// v0.92.0 · Identificação dos apoios ativos (referência do autor): enquanto um apoio estiver armado num personagem, o
+// ícone da carta de apoio aparece na carta dele, como uma pedra com espessura que balança em 3D. Fica no lado que as
+// cartas da frente não cobrem (equipe azul à direita, vermelha à esquerda); com dois apoios, um embaixo do outro.
+function syncSupportBadges(host,c,side){
+ const list=c?.hp&&state.phase==='active'?M.activeSupports(state,c.id):[];
+ let layer=host.querySelector(':scope > .support-badges');
+ if(!list.length&&!layer)return;
+ if(!layer){layer=document.createElement('span');layer.className='support-badges';layer.setAttribute('aria-hidden','true');host.append(layer);}
+ layer.dataset.side=side;
+ // A camada cobre a moldura da carta (em % do botão): os selos acompanham a carta quando ela muda de tamanho.
+ const box=window.GoghosCardShape?.layoutBox(host),W=host.offsetWidth,H=host.offsetHeight;
+ if(box?.width&&W&&H)layer.style.cssText='left:'+(box.left/W*100).toFixed(3)+'%;top:'+(box.top/H*100).toFixed(3)+'%;width:'+(box.width/W*100).toFixed(3)+'%;height:'+(box.height/H*100).toFixed(3)+'%';
+ const want=new Set(list.map(x=>x.id)),animate=fullEffects();
+ for(const el of layer.querySelectorAll('.support-badge:not(.sai)'))if(!want.has(el.dataset.support)){
+  // O apoio foi gasto (o escudo bloqueou, o soco saiu): a pedra brilha e some.
+  if(!animate){el.remove();continue;}
+  el.classList.remove('entra');el.classList.add('sai');setTimeout(()=>el.remove(),560);
+ }
+ list.forEach((x,i)=>{
+  let el=layer.querySelector('.support-badge[data-support="'+x.id+'"]:not(.sai)');
+  if(!el){
+   el=document.createElement('span');el.className='support-badge'+(animate?' entra':'');el.dataset.support=x.id;el.title=x.name;
+   el.innerHTML='<span class="sb-gem">'+[6,5,4,3,2,1].map(n=>'<img class="sb-lado" style="--z:'+n+'" alt="" src="'+x.icon+'">').join('')+'<img class="sb-face" alt="'+escape(x.name)+'" src="'+x.icon+'"></span>';
+   el.addEventListener('animationend',e=>{if(e.animationName==='sb-entra')el.classList.remove('entra');});
+   layer.append(el);
+  }
+  el.style.setProperty('--i',String(i));
+ });
+}
 let receiptUid=0,receiptTimer;
 function finishOffer(){
  render();schedule();
@@ -922,6 +953,7 @@ function updateInspector(){
  if(portrait.classList.contains('live-card')){const power=M.attackPower(state,c),mana=portrait.querySelector('.printed-mana'),speed=portrait.querySelector('.printed-speed');
   ArenaArt.setAttack(portrait,c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':power===null?'—':c.hits>1&&power===c.atk?c.baseAtk+'×'+c.hits:power);
   if(mana)mana.textContent=c.mana;if(speed)speed.textContent=M.effectiveSpeed(c)??'—';}
+ syncSupportBadges(portrait,c,'left');
  for(const el of document.querySelectorAll('[data-battle-card]'))el.classList.toggle('is-selected',el.dataset.battleCard===selected);
 }
 function inspect(id){

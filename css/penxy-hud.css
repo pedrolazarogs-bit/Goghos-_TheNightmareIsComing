@@ -214,3 +214,25 @@ body.reduced .fragment-slot.on{animation:none;box-shadow:0 0 10px 2px #c9b4ffcc}
 .god-option img{height:min(330px,44dvh);max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 10px #000a)}
 .god-option figcaption b{display:block;font-size:22px;margin-top:4px}
 .god-option figcaption small{display:block;font-size:13px;line-height:1.3;opacity:.9}
+
+/* v0.92.0 · Identificação dos apoios ativos (referência do autor): o ícone da carta de apoio, como uma pedra com espessura,
+   no lado da carta que as cartas da frente não cobrem (azul à direita, vermelha à esquerda). A camada cobre a moldura. */
+.support-badges{position:absolute;z-index:7;pointer-events:none}
+.support-badge{position:absolute;left:88%;top:calc(31% + var(--i,0) * 22%);width:34%;aspect-ratio:1;translate:-50% -50%;perspective:420px;container-type:inline-size;
+ filter:drop-shadow(0 .5cqw 0 #0b0a0c) drop-shadow(0 0 1.6cqw #000a)}
+.support-badges[data-side=left] .support-badge{left:12%}
+.sb-gem{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(-24deg) rotateX(6deg);animation:sb-balanca 4.6s ease-in-out infinite}
+.support-badges[data-side=left] .sb-gem{animation-direction:reverse}
+.sb-gem img{position:absolute;inset:0;width:100%;height:100%;display:block;backface-visibility:visible}
+/* espessura: cópias do ícone empilhadas para trás, mais escuras, como a lateral da pedra */
+.sb-lado{transform:translateZ(calc(var(--z) * -4.5cqw));filter:brightness(calc(.92 - var(--z) * .07)) saturate(1.15)}
+.sb-face{transform:translateZ(0);filter:drop-shadow(0 0 2.4cqw #ffffff8c)}
+@keyframes sb-balanca{0%,100%{transform:rotateY(-30deg) rotateX(7deg) translateY(0)}50%{transform:rotateY(22deg) rotateX(-5deg) translateY(-4%)}}
+/* entrada: a pedra cai girando e assenta; saída (apoio gasto): brilha, cresce e some */
+.support-badge.entra{animation:sb-entra .62s cubic-bezier(.2,1.5,.45,1) both}
+@keyframes sb-entra{0%{opacity:0;scale:.2;rotate:-40deg;translate:-50% -140%}60%{opacity:1;scale:1.18;rotate:8deg;translate:-50% -46%}100%{opacity:1;scale:1;rotate:0deg;translate:-50% -50%}}
+.support-badge.sai{animation:sb-sai .52s ease-in both}
+@keyframes sb-sai{0%{opacity:1;scale:1;filter:brightness(1) drop-shadow(0 0 0 #fff)}35%{opacity:1;scale:1.25;filter:brightness(2.2) drop-shadow(0 0 4cqw #fff)}100%{opacity:0;scale:1.6;filter:brightness(3) drop-shadow(0 0 6cqw #fff)}}
+.combat-card.dead .support-badges{display:none}
+body.reduced .sb-gem,body.reduced .support-badge.entra,body.reduced .support-badge.sai{animation:none}
+@media(prefers-reduced-motion:reduce){.sb-gem,.support-badge.entra,.support-badge.sai{animation:none}}

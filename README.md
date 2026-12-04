@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.91.0 — Monte de cartas e Elish curando aliados**
+**v0.92.0 — Identificação dos apoios ativos**
+
+**Veja quem está com apoio.** Quando você usa o Escudo Volátil ou a Na Moleira, o ícone da carta aparece em 3D na lateral da carta do personagem, com o valor impresso (−80 ou +50), balançando de leve. Ele aparece na lateral que fica à mostra no campo (direita na equipe azul, esquerda na vermelha) e também no seu retrato. Com dois apoios no mesmo personagem, os ícones ficam um embaixo do outro. Quando o efeito é gasto, o ícone brilha e some.
 
 **Ganhe cartas do monte.** A cada volta da fila de velocidade, você ganha uma carta de um monte escondido, sorteada pela raridade: as comuns saem mais, as lendárias menos, e o Fragmento Primordial é a mais rara de todas. Cartas de apoio vão para a mão (até 3); fragmentos vão para a linha embaixo da tela (até 5 cartas). Sem espaço, a carta não entra, sem perguntas. E a Elish agora cura os aliados, não os oponentes.
 
@@ -88,7 +90,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.91.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.92.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

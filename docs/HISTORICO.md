@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## v0.92.0 — Identificação dos apoios ativos
+
+- **Ícone do apoio ativo no personagem:** seguindo a referência do autor (o Cavaleiro com o Escudo Volátil), a carta de apoio que está armada num personagem aparece em cima da carta dele.
+  - Usa o ícone da própria carta de apoio, com o valor impresso: −80 no Escudo Volátil e +50 na Na Moleira.
+  - O ícone tem espessura 3D (camadas empilhadas), um brilho branco e balança de leve.
+  - Ao entrar, cai girando; quando o efeito é gasto, brilha, cresce e some.
+- **Posição:** das duas posições da referência (canto superior esquerdo ou lateral direita, na meia altura), foi escolhida a lateral, porque o canto superior esquerdo fica escondido atrás da carta da frente nas fileiras do campo.
+  - Equipe azul: na lateral direita, a que fica à mostra.
+  - Equipe vermelha: espelhado, na lateral esquerda.
+  - Retrato do jogador: na lateral esquerda.
+  - Com dois apoios no mesmo personagem (Na Moleira e Escudo), os ícones ficam um embaixo do outro. O mesmo efeito repetido aparece uma vez, porque não acumula no jogo.
+- **Quais apoios aparecem:** só os que ficam armados até o próximo ataque, isto é, Na Moleira (+50 no próximo ataque) e Escudo Volátil (bloqueia até 80 do próximo ataque recebido). Também valem os efeitos que continuam armados depois de a carta sair da mão. Cartas prontas na mão e apoios instantâneos (Bandeide, Papakill) não deixam ícone.
+- **Quando somem:** a Na Moleira some depois do ataque do personagem e o Escudo depois do primeiro ataque que ele recebe. Personagem caído não mostra ícone.
+- O painel da carta passou a listar “Apoio ativo · Escudo Volátil: …”, e o leitor de tela anuncia “apoio ativo: Escudo Volátil”.
+- Com movimento reduzido, os ícones aparecem parados, sem as animações de entrada, saída e balanço.
+- Nenhuma regra mudou: os valores (+50 e −80) e o momento em que o efeito é gasto continuam os mesmos.
+
 ## v0.91.0 — Monte de cartas e Elish curando aliados
 
 - **Monte de cartas:** uma lista escondida (não aparece na partida) com todas as cartas que o jogador pode ganhar: cartas de apoio, de habilidade especial, de itens e os Fragmentos Primordiais. Por enquanto ele só tem as cartas de apoio que já funcionam e os 3 fragmentos; não foram criadas cartas provisórias de item nem de habilidade especial.
