@@ -1,3 +1,24 @@
+# v0.93.0
+
+- `node tests/selecao.test.js` (atualizado):
+  - A ordem clássica continua disponível (`order:'classica'`) e os testes antigos de banimento e escolha rodam nela.
+  - Ordem sorteada, em 4 000 seleções com semente:
+    - cada ordem é válida: cada lugar bane e escolhe uma vez, com os banimentos antes das escolhas;
+    - as escolhas seguem a serpente 1-2-2-2-1 e os banimentos alternam as equipes, com quem bane por último escolhendo primeiro;
+    - dentro de cada equipe, a ordem de banir é a mesma de escolher, e a seleção segue a ordem sorteada.
+  - O jogador (`blue-2`) escolheu em todas as posições, do 1º ao 8º, cada uma perto de 1/8 (diferença menor que 2,5 pontos). Escolheu primeiro e por último mais de 300 vezes cada, e todos os 8 lugares escolheram primeiro em algum sorteio.
+  - Uma ordem pronta é usada como veio, e uma ordem inválida é trocada por um sorteio.
+  - Com o jogador por último (sem banimentos), os outros 7 escolhem antes e a vez dele é a 8ª.
+- `node tests/sem_banimentos.test.js` (atualizado): na ordem clássica, o primeiro a escolher é `blue-0`. Na sorteada, é o 1º da ordem de escolhas.
+- `node scripts/check-ordem-selecao-browser.js` (novo), na arena:
+  - **Jogador primeiro (sem banimentos):** a seleção abre em SUA VEZ! (escolha 1/8). O lugar do jogador mostra 1º, em dourado, os 8 lugares mostram 1º a 8º e o leitor de tela diz “escolhe em 1º”. Ele escolhe o Sam e entra na batalha com o Sam no lugar `blue-2`.
+  - **Jogador por último (com banimentos):** o lugar mostra 8º. A abertura diz “Eu começo banindo!” (Bot1) e “Ordem sorteada: você escolhe em 8º. 15 s por vez.”. Depois dos 8 banimentos, a última escolha é a do jogador e a tela termina em EQUIPES PRONTAS!.
+  - **Sorteio:** em 6 aberturas, as posições na tela são as da ordem do estado, e a fala diz o lugar do jogador (ou SUA VEZ! quando ele é o primeiro). O jogador não ficou sempre no mesmo lugar.
+- `scripts/check-selecao-browser.js` passa a pedir a ordem clássica (as falas conferidas dependem dela).
+- Chaves v0.93.0 de `selecao.css`, `modelo.js` e `tela.js` nos testes que conferem chaves (`v081`, `modos`).
+- No ZIP v0.93.0 (servido em `batalha.html`) passaram `check-ordem-selecao`, `check-selecao`, `check-sem-banimentos`, `check-dois-jogadores`, `check-estatisticas`, `check-rodadas`, `check-apoios-ativos`, `check-monte` e `check-deuses`. No repositório também passou `check-modos`.
+- Testes de unidade que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+
 # v0.92.1
 
 - `node tests/apoios_ativos.test.js` (atualizado):

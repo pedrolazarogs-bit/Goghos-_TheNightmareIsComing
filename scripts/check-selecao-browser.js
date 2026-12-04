@@ -11,7 +11,8 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   page.on('pageerror',e=>failures.push(String(e)));
   page.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load resource'))failures.push(m.text());});
   page.on('response',r=>{if(r.status()>=400)failures.push(r.status()+' '+r.url());});
-  await acelerarSelecao(page,{pensar:4000});
+  // A ordem sorteada (v0.93.0) tem teste próprio; aqui as falas seguem a ordem clássica.
+  await acelerarSelecao(page,{pensar:4000,ordem:'classica'});
   await page.goto(arena);
   // A arena abre coberta pela tela de recarregamento e revela a seleção em fade.
   assert.equal(await page.locator('#recarga.visivel').count(),1);

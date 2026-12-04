@@ -1,6 +1,6 @@
 {
   "name": "goghos-tcg",
-  "version": "0.92.1",
+  "version": "0.93.0",
   "private": true,
   "description": "GOGHOS — abertura, menu e batalha 4×4",
   "scripts": {
@@ -20,7 +20,7 @@
     "test:scoreboard": "node scripts/check-scoreboard-browser.js",
     "test:supports": "node scripts/check-supports-browser.js",
     "package:supports": "python3 scripts/package-supports.py",
-    "test:selecao": "node scripts/check-selecao-browser.js",
+    "test:selecao": "node tests/selecao.test.js && node scripts/check-selecao-browser.js && node scripts/check-ordem-selecao-browser.js",
     "test:rodadas": "node scripts/check-rodadas-browser.js",
     "test:perspectiva": "node scripts/check-perspectiva-browser.js",
     "test:sobreposicao": "node scripts/check-sobreposicao-browser.js",
@@ -38,7 +38,7 @@
     "test:rayvilin": "node scripts/check-rayvilin-browser.js",
     "test:ia": "node scripts/check-ia-browser.js",
     "test:ia-torneio": "node scripts/ia-torneio.js 40 24 1",
-    "test:arena": "node scripts/check-selecao-browser.js && node scripts/check-rodadas-browser.js && node scripts/check-perspectiva-browser.js && node scripts/check-sobreposicao-browser.js && node scripts/check-arena-original.js && node scripts/check-penxy-browser.js && node scripts/check-zzus-browser.js && node scripts/check-arena-music.js && node scripts/check-profile-effects.js",
+    "test:arena": "node scripts/check-selecao-browser.js && node scripts/check-ordem-selecao-browser.js && node scripts/check-rodadas-browser.js && node scripts/check-perspectiva-browser.js && node scripts/check-sobreposicao-browser.js && node scripts/check-arena-original.js && node scripts/check-penxy-browser.js && node scripts/check-zzus-browser.js && node scripts/check-arena-music.js && node scripts/check-profile-effects.js",
     "package:arena": "python3 scripts/package-arena-original.py"
   },
   "engines": {

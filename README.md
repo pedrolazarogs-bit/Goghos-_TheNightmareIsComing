@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.92.1 — Ícone do apoio ativo menor**
+**v0.93.0 — Ordem da seleção sorteada**
+
+**Ordem da seleção sorteada.** Antes você era sempre o 5º a escolher, nunca o primeiro nem o último. Agora a ordem é sorteada a cada seleção, e você pode escolher em qualquer posição, do 1º ao 8º, com a mesma chance. Cada lugar mostra a posição dele (o seu em dourado), e o Líder avisa no começo em que lugar você escolhe. A ordem em serpente continua: quem bane por último escolhe primeiro.
 
 **Ícone do apoio mais discreto.** O ícone do apoio ativo ficou menor na carta (cerca de 70% do tamanho anterior) e continua na lateral à mostra. No retrato do jogador, os ícones agora aparecem inteiros, na lateral, sem cortar no alto. Nas cartas vermelhas, eles ficam na altura certa.
 
@@ -92,7 +94,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.92.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.93.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

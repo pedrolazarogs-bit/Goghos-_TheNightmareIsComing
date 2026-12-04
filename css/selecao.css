@@ -176,3 +176,13 @@ body.reduced .sel *,body.reduced .sel *:before,body.reduced .sel *:after{animati
 
 /* v0.84.0 (temporário) · Opção de pular os banimentos e áreas de banidos ocultas nesse modo. */
 .sel.sel-sem-bans .sel-bans,.sel.sel-sem-bans .sel-ban-area{visibility:hidden}
+
+/* v0.93.0 · Ordem de escolha sorteada: cada lugar mostra a sua posição (1º a 8º); o do jogador em dourado. */
+.sel-ordem{position:absolute;left:4%;bottom:-8px;z-index:2;min-width:38px;height:38px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border:3px solid #fff;border-radius:50%;background:var(--sel-ink);color:#fff;font-size:19px;line-height:1;box-shadow:0 3px 0 #0008}
+.sel-slot.is-player .sel-ordem{background:var(--sel-gold);color:var(--sel-ink);border-color:var(--sel-ink)}
+.sel-slot[data-human="2"] .sel-ordem{background:#ff9d2e}
+.sel-slot.filled .sel-ordem{opacity:.55}
+.sel-slot.is-current .sel-ordem{animation:sel-ordem-vez .7s ease-in-out infinite alternate}
+@keyframes sel-ordem-vez{to{transform:scale(1.18)}}
+body.reduced .sel-slot.is-current .sel-ordem{animation:none}
+@media(prefers-reduced-motion:reduce){.sel-slot.is-current .sel-ordem{animation:none}}

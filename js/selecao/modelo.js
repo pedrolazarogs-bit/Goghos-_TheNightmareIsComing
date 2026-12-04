@@ -15,13 +15,37 @@ const SEATS=Object.freeze([
  {id:'blue-2',team:'blue',slot:2,name:'Jogador',leader:false,controller:'player'},
  {id:'blue-3',team:'blue',slot:3,name:'Bot7',leader:false,controller:'bot'}
 ].map(Object.freeze));
-// Todos banem um personagem, alternando as equipes e começando pelos Líderes.
-// As escolhas seguem a ordem em serpente 1-2-2-2-1: a equipe que bane por último escolhe primeiro.
+// Todos banem um personagem, alternando as equipes. As escolhas seguem a ordem em serpente 1-2-2-2-1:
+// a equipe que bane por último escolhe primeiro. ORDER é a ordem clássica (Líderes primeiro), usada só quando pedida.
 const ORDER=Object.freeze([
  ...['red-0','blue-0','red-1','blue-1','red-2','blue-2','red-3','blue-3'].map(seat=>Object.freeze({type:'ban',seat})),
  ...['blue-0','red-0','red-1','blue-1','blue-2','red-2','red-3','blue-3'].map(seat=>Object.freeze({type:'pick',seat}))
 ]);
 const seatById=id=>SEATS.find(seat=>seat.id===id)||null;
+// v0.93.0: a ordem é sorteada a cada seleção. Antes o jogador (blue-2) era sempre o 5º a escolher, nunca o primeiro nem o
+// último. Agora sorteia qual equipe escolhe primeiro e a ordem dos quatro lugares dentro de cada equipe; o padrão em
+// serpente continua (1-2-2-2-1) e a equipe que bane por último escolhe primeiro. Cada lugar (o jogador também) tem a
+// mesma chance de escolher em qualquer posição, do 1º ao 8º.
+const PICK_TEAMS=Object.freeze(['F','O','O','F','F','O','O','F']),BAN_TEAMS=Object.freeze(['O','F','O','F','O','F','O','F']);
+function shuffled(list,random){
+ const out=[...list];
+ for(let i=out.length-1;i>0;i--){const j=Math.min(i,Math.floor(random()*(i+1)));[out[i],out[j]]=[out[j],out[i]];}
+ return out;
+}
+function drawOrder(random=Math.random){
+ const first=random()<0.5?'blue':'red',other=first==='blue'?'red':'blue';
+ const queue={F:shuffled(SEATS.filter(seat=>seat.team===first).map(seat=>seat.id),random),O:shuffled(SEATS.filter(seat=>seat.team===other).map(seat=>seat.id),random)};
+ const build=(teams,type)=>{const k={F:0,O:0};return teams.map(team=>Object.freeze({type,seat:queue[team][k[team]++]}));};
+ return Object.freeze([...build(BAN_TEAMS,'ban'),...build(PICK_TEAMS,'pick')]);
+}
+// Uma ordem pedida (testes ou a ordem clássica) precisa ter cada lugar banindo e escolhendo uma vez, bans antes das escolhas.
+function validOrder(order){
+ if(!Array.isArray(order)||order.length!==ORDER.length)return false;
+ const bans=order.slice(0,SEATS.length),picks=order.slice(SEATS.length);
+ const once=(list,type)=>list.every(o=>o?.type===type)&&new Set(list.map(o=>o.seat)).size===SEATS.length&&list.every(o=>seatById(o.seat));
+ return once(bans,'ban')&&once(picks,'pick');
+}
+const orderOf=s=>s?.order||ORDER;
 // v0.88.0: os dois deuses (Zeneerian e Zédia) não entram na seleção. Só chegam à batalha quando um jogador junta
 // os 3 Fragmentos Primordiais; na grade aparecem como DEUS, sem poder ser banidos nem escolhidos.
 const GODS=Object.freeze(['Zeneerian','Zédia']);
@@ -46,17 +70,25 @@ function power(c){
 }
 function create(deck,options={}){
  if(!Array.isArray(deck)||deck.length<ORDER.length)throw new Error('A seleção precisa de pelo menos '+ORDER.length+' personagens.');
+ // options.order: 'classica' (a ordem antiga, fixa) ou uma ordem pronta; sem ela, a ordem é sorteada (options.random).
+ const order=options.order==='classica'?ORDER:validOrder(options.order)?Object.freeze(options.order.map(o=>Object.freeze({type:o.type,seat:o.seat}))):drawOrder(options.random||Math.random);
  const mode=MODES[options.mode]!==undefined?options.mode:'solo';
  // Modo temporário (v0.84.0): banimentos:false começa direto nas escolhas.
  const semBanimentos=options.banimentos===false;
  const bans=semBanimentos?AUTO_BANS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0).map(index=>({seat:AUTO_SEAT.id,index})):[];
- return {phase:'draft',step:semBanimentos?ORDER.findIndex(o=>o.type==='pick'):0,mode,semBanimentos,seats:seatsFor(mode),names:deck.map(c=>c.name),power:deck.map(power),bans,picks:{},history:[],
+ return {phase:'draft',step:semBanimentos?order.findIndex(o=>o.type==='pick'):0,order,mode,semBanimentos,seats:seatsFor(mode),names:deck.map(c=>c.name),power:deck.map(power),bans,picks:{},history:[],
   gods:GODS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0)};
 }
 function current(s){
  if(s.phase!=='draft')return null;
- const entry=ORDER[s.step];
- return {...entry,index:s.step,seat:seatIn(s,entry.seat),number:ORDER.slice(0,s.step+1).filter(o=>o.type===entry.type).length,total:ORDER.filter(o=>o.type===entry.type).length};
+ const order=orderOf(s),entry=order[s.step];
+ return {...entry,index:s.step,seat:seatIn(s,entry.seat),number:order.slice(0,s.step+1).filter(o=>o.type===entry.type).length,total:order.filter(o=>o.type===entry.type).length};
+}
+// Posição (1 a 8) do lugar na ordem de banimento ou de escolha desta seleção.
+function position(s,seatId,type='pick'){
+ const list=orderOf(s).filter(o=>o.type===type);
+ const i=list.findIndex(o=>o.seat===seatId);
+ return i<0?null:i+1;
 }
 function statusOf(s,index){
  if(s.gods?.includes(index))return {type:'god',seat:GOD_SEAT};
@@ -72,7 +104,7 @@ function act(s,seatId,index,how='jogador'){
  if(turn.type==='ban')s.bans.push({seat:seatId,index});else s.picks[seatId]=index;
  s.history.push({step:s.step,type:turn.type,seat:seatId,index,name:s.names[index],how});
  s.step++;
- if(s.step>=ORDER.length)s.phase='done';
+ if(s.step>=orderOf(s).length)s.phase='done';
  return true;
 }
 // Os bots preferem os personagens mais fortes, com sorteio entre os primeiros colocados.
@@ -95,7 +127,7 @@ function lineups(s){
  const second=seatsOf(s).find(seat=>seat.human===2);
  return {blue:team('blue'),red:team('red'),player:SEATS.find(seat=>seat.controller==='player').id,...(second?{player2:second.id}:{})};
 }
-const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,AUTO_BANS,GODS,seatsFor,seatIn,seatById,power,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
+const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,AUTO_BANS,GODS,seatsFor,seatIn,seatById,power,drawOrder,validOrder,orderOf,position,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
  playerSeat:()=>SEATS.find(seat=>seat.controller==='player')});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosSelecao=api;
 })(globalThis);

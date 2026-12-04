@@ -83,7 +83,8 @@ function open(options){
  // Sem modo informado, a tela pergunta antes de começar (nos testes automatizados, segue com 1 jogador).
  const askMode=!S.MODES.hasOwnProperty(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
  let semBans=options.banimentos===false;   // v0.84.0 (temporário): pular os banimentos
- let st=S.create(deck,{mode:askMode?'solo':options.modo||'solo',banimentos:!semBans});
+ // v0.93.0: a ordem de banimento e de escolha é sorteada a cada seleção (os testes podem pedir a ordem clássica).
+ let st=S.create(deck,{mode:askMode?'solo':options.modo||'solo',banimentos:!semBans,order:testing().ordem});
  const requested=deck.findIndex(c=>c.name===options.requested);
  const screen=document.createElement('section');
  screen.id='selecao';screen.className='sel';screen.setAttribute('aria-label','Seleção de personagens: banimento e escolha');
@@ -91,8 +92,8 @@ function open(options){
  const seatName=id=>S.seatIn(st,id).name;
  const leaderOf=team=>S.SEATS.find(seat=>seat.team===team&&seat.leader);
  const humanName=seat=>st.mode==='solo'?'você':seat.name;
- const slot=(id,leader)=>'<div class="sel-slot'+(leader?' sel-leader-faixa':'')+'" data-seat="'+id+'"><div class="sel-faixa"></div><span class="sel-seat-name">'+esc(seatName(id))+'</span></div>';
- const banSlots=team=>S.ORDER.filter(o=>o.type==='ban'&&S.seatById(o.seat).team===team).map(o=>'<div class="sel-ban-slot" data-seat="'+o.seat+'"><div class="sel-faixa"></div><small>'+esc(seatName(o.seat))+'</small></div>').join('');
+ const slot=(id,leader)=>'<div class="sel-slot'+(leader?' sel-leader-faixa':'')+'" data-seat="'+id+'"><div class="sel-faixa"></div><span class="sel-ordem" aria-hidden="true"></span><span class="sel-seat-name">'+esc(seatName(id))+'</span></div>';
+ const banSlots=team=>st.order.filter(o=>o.type==='ban'&&S.seatById(o.seat).team===team).map(o=>'<div class="sel-ban-slot" data-seat="'+o.seat+'"><div class="sel-faixa"></div><small>'+esc(seatName(o.seat))+'</small></div>').join('');
  const bubble=team=>'<div class="sel-bubble '+team+'" aria-hidden="true"><b class="sel-speaker"></b><p></p></div>';
  screen.innerHTML='<div class="sel-scene">'+SCENE+'</div>'+
   '<button type="button" class="sel-scene-marker" data-art-needed="selecao" aria-label="Arte pendente: cenário da seleção"><b>?</b><small>CENÁRIO DA SELEÇÃO</small></button>'+
@@ -197,7 +198,10 @@ function open(options){
    box.classList.toggle('is-player',seat.controller==='player');
    if(seat.human)box.dataset.human=seat.human;else delete box.dataset.human;
    box.querySelector('.sel-seat-name').textContent=seat.name;
-   box.setAttribute('aria-label',seatName(box.dataset.seat)+(seat.leader?', Líder':'')+': '+(index===undefined?'aguardando escolha':deck[index].name));
+   const ordem=S.position(st,box.dataset.seat,'pick'),chip=box.querySelector('.sel-ordem');
+   if(chip.textContent!==ordem+'º')chip.textContent=ordem+'º';
+   box.dataset.ordem=ordem;
+   box.setAttribute('aria-label',seatName(box.dataset.seat)+(seat.leader?', Líder':'')+', escolhe em '+ordem+'º: '+(index===undefined?'aguardando escolha':deck[index].name));
   }
   const confirm=$('#sel-confirm');
   if(!t){
@@ -316,8 +320,21 @@ function open(options){
  ctl.close=()=>{clearInterval(timer);screen.remove();};
  ctl.snapshot=()=>({...JSON.parse(JSON.stringify(st)),turn:turn(),selected,hint,eyed,remainingMs:Math.max(0,deadline-clock())});
  active=ctl;
- speak('red',leaderOf('red').name,semBans?'Sem banimentos: direto às escolhas!':'Eu começo banindo!');
- speak('blue',leaderOf('blue').name,'Fique de olho no tempo: 15 s por vez.',semBans?'A seleção começou sem banimentos: cada participante escolhe um personagem.':'A seleção começou! Cada participante bane um personagem.');
+ // Abertura: quem começa (sorteado) e em que lugar cada pessoa escolhe.
+ function speakOrder(prefix={}){
+  const first=S.current(st);if(!first)return;
+  const team=first.seat.team,leader=leaderOf(team),solo=st.mode==='solo',humans=st.seats.filter(seat=>seat.controller==='player').sort((a,b)=>a.human-b.human);
+  const self=first.seat.id===leader.id,firstName=first.seat.controller==='player'&&solo?'você':first.seat.name;
+  const start=semBans?'Sem banimentos: '+(self?'eu escolho':firstName.replace(/^v/,'V')+' escolhe')+' primeiro!':(self?'Eu começo':firstName.replace(/^v/,'V')+' começa')+' banindo!';
+  const places=solo?'você escolhe em '+S.position(st,humans[0].id)+'º.':humans[0].name+' escolhe em '+S.position(st,humans[0].id)+'º'+humans.slice(1).map(seat=>' e '+seat.name+' em '+S.position(st,seat.id)+'º').join('')+'.';
+  const lines={red:prefix.red||'',blue:prefix.blue||''};
+  lines[team]=(lines[team]?lines[team]+' ':'')+start;
+  lines.blue=(lines.blue?lines.blue+' ':'')+'Ordem sorteada: '+places;
+  if(!lines.red)lines.red='Ordem sorteada: a equipe azul começa!';
+  speak('red',leaderOf('red').name,lines.red);
+  speak('blue',leaderOf('blue').name,lines.blue+' 15 s por vez.',(semBans?'A seleção começou sem banimentos.':'A seleção começou! Cada participante bane um personagem e depois escolhe um.')+' Ordem sorteada: '+firstName+(semBans?' escolhe':' bane')+' primeiro; '+places);
+ }
+ speakOrder();
  // Com aguardar (fim do fade da recarga) ou com a pergunta do modo, a tela aparece parada e o relógio só começa depois.
  let modeChosen=!askMode,faded=!options.aguardar;
  function go(){if(active!==ctl||!modeChosen||!faded||!waiting)return;waiting=false;last=clock();startStep();}
@@ -326,12 +343,11 @@ function open(options){
   if((modeChosen&&st.step>0)||!S.MODES.hasOwnProperty(mode))return;
   const running=modeChosen&&!waiting;
   const box=screen.querySelector('#sel-sem-bans');if(box)semBans=box.checked;
-  st=S.create(deck,{mode,banimentos:!semBans});ctl.state=st;modeChosen=true;
+  // Mesma ordem sorteada na abertura (a área de banidos já está montada nessa ordem).
+  st=S.create(deck,{mode,banimentos:!semBans,order:st.order});ctl.state=st;modeChosen=true;
   if(running){root.GoghosModos.sair(screen);startStep();return;}
   root.GoghosModos.sair(screen);
-  if(mode!=='solo')speak('blue',leaderOf('blue').name,mode==='mesmo'?'Jogador 1 e Jogador 2 no nosso time!':'Jogador 1 com a gente!',mode==='mesmo'?'Dois jogadores na equipe azul.':'Jogador 1 na equipe azul e Jogador 2 na vermelha.');
-  if(mode==='separados')speak('red',leaderOf('red').name,'Jogador 2 joga com a gente!');
-  if(semBans)speak('red',leaderOf('red').name,'Sem banimentos: direto às escolhas!');
+  speakOrder({blue:mode==='mesmo'?'Jogador 1 e Jogador 2 no nosso time!':mode==='separados'?'Jogador 1 com a gente!':'',red:mode==='separados'?'Jogador 2 joga com a gente!':''});
   deadline=clock()+turnMs();render();go();
  }
  ctl.chooseMode=chooseMode;

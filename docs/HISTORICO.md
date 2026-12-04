@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## v0.93.0 — Ordem da seleção sorteada
+
+- **Antes:** a ordem da seleção era sempre a mesma. O jogador (lugar `blue-2`) era o 6º a banir e o 5º a escolher, nunca o primeiro nem o último.
+- **Agora a ordem é sorteada a cada seleção:**
+  - sorteia qual equipe escolhe primeiro;
+  - sorteia a ordem dos quatro lugares dentro de cada equipe;
+  - o jogador (e qualquer outro lugar) pode escolher em qualquer posição, do 1º ao 8º, com a mesma chance (1 em 8). Pode ser o primeiro ou o último.
+- **As regras de ordem continuam:**
+  - escolhas em serpente 1-2-2-2-1;
+  - banimentos alternando as equipes, e a equipe que bane por último escolhe primeiro;
+  - dentro de cada equipe, a ordem de banir é a mesma de escolher;
+  - o lugar de cada um na equipe, inclusive o Líder, não muda. Muda só a vez.
+- **Na tela:**
+  - cada lugar das equipes mostra a sua posição de escolha (1º a 8º). A do jogador fica em dourado (a do Jogador 2 em laranja), a da vez pulsa e a de quem já escolheu fica apagada;
+  - na abertura, o Líder da equipe que começa diz quem começa (“Bot2 começa banindo!” ou “Eu começo banindo!”), e o Líder azul diz em que lugar você escolhe (“Ordem sorteada: você escolhe em 8º.”). Com dois jogadores, diz o lugar de cada um;
+  - a área de banidos segue a ordem sorteada, e o leitor de tela anuncia a posição de cada lugar.
+- Com movimento reduzido, a posição da vez não pulsa.
+
 ## v0.92.1 — Ícone do apoio ativo menor
 
 - **Menor na arte:** o ícone do apoio ativo passou de 34% para 24% da largura da carta (cerca de 70% do tamanho anterior). Com dois ícones no mesmo personagem, o espaço entre eles diminuiu na mesma proporção. Continuam na lateral que fica à mostra (direita na equipe azul, esquerda na vermelha).

@@ -1,10 +1,12 @@
 // v0.84.0 (modo temporário): seleção sem banimentos, direto às escolhas.
 const assert=require('node:assert/strict');
 const S=require('../js/selecao/modelo.js'),M=require('../js/penxy/battle.js');
-const s=S.create(M.deck,{banimentos:false});
+const s=S.create(M.deck,{banimentos:false,order:'classica'});
 assert.equal(s.semBanimentos,true);
 let t=S.current(s);
 assert.equal(t.type,'pick');assert.equal(t.seat.id,'blue-0');assert.equal(t.number,1);assert.equal(t.total,8);
+// v0.93.0: com a ordem sorteada, o primeiro a escolher é o 1º da ordem de escolhas.
+{const r=S.create(M.deck,{banimentos:false});assert.equal(S.current(r).type,'pick');assert.equal(S.current(r).seat.id,r.order.find(o=>o.type==='pick').seat);}
 let n=0;while((t=S.current(s))){assert.equal(t.type,'pick');assert(S.act(s,t.seat.id,S.botChoice(s),'bot'));n++;}
 assert.equal(n,8);assert.equal(s.phase,'done');
 // v0.88.0: Zeneerian e Zédia são deuses, ficam fora da seleção (só entram com os 3 fragmentos); ninguém fica banido.

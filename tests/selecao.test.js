@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const S=require('../js/selecao/modelo.js');
 const M=require('../js/penxy/battle.js');
 
-// Ordem: oito banimentos alternados (Líderes primeiro) e oito escolhas em serpente.
+// Ordem clássica: oito banimentos alternados (Líderes primeiro) e oito escolhas em serpente.
 assert.equal(S.ORDER.length,16);
 assert.deepEqual(S.ORDER.slice(0,8).map(o=>o.type),Array(8).fill('ban'));
 assert.deepEqual(S.ORDER.slice(8).map(o=>o.type),Array(8).fill('pick'));
@@ -18,8 +18,46 @@ assert.equal(S.SEATS.filter(s=>s.controller==='bot').length,7);
 assert.deepEqual(S.SEATS.filter(s=>s.controller==='bot').map(s=>s.name),['Bot1','Bot2','Bot3','Bot4','Bot5','Bot6','Bot7']);
 assert.equal(S.TURN_MS,15000);
 
-// Validação das ações.
-const s=S.create(M.deck);
+// v0.93.0: a ordem é sorteada a cada seleção. A ordem clássica (acima) só vale quando pedida.
+{
+ const c=S.create(M.deck,{order:'classica'});
+ assert.deepEqual(c.order,S.ORDER);
+ // Sorteio com semente (mulberry32), para o teste dar sempre o mesmo resultado.
+ const seq=k=>{let a=k>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let x=Math.imul(a^(a>>>15),1|a);x=(x+Math.imul(x^(x>>>7),61|x))^x;return ((x^(x>>>14))>>>0)/4294967296;};};
+ const first={},last={},where={};
+ for(let k=1;k<=4000;k++){
+  const s=S.create(M.deck,{random:seq(k)});
+  assert(S.validOrder(s.order),'cada lugar bane e escolhe uma vez, banimentos antes das escolhas');
+  const picks=s.order.filter(o=>o.type==='pick').map(o=>S.seatById(o.seat).team),bans=s.order.filter(o=>o.type==='ban').map(o=>S.seatById(o.seat).team);
+  const F=picks[0],O=F==='blue'?'red':'blue';
+  assert.deepEqual(picks,[F,O,O,F,F,O,O,F],'serpente 1-2-2-2-1');
+  assert.deepEqual(bans,[O,F,O,F,O,F,O,F],'banimentos alternados: quem bane por último escolhe primeiro');
+  // Dentro de cada equipe, a ordem de banir é a mesma de escolher.
+  for(const team of ['blue','red'])assert.deepEqual(s.order.filter(o=>o.type==='ban'&&S.seatById(o.seat).team===team).map(o=>o.seat),s.order.filter(o=>o.type==='pick'&&S.seatById(o.seat).team===team).map(o=>o.seat));
+  const p=S.position(s,'blue-2');where[p]=(where[p]||0)+1;
+  first[s.order[8].seat]=(first[s.order[8].seat]||0)+1;last[s.order[15].seat]=(last[s.order[15].seat]||0)+1;
+  assert.equal(S.current(s).seat.id,s.order[0].seat,'a seleção segue a ordem sorteada');
+ }
+ // O jogador (blue-2) escolhe em qualquer posição, inclusive primeiro e último, com chances parecidas (~1/8).
+ assert.deepEqual(Object.keys(where).map(Number).sort((a,b)=>a-b),[1,2,3,4,5,6,7,8]);
+ for(const n of Object.values(where))assert(Math.abs(n/4000-1/8)<0.025,'posição do jogador perto de 1/8: '+JSON.stringify(where));
+ assert(first['blue-2']>300&&last['blue-2']>300,'o jogador às vezes escolhe primeiro e às vezes por último');
+ assert.equal(Object.keys(first).length,8,'qualquer lugar pode escolher primeiro');
+ // Ordem pronta (dos testes) é usada como veio; uma ordem inválida é trocada por um sorteio.
+ const pronta=S.drawOrder(seq(7));
+ assert.deepEqual(S.create(M.deck,{order:pronta}).order,pronta);
+ assert(S.validOrder(S.create(M.deck,{order:[{type:'ban',seat:'blue-2'}]}).order));
+ assert.equal(S.validOrder(S.ORDER.slice(1)),false);
+ // A posição do jogador segue a ordem: com blue-2 por último, só escolhe na 8ª vez.
+ const ultimo=S.ORDER.map(o=>o.type==='pick'&&o.seat==='blue-2'?{...o,seat:'blue-3'}:o.type==='pick'&&o.seat==='blue-3'?{...o,seat:'blue-2'}:o);
+ const u=S.create(M.deck,{order:ultimo,banimentos:false});
+ assert.equal(S.position(u,'blue-2'),8);
+ let vez=0;while(S.current(u)&&S.current(u).seat.id!=='blue-2'){assert(S.act(u,S.current(u).seat.id,S.botChoice(u),'bot'));vez++;}
+ assert.equal(vez,7,'o jogador escolhe por último');assert.equal(S.current(u).number,8);
+}
+
+// Validação das ações (na ordem clássica).
+const s=S.create(M.deck,{order:'classica'});
 assert.equal(S.available(s).length,M.deck.length-2,'os dois deuses ficam fora da seleção (v0.88.0)');
 assert.equal(S.current(s).seat.id,'red-0');
 assert.equal(S.act(s,'blue-0',0),false,'Só o lugar da vez age');
