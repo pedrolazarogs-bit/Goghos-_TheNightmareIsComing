@@ -1101,7 +1101,7 @@ function perform(targetId,controller='player',mana){
      onImpacto:()=>{if(!resolved){resolved=true;impact();}}});
     if(!resolved)impact();
    }else if(visuals&&actor.skill==='electric'&&window.Efeitos?.trovao3000W){
-    say('3000 W · Eletric atingirá toda a equipe adversária.');
+    say('3000W · Eletric eletrocuta toda a equipe adversária.');
     const targets=state.cards.filter(c=>c.hp&&c.team!==actor.team&&(c.skill!=='aim'||actor.skill==='immune'||M.effectiveSpeed(actor)<=M.effectiveSpeed(c))).map(c=>cardElement(c.id)).filter(Boolean);
     let resolved=false;
     await Efeitos.trovao3000W(source,targets,{...effectOptions(signal),dano:M.attackPower(state,actor),onImpacto:()=>{if(!resolved){resolved=true;impact();}}});

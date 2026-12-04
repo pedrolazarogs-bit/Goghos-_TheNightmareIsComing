@@ -20,7 +20,7 @@ const rows=[
  ['Dashow Only','Player 2','Tank','switch','Na própria vez, troca de lugar com o WOHS, a segunda forma (Assassin, 160 PV, 130 ATQ com o Heart Attack, 7 VEL). Cada forma tem a própria vida; a que sai recupera 15 PV a cada turno corrido, até a vida máxima da carta dela. Se a forma em campo cair, a outra assume o lugar, mas perde a troca.'],
  ['Z-Zus','Meu Herói','Tank','protect','Escolhe um aliado e recebe o dano no lugar dele até ser derrotado. Seu escudo reduz o dano recebido em 20%.'],
  ['P.ULLYS','Ataque Aéreo','Destroyer','air','O míssil causa 300 de dano ao alvo e 60 ao vizinho vivo de cada lado.'],
- ['Eletric','3000 W','Mago','electric','Um único golpe atinge toda a equipe adversária.'],
+ ['Eletric','3000W','Mago','electric','Passivo · Dano em área: eletrocuta todos os oponentes em um só golpe.'],
  ['Sam','Mega Combo','Fighter','combo','Role um d6 por golpe. Cada face inédita conta como um acerto e vale 40 de dano. A primeira repetição encerra o combo sem contar como acerto. Máximo de 6 acertos.'],
  ['Endrik','Devorador','Destroyer','shark','Ao cair, o tubarão elimina quem derrotou Endrik se o dado mostrar 1 ou 2.'],
  ['Jonh','Rebelde','Fighter','guitar','Crava a guitarra no alvo. Ela causa 40 de dano por turno corrido e impede novos ataques até ser recuperada.'],
@@ -53,6 +53,8 @@ const revised={
  'Vaglar · preto':{cardBadge:3,maxHp:230,baseAtk:null,hits:1,breath:12,speed:4,attackName:'Cursed Book'},
  'Z-Zus':{maxHp:870,baseAtk:190,speed:1,breath:4,damageReduction:0.2,sheet:'z-zus'},
  'Penxy':{maxHp:230,baseAtk:140,speed:9,breath:2,sheet:'penxy'},
+ // v0.90.1 · ficha do autor: 5 VEL, fôlego 1, mana 3 (Mago), 200 ATK (3000w) e 200 de vida.
+ 'Eletric':{maxHp:200,baseAtk:200,hits:1,speed:5,breath:1,attackName:'3000w',sheet:'eletric'},
  'Rawlin':{cardBadge:2,maxHp:630,baseAtk:110,speed:3,attackName:'Oxtail'},
  'Zuri':{maxHp:460,baseAtk:90,speed:7,breath:12,attackName:'Primordial Sword'},
  'Daztirry':{cardBadge:3,maxHp:540,baseAtk:150,speed:3},

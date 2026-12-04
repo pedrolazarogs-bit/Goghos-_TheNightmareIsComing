@@ -1,3 +1,19 @@
+# v0.90.1
+
+- `node tests/eletric.test.js` (novo):
+  - No deck, a Eletric é Mago com o Power 3000W (`electric`), 200 de vida, 200 de ataque, 1 golpe, 5 de velocidade, fôlego 1 e o ataque “3000w”. A ficha ilustrada e a carta virgem existem, e a descrição diz Passivo, área e “todos os oponentes em um só golpe”.
+  - O laboratório, o manifesto do kit e `docs/CARTAS_KIT.md` têm os mesmos números.
+  - Na partida, a carta entra com 200/200, 200 de ataque, velocidade 5, fôlego 1 e 3 de mana.
+  - Exemplo jogável: contra Mike, Penxy, Endrik e Unicorn, um golpe com 1 de mana tira 200 de cada um (Mike, com 130, cai), gasta 1 de mana e a tela de estatísticas soma o dano em área. Contra uma equipe de Assassins, ninguém esquiva e todos levam os 200.
+  - Os textos da arena e do carregamento e as chaves novas (`profiles.js`, `characters.js`, `interface.js` e `recarregamento.js` em v0.90.1) estão na arena.
+- `node scripts/check-eletric-browser.js` (novo), na arena:
+  - A carta da Eletric no campo e a carta grande da vez mostram 5, 1, 3, 200 Atk e 200 Life, como na ficha.
+  - O painel da carta mostra “Eletric · Mago”, “200/200 PV · 200 ATQ · 5 VEL · 1 Fôlego”, o texto do 3000W passivo e o link da ficha ilustrada, que carrega (1280 × 1707).
+  - Atacando o Penxy com 1 de mana: 690 de dano no total (200 + 200 + 130 + 160), Mike e Endrik caem no mesmo golpe (2 abates) e sobra 2 de mana.
+- Atualizados: `tests/profile_skills.test.js` (dano em área de 200), `tests/speed_cycles.test.js` (velocidade 5 no laboratório), `tests/battle_lab.test.js` (fôlego 1) e as chaves v0.90.1 de `interface.js` em `tests/deuses.test.js`, `tests/v081.test.js`, `tests/v082.test.js` e `tests/estatisticas.test.js`.
+- No ZIP v0.90.1 (servido em `batalha.html`) passaram `check-eletric`, `check-estatisticas`, `check-rodadas`, `check-selecao`, `check-v080`, `check-barn`, `check-deuses`, `check-chama-v3`, `check-dois-jogadores` e `check-modos`.
+- Testes de unidade que já falhavam antes, na mesma linha do commit anterior: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+
 # v0.90.0
 
 - `node tests/estatisticas.test.js` (novo):

@@ -95,13 +95,13 @@ const cards=[
     "id": "kit-Base66_20261024011640",
     "name": "Eletric",
     "image": "assets/characters-v047/Original-Base66_20261024011640.png",
-    "maxHp": 220,
-    "baseAtk": 100,
+    "maxHp": 200,
+    "baseAtk": 200,
     "hits": 1,
     "attackName": "3000w",
     "portrait": null,
-    "breath": 4,
-    "speed": 3
+    "breath": 1,
+    "speed": 5
   },
   {
     "id": "kit-Base68_20261023181416",

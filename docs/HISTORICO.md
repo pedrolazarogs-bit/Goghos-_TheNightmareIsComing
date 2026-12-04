@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## v0.90.1 — Eletric com os valores da ficha do autor
+
+- **Eletric segue a ficha enviada pelo autor** (Mago, Power “3000W”, Passivo, Dano em área), no combate, na carta, no painel e nos textos:
+  - **carta:** 5 de velocidade (losango de cima), fôlego 1 (losango com brilho), 3 de mana no círculo do Mago, “| 3000w” com **200 de ataque** e **200 de vida**;
+  - antes estava com 220 de vida, 100 de ataque, fôlego 4 e velocidade 3 (valores antigos do kit).
+- **Combate:** o 3000W continua passivo. Cada ataque da Eletric eletrocuta todos os oponentes em campo de uma vez, agora com 200 de dano em cada um (Magos ignoram a esquiva dos Assassins; Fighters ainda podem dar Parry e o Imune não é atingido, como antes). O golpe gasta 1 de mana, e cada mana a mais soma +10% no alvo, como nos outros Magos.
+- **Painel da carta:** “3000W · Passivo · Dano em área: eletrocuta todos os oponentes em um só golpe.” e o link **Ver ficha ilustrada**, com a ficha do autor (`assets/arena/character-sheets/eletric.webp`).
+- Textos da arena e da tela de carregamento com o novo golpe: “3000W · Eletric eletrocuta toda a equipe adversária.” e “Eletric eletrocuta todos os oponentes em um só golpe: 200 de dano em cada um.”
+- Os mesmos números no laboratório (`js/lab/characters.js`), no manifesto do kit e na tabela de `docs/CARTAS_KIT.md`.
+
 ## v0.90.0 — Tela de estatísticas no fim das partidas
 
 - **Toda série termina na tela de estatísticas**, montada sobre a referência do autor (1920 × 1080), na vitória e na derrota:

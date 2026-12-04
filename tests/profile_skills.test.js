@@ -103,7 +103,7 @@ function dice(n,run){const rand=Math.random;try{Math.random=()=>((n-.5)/6);run()
  const {s,a}=fixture(['P.ULLYS'],['Z-Zus','Unicorn','Mike','DD-X']);attack(s,a,s.cards[5]);
  assert.deepEqual(s.cards.slice(4).map(c=>c.maxHp-c.hp),[48,300,60,0]);
  const all=fixture(['Eletric'],['Nully']);attack(all.s,all.a,all.t);
- assert(all.s.cards.slice(4).every(c=>c.maxHp-c.hp===100));
+ assert(all.s.cards.slice(4).every(c=>c.maxHp-c.hp===Math.min(c.maxHp,200)));   // v0.90.1: 3000w com 200 de ataque
 }
 {
  const {s,a,t}=fixture(['Sam'],['Nully']);

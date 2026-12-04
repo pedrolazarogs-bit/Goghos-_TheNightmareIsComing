@@ -34,7 +34,7 @@ Por solicitação do usuário, vida e dano vêm dos valores impressos. Multiplic
 | Mike | 130 | 270 | 270 | 5 | 6 |
 | Jonh | 270 | 80 | 80 | 3 | 2 |
 | Zeneerian | 1700 | 700 | 700 | 12 | 7 |
-| Eletric | 220 | 100 | 100 | 4 | 3 |
+| Eletric | 200 | 200 | 200 | 1 | 5 |
 | Penxy | 500 | 140 | 140 | 7 | 9 |
 | Z-Zus | 1200 | 300 | 300 | 5 | 3 |
 | Chama | 230 | 55 × 6 | 330 | 7 | 5 |

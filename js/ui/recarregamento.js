@@ -16,7 +16,7 @@ const TIPS=[
  ['Zeneerian ignora as habilidades dos outros personagens.','Zeneerian'],
  ['Sarck elimina quem o atacar sem conseguir derrubá-lo.','Sarck'],
  ['Z-Zus recebe o dano no lugar do aliado que ele protege.','Z-Zus'],
- ['Eletric atinge toda a equipe adversária com um único golpe.','Eletric'],
+ ['Eletric eletrocuta todos os oponentes em um só golpe: 200 de dano em cada um.','Eletric'],
  ['Zuri restaura a vida de todos os aliados uma vez por rodada.','Zuri'],
  ['Daztirry continua de pé por 4 turnos depois de um golpe fatal.','Daztirry'],
  ['Chama incendeia quem ataca e queima quem o ataca.','Chama'],
