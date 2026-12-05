@@ -32,6 +32,12 @@ Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turb
 
 [Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.63.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
+## Sam animado — idle estilo RPG
+
+[Ver o Sam em idle no navegador](https://raw.githack.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/main/sam-idle.html)
+
+Abra **sam-idle.html** para ver o Sam de corpo inteiro na guarda de boxeador. O loop tem 48 quadros a 24 fps e fundo transparente: quique, respiração, orelhas balançando e piscada. A sprite sheet, o WebP, o GIF e os metadados ficam em `assets/sam-idle/`. O desenho vetorial fica em `js/sprites/sam_idle.js`. A animação ainda não está ligada à arena. [Detalhes e arquivos](docs/SAM_IDLE.md)
+
 ## Laboratório das versões anteriores
 
 **Versão 0.54.0 — Play do menu conectado à batalha 4×4.**

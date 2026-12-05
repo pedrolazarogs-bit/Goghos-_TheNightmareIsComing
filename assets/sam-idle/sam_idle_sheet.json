@@ -1,0 +1,21 @@
+{
+  "name": "Sam — idle",
+  "image": "sam_idle_sheet.png",
+  "imageHalf": "sam_idle_sheet_half.png",
+  "frameWidth": 455,
+  "frameHeight": 630,
+  "columns": 8,
+  "rows": 6,
+  "frames": 48,
+  "fps": 24,
+  "loop": true,
+  "durationMs": 2000,
+  "facing": "left",
+  "pivot": {
+    "x": 192,
+    "y": 609,
+    "note": "centro dos pés no chão, em pixels do quadro"
+  },
+  "order": "da esquerda para a direita, de cima para baixo",
+  "source": "js/sprites/sam_idle.js"
+}
