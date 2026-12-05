@@ -1,3 +1,27 @@
+# v0.98.0
+
+- `node tests/selecao_tela.test.js` (atualizado):
+  - **As 11 artes inteiras** (Sam, Zuri, Mike, Unicorn, Nully, Sarck, Penxy, Daztirry, Jonh, Rayvilin e Chama):
+    - cada uma está em `assets/selecao-v098/<nome>.webp`, o tamanho real da WebP é o anotado no código e a altura não passa de 640 px;
+    - todos os 11 nomes estão no baralho.
+  - **Na vaga e na vaga do Líder,** para cada uma:
+    - o tipo de arte é `inteira`, com a proporção da imagem mantida;
+    - a arte fica apoiada na base da janela, cabe na altura dela e fica centrada no meio da ponta estreita;
+    - os cantos passam da ponta estreita no máximo 10 px, e as artes estreitas ocupam a altura inteira;
+    - a vaga monta `<span class="sel-arte inteira">` com a imagem `data-kind="inteira"` e sem o holofote (`--mx`).
+  - **Quem não tem arte inteira** segue com o rosto da v0.97.0: `wholeArt` volta vazio e a vaga tem o holofote.
+  - **Salto da vaga:** quem tem a arte inteira salta com ela; Eletric e Petra saltam com o recorte da tela de modos, e os arquivos existem.
+  - As regras da arte inteira estão no CSS (sem máscara, sombra só na base), e o empacotador leva `selecao-v098`.
+  - Chaves v0.98.0 de `selecao.css` e `tela.js` e título v0.98.0.
+- `node scripts/check-selecao-tela-browser.js` (atualizado), na arena:
+  - o jogador escolhe um dos 11 com arte inteira;
+  - na vaga dele: classe `inteira`, imagem carregada vinda de `selecao-v098`, topo sem corte, arte apoiada na base, altura entre 78 e 104 px e sem máscara;
+  - o salto da vaga usa a imagem de `assets/selecao-v098/`;
+  - com as equipes prontas, cada vaga cheia mostra a arte inteira (os 11) ou o rosto com o holofote (os outros).
+- Chaves e título v0.98.0 em `modos`, `v081`, `apoios_ativos` e `painel_jogador`.
+- **Testes de unidade:** todos da cadeia passam (44 comandos), menos os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+- **No repositório,** passou `check-selecao-tela`.
+
 # v0.97.0
 
 - `node tests/apoio_inicial.test.js` (novo), no modelo da batalha:

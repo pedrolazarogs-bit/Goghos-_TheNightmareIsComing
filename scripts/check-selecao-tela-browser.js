@@ -7,6 +7,8 @@
 // v0.97.0: depois de travar o personagem quem joga escolhe 1 apoio inicial (as cartas sobem no lugar da grade, a gema da vaga
 // pulsa com "?" e recebe o ícone), o tempo esgotado leva o apoio marcado, os rostos ficam centrados na moldura (imagem
 // carregada, holofote no rosto) e os nomes das faixas, placas e textos usam a fonte original do jogo (German Beauty).
+// v0.98.0: as 11 artes inteiras do autor aparecem inteiras na vaga (apoiadas na base, sem cortar o topo, sem holofote) e
+// saltam da vaga ao travar; quem não tem arte inteira segue com o rosto enquadrado.
 // Os cliques usam element.click() porque o clique do Playwright rola o palco (overflow hidden) até o elemento.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -34,7 +36,7 @@ const stage=(page,sel)=>page.evaluate(sel=>{
 },sel);
 const click=(page,sel)=>page.locator(sel).first().evaluate(e=>e.click());
 const near=(a,b,msg,tol=3)=>assert(Math.abs(a-b)<=tol,msg+': '+a.toFixed(1)+' ≠ '+b);
-const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra','Chama'];
+const INTEIRAS=['Sam','Zuri','Mike','Unicorn','Nully','Sarck','Penxy','Daztirry','Jonh','Rayvilin','Chama'];
 (async()=>{
  const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
@@ -134,7 +136,7 @@ const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra'
    await page.waitForFunction(()=>{const s=GoghosSelecaoTela.snapshot();return s?.turn?.seat.controller==='player'&&s.turn.type==='pick';},null,{timeout:30000});
    assert.match(await page.locator('#sel-phase').textContent(),/ · clique em quem jogar$/);
    // Escolhe alguém com recorte (painel do jogador / tela de modos) para ver o salto.
-   index=Number(await page.evaluate(names=>[...document.querySelectorAll('.sel-pick[data-status=""]')].find(b=>names.some(n=>b.getAttribute('aria-label').startsWith(n+', ')))?.dataset.index??-1,RECORTES));
+   index=Number(await page.evaluate(names=>[...document.querySelectorAll('.sel-pick[data-status=""]')].find(b=>names.some(n=>b.getAttribute('aria-label').startsWith(n+', ')))?.dataset.index??-1,INTEIRAS));
    assert(index>=0,'há um personagem com recorte livre');
    const name=(await page.locator('.sel-pick[data-index="'+index+'"]').getAttribute('aria-label')).split(',')[0];
    await click(page,'.sel-pick[data-index="'+index+'"]');
@@ -148,17 +150,20 @@ const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra'
    const saltos=await page.locator('.sel-fx .sel-salto').evaluateAll(list=>list.map(e=>({src:e.getAttribute('src'),team:e.dataset.team,left:parseFloat(e.style.left),top:parseFloat(e.style.top),h:parseFloat(e.style.height)})));
    const meu=saltos.find(e=>e.team==='blue'&&e.left>sl.x&&e.left<sl.x+sl.w&&Math.abs(e.top+e.h-(sl.y+sl.h))<4);
    assert(meu,'o recorte salta da vaga do jogador: '+JSON.stringify(saltos));
-   assert.match(meu.src,/(modos-v089|menu-v036|estatisticas-v090)\//);
+   assert.match(meu.src,/^assets\/selecao-v098\/[a-z]+\.webp$/,'salta com a arte inteira');
    assert(meu.h>sl.h*1.6,'o recorte é maior que a vaga');
    if(shots)await page.screenshot({path:shots+'-salto.png'});
    assert(await page.locator('.sel-fx > *').count()>0,'partículas da escolha');
    assert.equal(await slot.locator('.sel-gema').count(),1);assert.equal(await slot.locator('.sel-estrela').count(),1);
    assert.equal(await page.locator('.sel-pick[data-index="'+index+'"] .sel-stamp').textContent(),'ESCOLHIDO');
-   // v0.97.0: o rosto do escolhido fica centrado na moldura (imagem carregada, holofote no rosto).
-   const rosto=await slot.evaluate(e=>{const box=e.querySelector('.sel-arte'),img=box.querySelector('.sel-arte-img'),b=box.getBoundingClientRect(),r=img.getBoundingClientRect();
-    return {ok:img.complete&&img.naturalWidth>0,mx:parseFloat(box.style.getPropertyValue('--mx')),cobre:r.left<=b.left+1&&r.top<=b.top+1&&r.bottom>=b.bottom-1};});
-   assert(rosto.ok,'arte do rosto carregada');assert(rosto.cobre,'a arte preenche a janela da vaga');
-   assert(rosto.mx>=35&&rosto.mx<=70,'holofote no rosto: '+rosto.mx+'%');
+   // v0.98.0: a arte inteira do escolhido aparece toda na vaga: carregada, apoiada na base, sem cortar o topo e sem holofote.
+   const inteira=await slot.evaluate(e=>{const box=e.querySelector('.sel-arte'),img=box.querySelector('.sel-arte-img'),b=box.getBoundingClientRect(),r=img.getBoundingClientRect(),k=b.height/104;
+    return {classe:box.classList.contains('inteira'),ok:img.complete&&img.naturalWidth>0,src:img.getAttribute('src'),topo:(r.top-b.top)/k,base:(b.bottom-r.bottom)/k,altura:r.height/k,mascara:getComputedStyle(box).maskImage||getComputedStyle(box).webkitMaskImage};});
+   assert(inteira.classe,'vaga com a arte inteira');assert(inteira.ok,'arte inteira carregada: '+inteira.src);
+   assert.match(inteira.src,/^assets\/selecao-v098\//);
+   assert(inteira.topo>=-0.5,'o topo da arte não é cortado: '+inteira.topo);assert(Math.abs(inteira.base)<=0.6,'apoiada na base: '+inteira.base);
+   assert(inteira.altura>=78&&inteira.altura<=104.5,'altura da arte na janela: '+inteira.altura);
+   assert.equal(inteira.mascara,'none','sem holofote na arte inteira');
    // v0.97.0: travado o personagem, quem joga escolhe 1 apoio inicial; a grade dá lugar às cartas e a gema pulsa com "?".
    await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.apoio?.seat==='blue-2',null,{timeout:3000});
    const panel=page.locator('#sel-apoios');
@@ -201,6 +206,11 @@ const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra'
    assert.equal(await page.locator('#sel-title').textContent(),'EQUIPES PRONTAS!');
    assert.equal(await page.locator('.sel-slot.filled').count(),8);
    assert.equal(await page.locator('.sel-slot.filled .sel-arte-img').count(),8,'as oito vagas mostram a arte');
+   const vagas=await page.locator('.sel-slot.filled').evaluateAll(list=>list.map(e=>({nome:e.querySelector('.sel-nome').textContent,inteira:e.querySelector('.sel-arte').classList.contains('inteira'),mx:e.querySelector('.sel-arte').style.getPropertyValue('--mx')})));
+   for(const v of vagas){
+    if(INTEIRAS.includes(v.nome))assert(v.inteira&&!v.mx,v.nome+': arte inteira');
+    else assert(!v.inteira&&/%$/.test(v.mx),v.nome+': rosto enquadrado com holofote');
+   }
    // As gemas são os ícones dos apoios iniciais (o do jogador e os dos bots), carregados.
    const gems=await page.locator('.sel-slot.filled .sel-gema img').evaluateAll(list=>list.map(i=>({seat:i.closest('.sel-slot').dataset.seat,src:i.getAttribute('src'),ok:i.complete&&i.naturalWidth>0})));
    assert.equal(gems.length,8);
@@ -227,7 +237,7 @@ const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra'
    assert.equal(await page.locator('.lab-back').innerText(),'← Nova sessão');
    assert.equal(await page.locator('.lab-back .rotulo-voltar').count(),1);
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   jogador: troféus do perfil na fita, prévia na vaga, banimento com BANNED, escolha trava com o nome, partículas e o recorte saltando, rosto centrado; apoio inicial (4 cartas, sugestão, marcar e levar, ícone voando para a gema); gemas dos bots; equipes prontas; apoio na mão e dos bots armados na batalha');
+   console.log('ok   jogador: troféus do perfil na fita, prévia na vaga, banimento com BANNED, escolha trava com o nome, partículas e a arte inteira saltando e aparecendo toda na vaga (os outros com o rosto); apoio inicial (4 cartas, sugestão, marcar e levar, ícone voando para a gema); gemas dos bots; equipes prontas; apoio na mão e dos bots armados na batalha');
   }
   // 3) Movimento reduzido: nada animando na seleção e o banido não pisca na vaga.
   {
@@ -271,6 +281,6 @@ const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra'
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   tempo do apoio: a carta marcada vai com o jogador e a seleção segue até as equipes prontas');
   }
-  console.log('PASS seleção v0.95.0/v0.96.0/v0.97.0 (navegador): V numerado, Líderes, VS do autor, recorte saltando, troféus, BANNED, 30 s por vez, apoio inicial (marcar, levar, tempo esgotado), rostos na moldura, fonte do jogo, equipes prontas, trilha do menu e movimento reduzido.');
+  console.log('PASS seleção v0.95.0–v0.98.0 (navegador): V numerado, Líderes, VS do autor, artes inteiras nas vagas e saltando, troféus, BANNED, 30 s por vez, apoio inicial (marcar, levar, tempo esgotado), rostos na moldura, fonte do jogo, equipes prontas, trilha do menu e movimento reduzido.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

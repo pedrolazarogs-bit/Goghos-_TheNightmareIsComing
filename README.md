@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.97.0 — Apoio inicial na seleção**
+**v0.98.0 — Artes inteiras nas vagas da seleção**
+
+**Personagens inteiros nas vagas.** Quem tem a arte inteira enviada pelo autor (Sam, Zuri, Mike, Unicorn, Nully, Sarck, Penxy, Daztirry, Jonh, Rayvilin e Chama) agora aparece inteiro na vaga e no Líder, sem o recorte ampliado no rosto, e salta da vaga com essa arte ao ser escolhido. Os outros seguem com o rosto enquadrado até chegarem as artes inteiras deles.
 
 **Escolha 1 apoio para começar a batalha.** Depois de travar o seu personagem, sobem as cartas dos quatro apoios que funcionam na batalha: Bandeide, Na Moleira, Escudo Volátil e Papakill. O seu Líder sugere uma. Clique uma vez para marcar e de novo para levar. A carta voa até a gema ao lado da estrela da habilidade e começa pronta na sua mão de apoios. Você tem 15 s; se o tempo acabar, vai a carta marcada ou a sugerida. Os bots também começam com um apoio, Na Moleira ou Escudo Volátil, já armado no personagem deles. Todas as placas e letras da seleção agora usam a fonte original do jogo, inclusive os nomes da grade e a seta de voltar. Os rostos dos personagens ficam centrados na moldura das vagas e dos Líderes, sem bordas da carta aparecendo.
 
@@ -102,7 +104,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.97.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.98.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

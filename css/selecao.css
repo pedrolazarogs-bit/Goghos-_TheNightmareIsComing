@@ -89,6 +89,10 @@
 .sel-arte{--holofote:radial-gradient(ellipse 50% 98% at var(--mx,45%) 48%,#000 54%,#0000 100%);-webkit-mask-image:var(--holofote);mask-image:var(--holofote)}
 .sel-leader .sel-arte{--holofote:radial-gradient(ellipse 36% 98% at var(--mx,45%) 48%,#000 54%,#0000 100%)}
 .sel-arte-img{position:absolute;max-width:none;height:auto;pointer-events:none}
+/* v0.98.0: arte inteira (sem fundo): aparece toda, sem o holofote e sem escurecer a esquerda; só uma sombra leve na base. */
+.sel-arte.inteira{-webkit-mask-image:none;mask-image:none}
+.sel-arte.inteira:after{background:linear-gradient(#0000 70%,#0007)}
+.sel-arte.inteira .sel-arte-img{filter:drop-shadow(0 2px 3px #0009)}
 /* A faixa da fila tem o nome impresso embaixo da cunha: fica fora do recorte (vale o nome do jogo). */
 .sel-arte-img[data-kind=faixa],.sel-art{clip-path:polygon(0 0,100% 0,100% 62.4%,0 76.6%)}
 .sel-fita{position:absolute;bottom:0;z-index:3;width:48%;height:23px;opacity:0;background:linear-gradient(90deg,var(--f1),var(--f2));transform-origin:var(--fo,100%) 50%;transition:opacity .2s}

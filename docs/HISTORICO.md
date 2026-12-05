@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## v0.98.0 — Artes inteiras nas vagas da seleção
+
+- **Antes:** a vaga mostrava um recorte da arte da carta ou da faixa da fila, ampliado no rosto e com um holofote que apagava as bordas.
+- **Agora**, quem tem a arte inteira enviada pelo autor aparece inteiro na vaga e no Líder. São 11: Sam, Zuri, Mike, Unicorn, Nully, Sarck, Penxy, Daztirry, Jonh, Rayvilin e Chama.
+  - A arte ocupa a altura toda da janela, apoiada na base, sem aproximar o rosto e sem o holofote.
+  - Só os cantos podem passar da ponta mais estreita do trapézio da janela, no máximo 10 px; as artes largas encolhem para isso.
+  - No vermelho, a fita com o nome do lugar continua cobrindo a base da arte.
+- **As artes:**
+  - ficam em `assets/selecao-v098`, sem fundo, recortadas na área visível, com no máximo 640 px de altura;
+  - a do Mike veio com fundo preto e usa a máscara do recorte da tela de modos (é a mesma arte, com metade do tamanho).
+- **Salto ao travar:** a mesma arte inteira salta da vaga. Zuri, Daztirry, Jonh e Rayvilin passaram a saltar também.
+- **Eletric e Petra** não usam o recorte da tela de modos na vaga, porque ele é cortado na borda da imagem. Eles seguem com o rosto enquadrado e saltam com esse recorte, como antes.
+- **Os outros 20 personagens** seguem com o rosto enquadrado da v0.97.0 até chegarem as artes inteiras deles.
+
 ## v0.97.0 — Apoio inicial na seleção, fonte do jogo e rostos na moldura
 
 - **Apoio inicial:**

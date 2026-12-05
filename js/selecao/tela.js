@@ -11,6 +11,8 @@
 // v0.97.0: apoio inicial. Ao travar o personagem, quem joga escolhe 1 apoio (a gema ao lado da habilidade) que começa
 // na mão de apoios da batalha; os bots escolhem o deles na hora. Tudo na fonte do jogo (os nomes impressos nas faixas
 // da fila dão lugar ao nome na German Beauty) e o rosto de cada personagem enquadrado no meio da vaga.
+// v0.98.0: artes inteiras. Quem tem a arte inteira enviada pelo autor (ou o recorte inteiro da tela de modos) aparece
+// inteiro na vaga e no Líder, sem aproximar o rosto e sem o holofote; a mesma arte salta da vaga ao travar.
 (function(root){
 'use strict';
 const S=root.GoghosSelecao;
@@ -74,6 +76,25 @@ function faceArt(c,leader){
  const cx=Math.min(win.direita-win.rosto*.46,Math.max(win.cx,win.direita-room));
  return {kind:a.kind,src:a.src,left:px(cx-r[0]/100*img.w*k),top:px(win.cy-r[1]/100*img.h*k),width:px(img.w*k),mx:(Math.round(cx/win.w*1000)/10)+'%'};
 }
+// v0.98.0: as 11 artes inteiras enviadas pelo autor, sem fundo e recortadas na área visível (assets/selecao-v098; a do
+// Mike veio com fundo preto e usa a máscara do recorte da tela de modos). [arquivo, largura, altura em px].
+const INTEIRAS=Object.freeze({
+ Sam:['assets/selecao-v098/sam.webp',508,640],Zuri:['assets/selecao-v098/zuri.webp',480,640],Mike:['assets/selecao-v098/mike.webp',489,640],Unicorn:['assets/selecao-v098/unicorn.webp',647,640],Nully:['assets/selecao-v098/nully.webp',836,640],Sarck:['assets/selecao-v098/sarck.webp',598,640],Penxy:['assets/selecao-v098/penxy.webp',665,640],
+ Daztirry:['assets/selecao-v098/daztirry.webp',570,640],Jonh:['assets/selecao-v098/jonh.webp',590,640],Rayvilin:['assets/selecao-v098/rayvilin.webp',617,640],Chama:['assets/selecao-v098/chama.webp',371,640]
+});
+// A janela da arte é um trapézio: a ponta estreita (o topo no vermelho, a base no azul) vai de 28 a 115 px na vaga e de
+// 28 a 192 px no Líder. A arte ocupa a altura toda da janela, apoiada na base, centrada na ponta estreita (na vaga) ou no
+// meio da parte visível (no Líder); as largas encolhem para que só os cantos passem da ponta estreita, no máximo 10 px.
+// Eletric e Petra não têm arte inteira (os recortes da tela de modos são cortados na borda): só saltam da vaga com eles.
+const SALTO_MODOS=Object.freeze({Eletric:'assets/modos-v089/eletric.webp',Petra:'assets/modos-v089/petra.webp'});
+const PONTA=Object.freeze({vaga:{a:28,b:115,cx:71.5},lider:{a:28,b:192,cx:118}}),CANTO=10;
+function wholeArt(c,leader){
+ const a=INTEIRAS[c.name];
+ if(!a)return null;
+ const [src,iw,ih]=a,win=JANELA[leader?'lider':'vaga'],p=PONTA[leader?'lider':'vaga'],px=v=>Math.round(v*10)/10+'px';
+ const room=2*Math.min(p.cx-p.a,p.b-p.cx)+2*CANTO,h=Math.min(win.h,room*ih/iw),w=h*iw/ih;
+ return {kind:'inteira',src,left:px(p.cx-w/2),top:px(win.h-h),width:px(w),height:px(h)};
+}
 const bg=a=>'background-image:url(\''+esc(a.src)+'\');background-size:'+a.size+' auto;background-position:'+a.x+' '+a.y;
 // Faixa da grade: a da fila quando existe; senão uma faixa montada no mesmo formato (fundo da classe, estrela da
 // habilidade à esquerda, a arte da carta à direita e o nome embaixo).
@@ -113,10 +134,6 @@ function botSupport(c){
 }
 // A gema começa vazia (?) e recebe o ícone do apoio escolhido.
 const GEM='<span class="sel-gema vazia" data-apoio=""><img alt="" draggable="false" hidden><b aria-hidden="true">?</b></span>';
-// Recortes sem fundo que já existem (painel do jogador v0.94.0 e tela de modos v0.89.0): saltam da vaga ao travar.
-const RECORTES=Object.freeze({Penxy:'assets/estatisticas-v090/penxy.webp',Sarck:'assets/menu-v036/character-2.webp',Unicorn:'assets/modos-v089/unicorn.webp',
- Sam:'assets/modos-v089/sam.webp',Nully:'assets/modos-v089/nully.webp',Mike:'assets/modos-v089/mike.webp',Eletric:'assets/modos-v089/eletric.webp',
- Petra:'assets/modos-v089/petra.webp',Chama:'assets/modos-v089/chama.webp'});
 // Troféus do perfil salvo pela tela de estatísticas (o primeiro jogador é o dono do perfil neste aparelho).
 function savedTrophies(){
  try{const p=JSON.parse(root.localStorage?.getItem('goghos.sanctuary.v1')||'null');
@@ -124,9 +141,9 @@ function savedTrophies(){
  return null;
 }
 function slotContent(c,leader){
- const a=faceArt(c,leader),icon=root.GoghosAbilityIcons?.forCard(c);
+ const a=wholeArt(c,leader)||faceArt(c,leader),icon=root.GoghosAbilityIcons?.forCard(c),inteira=a?.kind==='inteira';
  return GEM+(icon?'<img class="sel-estrela" src="'+esc(icon)+'" alt="" draggable="false">':'<span class="sel-estrela sem-icone" aria-hidden="true"></span>')+
-  '<span class="sel-arte"'+(a?' style="--mx:'+a.mx+'"':'')+'>'+(a?'<img class="sel-arte-img" data-kind="'+a.kind+'" src="'+esc(a.src)+'" alt="" draggable="false" style="left:'+a.left+';top:'+a.top+';width:'+a.width+'">':'')+'</span>';
+  '<span class="sel-arte'+(inteira?' inteira':'')+'"'+(a&&!inteira?' style="--mx:'+a.mx+'"':'')+'>'+(a?'<img class="sel-arte-img" data-kind="'+a.kind+'" src="'+esc(a.src)+'" alt="" draggable="false" style="left:'+a.left+';top:'+a.top+';width:'+a.width+'">':'')+'</span>';
 }
 function attackText(c){
  if(c.baseAtk===null||c.baseAtk===undefined)return c.skill==='sharpen'?'35%':'—';
@@ -307,9 +324,9 @@ function open(options){
   burst(p.x+p.w*.62,p.y+p.h/2,{cores:box.dataset.team==='red'?['#fff','#ff5a6e','#ffd21f']:['#fff','#6fe8ff','#ffd21f'],n:22,forca:150});
   popCutout(box,index);
  }
- // Quem tem recorte salta da vaga por um instante, com o brilho da equipe, e volta para dentro dela.
+ // Quem tem a arte inteira salta da vaga por um instante, com o brilho da equipe, e volta para dentro dela.
  function popCutout(box,index){
-  const src=RECORTES[deck[index].name];
+  const src=INTEIRAS[deck[index].name]?.[0]||SALTO_MODOS[deck[index].name];
   if(!src||calm())return;
   const art=stagePos(box.querySelector('.sel-arte')),h=Math.round(art.h*2.35);
   const img=document.createElement('img');
@@ -669,5 +686,5 @@ function open(options){
  return ctl;
 }
 function close(){if(active){const ctl=active;active=null;ctl.close();}}
-root.GoghosSelecaoTela=Object.freeze({open,close,isOpen:()=>!!active,faceArt,slotContent,suggestedSupport,botSupport,supportCatalog,snapshot:()=>active?.snapshot()||null,escolherModo:m=>active?.chooseMode?.(m)});
+root.GoghosSelecaoTela=Object.freeze({open,close,isOpen:()=>!!active,faceArt,wholeArt,slotContent,suggestedSupport,botSupport,supportCatalog,snapshot:()=>active?.snapshot()||null,escolherModo:m=>active?.chooseMode?.(m)});
 })(globalThis);
