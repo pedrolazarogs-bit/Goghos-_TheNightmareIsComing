@@ -1,3 +1,30 @@
+# v0.99.0
+
+- `node tests/selecao_tela.test.js` (atualizado):
+  - **As 26 artes inteiras:**
+    - 9 em `assets/selecao-v098` (Sam, Zuri, Mike, Unicorn, Nully, Sarck, Penxy, Daztirry e Chama);
+    - 17 em `assets/selecao-v099` (Petra, Barn, Sheriff, Striker, Rayvilin, Jonh, Elish, Fonior, DD-X, Cavaleiro, P.ULLYS, Linix, Vaglar, Stally, Rayyb, Dashow Only e Endrik);
+    - o tamanho real de cada WebP é o anotado no código, e nenhuma passa de 640 px de altura;
+    - só Zeneerian, Draktar, Zédia, Z-Zus e Eletric ficam sem arte inteira;
+    - as artes antigas de Jonh e Rayvilin saíram de `selecao-v098`.
+  - **Linix** (o único marcado como `espia`): na vaga e no Líder, ocupa a altura toda da janela, com o corte encostado no fim da janela (além da borda inclinada em todas as alturas) e o rosto dentro da parte visível.
+  - **As outras 25:** as mesmas regras da v0.98.0 (apoiadas na base, centradas na ponta estreita, cantos passando no máximo 10 px).
+  - **Salto da vaga:** quem tem a arte inteira salta com ela, menos o Linix. Só o Eletric salta com o recorte da tela de modos (a Petra saiu da lista).
+  - O empacotador leva `selecao-v098` e `selecao-v099`.
+  - Chave v0.99.0 de `tela.js` e título v0.99.0.
+- `node scripts/check-selecao-tela-browser.js` (atualizado):
+  - a lista tem as 26 artes inteiras, e o jogador escolhe uma das que saltam (sem o Linix);
+  - o salto e a vaga aceitam artes de `selecao-v098` e de `selecao-v099`;
+  - com as equipes prontas, cada vaga cheia mostra a arte inteira ou o rosto com o holofote, conforme a lista.
+- Chave e título v0.99.0 em `modos`, `v081`, `apoios_ativos` e `painel_jogador`.
+- **Conferido no navegador** com a prova de enquadramento (as 17 novas e o Eletric, na vaga e no Líder, vermelho e azul):
+  - as artes ficam inteiras e apoiadas na base;
+  - o DD-X ficou sem o fundo preto, com contorno;
+  - o Cavaleiro ficou sem a paleta, e o Barn sem a linha de baixo;
+  - o corte do Linix não aparece.
+- **Testes de unidade:** todos da cadeia passam (44 comandos), menos os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+- **No repositório,** passou `check-selecao-tela`, com as 8 vagas das equipes prontas mostrando artes inteiras.
+
 # v0.98.0
 
 - `node tests/selecao_tela.test.js` (atualizado):

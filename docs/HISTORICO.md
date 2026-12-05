@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## v0.99.0 — Mais 17 artes inteiras na seleção
+
+- **Antes:** 11 personagens tinham a arte inteira na vaga e no Líder; os outros 20 apareciam com o rosto enquadrado.
+- **Agora** são 26 de 31. Entraram Petra, Barn, Sheriff, Striker, Elish, Fonior, DD-X, Cavaleiro, P.ULLYS, Linix, Vaglar, Stally, Rayyb, Dashow Only e Endrik.
+- **Rayvilin e Jonh** chegaram de novo, com a mesma arte num enquadramento mais fechado, e passam a usar a versão nova (a antiga saiu do projeto). A arte do Chama chegou igual à que já estava no jogo.
+- **As artes** ficam em `assets/selecao-v099`, sem fundo, recortadas na área visível, com no máximo 640 px de altura. Três precisaram de limpeza:
+  - **DD-X** veio em JPG com fundo preto. O fundo saiu e a arte ganhou o contorno preto das outras.
+  - **Cavaleiro** trazia a paleta de cores do desenho ao lado do elmo. A paleta foi apagada.
+  - **Barn** terminava numa linha com restos de contorno embaixo. A arte foi cortada logo acima da linha, e o corpo continua para fora da vaga.
+- **Linix** vem cortado reto à direita, espiando da borda. O corte fica encostado no fim da janela e a borda inclinada da vaga o esconde em todas as alturas. Por isso ele aparece espiando e não salta da vaga ao travar.
+- **Salto ao travar:** os outros 16 novos saltam da vaga com a arte inteira. A Petra troca o recorte da tela de modos pela arte inteira.
+- **Com o rosto enquadrado** ficam só Zeneerian, Draktar, Zédia, Z-Zus e Eletric. O Eletric continua saltando com o recorte da tela de modos.
+
 ## v0.98.0 — Artes inteiras nas vagas da seleção
 
 - **Antes:** a vaga mostrava um recorte da arte da carta ou da faixa da fila, ampliado no rosto e com um holofote que apagava as bordas.

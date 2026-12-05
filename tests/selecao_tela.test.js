@@ -1,5 +1,5 @@
 // v0.95.0: tela de seleção (banimento e escolha) refeita pela referência nova do autor (v0.97.0: apoio inicial, fonte e rostos;
-// v0.98.0: artes inteiras nas vagas).
+// v0.98.0: artes inteiras nas vagas; v0.99.0: mais 17 artes inteiras, 26 de 31).
 // Céu com nuvens e chão xadrez pixelado, logo no topo, Líderes nos cantos com a aba LIDER, vagas em V numeradas pela
 // ordem de escolha, VS holográfico, a vez em letras claras, 30 s por vez e a grade de faixas com BANNED nos banidos.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
@@ -96,14 +96,16 @@ const T=ctx.GoghosSelecaoTela;
  assert(read('js/penxy/interface.js').includes("back.innerHTML='<span class=\"rotulo-voltar\"><span class=\"seta-voltar\" aria-hidden=\"true\">←</span> Menu</span>';"),'seta e texto num item só no link inline-flex da batalha');
  assert(css.includes('.rotulo-voltar{white-space:nowrap}'));
 }
-// v0.98.0: as artes inteiras do autor saltam da vaga ao travar (Eletric e Petra seguem com o recorte da tela de modos);
+// v0.98.0: as artes inteiras do autor saltam da vaga ao travar (v0.99.0: menos a que espia da borda, o Linix; o Eletric
+// segue com o recorte da tela de modos);
 // troféus do perfil; Fragmento nos deuses; estrela do menu; trilha do menu.
 {
  const inteiras=Function('return '+tela.match(/const INTEIRAS=Object\.freeze\((\{[\s\S]*?\})\);/)[1])();
  const modos=Function('return '+tela.match(/const SALTO_MODOS=Object\.freeze\((\{[^;]*\})\);/)[1])();
- assert.deepEqual(Object.keys(modos).sort(),['Eletric','Petra']);
+ assert.deepEqual(Object.keys(modos).sort(),['Eletric']);
  for(const src of [...Object.values(inteiras).map(a=>a[0]),...Object.values(modos)])assert(fs.existsSync(path.join(__dirname,'..',src)),src);
- assert(tela.includes("const src=INTEIRAS[deck[index].name]?.[0]||SALTO_MODOS[deck[index].name];"),'quem tem arte inteira salta com ela');
+ assert(tela.includes("const a=INTEIRAS[deck[index].name],src=a?(a[3]==='espia'?null:a[0]):SALTO_MODOS[deck[index].name];"),'quem tem arte inteira salta com ela, menos a que espia');
+ assert.deepEqual(Object.entries(inteiras).filter(([,a])=>a[3]).map(([n,a])=>n+':'+a[3]),['Linix:espia'],'só o Linix espia da borda');
  assert(tela.includes('popCutout(box,index);')&&tela.includes("img.className='sel-salto'")&&tela.includes('if(!src||calm())return;'));
  assert(css.includes('@keyframes sel-salto{')&&css.includes('.sel-fx .sel-salto[data-team=red]{--luz:#ff4d63}'));
  const trophies=Function('root',tela.match(/function savedTrophies\(\)\{[\s\S]*?\n\}/)[0]+';return savedTrophies;');
@@ -144,22 +146,28 @@ const T=ctx.GoghosSelecaoTela;
  assert(!/ART_Y|SLOT_ASPECT|LEADER_ASPECT/.test(tela),'o recorte antigo saiu');
  assert.equal(T.faceArt({name:'Sem arte'},false),null);
 }
-// v0.98.0: artes inteiras nas vagas. As 11 enviadas pelo autor (sem fundo, recortadas na área visível, no máximo 640 px
+// v0.98.0: artes inteiras nas vagas. As enviadas pelo autor (sem fundo, recortadas na área visível, no máximo 640 px
 // de altura) aparecem inteiras na vaga e no Líder: a altura toda da janela, apoiadas na base, sem aproximar o rosto e sem
 // o holofote; só os cantos passam da ponta estreita do trapézio, no máximo 10 px. Quem não tem arte inteira segue com o rosto.
+// v0.99.0: 26 de 31 (11 em selecao-v098 e 17 em selecao-v099). O Linix, cortado reto à direita, encosta o corte no fim da
+// janela, além da borda inclinada da vaga em todas as alturas.
 {
  const inteiras=Function('return '+tela.match(/const INTEIRAS=Object\.freeze\((\{[\s\S]*?\})\);/)[1])();
  const ponta=Function('return '+tela.match(/const PONTA=Object\.freeze\((\{[^;]*\})\),CANTO=10;/)[1])();
  const J=Function('return '+tela.match(/const JANELA=Object\.freeze\((\{[^\n]*\})\);/)[1])();
- assert.deepEqual(Object.keys(inteiras).sort(),['Chama','Daztirry','Jonh','Mike','Nully','Penxy','Rayvilin','Sam','Sarck','Unicorn','Zuri'],'as 11 artes do autor');
+ const V098=['Chama','Daztirry','Mike','Nully','Penxy','Sam','Sarck','Unicorn','Zuri'];
+ const V099=['Barn','Cavaleiro','DD-X','Dashow Only','Elish','Endrik','Fonior','Jonh','Linix','P.ULLYS','Petra','Rayvilin','Rayyb','Sheriff','Stally','Striker','Vaglar'];
+ assert.deepEqual(Object.keys(inteiras).sort(),[...V098,...V099].sort(),'as 26 artes do autor');
+ assert.deepEqual(battle.deck.map(c=>c.name).filter(n=>!inteiras[n]).sort(),['Draktar','Eletric','Z-Zus','Zeneerian','Zédia'],'só 5 seguem com o rosto');
+ assert(!fs.existsSync(path.join(__dirname,'..','assets/selecao-v098/jonh.webp'))&&!fs.existsSync(path.join(__dirname,'..','assets/selecao-v098/rayvilin.webp')),'as artes antigas de Jonh e Rayvilin saíram');
  // Tamanho gravado = tamanho real do WebP (cabeçalho VP8X, VP8L ou VP8).
  const webpSize=f=>{const b=fs.readFileSync(path.join(__dirname,'..',f));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
   const kind=b.toString('ascii',12,16);
   if(kind==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];
   if(kind==='VP8L'){const v=b.readUInt32LE(21);return [1+(v&0x3fff),1+((v>>14)&0x3fff)];}
   return [b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff];};
- for(const [name,[src,w,h]] of Object.entries(inteiras)){
-  assert.match(src,/^assets\/selecao-v098\/[a-z]+\.webp$/,name);
+ for(const [name,[src,w,h,jeito]] of Object.entries(inteiras)){
+  assert.match(src,V098.includes(name)?/^assets\/selecao-v098\/[a-z]+\.webp$/:/^assets\/selecao-v099\/[a-z]+\.webp$/,name);
   assert.deepEqual(webpSize(src),[w,h],name+': tamanho gravado');
   assert(h<=640,name+': no máximo 640 px de altura');
   const c=battle.deck.find(x=>x.name===name);assert(c,name+' está no baralho');
@@ -170,9 +178,16 @@ const T=ctx.GoghosSelecaoTela;
    assert(Math.abs(aw/ah-w/h)<0.01,name+': proporção da arte');
    assert(Math.abs(top+ah-win.h)<0.11,name+': apoiada na base da janela');
    assert(top>=-0.05&&ah<=win.h+0.05,name+': a arte inteira cabe na altura da janela');
-   assert(Math.abs(left+aw/2-p.cx)<0.11,name+': centrada');
-   assert(left>=p.a-10.06&&left+aw<=p.b+10.06,name+(leader?' (Líder)':'')+': os cantos passam no máximo 10 px da ponta estreita');
-   if(w/h<=1)assert(Math.abs(ah-win.h)<0.11,name+': as estreitas ocupam a altura toda');
+   if(jeito==='espia'){
+    // A borda direita visível vai de p.b (ponta estreita) a win.w (ponta larga): o corte fica em win.w, sempre escondido.
+    assert(Math.abs(ah-win.h)<0.11&&Math.abs(left+aw-win.w)<0.11,name+(leader?' (Líder)':'')+': o corte encostado no fim da janela');
+    assert(left<p.b-20,name+': o rosto aparece na parte visível');
+    assert.equal(a.espia,true);
+   }else{
+    assert(Math.abs(left+aw/2-p.cx)<0.11,name+': centrada');
+    assert(left>=p.a-10.06&&left+aw<=p.b+10.06,name+(leader?' (Líder)':'')+': os cantos passam no máximo 10 px da ponta estreita');
+    if(w/h<=1)assert(Math.abs(ah-win.h)<0.11,name+': as estreitas ocupam a altura toda');
+   }
    const html=T.slotContent(c,leader);
    assert(html.includes('<span class="sel-arte inteira"><img class="sel-arte-img" data-kind="inteira" src="'+src+'"'),name+': a vaga usa a arte inteira');
    assert(!html.includes('--mx'),name+': sem holofote');
@@ -185,7 +200,7 @@ const T=ctx.GoghosSelecaoTela;
  }
  assert(css.includes('.sel-arte.inteira{-webkit-mask-image:none;mask-image:none}'),'arte inteira sem o holofote');
  assert(css.includes('.sel-arte.inteira:after{background:linear-gradient(#0000 70%,#0007)}'),'sem escurecer a esquerda');
- assert(pkg0.includes("'selecao-v098'"),'ZIP leva as artes inteiras');
+ assert(pkg0.includes("'selecao-v098'")&&pkg0.includes("'selecao-v099'"),'ZIP leva as artes inteiras');
 }
 // Efeitos e animações, com movimento reduzido desligando tudo.
 for(const n of ['sel-ceu','sel-nuvens','sel-logo-flutua','sel-holo','sel-vs-brilho','sel-gema-brilho','sel-salto','sel-vs-respira','sel-vs-pronto','sel-varre','sel-numero','sel-interroga','sel-flash','sel-arte-entra','sel-salta','sel-estrela-gira','sel-fita','sel-nome','sel-carimbo','sel-slam-ban','sel-particula','sel-onda','sel-pressa','sel-entra-esq','sel-entra-dir','sel-vs-entra','sel-faixa-entra'])
@@ -203,8 +218,8 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=0.98.0','js/selecao/modelo.js?v=0.95.0','js/selecao/tela.js?v=0.98.0','js/selecao/modos-sons.js?v=0.95.0','Arena 4×4 · v0.98.0'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=0.98.0','js/selecao/modelo.js?v=0.95.0','js/selecao/tela.js?v=0.99.0','js/selecao/modos-sons.js?v=0.95.0','Arena 4×4 · v0.99.0'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');
-console.log('PASS v0.95.0–v0.98.0: seleção pela referência (V numerado, Líderes, VS do autor, apoio inicial na gema, artes inteiras do autor nas vagas, rosto enquadrado nos outros, tudo na German Beauty, recortes saltando, troféus, BANNED na grade, 30 s por vez, efeitos, sons e trilha).');
+console.log('PASS v0.95.0–v0.99.0: seleção pela referência (V numerado, Líderes, VS do autor, apoio inicial na gema, 26 artes inteiras do autor nas vagas (Linix espiando da borda), rosto enquadrado nos outros 5, tudo na German Beauty, recortes saltando, troféus, BANNED na grade, 30 s por vez, efeitos, sons e trilha).');

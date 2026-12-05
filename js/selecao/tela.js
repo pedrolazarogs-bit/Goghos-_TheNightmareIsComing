@@ -13,6 +13,8 @@
 // da fila dão lugar ao nome na German Beauty) e o rosto de cada personagem enquadrado no meio da vaga.
 // v0.98.0: artes inteiras. Quem tem a arte inteira enviada pelo autor (ou o recorte inteiro da tela de modos) aparece
 // inteiro na vaga e no Líder, sem aproximar o rosto e sem o holofote; a mesma arte salta da vaga ao travar.
+// v0.99.0: mais 17 artes inteiras do autor (26 de 31 personagens). Linix, que espia da borda, encosta o corte no fim da
+// vaga. Ficam com o rosto enquadrado só Zeneerian, Draktar, Zédia, Z-Zus e Eletric.
 (function(root){
 'use strict';
 const S=root.GoghosSelecao;
@@ -76,22 +78,32 @@ function faceArt(c,leader){
  const cx=Math.min(win.direita-win.rosto*.46,Math.max(win.cx,win.direita-room));
  return {kind:a.kind,src:a.src,left:px(cx-r[0]/100*img.w*k),top:px(win.cy-r[1]/100*img.h*k),width:px(img.w*k),mx:(Math.round(cx/win.w*1000)/10)+'%'};
 }
-// v0.98.0: as 11 artes inteiras enviadas pelo autor, sem fundo e recortadas na área visível (assets/selecao-v098; a do
-// Mike veio com fundo preto e usa a máscara do recorte da tela de modos). [arquivo, largura, altura em px].
+// Artes inteiras enviadas pelo autor, sem fundo e recortadas na área visível. [arquivo, largura, altura em px, 'espia'
+// quando a arte vem cortada reta à direita, espiando da borda].
+// v0.98.0: as 11 primeiras (assets/selecao-v098; a do Mike veio com fundo preto e usa a máscara do recorte da tela de
+// modos). v0.99.0: mais 17 (assets/selecao-v099), com Rayvilin e Jonh no enquadramento novo, mais fechado. A do DD-X
+// veio em JPG com fundo preto (o fundo saiu e ganhou o contorno preto das outras), a do Cavaleiro trazia a paleta de
+// cores ao lado do elmo (apagada) e a do Barn terminava numa linha com restos de contorno (cortada logo acima).
 const INTEIRAS=Object.freeze({
  Sam:['assets/selecao-v098/sam.webp',508,640],Zuri:['assets/selecao-v098/zuri.webp',480,640],Mike:['assets/selecao-v098/mike.webp',489,640],Unicorn:['assets/selecao-v098/unicorn.webp',647,640],Nully:['assets/selecao-v098/nully.webp',836,640],Sarck:['assets/selecao-v098/sarck.webp',598,640],Penxy:['assets/selecao-v098/penxy.webp',665,640],
- Daztirry:['assets/selecao-v098/daztirry.webp',570,640],Jonh:['assets/selecao-v098/jonh.webp',590,640],Rayvilin:['assets/selecao-v098/rayvilin.webp',617,640],Chama:['assets/selecao-v098/chama.webp',371,640]
+ Daztirry:['assets/selecao-v098/daztirry.webp',570,640],Chama:['assets/selecao-v098/chama.webp',371,640],
+ Petra:['assets/selecao-v099/petra.webp',598,640],Barn:['assets/selecao-v099/barn.webp',946,640],Sheriff:['assets/selecao-v099/sheriff.webp',591,640],Striker:['assets/selecao-v099/striker.webp',603,640],Rayvilin:['assets/selecao-v099/rayvilin.webp',610,640],Jonh:['assets/selecao-v099/jonh.webp',587,640],
+ Elish:['assets/selecao-v099/elish.webp',783,640],Fonior:['assets/selecao-v099/fonior.webp',655,640],'DD-X':['assets/selecao-v099/ddx.webp',603,640],Cavaleiro:['assets/selecao-v099/cavaleiro.webp',674,640],'P.ULLYS':['assets/selecao-v099/pullys.webp',500,640],
+ Linix:['assets/selecao-v099/linix.webp',582,640,'espia'],Vaglar:['assets/selecao-v099/vaglar.webp',392,640],Stally:['assets/selecao-v099/stally.webp',488,640],Rayyb:['assets/selecao-v099/rayyb.webp',446,640],'Dashow Only':['assets/selecao-v099/dashow.webp',778,640],Endrik:['assets/selecao-v099/endrik.webp',468,640]
 });
 // A janela da arte é um trapézio: a ponta estreita (o topo no vermelho, a base no azul) vai de 28 a 115 px na vaga e de
 // 28 a 192 px no Líder. A arte ocupa a altura toda da janela, apoiada na base, centrada na ponta estreita (na vaga) ou no
 // meio da parte visível (no Líder); as largas encolhem para que só os cantos passem da ponta estreita, no máximo 10 px.
-// Eletric e Petra não têm arte inteira (os recortes da tela de modos são cortados na borda): só saltam da vaga com eles.
-const SALTO_MODOS=Object.freeze({Eletric:'assets/modos-v089/eletric.webp',Petra:'assets/modos-v089/petra.webp'});
+// A arte que espia da borda (Linix) fica com o corte reto encostado no fim da janela, sempre escondido pela borda
+// inclinada da vaga, e não salta da vaga (o corte apareceria).
+// Eletric não tem arte inteira (o recorte da tela de modos é cortado na borda): só salta da vaga com ele.
+const SALTO_MODOS=Object.freeze({Eletric:'assets/modos-v089/eletric.webp'});
 const PONTA=Object.freeze({vaga:{a:28,b:115,cx:71.5},lider:{a:28,b:192,cx:118}}),CANTO=10;
 function wholeArt(c,leader){
  const a=INTEIRAS[c.name];
  if(!a)return null;
- const [src,iw,ih]=a,win=JANELA[leader?'lider':'vaga'],p=PONTA[leader?'lider':'vaga'],px=v=>Math.round(v*10)/10+'px';
+ const [src,iw,ih,jeito]=a,win=JANELA[leader?'lider':'vaga'],p=PONTA[leader?'lider':'vaga'],px=v=>Math.round(v*10)/10+'px';
+ if(jeito==='espia'){const w=win.h*iw/ih;return {kind:'inteira',src,left:px(win.w-w),top:'0px',width:px(w),height:px(win.h),espia:true};}
  const room=2*Math.min(p.cx-p.a,p.b-p.cx)+2*CANTO,h=Math.min(win.h,room*ih/iw),w=h*iw/ih;
  return {kind:'inteira',src,left:px(p.cx-w/2),top:px(win.h-h),width:px(w),height:px(h)};
 }
@@ -326,7 +338,7 @@ function open(options){
  }
  // Quem tem a arte inteira salta da vaga por um instante, com o brilho da equipe, e volta para dentro dela.
  function popCutout(box,index){
-  const src=INTEIRAS[deck[index].name]?.[0]||SALTO_MODOS[deck[index].name];
+  const a=INTEIRAS[deck[index].name],src=a?(a[3]==='espia'?null:a[0]):SALTO_MODOS[deck[index].name];
   if(!src||calm())return;
   const art=stagePos(box.querySelector('.sel-arte')),h=Math.round(art.h*2.35);
   const img=document.createElement('img');

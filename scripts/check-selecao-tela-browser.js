@@ -9,6 +9,8 @@
 // carregada, holofote no rosto) e os nomes das faixas, placas e textos usam a fonte original do jogo (German Beauty).
 // v0.98.0: as 11 artes inteiras do autor aparecem inteiras na vaga (apoiadas na base, sem cortar o topo, sem holofote) e
 // saltam da vaga ao travar; quem não tem arte inteira segue com o rosto enquadrado.
+// v0.99.0: 26 artes inteiras (selecao-v098 e selecao-v099). O Linix espia da borda e não salta; o jogador escolhe um dos
+// que saltam.
 // Os cliques usam element.click() porque o clique do Playwright rola o palco (overflow hidden) até o elemento.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -36,7 +38,9 @@ const stage=(page,sel)=>page.evaluate(sel=>{
 },sel);
 const click=(page,sel)=>page.locator(sel).first().evaluate(e=>e.click());
 const near=(a,b,msg,tol=3)=>assert(Math.abs(a-b)<=tol,msg+': '+a.toFixed(1)+' ≠ '+b);
-const INTEIRAS=['Sam','Zuri','Mike','Unicorn','Nully','Sarck','Penxy','Daztirry','Jonh','Rayvilin','Chama'];
+const INTEIRAS=['Sam','Zuri','Mike','Unicorn','Nully','Sarck','Penxy','Daztirry','Chama','Petra','Barn','Sheriff','Striker','Rayvilin','Jonh',
+ 'Elish','Fonior','DD-X','Cavaleiro','P.ULLYS','Linix','Vaglar','Stally','Rayyb','Dashow Only','Endrik'];
+const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
 (async()=>{
  const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
@@ -136,7 +140,7 @@ const INTEIRAS=['Sam','Zuri','Mike','Unicorn','Nully','Sarck','Penxy','Daztirry'
    await page.waitForFunction(()=>{const s=GoghosSelecaoTela.snapshot();return s?.turn?.seat.controller==='player'&&s.turn.type==='pick';},null,{timeout:30000});
    assert.match(await page.locator('#sel-phase').textContent(),/ · clique em quem jogar$/);
    // Escolhe alguém com recorte (painel do jogador / tela de modos) para ver o salto.
-   index=Number(await page.evaluate(names=>[...document.querySelectorAll('.sel-pick[data-status=""]')].find(b=>names.some(n=>b.getAttribute('aria-label').startsWith(n+', ')))?.dataset.index??-1,INTEIRAS));
+   index=Number(await page.evaluate(names=>[...document.querySelectorAll('.sel-pick[data-status=""]')].find(b=>names.some(n=>b.getAttribute('aria-label').startsWith(n+', ')))?.dataset.index??-1,SALTAM));
    assert(index>=0,'há um personagem com recorte livre');
    const name=(await page.locator('.sel-pick[data-index="'+index+'"]').getAttribute('aria-label')).split(',')[0];
    await click(page,'.sel-pick[data-index="'+index+'"]');
@@ -150,7 +154,7 @@ const INTEIRAS=['Sam','Zuri','Mike','Unicorn','Nully','Sarck','Penxy','Daztirry'
    const saltos=await page.locator('.sel-fx .sel-salto').evaluateAll(list=>list.map(e=>({src:e.getAttribute('src'),team:e.dataset.team,left:parseFloat(e.style.left),top:parseFloat(e.style.top),h:parseFloat(e.style.height)})));
    const meu=saltos.find(e=>e.team==='blue'&&e.left>sl.x&&e.left<sl.x+sl.w&&Math.abs(e.top+e.h-(sl.y+sl.h))<4);
    assert(meu,'o recorte salta da vaga do jogador: '+JSON.stringify(saltos));
-   assert.match(meu.src,/^assets\/selecao-v098\/[a-z]+\.webp$/,'salta com a arte inteira');
+   assert.match(meu.src,/^assets\/selecao-v09[89]\/[a-z]+\.webp$/,'salta com a arte inteira');
    assert(meu.h>sl.h*1.6,'o recorte é maior que a vaga');
    if(shots)await page.screenshot({path:shots+'-salto.png'});
    assert(await page.locator('.sel-fx > *').count()>0,'partículas da escolha');
@@ -160,7 +164,7 @@ const INTEIRAS=['Sam','Zuri','Mike','Unicorn','Nully','Sarck','Penxy','Daztirry'
    const inteira=await slot.evaluate(e=>{const box=e.querySelector('.sel-arte'),img=box.querySelector('.sel-arte-img'),b=box.getBoundingClientRect(),r=img.getBoundingClientRect(),k=b.height/104;
     return {classe:box.classList.contains('inteira'),ok:img.complete&&img.naturalWidth>0,src:img.getAttribute('src'),topo:(r.top-b.top)/k,base:(b.bottom-r.bottom)/k,altura:r.height/k,mascara:getComputedStyle(box).maskImage||getComputedStyle(box).webkitMaskImage};});
    assert(inteira.classe,'vaga com a arte inteira');assert(inteira.ok,'arte inteira carregada: '+inteira.src);
-   assert.match(inteira.src,/^assets\/selecao-v098\//);
+   assert.match(inteira.src,/^assets\/selecao-v09[89]\//);
    assert(inteira.topo>=-0.5,'o topo da arte não é cortado: '+inteira.topo);assert(Math.abs(inteira.base)<=0.6,'apoiada na base: '+inteira.base);
    assert(inteira.altura>=78&&inteira.altura<=104.5,'altura da arte na janela: '+inteira.altura);
    assert.equal(inteira.mascara,'none','sem holofote na arte inteira');
@@ -281,6 +285,6 @@ const INTEIRAS=['Sam','Zuri','Mike','Unicorn','Nully','Sarck','Penxy','Daztirry'
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   tempo do apoio: a carta marcada vai com o jogador e a seleção segue até as equipes prontas');
   }
-  console.log('PASS seleção v0.95.0–v0.98.0 (navegador): V numerado, Líderes, VS do autor, artes inteiras nas vagas e saltando, troféus, BANNED, 30 s por vez, apoio inicial (marcar, levar, tempo esgotado), rostos na moldura, fonte do jogo, equipes prontas, trilha do menu e movimento reduzido.');
+  console.log('PASS seleção v0.95.0–v0.99.0 (navegador): V numerado, Líderes, VS do autor, artes inteiras nas vagas e saltando, troféus, BANNED, 30 s por vez, apoio inicial (marcar, levar, tempo esgotado), rostos na moldura, fonte do jogo, equipes prontas, trilha do menu e movimento reduzido.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
