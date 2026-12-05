@@ -2,7 +2,7 @@
 'use strict';
 const M=GoghosBattleLab,$=id=>document.getElementById(id),stage=$('battle-stage'),dialog=$('battle-dialog');
 if(new URLSearchParams(location.search).get('from')==='menu'){
- const back=document.querySelector('.lab-back');back.href='index.html';back.innerHTML='<span class="seta-voltar" aria-hidden="true">←</span> Menu';
+ const back=document.querySelector('.lab-back');back.href='index.html';back.innerHTML='<span class="rotulo-voltar"><span class="seta-voltar" aria-hidden="true">←</span> Menu</span>';
 }
 let state=M.create(),selected=null,busy=false,aiTimer=null,finishTimer=null,generation=0,dialogKind='',manualPause=false,hiddenPause=false;
 let activeAction=null;

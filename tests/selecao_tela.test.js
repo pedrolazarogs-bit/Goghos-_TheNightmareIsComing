@@ -91,8 +91,9 @@ const T=ctx.GoghosSelecaoTela;
  assert(tela.includes('<span class="seta-voltar" aria-hidden="true">←</span> '),'seta de voltar desenhada');
  assert(css.includes('.seta-voltar{display:inline-block;')&&css.includes('color:transparent'),'o caractere fica invisível; vale o desenho');
  assert(!tela.includes("sem-icone\">★"),'sem a estrela de texto');
- assert(arena.includes('<a href="" class="lab-back" data-recarga><span class="seta-voltar" aria-hidden="true">←</span> Nova sessão</a>'));
- assert(read('js/penxy/interface.js').includes("back.innerHTML='<span class=\"seta-voltar\" aria-hidden=\"true\">←</span> Menu';"));
+ assert(arena.includes('<a href="" class="lab-back" data-recarga><span class="rotulo-voltar"><span class="seta-voltar" aria-hidden="true">←</span> Nova sessão</span></a>'));
+ assert(read('js/penxy/interface.js').includes("back.innerHTML='<span class=\"rotulo-voltar\"><span class=\"seta-voltar\" aria-hidden=\"true\">←</span> Menu</span>';"),'seta e texto num item só no link inline-flex da batalha');
+ assert(css.includes('.rotulo-voltar{white-space:nowrap}'));
 }
 // Recortes que já existem saltam da vaga ao travar; troféus do perfil; Fragmento nos deuses; estrela do menu; trilha do menu.
 {

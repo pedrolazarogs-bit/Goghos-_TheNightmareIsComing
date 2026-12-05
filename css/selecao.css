@@ -28,6 +28,8 @@
 .sel-chao-sombra{position:absolute;left:0;right:0;top:684px;bottom:0;background:linear-gradient(#ffffff73,#fff0 22%,#0000 60%,#0008)}
 .sel-back{position:absolute;left:14px;top:12px;z-index:9;padding:5px 13px 2px;border:3px solid var(--sel-ink);border-radius:999px;background:#fff6d6;color:var(--sel-ink);font-size:16px;text-decoration:none;box-shadow:0 3px 0 var(--sel-ink)}
 .sel-back:hover{background:#fff}
+/* O link de voltar da batalha é inline-flex: o rótulo junta a seta e o texto num item só (espaço e innerText "← Menu"). */
+.rotulo-voltar{white-space:nowrap}
 .seta-voltar{display:inline-block;width:.8em;height:.62em;margin-right:.1em;vertical-align:.02em;color:transparent;font-size:inherit;overflow:hidden;background:var(--sel-ink,#07070c);clip-path:polygon(0 50%,48% 0,48% 30%,100% 30%,100% 70%,48% 70%,48% 100%)}
 
 /* Logo no topo, com um brilho correndo pelas letras e estrelinhas em volta. */

@@ -24,7 +24,7 @@
   - o "?" das vagas vazias;
   - os textos dos detalhes do personagem;
   - a estrela de quem não tem ícone;
-  - a seta de "Nova sessão" e de "Menu": a fonte não tem a seta, então ela é desenhada.
+  - a seta de "Nova sessão" e de "Menu": a fonte não tem a seta, então ela é desenhada e fica junto do texto.
 - **Rostos na moldura:**
   - Antes, o recorte da vaga cortava os personagens ao acaso: rosto fora do quadro e bordas da carta ou da faixa aparecendo dentro da moldura.
   - Agora cada personagem tem o centro e a altura do rosto marcados. O rosto ocupa a mesma altura em todas as vagas e nos Líderes e se afasta da borda da arte quando ela entraria no quadro.

@@ -62,7 +62,8 @@
 - Chaves e título v0.97.0 em `deuses`, `v081`, `v082`, `monte`, `estatisticas`, `modos`, `apoios_ativos`, `painel_jogador` e `eletric`.
 - **Testes de unidade:** todos da cadeia passam (44 comandos), menos os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
 - **No repositório,** passaram `check-selecao-tela`, `check-selecao` e `check-ordem-selecao`.
-- **No pacote** `downloads/arena-original-v0.97.0.zip`, extraído e servido como `batalha.html`: passaram `check-selecao-tela` e `check-selecao` (bateria completa em andamento).
+- **Seta de voltar na batalha:** o `.lab-back` da arena é `inline-flex`, o que separava a seta desenhada do texto ("←\nMenu" no `innerText`, sem espaço entre os dois). A seta e o texto agora ficam num rótulo só (`.rotulo-voltar`). Conferido no navegador: "← Menu" na seleção e na batalha vindo do menu, e "← Nova sessão" na batalha (também no `check-selecao-tela`). O `check-menu-only` não roda neste ambiente porque falta o `pngjs`, que não está nas dependências do projeto.
+- **No pacote** `downloads/arena-original-v0.97.0.zip`, extraído e servido como `batalha.html`, passaram todos numa mesma bateria: `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-modos`, `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-dois-jogadores`, `check-deuses` e `check-apoios-ativos`. Depois do ajuste da seta, o pacote foi refeito, e `check-selecao-tela`, `check-selecao` e `check-painel-jogador` passaram de novo nele.
 
 # v0.96.0
 

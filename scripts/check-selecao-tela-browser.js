@@ -223,6 +223,9 @@ const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra'
    assert.deepEqual(batalha.armados.map(a=>a[0]).sort(),Object.keys(apoios).filter(k=>k!=='blue-2').sort(),'os sete bots com o apoio armado');
    assert(batalha.armados.every(a=>a[2]==='armed'));
    assert.equal(batalha.log,8,'o registro conta os apoios iniciais');
+   // A seta de voltar é desenhada (a fonte não tem "←") e fica junto do texto no link inline-flex da batalha.
+   assert.equal(await page.locator('.lab-back').innerText(),'← Nova sessão');
+   assert.equal(await page.locator('.lab-back .rotulo-voltar').count(),1);
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   jogador: troféus do perfil na fita, prévia na vaga, banimento com BANNED, escolha trava com o nome, partículas e o recorte saltando, rosto centrado; apoio inicial (4 cartas, sugestão, marcar e levar, ícone voando para a gema); gemas dos bots; equipes prontas; apoio na mão e dos bots armados na batalha');
   }
