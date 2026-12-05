@@ -1,3 +1,31 @@
+# v0.94.0
+
+- `node tests/painel_jogador.test.js` (novo):
+  - Limite da vida crítica em 30%: 29% pisca, 30% exatos não, 0 PV não, 1 PV pisca. Conferido nas vidas reais de Elish, Sarck, Penxy, Cavaleiro e Zuri.
+  - Exemplo jogável: a Elish (450 PV) leva golpes de verdade numa batalha (450 → 410 → … → 162 → 122 → … → 0). Com 162 não pisca; a partir de 122 pisca. Pisca só abaixo de 135.
+  - Arte do painel: os recortes existem e estão no elenco; todo personagem do elenco tem arte (recorte ou janela). A janela da carta virgem recorta 444 × 444 a partir de (318, 198). Quem não tem carta virgem usa só a janela da arte da carta antiga.
+  - O número da vida corre até o valor novo e, sem efeitos, troca na hora.
+  - CSS: geometria, cores da aura por equipe e no crítico, as 19 animações e as regras de efeitos reduzidos. Página: `penxy-painel.css` depois do tema, chaves v0.94.0 e título. O pacote leva o CSS e as artes.
+- `node scripts/check-painel-jogador-browser.js` (novo), na arena:
+  - **Sarck (recorte):** a arte da referência carrega e fica centralizada sobre a barra, sem passar da borda. A aura fica atrás, a estrela da habilidade encosta na ponta esquerda da barra e não aparece gema (sem velocidade). Há animação de entrada, de flutuar e de respirar.
+  - **Elish (janela da carta virgem):** a janela fica centralizada, a gema mostra a velocidade e a faixa mostra 100 de dano.
+    - Golpe de 450 para 300: pulso de golpe e o número passando por valores intermediários até 300.
+    - Cura para 330: brilho verde.
+    - Com 135/450 (30%) não pisca. Com 134/450, pisca: a cor da barra alterna entre vermelho e verde, a aura fica vermelha (`#ff2b45`) e o coração bate a cada 0,62 s.
+    - A fita de vida da carta no campo segue o mesmo limite.
+  - **Penxy:** usa o recorte novo e flutua solto.
+  - **Movimento reduzido:** nenhuma animação no painel e o número troca na hora.
+- Testes atualizados para o painel novo:
+  - `apoios_ativos`: os ícones do retrato agora ficam na camada `.hero-apoios`;
+  - `v080`: o retrato é a arte, sem os números impressos;
+  - `check-v080-browser`: confere o dano atual na faixa do painel;
+  - `check-penxy-browser`: confere o recorte novo do Penxy.
+- Chaves v0.94.0 de `interface.js` nos testes que conferem chaves (`deuses`, `v081`, `v082`, `monte`, `estatisticas`, `eletric`, `apoios_ativos`).
+- Passaram no repositório: `check-painel-jogador`, `check-apoios-ativos`, `check-eletric` e `check-rodadas`.
+- Pacote `downloads/arena-original-v0.94.0.zip` extraído e servido como `batalha.html`: passaram `check-painel-jogador`, `check-apoios-ativos`, `check-ordem-selecao`, `check-selecao`, `check-sem-banimentos`, `check-dois-jogadores`, `check-estatisticas`, `check-rodadas` e `check-monte`. `check-selecao` e `check-dois-jogadores` passam rodando sozinhos; com a máquina carregada (vários testes juntos) às vezes estouram o tempo, como já acontecia na v0.93.0.
+- `check-penxy-browser` e `check-v080-browser` já falhavam antes desta versão, no mesmo ponto: esperam o menu de toque (`.tc-atk`/`.tc-ability`) depois de clicar na carta.
+- Testes de unidade que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+
 # v0.93.0
 
 - `node tests/selecao.test.js` (atualizado):

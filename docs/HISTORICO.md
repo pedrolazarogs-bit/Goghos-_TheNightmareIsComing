@@ -1,5 +1,27 @@
 # Histórico de versões
 
+## v0.94.0 — Painel do jogador refeito
+
+- **Antes:** o painel do canto de baixo mostrava a carta do personagem empurrada para a direita, cortada na borda da tela e com os números impressos repetidos. A vida só piscava entre vermelho e verde abaixo de 15%.
+- **Agora o painel segue a referência enviada pelo autor:**
+  - a arte do personagem fica centralizada sobre a barra, com a aura da equipe atrás (azul ou vermelha). Quem tem recorte sem fundo aparece solto: Penxy, Sarck (a mesma arte da referência), Unicorn, Sam, Nully, Mike, Eletric, Petra e Chama. Os outros aparecem numa janela com a arte da carta virgem, sem os números impressos;
+  - barra de vida vermelha e inclinada, com o número e o coração na ponta;
+  - faixa preta embaixo com o dano e a espada;
+  - gema de velocidade (estrela holográfica de quatro pontas) sobre a barra, com a velocidade atual. Some para quem não tem velocidade (Sarck);
+  - a estrela da habilidade fica na ponta esquerda da barra, com um brilho branco atrás;
+  - o nome e o botão Detalhes ficam embaixo da barra;
+  - os ícones dos apoios ativos (Escudo Volátil, Na Moleira) continuam no retrato, à esquerda da arte.
+- **Animações:**
+  - entrada: a arte sobe, a aura cresce e a gema gira para o lugar;
+  - parado: a arte flutua, a aura respira e gira um brilho, sobem faíscas, um brilho passa pela barra e a gema muda de cor;
+  - golpe: o personagem treme e pisca, a barra treme e mostra o pedaço perdido em amarelo;
+  - cura: brilho verde no personagem e na barra;
+  - o número da vida corre até o valor novo.
+- **Vida crítica a partir de 30%:** com menos de 30% da vida total, a vida pisca entre vermelho e verde (antes só abaixo de 15%). Vale no painel, nas fitas de vida das cartas no campo e no painel de toque. No painel, a barra inteira brilha alternando vermelho e verde, a aura fica vermelha e pulsa mais rápido e o coração bate mais depressa.
+  - Exemplo: a Elish tem 450 PV. Com 135 PV (30%) ainda não pisca; com 134 já pisca. Antes só piscaria com 67 ou menos.
+- **Efeitos reduzidos:** o painel fica parado (sem flutuar, tremer ou piscar) e o número troca na hora. O estado crítico continua visível, com a aura vermelha.
+- A arte de referência é do Sarck, mas os números dela (350 de vida, 120 de dano, velocidade 3 e o raio na estrela) não são os do Sarck (260 de vida, sem ataque e sem velocidade). Ela foi usada como modelo do painel; os valores do Sarck não mudaram.
+
 ## v0.93.0 — Ordem da seleção sorteada
 
 - **Antes:** a ordem da seleção era sempre a mesma. O jogador (lugar `blue-2`) era o 6º a banir e o 5º a escolher, nunca o primeiro nem o último.

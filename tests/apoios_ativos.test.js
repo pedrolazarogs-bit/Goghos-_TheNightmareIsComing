@@ -98,7 +98,7 @@ const names=(s,id)=>M.activeSupports(s,id).map(c=>c.id);
 const ui=read('js/penxy/interface.js'),css=read('css/penxy-hud.css');
 assert(ui.includes('function syncSupportBadges(host,c,side)'));
 assert(ui.includes("syncSupportBadges(button,c,team==='blue'?'right':'left');"),'azul à direita, vermelho espelhado à esquerda');
-assert(ui.includes("syncSupportBadges(portrait,c,'left');"),'retrato do jogador');
+assert(ui.includes("syncSupportBadges(portrait.querySelector('.hero-apoios'),c,'left');"),'retrato do jogador (v0.94.0: ao lado da arte do painel)');
 assert(ui.includes("', apoio ativo: '+actives.map(x=>x.name).join(' e ')"),'leitor de tela anuncia o apoio ativo');
 assert(ui.includes("'Apoio ativo · '+x.name+': '+x.description"),'painel da carta descreve o apoio ativo');
 assert(ui.includes('function badgeBox(host)')&&ui.includes('shape?.layoutBox(host)'),'a camada acompanha a moldura da carta');
@@ -111,6 +111,6 @@ assert(ui.includes('new ResizeObserver(')&&ui.includes('badgeResize?.observe(hos
 for(const rule of ['.support-badges{position:absolute','.support-badges[data-side=left] .support-badge{left:11%}','@keyframes sb-entra','@keyframes sb-sai','@keyframes sb-balanca','.combat-card.dead .support-badges{display:none}','body.reduced .sb-gem'])assert(css.includes(rule),rule);
 assert(/@media\(prefers-reduced-motion:reduce\)\{\.sb-gem/.test(css),'sem animação para quem reduz movimento');
 const arena=read('arena-batalha.html');
-for(const f of ['js/penxy/battle.js?v=0.92.0','js/penxy/interface.js?v=0.92.1','css/penxy-hud.css?v=0.92.1'])assert(arena.includes(f),f);
-assert(arena.includes('Arena 4×4 · v0.93.0'));
+for(const f of ['js/penxy/battle.js?v=0.92.0','js/penxy/interface.js?v=0.94.0','css/penxy-hud.css?v=0.92.1'])assert(arena.includes(f),f);
+assert(arena.includes('Arena 4×4 · v0.94.0'));
 console.log('ok apoios ativos: ícone 3D da carta armada no personagem (Na Moleira e Escudo), um por efeito, some ao gastar; azul à direita e vermelho à esquerda');

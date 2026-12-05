@@ -87,8 +87,8 @@ async function ability(page,id,name){await page.locator('[data-battle-card="'+id
    await page.waitForFunction(b=>GoghosBattle.snapshot().cards.find(c=>c.id==='red-0').hp<b,before,{timeout:15000});
    const c=(await calls(page)).find(c=>c.tag==='elysh'),dealt=before-card(await snap(page),'red-0').hp;
    assert.equal(c.o.modo,'atk');assert.equal(c.o.valor,dealt,'Lazer Gun mostra o dano real');assert.equal(c.o.valor,100,'Elish tira 100');
-   // O retrato do jogador é a carta viva: ataque 100 (não o 80 impresso na imagem antiga).
-   assert.equal(await page.locator('#portrait.live-card .printed-attack').textContent(),'100','Retrato com o ataque atual');
+   // O painel do jogador mostra o ataque atual: 100 (não o 80 impresso na imagem antiga).
+   assert.equal(await page.locator('#inspector .stat-detail b').textContent(),'100','Painel com o ataque atual');
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   Elish · Lazer Gun: -'+dealt);
   }

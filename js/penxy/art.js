@@ -22,7 +22,9 @@ const ArenaArt=(()=>{
   const fit=text.length*size*.6>width?' textLength="'+width+'" lengthAdjust="spacingAndGlyphs"':'';
   return '<text x="'+x+'" y="'+y+'" class="'+className+'" fill="'+color+'" font-size="'+size+'" text-anchor="middle" dominant-baseline="central"'+fit+'>'+text+'</text>';
  }
- function isCritical(c){return c.hp>0 && c.hp*100<c.maxHp*15;}
+ // v0.94.0: a vida fica crítica (pisca entre vermelho e verde) abaixo de 30% da vida total (antes 15%).
+ const CRITICAL_PCT=30;
+ function isCritical(c){return c.hp>0 && c.hp*100<c.maxHp*CRITICAL_PCT;}
  function missingFraction(c){return 1-Math.max(0,Math.min(1,c.hp/c.maxHp));}
  // End the live segment at the near edge of the heart so even 1% is visible.
  const meterWidth=562;
@@ -131,5 +133,5 @@ const ArenaArt=(()=>{
    '<g class="printed-speed-badge" aria-hidden="true"><defs><linearGradient id="speed-bg-'+c.id+'" x1="0" x2="1"><stop stop-color="#ffb6dc"/><stop offset=".48" stop-color="#b9ddff"/><stop offset="1" stop-color="#d9ffbe"/></linearGradient></defs><rect x="381" y="669" width="78" height="62" rx="16" fill="url(#speed-bg-'+c.id+')" stroke="#fff8e8" stroke-width="5"/><text class="printed-speed" x="420" y="701" text-anchor="middle" dominant-baseline="central" fill="#58435f" font-size="70">'+(c.speed??'—')+'</text></g>';
   return '<svg viewBox="0 0 1536 '+(withHealth?2230:2048)+'" class="original-card" preserveAspectRatio="xMidYMax meet" aria-hidden="true">'+artwork+speed+correctedName+digits(hp,c.hp,true)+digits(attack,c.atk??'—',false)+(withHealth?healthRibbon(c):'')+'</svg>';
  }
- return Object.freeze({card,setAttack,setAttackName,emblem,setMeterState,updateHealth,isCritical,missingFraction,printedAttack:c=>entry(c).attackName,ribbon:c=>entry(c).queueArt||entry(c).face||entry(c).image});
+ return Object.freeze({card,setAttack,setAttackName,emblem,setMeterState,updateHealth,isCritical,CRITICAL_PCT,missingFraction,printedAttack:c=>entry(c).attackName,ribbon:c=>entry(c).queueArt||entry(c).face||entry(c).image});
 })();

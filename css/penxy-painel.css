@@ -1,0 +1,154 @@
+/* v0.94.0 · Painel do jogador refeito pela referência do autor.
+   Arte do personagem centralizada sobre a aura da equipe, barra de vida vermelha inclinada com o coração na ponta,
+   faixa preta do dano, gema de velocidade sobre a barra e a estrela da habilidade na ponta esquerda, com brilho branco.
+   Medidas em px do palco (1600 × 900). O painel ocupa o canto de baixo à direita: x 1130–1600, y 460–900.
+   Animações: entrada, flutuação, aura respirando, brilho na barra, tremida no golpe, brilho verde na cura e,
+   abaixo de 30% da vida, o estado crítico (barra piscando entre vermelho e verde, aura vermelha, coração acelerado). */
+
+.painel-heroi{--aura:#4652ff;--aura-2:#2a2fe0;--aura-luz:#a9b1ff;width:470px;height:440px}
+.painel-heroi[data-team=red]{--aura:#ff4357;--aura-2:#cf1430;--aura-luz:#ffb6be}
+.painel-heroi.is-critical{--aura:#ff2b45;--aura-2:#a3001d;--aura-luz:#ffb3bd}
+
+/* ── retrato: aura, brilhos, arte e ícones dos apoios ativos ── */
+.painel-heroi #portrait{inset:0;right:0;bottom:0;width:auto;height:auto;overflow:hidden;pointer-events:none}
+.painel-heroi .hero-aura{position:absolute;left:100px;top:58px;width:376px;height:316px;pointer-events:none}
+.painel-heroi .hero-aura i{position:absolute;inset:0}
+/* Nuvem de cor com borda irregular, como a aura pintada da referência. */
+.painel-heroi .hero-aura i:first-child{
+ background:
+  radial-gradient(closest-side,var(--aura) 0 55%,transparent) 2% 30%/58% 64% no-repeat,
+  radial-gradient(closest-side,var(--aura) 0 55%,transparent) 96% 18%/62% 70% no-repeat,
+  radial-gradient(closest-side,var(--aura-2) 0 50%,transparent) 30% 100%/70% 56% no-repeat,
+  radial-gradient(closest-side,var(--aura) 0 62%,transparent) 50% 52%/84% 84% no-repeat;
+ filter:blur(5px);opacity:.92;will-change:transform;animation:hero-aura-respira 3.4s ease-in-out infinite}
+.painel-heroi .hero-aura i:last-child{
+ inset:10% 12%;border-radius:50%;
+ background:conic-gradient(from 0deg,transparent 0 6%,var(--aura-luz) 14%,transparent 24% 50%,var(--aura-luz) 64%,transparent 76%);
+ -webkit-mask:radial-gradient(closest-side,#000 35%,transparent);mask:radial-gradient(closest-side,#000 35%,transparent);
+ opacity:.45;will-change:transform;animation:hero-aura-gira 9s linear infinite}
+.painel-heroi .hero-brilhos{position:absolute;left:120px;top:80px;width:340px;height:300px;pointer-events:none}
+.painel-heroi .hero-brilhos i{position:absolute;bottom:12%;left:calc(8% + var(--k) * 13%);width:11px;height:11px;opacity:0;
+ background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+ filter:drop-shadow(0 0 4px var(--aura-luz));animation:hero-sobe 3.9s ease-in infinite;animation-delay:calc(var(--k) * -.57s)}
+.painel-heroi .hero-arte{position:absolute;inset:0;pointer-events:none}
+.painel-heroi .hero-corpo{position:absolute;inset:0}
+/* Abaixo da barra (y 812 do palco) o corpo fica mais apagado, para o nome e o Detalhes continuarem legíveis.
+   A máscara e o brilho ficam na própria imagem: ela flutua numa camada própria, sem redesenhar o painel a cada quadro.
+   O topo da imagem fica em 900 - b - h, então o fim da barra fica h + b - 88 px abaixo dele; o apagado vai de 12 px
+   acima desse ponto até 48 px abaixo. */
+.painel-heroi #portrait .hero-img{position:absolute;left:auto;top:auto;right:var(--r,0px);bottom:var(--b,0px);width:auto;height:var(--h,400px);max-width:none;
+ object-fit:fill;filter:drop-shadow(0 5px 0 #0008) drop-shadow(0 0 12px color-mix(in srgb,var(--aura) 60%,transparent));transform-origin:50% 100%;
+ -webkit-mask:linear-gradient(#000 0 calc(var(--h) + var(--b) - 100px),#0005 calc(var(--h) + var(--b) - 40px));mask:linear-gradient(#000 0 calc(var(--h) + var(--b) - 100px),#0005 calc(var(--h) + var(--b) - 40px));
+ will-change:transform;animation:hero-flutua 4.4s ease-in-out infinite;user-select:none}
+.painel-heroi .solto .hero-img{animation-name:hero-flutua-solto!important}
+/* Sem recorte: a janela da arte da carta virgem, com contorno preto e filete claro. */
+.painel-heroi .hero-janela{--corte:polygon(12% 0,100% 0,100% 90%,88% 100%,0 100%,0 10%);position:absolute;left:176px;top:40px;width:236px;height:266px;
+ clip-path:var(--corte);background:#0b0a12;rotate:3deg;will-change:transform;animation:hero-flutua 4.4s ease-in-out infinite}
+.painel-heroi .hero-janela::before{content:'';position:absolute;inset:6px;clip-path:var(--corte);background:#fff4e2}
+.painel-heroi .hero-janela-arte{position:absolute;inset:10px;clip-path:var(--corte);background-repeat:no-repeat;background-color:#2a2440}
+.painel-heroi .hero-janela::after{content:'';position:absolute;top:0;bottom:0;left:-70%;width:60%;
+ background:linear-gradient(105deg,transparent 20%,#ffffff5c 50%,transparent 80%);transform:translateX(-10%);animation:hero-reflexo 5.6s ease-in-out infinite}
+.painel-heroi .hero-vazio{position:absolute;left:240px;top:120px;font-size:90px;font-weight:400;color:#fff;-webkit-text-stroke:6px #15121f;paint-order:stroke fill}
+/* Ícones dos apoios ativos: à esquerda da arte, acima da barra. */
+.painel-heroi .hero-apoios{position:absolute;left:120px;top:70px;width:250px;height:300px;pointer-events:none}
+
+/* ── painel: barra de vida, faixa do dano, nome e Detalhes ── */
+.painel-heroi .inspector-sheet{left:0;right:0;bottom:0;width:auto;height:200px;background:none;clip-path:none;isolation:isolate;pointer-events:none}
+.painel-heroi .inspector-sheet::before,.painel-heroi .inspector-sheet::after{content:'';position:absolute;inset:0;
+ clip-path:polygon(90px 24px,470px 70px,470px 200px,351px 200px,322px 126px,145px 126px)}
+.painel-heroi .inspector-sheet::before{z-index:-1;background:linear-gradient(#17151f,#08070c 40%)}
+.painel-heroi .inspector-sheet::after{z-index:-2;background:#0007;translate:0 6px}
+.painel-heroi .inspector-sheet:empty::before,.painel-heroi .inspector-sheet:empty::after{display:none}
+.painel-heroi .stat-life{left:106px;top:34px;width:354px;height:80px;--ribbon:polygon(0 0,100% 46%,100% 100%,14% 100%)}
+.painel-heroi .stat-life::before{inset:0 48px 0 0;background:#3a1822}
+.painel-heroi .stat-life i,.painel-heroi .stat-life .damage-trail{inset:0 48px 0 0}
+.painel-heroi .stat-life i::before{background:linear-gradient(176deg,#ff6b78 0 9%,#ec2b43 10% 60%,#be1832 61%)}
+.painel-heroi .stat-life .damage-trail::before{background:#ffc24d}
+.painel-heroi .stat-life.life-critical i::before{background:linear-gradient(176deg,color-mix(in srgb,currentColor 55%,#fff) 0 9%,currentColor 10% 60%,color-mix(in srgb,currentColor 68%,#1a0710) 61%)}
+.painel-heroi .stat-life::after{display:block;content:'';position:absolute;inset:0 48px 0 0;z-index:1;clip-path:var(--ribbon);pointer-events:none;
+ background:linear-gradient(100deg,transparent 42%,#ffffff8c 50%,transparent 58%) 0 0/260% 100% no-repeat;animation:hero-brilho-barra 4.6s ease-in-out infinite}
+.painel-heroi .stat-life strong{right:88px;top:0;font-size:54px;line-height:80px;letter-spacing:1px}
+.painel-heroi .stat-life small{right:90px;bottom:3px;font-size:11px;opacity:.85}
+.painel-heroi .stat-life img{right:-2px;top:1px;height:78px;transform-origin:50% 55%;filter:drop-shadow(0 4px 0 #0009)}
+.painel-heroi .stat-def{display:none}
+.painel-heroi .stat-detail{right:16px;top:132px;height:58px;gap:6px}
+.painel-heroi .stat-detail b{font-size:46px}
+.painel-heroi .stat-detail img{height:34px;filter:drop-shadow(0 0 1.5px #cfd0de)}
+.painel-heroi .stat-detail span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.painel-heroi .inspector-sheet h2{left:160px;top:131px;max-width:168px;font-size:30px;white-space:nowrap}
+.painel-heroi .inspector-sheet h2.nome-longo{font-size:22px;top:137px}
+.painel-heroi #inspect-selected{left:160px;top:167px;pointer-events:auto}
+/* Gema de velocidade: estrela de quatro pontas holográfica sobre a barra. */
+.painel-heroi .stat-speed{--estrela:polygon(50% 0,56% 22%,68% 32%,78% 44%,100% 50%,78% 56%,68% 68%,56% 78%,50% 100%,44% 78%,32% 68%,22% 56%,0 50%,22% 44%,32% 32%,44% 22%);
+ position:absolute;left:210px;top:2px;width:66px;height:66px;z-index:4;display:grid;place-items:center;pointer-events:none;
+ filter:drop-shadow(0 3px 0 #000b) drop-shadow(0 0 7px #ffffff70)}
+.painel-heroi .stat-speed[hidden]{display:none}
+.painel-heroi .stat-speed::before,.painel-heroi .stat-speed::after{content:'';position:absolute;inset:0;clip-path:var(--estrela)}
+.painel-heroi .stat-speed::before{background:#09080e}
+.painel-heroi .stat-speed::after{inset:6px;background:radial-gradient(circle,#fff 0 16%,#ffffff00 58%),conic-gradient(from 20deg,#ff8fd8,#7fdcff,#9dff8a,#ffe86b,#c99bff,#ff8fd8);
+ animation:hero-holo 4s linear infinite}
+.painel-heroi .stat-speed b{position:relative;z-index:1;margin-top:1px;font-size:21px;font-weight:400;line-height:1;color:#fff;-webkit-text-stroke:4px #1d1830;paint-order:stroke fill}
+
+/* ── estrela da habilidade na ponta esquerda da barra, com o brilho branco atrás ── */
+.single-player-arena .action-slots [data-slot=ability]{left:1140px;top:730px;width:128px;height:128px;isolation:isolate}
+.single-player-arena .action-slots [data-slot=ability]::before{content:'';position:absolute;left:-24%;top:-20%;width:112%;height:106%;z-index:-1;pointer-events:none;
+ background:radial-gradient(closest-side,#fff 0 30%,#ffffffa8 58%,transparent) 0 0/76% 80% no-repeat,radial-gradient(closest-side,#fff 0 34%,#ffffff90 60%,transparent) 100% 70%/80% 76% no-repeat;
+ filter:blur(3px);animation:hero-nuvem 3.8s ease-in-out infinite}
+
+/* ── entrada ── */
+.painel-heroi.hero-entra .hero-arte{animation:hero-surge .66s cubic-bezier(.2,1.25,.4,1) both}
+.painel-heroi.hero-entra .hero-aura{animation:hero-aura-entra .75s cubic-bezier(.2,1,.3,1) both}
+.painel-heroi.hero-entra .stat-speed{animation:hero-pop .55s cubic-bezier(.2,1.3,.4,1) .32s both}
+
+/* ── estado crítico (menos de 30% da vida) e derrota ── */
+.painel-heroi.is-critical .hero-aura i:first-child{animation-duration:1.1s}
+.painel-heroi.is-critical .hero-corpo::before{content:'';position:absolute;left:150px;top:70px;width:320px;height:300px;
+ background:radial-gradient(closest-side,#ff2b45b0,#ff2b4540 60%,transparent);will-change:opacity;animation:hero-alerta 1.1s ease-in-out infinite}
+.painel-heroi.is-critical .stat-life img{animation-duration:.62s}
+/* A parte que ainda tem vida fica junto do coração (atrás do número): a barra inteira acompanha o pisca vermelho/verde. */
+.painel-heroi .stat-life.life-critical{animation:hero-barra-critica .85s ease-in-out infinite alternate}
+.painel-heroi .stat-life.life-critical::before{animation:hero-vazio-critico .85s ease-in-out infinite alternate}
+.painel-heroi.is-down .hero-corpo{filter:grayscale(1) brightness(.62);animation:none}
+.painel-heroi.is-down .hero-corpo::before{display:none}
+.painel-heroi.is-down .hero-aura{opacity:.18}
+.painel-heroi.is-down .hero-brilhos{display:none}
+
+/* ── golpe e cura (pulso curto; vem depois do crítico para ganhar dele) ── */
+.painel-heroi.hero-dano .hero-corpo{animation:hero-treme .46s ease-out,hero-flash-dano .5s ease-out}
+.painel-heroi.hero-dano .stat-life{animation:hero-barra-treme .42s ease-out}
+.painel-heroi.hero-cura .hero-corpo{animation:hero-cura-brilho .76s ease-out}
+.painel-heroi.hero-cura .stat-life{animation:hero-barra-cura .76s ease-out}
+
+@keyframes hero-aura-respira{50%{transform:scale(1.05);opacity:1}}
+@keyframes hero-aura-gira{to{transform:rotate(360deg)}}
+@keyframes hero-aura-entra{from{opacity:0;transform:scale(.35)}}
+@keyframes hero-sobe{0%{opacity:0;transform:translate(0,0) scale(.35)}18%{opacity:1}100%{opacity:0;transform:translate(calc((var(--k) - 3) * 6px),-190px) scale(1) rotate(90deg)}}
+@keyframes hero-flutua{50%{transform:translateY(-6px)}}
+@keyframes hero-flutua-solto{50%{transform:translateY(-12px) rotate(-1.5deg)}}
+@keyframes hero-reflexo{0%,55%{transform:translateX(-10%)}100%{transform:translateX(340%)}}
+@keyframes hero-brilho-barra{0%,50%{background-position:100% 0}100%{background-position:0 0}}
+@keyframes hero-holo{to{filter:hue-rotate(360deg)}}
+@keyframes hero-nuvem{50%{transform:scale(1.07) translate(3px,-3px);opacity:.82}}
+@keyframes hero-surge{from{opacity:0;transform:translateY(48px) scale(.9)}55%{opacity:1}}
+@keyframes hero-pop{from{opacity:0;transform:scale(.2) rotate(-90deg)}70%{opacity:1;transform:scale(1.16) rotate(8deg)}}
+@keyframes hero-alerta{from{opacity:.25}50%{opacity:1}to{opacity:.25}}
+@keyframes hero-treme{0%,100%{transform:none}14%{transform:translate(-9px,2px) rotate(-2deg)}30%{transform:translate(8px,-2px) rotate(1.6deg)}46%{transform:translate(-5px,1px) rotate(-1deg)}62%{transform:translate(4px,0)}80%{transform:translate(-2px,0)}}
+@keyframes hero-flash-dano{0%{filter:none}12%{filter:brightness(2.4) saturate(0)}30%{filter:sepia(1) saturate(7) hue-rotate(-38deg) brightness(1.05)}100%{filter:none}}
+@keyframes hero-barra-treme{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes hero-cura-brilho{0%,100%{filter:none}35%{filter:brightness(1.35) drop-shadow(0 0 14px #7dff9a) drop-shadow(0 0 4px #d7ffe0)}}
+@keyframes hero-barra-cura{35%{filter:drop-shadow(0 0 10px #6dff8f) brightness(1.2)}}
+@keyframes hero-barra-critica{from{filter:drop-shadow(0 0 9px #ff384ccc)}to{filter:drop-shadow(0 0 9px #48ec78cc)}}
+@keyframes hero-vazio-critico{from{background:#5a1420}to{background:#15452a}}
+
+/* ── sem movimento para quem reduz efeitos ── */
+body.reduced .painel-heroi .hero-arte,body.reduced .painel-heroi .hero-corpo,body.reduced .painel-heroi .hero-corpo::before,body.reduced .painel-heroi .hero-img,body.reduced .painel-heroi .hero-janela,
+body.reduced .painel-heroi .hero-janela::after,body.reduced .painel-heroi .hero-aura,body.reduced .painel-heroi .hero-aura i,body.reduced .painel-heroi .stat-speed,
+body.reduced .painel-heroi .stat-speed::after,body.reduced .painel-heroi .stat-life,body.reduced .painel-heroi .stat-life::before,body.reduced .painel-heroi .stat-life::after,body.reduced .painel-heroi .stat-life img,
+body.reduced .single-player-arena .action-slots [data-slot=ability]::before,body.reduced.single-player-arena .action-slots [data-slot=ability]::before{animation:none!important}
+body.reduced .painel-heroi .hero-brilhos{display:none}
+@media(prefers-reduced-motion:reduce){
+ .painel-heroi .hero-arte,.painel-heroi .hero-corpo,.painel-heroi .hero-corpo::before,.painel-heroi .hero-img,.painel-heroi .hero-janela,.painel-heroi .hero-janela::after,.painel-heroi .hero-aura,
+ .painel-heroi .hero-aura i,.painel-heroi .stat-speed,.painel-heroi .stat-speed::after,.painel-heroi .stat-life,.painel-heroi .stat-life::before,.painel-heroi .stat-life::after,.painel-heroi .stat-life img,
+ .single-player-arena .action-slots [data-slot=ability]::before{animation:none!important}
+ .painel-heroi .hero-brilhos{display:none}
+}

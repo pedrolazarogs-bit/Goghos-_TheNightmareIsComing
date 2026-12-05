@@ -575,7 +575,7 @@ function drawInfo(){
 function closeInfo(){inspectedId=null;drawInfo();}
 $('close-info').onclick=closeInfo;
 let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const now=()=>performance.now(),art=c=>(c.name==='Penxy'?'assets/arena/penxy.webp':M.profile(c).portrait||M.profile(c).image),teamName=t=>t==='blue'?'Azul':'Vermelho';
+const now=()=>performance.now(),teamName=t=>t==='blue'?'Azul':'Vermelho';
 const bookMarks=new Map();
 const player=()=>state.cards.find(c=>c.id===state.playerId);
 // Modo de 2 jogadores (v0.81.0): duas pessoas revezam na mesma tela, cada uma com o próprio personagem; os demais são bots.
@@ -937,22 +937,75 @@ function abilityText(c){
  if(c.name==='Penxy')return 'Garra Fantasma · 140 de ataque. Assombração leva um rival à mente de Penxy. Os dois alternam ataques e o rival recebe −1 VEL até a saída. Penxy pode usar Assombração novamente assim que sair.';
  return 'Ataque impresso: '+ArenaArt.printedAttack(c)+'. As regras de ativação da habilidade ainda aguardam definição.';
 }
+// v0.94.0: painel do jogador refeito pela referência — arte centralizada sobre a aura da equipe, barra de vida vermelha
+// inclinada com o coração, faixa preta do dano, gema de velocidade e a estrela da habilidade na ponta da barra.
+// Recorte (sem fundo) quando existe. --h é a altura da arte, --r e --b afastam da borda direita e de baixo (px do palco);
+// as artes cortadas na lateral encostam na borda da tela, então o corte não aparece.
+const HERO_CUTOUTS=Object.freeze({
+ Penxy:{src:'assets/estatisticas-v090/penxy.webp',h:290,r:56,b:104,solto:true},
+ Sarck:{src:'assets/menu-v036/character-2.webp',h:370,r:6,b:-34},
+ Unicorn:{src:'assets/menu-v036/character-0.webp',h:350,r:0,b:-14},
+ Sam:{src:'assets/menu-v036/character-1.webp',h:340,r:0,b:18},
+ Nully:{src:'assets/menu-v036/character-3.webp',h:280,r:0,b:22},
+ Mike:{src:'assets/menu-v036/character-4.webp',h:360,r:0,b:-30},
+ Eletric:{src:'assets/modos-v089/eletric.webp',h:320,r:0,b:30},
+ Petra:{src:'assets/modos-v089/petra.webp',h:360,r:0,b:14},
+ Chama:{src:'assets/modos-v089/chama.webp',h:310,r:50,b:70,solto:true}
+});
+// Sem recorte: a janela da arte da carta virgem (sem os números impressos). Carta antiga (1536 × 2048) para quem não tem virgem.
+const HERO_WINDOWS=Object.freeze({virgem:{w:960,h:1280,x:318,y:198,s:444},antiga:{w:1536,h:2048,x:540,y:290,s:680}});
+function heroArt(c){
+ const cut=HERO_CUTOUTS[c.name];
+ if(cut)return {kind:'recorte',...cut};
+ const profile=M.profile(c),src=profile.face||profile.image;
+ if(!src)return {kind:'vazio'};
+ const win=HERO_WINDOWS[profile.face?'virgem':'antiga'];
+ // Recorte da janela em % do fundo: tamanho = largura da carta / lado da janela; posição = deslocamento / sobra.
+ const pct=v=>(+v.toFixed(2))+'%';
+ return {kind:'janela',src,size:pct(win.w/win.s*100),x:pct(win.x/(win.w-win.s)*100),y:pct(win.y/(win.h-win.s)*100)};
+}
+function heroMarkup(c){
+ const a=heroArt(c),name=escape(c.name);
+ const sparks=Array.from({length:7},(_,i)=>'<i style="--k:'+i+'"></i>').join('');
+ let figure='<strong class="hero-vazio">?</strong>';
+ if(a.kind==='recorte')figure='<img class="hero-img" src="'+a.src+'" alt="'+name+'" draggable="false" style="--h:'+a.h+'px;--r:'+a.r+'px;--b:'+a.b+'px">';
+ if(a.kind==='janela')figure='<span class="hero-janela" role="img" aria-label="'+name+'"><span class="hero-janela-arte" style="background-image:url(\''+a.src+'\');background-size:'+a.size+' auto;background-position:'+a.x+' '+a.y+'"></span></span>';
+ return '<span class="hero-aura" aria-hidden="true"><i></i><i></i></span><span class="hero-brilhos" aria-hidden="true">'+sparks+'</span>'+
+  // Três camadas, uma animação cada: entrada (hero-arte), golpe/cura (hero-corpo) e flutuação (a arte).
+  '<span class="hero-arte'+(a.solto?' solto':'')+'"><span class="hero-corpo">'+figure+'</span></span><span class="hero-apoios"></span>';
+}
+// Golpe ou cura no personagem do jogador: um pulso curto no painel (tremida vermelha ou brilho verde).
+function heroPulse(root,kind){
+ if(!fullEffects())return;
+ root.classList.remove('hero-dano','hero-cura');void root.offsetWidth;root.classList.add(kind);
+ clearTimeout(root._heroPulse);root._heroPulse=setTimeout(()=>root.classList.remove(kind),760);
+}
+// O número da vida corre até o valor novo (sem animação, troca na hora).
+function heroCount(el,to){
+ const from=Number(el.dataset.n);el.dataset.n=to;cancelAnimationFrame(el._heroCount);
+ if(!fullEffects()||!Number.isFinite(from)||from===to){el.textContent=to;return;}
+ const start=performance.now(),span=Math.min(620,260+Math.abs(to-from)*1.5);
+ const step=t=>{const k=Math.min(1,(t-start)/span),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(to-from)*e);if(k<1)el._heroCount=requestAnimationFrame(step);};
+ el._heroCount=requestAnimationFrame(step);
+}
 function updateInspector(){
- const c=player(),panel=$('inspector'),portrait=$('portrait');
+ const c=player(),panel=$('inspector'),portrait=$('portrait'),inspectorRoot=portrait.closest('.character-inspector')||portrait;
  const ability=document.querySelector('[data-slot=ability]');
  ability.disabled=!c;
  if(!c){
-  panel.replaceChildren();portrait.replaceChildren();delete panel.dataset.owner;
+  panel.replaceChildren();portrait.replaceChildren();delete panel.dataset.owner;delete portrait.dataset.hp;
+  inspectorRoot.classList.remove('is-critical','is-down','hero-dano','hero-cura');
   ability.replaceChildren();return;
  }
  if(panel.dataset.owner!==c.name){
   panel.dataset.owner=c.name;
-  portrait.classList.toggle('penxy-portrait',c.name==='Penxy'||!M.profile(c).portrait);
-  // v0.80.0: com carta virgem, o retrato é a carta viva (valores atuais), não a imagem antiga com números impressos.
-  const live=c.name!=='Penxy'&&!M.profile(c).portrait&&M.profile(c).face;
-  portrait.classList.toggle('live-card',!!live);
-  portrait.innerHTML=live?ArenaArt.card(c,false):art(c)?'<img src="'+art(c)+'" alt="'+escape(c.name)+'">':'<strong>?</strong>';
-  panel.innerHTML='<h2>'+escape(c.name)+'</h2><div class="stat-life"><span class="damage-trail" aria-hidden="true"></span><i></i><strong></strong><small>PV</small><img src="'+('assets/player-panel-v048/heart.png')+'" alt="Vida"></div><div class="stat-def" aria-hidden="true"></div><div class="stat-detail"><b></b><img src="'+('assets/player-panel-v048/damage.png')+'" alt="Dano"><span>ATK</span></div><button id="inspect-selected">Detalhes</button>';
+  // v0.94.0: arte centralizada sobre a aura (recorte ou janela da carta virgem), sem os números impressos da carta.
+  const hero=heroArt(c);
+  portrait.className='hero-portrait';portrait.dataset.arte=hero.kind;portrait.dataset.team=c.team;
+  portrait.innerHTML=heroMarkup(c);delete portrait.dataset.hp;
+  inspectorRoot.dataset.team=c.team;inspectorRoot.classList.remove('hero-dano','hero-cura');
+  inspectorRoot.classList.remove('hero-entra');void inspectorRoot.offsetWidth;inspectorRoot.classList.add('hero-entra');
+  panel.innerHTML='<h2'+(c.name.length>9?' class="nome-longo"':'')+'>'+escape(c.name)+'</h2><div class="stat-life"><span class="damage-trail" aria-hidden="true"></span><i></i><strong></strong><small>PV</small><img src="'+('assets/player-panel-v048/heart.png')+'" alt="Vida"></div><div class="stat-def" aria-hidden="true"></div><div class="stat-speed" role="img"><b></b></div><div class="stat-detail"><b></b><img src="'+('assets/player-panel-v048/damage.png')+'" alt="Dano"><span>ATK</span></div><button id="inspect-selected">Detalhes</button>';
   $('inspect-selected').addEventListener('click',()=>inspect(player().id));
   ability.innerHTML=ArenaArt.emblem(c)+'<span>HABILIDADE</span>';
   ability.setAttribute('aria-label','Habilidade de '+c.name);
@@ -970,12 +1023,19 @@ function updateInspector(){
  }
  const life=panel.querySelector('.stat-life');
  if(ArenaArt.setMeterState(life,c))life.style.setProperty('--missing-hp',(100*ArenaArt.missingFraction(c))+'%');
- panel.querySelector('.stat-life strong').textContent=c.hp;
+ heroCount(panel.querySelector('.stat-life strong'),c.hp);
+ // Golpe (vida caiu) ou cura (vida subiu) no mesmo personagem: pulso no painel. Abaixo de 30%: estado crítico.
+ const before=Number(portrait.dataset.hp);
+ if(portrait.dataset.hp!==undefined&&before!==c.hp)heroPulse(inspectorRoot,c.hp<before?'hero-dano':'hero-cura');
+ portrait.dataset.hp=c.hp;
+ inspectorRoot.classList.toggle('is-critical',ArenaArt.isCritical(c));
+ inspectorRoot.classList.toggle('is-down',c.hp<=0);
  panel.querySelector('.stat-detail b').textContent=c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':M.attackPower(state,c)??'—';
- if(portrait.classList.contains('live-card')){const power=M.attackPower(state,c),mana=portrait.querySelector('.printed-mana'),speed=portrait.querySelector('.printed-speed');
-  ArenaArt.setAttack(portrait,c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':power===null?'—':c.hits>1&&power===c.atk?c.baseAtk+'×'+c.hits:power);
-  if(mana)mana.textContent=c.mana;if(speed)speed.textContent=M.effectiveSpeed(c)??'—';}
- syncSupportBadges(portrait,c,'left');
+ // Gema de velocidade: a velocidade atual (com bônus e lentidão); some para quem não tem velocidade.
+ const speed=M.effectiveSpeed(c),gem=panel.querySelector('.stat-speed');
+ gem.hidden=speed===null||speed===undefined;gem.querySelector('b').textContent=speed??'';
+ gem.setAttribute('aria-label','Velocidade '+(speed??'—'));
+ syncSupportBadges(portrait.querySelector('.hero-apoios'),c,'left');
  for(const el of document.querySelectorAll('[data-battle-card]'))el.classList.toggle('is-selected',el.dataset.battleCard===selected);
 }
 function inspect(id){

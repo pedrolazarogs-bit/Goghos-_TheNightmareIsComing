@@ -18,6 +18,7 @@ assert(ui.includes('GoghosFx.sound={get enabled()'),'Som do Mike segue a arena')
 // Divisão do dano entre os golpes (o resto no último).
 const fishDamages=new Function(ui.match(/function fishDamages\(total,hits\)\{[\s\S]*?\n\}/)[0]+';return fishDamages;')();
 assert.deepEqual(fishDamages(90,2),[45,45]);assert.deepEqual(fishDamages(90,4),[22,22,22,24]);assert.equal(fishDamages(0,2),null);
-// Retrato do jogador: carta viva (sem os números antigos impressos na imagem).
-assert(ui.includes("portrait.classList.toggle('live-card',!!live)"));
-console.log('PASS v0.80.0: Mike v0.4.0, DD-X (Fish e Cardume com dano real) e Elish (Lazer Gun e cura) ligados à arena; retrato com a carta viva.');
+// Retrato do jogador: sem os números antigos impressos na imagem. v0.94.0: em vez da carta viva, a arte do personagem
+// (recorte ou a janela da arte da carta virgem); os valores atuais ficam no painel (vida, dano e velocidade).
+assert(ui.includes('function heroArt(c)')&&!ui.includes("portrait.classList.toggle('live-card'"));
+console.log('PASS v0.80.0: Mike v0.4.0, DD-X (Fish e Cardume com dano real) e Elish (Lazer Gun e cura) ligados à arena; retrato sem os números impressos.');

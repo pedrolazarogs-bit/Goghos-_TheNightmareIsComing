@@ -21,7 +21,7 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   await page.getByRole('button',{name:'Iniciar batalha'}).click();
   const ability=page.locator('[data-slot=ability]');
   const ready=()=>page.waitForFunction(()=>!GoghosBattle.snapshot().busy);
-  assert.equal(await page.locator('#portrait img').getAttribute('src'),'assets/arena/penxy.webp');
+  assert.equal(await page.locator('#portrait .hero-img').getAttribute('src'),'assets/estatisticas-v090/penxy.webp');
   assert.equal(await page.locator('#support-free').textContent(),'3/3');
   assert.equal(await page.locator('#support-hand button').count(),3);
   assert.equal(await page.locator('[data-controller=player] .card-health text').textContent(),'230');
