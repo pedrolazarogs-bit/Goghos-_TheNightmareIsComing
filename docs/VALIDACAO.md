@@ -31,6 +31,13 @@
   - **Correção:** `go()` guarda a marcação, e o apoio aberto, ao começar.
   - **Teste de unidade:** confere esse trecho.
   - **No navegador:** 10 seleções de 2 jogadores em times separados passaram. Em 2 delas o Jogador 2 bania primeiro, e a marcação continuou até o banimento.
+- **No pacote** `downloads/arena-original-v0.99.0.zip` refeito com a correção, extraído e servido como `batalha.html`:
+  - Na bateria, passaram `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-deuses` e `check-apoios-ativos`.
+  - Dois falharam por tempo, fora da seleção:
+    - `check-modos`, num instante com 3 extras na tela de modos durante a troca acelerada (250 ms). Esta versão não muda essa tela.
+    - `check-dois-jogadores`, no botão ATACAR, na batalha do mesmo time, depois de passar pelas duas seleções. É a oscilação já registrada em versões anteriores.
+  - Rodando sozinhos em seguida, os dois passaram.
+- **Seta de voltar no pacote:** "← Menu" na seleção e na batalha vindo do menu, na fonte do jogo (as asserções do `check-menu-only`, que não roda aqui porque falta o `pngjs`).
 
 # v0.98.0
 
