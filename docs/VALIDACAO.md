@@ -1,3 +1,23 @@
+# v0.96.0
+
+- `node tests/selecao_tela.test.js` (atualizado):
+  - VS: a arte do autor existe em `assets/selecao-v096/vs.png` e é usada no `:before` do VS, com as cores girando (`hue-rotate`) e o brilho mascarado pelas letras; o VS desenhado em CSS saiu.
+  - Apoio parceiro: Sam → Brisa, Sheriff → Escudo Volátil, Nully → Na Moleira (referência); Cavaleiro (Tank) e Chama (Mago) → Escudo Volátil, Jonh (Fighter) e Mike (Destroyer) → Na Moleira, Penxy (Assassin) → Papakill, Elish (Suporte) → Bandeide. Toda classe recebe um apoio que já funciona na batalha. A Brisa traz o nome e o texto da carta (+30); a gema é o `<img>` do ícone da carta; os ícones usados existem; os detalhes mostram o apoio parceiro; a gema de velocidade saiu.
+  - Recortes: os 9 nomes, os arquivos existem, o salto não acontece com movimento reduzido.
+  - Troféus do perfil: sem perfil → nada; perfil sem partidas → nada; 6 partidas e 137 troféus → 137; 0 troféus com partidas → 0; armazenamento bloqueado → nada. Só na fita do dono do perfil (o jogador ou o Jogador 1).
+  - Fragmento Primordial nos deuses, estrela do menu nas faíscas, trilha do menu na seleção, as animações novas (`sel-vs-brilho`, `sel-gema-brilho`, `sel-salto`), as chaves v0.96.0 de `selecao.css` e `tela.js` e o pacote com `menu.mp3` e `selecao-v096`.
+- `node scripts/check-selecao-tela-browser.js` (atualizado), na arena:
+  - VS no centro com a arte do autor (233 px de largura carregados), o texto "VS" mantido para leitores de tela; trilha do menu como contexto da música; o Fragmento Primordial na faixa dos deuses; sem perfil, sem troféus.
+  - Com um perfil salvo (137 troféus): a fita mostra "Jogador" e os 137 troféus.
+  - O jogador escolhe alguém com recorte: o recorte salta exatamente sobre a vaga dele, maior que a vaga, e some sozinho.
+  - Equipes prontas: as 8 gemas são ícones de `assets/supports-v051/*-icon.png`, todos carregados.
+  - Movimento reduzido: sem salto e sem animações.
+  - A grade passou a ser conferida pela posição de layout (o salto da faixa olhada pelo bot fazia a conferência oscilar).
+- Chaves e título v0.96.0 em `v081`, `modos`, `apoios_ativos` e `painel_jogador`.
+- Testes de unidade: todos da cadeia passam, menos os cinco que já falhavam antes (`battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`).
+- Passaram no repositório: `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos` e `check-modos`.
+- Pacote `downloads/arena-original-v0.96.0.zip` (leva a arte do VS e a música do menu) extraído e servido como `batalha.html`: passaram `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-modos`, `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-dois-jogadores` e `check-deuses`, todos numa mesma bateria.
+
 # v0.95.0
 
 - `node tests/selecao_tela.test.js` (novo):

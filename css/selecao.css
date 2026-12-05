@@ -12,7 +12,7 @@
 }
 .sel :is(h1,h2,p,dl,dd){margin:0;font-weight:400}
 .sel button{font:inherit;color:inherit}
-.sel :is(.sel-title,.sel-phase,.sel-team-name,.sel-seat-name,.sel-leader-tag,.sel-stamp,.sel-name,.sel-ordem,.sel-timer,.sel-carimbo,.sel-nome,.sel-gema b){paint-order:stroke fill}
+.sel :is(.sel-title,.sel-phase,.sel-team-name,.sel-seat-name,.sel-leader-tag,.sel-stamp,.sel-name,.sel-ordem,.sel-timer,.sel-carimbo,.sel-nome){paint-order:stroke fill}
 .sel-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* Fundo: céu da referência, nuvens no horizonte andando devagar, névoa clara e o chão xadrez pixelado. */
@@ -32,7 +32,7 @@
 .sel-logo-brilho{position:absolute;inset:0;overflow:hidden;-webkit-mask:url('../assets/menu-v036/logo.webp') center/contain no-repeat;mask:url('../assets/menu-v036/logo.webp') center/contain no-repeat}
 .sel-logo-brilho:before{content:'';position:absolute;top:-20%;bottom:-20%;left:0;width:34%;background:linear-gradient(100deg,#fff0,#fffc 50%,#fff0);transform:translateX(-120%) skewX(-18deg);animation:sel-logo-luz 4.2s ease-in-out 1.6s infinite}
 .sel-brilhos{position:absolute;inset:0;z-index:2;pointer-events:none}
-.sel-brilhos i{position:absolute;width:16px;height:16px;margin:-8px;scale:var(--s);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);background:#fff;filter:drop-shadow(0 0 4px #fff);animation:sel-pisca 2.6s ease-in-out var(--a) infinite}
+.sel-brilhos i{position:absolute;width:24px;height:26px;margin:-13px -12px;scale:var(--s);background:url('../assets/menu-v036/star.webp') center/contain no-repeat;filter:drop-shadow(0 0 5px #fff);animation:sel-pisca 2.6s ease-in-out var(--a) infinite}
 
 /* Líderes nos cantos superiores, com a aba LIDER. */
 .sel-leader{position:absolute;top:100px;width:462px;height:104px;z-index:3}
@@ -60,14 +60,9 @@
 .sel-vazio{position:absolute;left:50%;top:50%;z-index:1;transform:translate(-50%,-52%);font:900 80px/1 'Arial Black','Segoe UI Black','Helvetica Neue',system-ui,sans-serif;color:#fff;text-shadow:0 4px 0 #0008}
 .sel-slot:is(.filled,.is-preview,.ban-flash) .sel-vazio{opacity:0}
 .sel-conteudo{position:absolute;inset:0;z-index:2}
-.sel-gema{position:absolute;left:var(--gx);top:50%;width:52px;height:64px;margin-top:-32px;display:grid;justify-items:center;align-content:center;padding-top:2px;box-sizing:border-box;
- clip-path:polygon(50% 0,100% 44%,50% 100%,0 44%);background:linear-gradient(152deg,var(--g1) 0 47%,var(--g2) 47%);filter:drop-shadow(0 2px 0 #0007)}
-.sel-gema[data-vel=rapida]{--g1:#86ffc0;--g2:#37d696}
-.sel-gema[data-vel=media]{--g1:#a0e8ff;--g2:#6c97ff}
-.sel-gema[data-vel=lenta]{--g1:#dcbcff;--g2:#9763ff}
-.sel-gema[data-vel=nula]{--g1:#cfd0dc;--g2:#878aa0}
-.sel-gema svg{width:20px;height:20px;fill:#fff;filter:drop-shadow(0 1px 0 #0003)}
-.sel-gema b{font-size:15px;font-weight:400;line-height:1;color:#fff;-webkit-text-stroke:2px #0005}
+/* v0.96.0: a gema é o ícone da carta de apoio parceira (assets/supports-v051), com um brilho que respira. */
+.sel-gema{position:absolute;left:calc(var(--gx) - 7px);top:50%;width:66px;height:66px;margin-top:-33px;filter:drop-shadow(0 2px 0 #0009) drop-shadow(0 0 5px #fff5);animation:sel-gema-brilho 3.2s ease-in-out infinite}
+.sel-gema img{display:block;width:100%;height:100%;object-fit:contain}
 .sel-estrela{position:absolute;left:var(--ex);top:50%;width:var(--es);height:var(--es);margin-top:calc(var(--es) / -2);object-fit:contain;filter:drop-shadow(0 3px 2px #000a)}
 .sel-estrela.sem-icone{display:grid;place-items:center;font-size:60px;color:#f7d68a}
 .sel-arte{position:absolute;top:0;bottom:0;left:var(--ax);right:0;overflow:hidden;clip-path:polygon(28px 0,100% 0,100% 100%,0 100%)}
@@ -86,6 +81,9 @@
 .sel-slot[data-team=red]:not(.filled):not(.is-preview) .sel-seat-name{right:64px}
 .sel-slot[data-team=blue]:not(.filled):not(.is-preview) .sel-seat-name{left:64px}
 .sel-slot.is-player .sel-seat-name{color:var(--sel-gold);opacity:1}
+/* v0.96.0: troféus do perfil salvo (estatísticas) ao lado do nome do jogador, no lugar do "Hardcore" da referência. */
+.sel-seat-name[data-trofeus]:after{content:attr(data-trofeus);display:inline-block;margin-left:8px;padding-left:25px;font-size:16px;color:#ffe9a8;
+ background:url('../assets/estatisticas-v090/trofeu.webp') no-repeat 0 50%/22px auto}
 .sel-ordem{position:absolute;top:-16px;z-index:5;font-size:40px;line-height:1;color:#fff;-webkit-text-stroke:3px var(--sel-ink);text-shadow:0 3px 0 #0006}
 .sel-slot[data-team=red] .sel-ordem{right:calc(100% + 2px)}
 .sel-slot[data-team=blue] .sel-ordem{left:calc(100% + 2px)}
@@ -134,9 +132,13 @@
 .sel-slot.ban-flash .sel-caixa{animation:sel-tremor .4s ease-out}
 
 /* VS holográfico no centro e a vez em letras claras logo abaixo. */
-.sel-vs{position:absolute;left:630px;width:340px;top:252px;z-index:2;text-align:center;font:900 138px/1 'Arial Black','Segoe UI Black','Helvetica Neue',system-ui,sans-serif;letter-spacing:-6px;padding-right:6px;box-sizing:border-box;
- color:transparent;background:repeating-linear-gradient(120deg,#ff7fd1 0,#ffe066 52px,#7dffa8 104px,#6fe0ff 156px,#b98cff 208px,#ff7fd1 259.8px);-webkit-background-clip:text;background-clip:text;
- -webkit-text-stroke:6px #fff;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 16px #ffffffb3) drop-shadow(0 0 30px #a9ecff80);animation:sel-holo 3.6s linear infinite,sel-vs-respira 2.4s ease-in-out infinite alternate}
+.sel-vs{position:absolute;left:675px;top:210px;width:250px;height:205px;z-index:2;font-size:0;color:transparent;
+ filter:drop-shadow(0 0 4px #ffffffa0) drop-shadow(0 5px 10px #1d4fa8a0) drop-shadow(0 0 24px #7fd8ff70);animation:sel-vs-respira 2.4s ease-in-out infinite alternate}
+/* v0.96.0: o VS é a arte enviada pelo autor (assets/selecao-v096/vs.png). As cores giram devagar e um brilho passa por ela. */
+.sel-vs:before,.sel-vs:after{content:'';position:absolute;inset:0}
+.sel-vs:before{background:url('../assets/selecao-v096/vs.png') center/contain no-repeat;animation:sel-holo 7s linear infinite}
+.sel-vs:after{-webkit-mask:url('../assets/selecao-v096/vs.png') center/contain no-repeat;mask:url('../assets/selecao-v096/vs.png') center/contain no-repeat;
+ background:linear-gradient(112deg,#fff0 40%,#fffffff0 50%,#fff0 60%) 100% 0/300% 100% no-repeat;animation:sel-vs-brilho 3.2s ease-in-out infinite}
 .sel-title{position:absolute;left:520px;width:560px;top:414px;z-index:4;text-align:center;font-size:42px;line-height:1;color:var(--sel-cream);opacity:.8;white-space:nowrap;text-shadow:0 2px 0 #9a6a1f66}
 .sel[data-actor=player] .sel-title{color:var(--sel-gold);opacity:1;-webkit-text-stroke:3px #3a1d00;text-shadow:0 4px 0 #0006;animation:sel-sua-vez .8s ease-in-out infinite alternate}
 .sel[data-human="2"] .sel-title{color:#ffb03a}
@@ -184,6 +186,9 @@
 .sel-pick[data-status=god] .sel-stamp{color:#f4f1ea;-webkit-text-stroke:1.4cqw #2a1f3a;opacity:.95}
 .sel-owner{position:absolute;left:6%;bottom:-4%;z-index:2;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;font-size:9.5cqw;line-height:1.2;color:var(--sel-ink);background:#fff;pointer-events:none}
 .sel-owner:empty{display:none}
+.sel-pick[data-status=god] .sel-owner{padding-left:2.1em}
+.sel-pick[data-status=god] .sel-owner:before{content:'';position:absolute;left:.2em;top:50%;width:1.5em;height:2.3em;translate:0 -58%;rotate:-12deg;
+ background:url('../assets/arena/fragmento.webp') center/contain no-repeat;filter:drop-shadow(0 1px 1px #000c)}
 .sel-pick[data-team=red] .sel-owner{background:#ff8fa3}.sel-pick[data-team=blue] .sel-owner{background:#9fe2ff}
 /* O bot da vez passa o olho pelas faixas antes de travar; o Líder sugere um nome na vez do jogador (DICA). */
 .sel-pick.is-eyed{z-index:2;transform:translateY(-4px) scale(1.07)}
@@ -209,6 +214,10 @@
 .sel-info dt{display:flex;align-items:center;gap:3px;font-size:11px;letter-spacing:1px;color:var(--sel-gold)}
 .sel-info dt img{height:15px;width:auto}
 .sel-info dd{font-size:20px;line-height:1}
+.sel-info .sel-info-apoio{display:flex;align-items:center;gap:7px;-webkit-line-clamp:3}
+.sel-info .sel-info-apoio img{flex:0 0 auto;width:28px;height:28px;object-fit:contain}
+.sel-info .sel-info-apoio b{font-weight:700;color:var(--sel-cream)}
+.sel-info .sel-info-apoio span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .sel-info p{margin-top:5px;font:11.5px/1.3 system-ui,'Segoe UI',sans-serif;color:#dfe6ff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* Balões de fala: aparecem perto de quem fala e somem sozinhos. */
@@ -230,13 +239,23 @@
 .sel-fx{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden}
 .sel-fx i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);margin:calc(var(--s) / -2);background:var(--c);animation:sel-particula var(--d) cubic-bezier(.12,.75,.3,1) forwards}
 .sel-fx i.estrela{clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 3px var(--c))}
+.sel-fx i.holo{clip-path:none;width:calc(var(--s) * 1.7);height:calc(var(--s) * 1.8);background:url('../assets/menu-v036/star.webp') center/contain no-repeat;filter:drop-shadow(0 0 4px #fff)}
 .sel-fx i.lasca{clip-path:polygon(0 30%,100% 0,70% 100%);width:calc(var(--s) * 1.4)}
+.sel-fx .sel-salto{position:absolute;width:auto;max-width:none;translate:-50% 0;transform-origin:50% 100%;pointer-events:none;--luz:#4fe3ff;
+ filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 16px var(--luz));animation:sel-salto 1.6s var(--sai) forwards}
+.sel-fx .sel-salto[data-team=red]{--luz:#ff4d63}
+/* Algumas artes vêm cortadas na lateral (feitas para encostar na borda da tela): as bordas somem num degradê. */
+.sel-fx .sel-salto{-webkit-mask-image:linear-gradient(90deg,#0000,#000 14% 86%,#0000),linear-gradient(#000 84%,#0000);-webkit-mask-composite:source-in;
+ mask-image:linear-gradient(90deg,#0000,#000 14% 86%,#0000),linear-gradient(#000 84%,#0000);mask-composite:intersect}
 .sel-fx .sel-onda{position:absolute;width:20px;height:20px;margin:-10px;border:4px solid var(--c);border-radius:50%;animation:sel-onda .6s ease-out forwards}
 
 /* Equipes prontas: a grade recua, as vagas brilham, o VS pulsa com as cores das equipes e o botão aparece embaixo. */
 .sel.sel-ready .sel-grid{opacity:.32;filter:saturate(.5);transform:translateY(26px);pointer-events:none}
 .sel.sel-ready .sel-slot.filled{animation:sel-vez 1.1s ease-in-out infinite alternate}
-.sel.sel-ready .sel-vs{animation:sel-holo 1.8s linear infinite,sel-vs-pronto 1.2s ease-in-out infinite alternate}
+.sel.sel-ready .sel-vs{animation:sel-vs-pronto 1.2s ease-in-out infinite alternate}
+.sel.sel-ready .sel-vs:before{animation-duration:2.4s}
+.sel.sel-ready .sel-vs:after{animation-duration:1.6s}
+.sel.sel-ready .sel-title{font-size:30px}
 .sel.sel-ready .sel-title{color:#fff;opacity:1;-webkit-text-stroke:4px var(--sel-ink);text-shadow:-4px 0 0 var(--sel-red),4px 0 0 #6fd6ff,0 5px 0 #0006}
 .sel.sel-ready .sel-confirm{top:722px;max-width:none;padding:12px 34px 8px;font-size:30px;animation:sel-botao .45s var(--mola),sel-ready 1.1s ease-in-out .45s infinite alternate}
 
@@ -252,7 +271,7 @@
 .sel.sel-entra .sel-team-name{animation:sel-carimba .45s var(--mola) .6s backwards}
 .sel.sel-entra .sel-row.red .sel-slot{animation:sel-entra-esq .55s var(--sai) calc(.55s + var(--o) * .1s) backwards}
 .sel.sel-entra .sel-row.blue .sel-slot{animation:sel-entra-dir .55s var(--sai) calc(.55s + var(--o) * .1s) backwards}
-.sel.sel-entra .sel-vs{animation:sel-vs-entra .6s var(--mola) .9s backwards,sel-holo 3.6s linear infinite,sel-vs-respira 2.4s ease-in-out 1.5s infinite alternate}
+.sel.sel-entra .sel-vs{animation:sel-vs-entra .6s var(--mola) .9s backwards,sel-vs-respira 2.4s ease-in-out 1.5s infinite alternate}
 .sel.sel-entra :is(.sel-title,.sel-phase){animation:sel-aparece .4s ease-out 1.15s backwards}
 .sel.sel-entra .sel-pick{animation:sel-faixa-entra .5s var(--mola) calc(.85s + var(--c) * .03s + var(--r) * .07s) backwards}
 
@@ -277,7 +296,8 @@
 @keyframes sel-tranco{30%{transform:translateY(-5px) scale(1.03)}}
 @keyframes sel-carimbo{from{transform:translateY(-50%) rotate(-7deg) scale(2.6);opacity:0}60%{opacity:1}}
 @keyframes sel-tremor{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-2px)}}
-@keyframes sel-holo{to{background-position:300px 0}}
+@keyframes sel-holo{to{filter:hue-rotate(360deg)}}
+@keyframes sel-vs-brilho{0%,40%{background-position:100% 0}85%,100%{background-position:0 0}}
 @keyframes sel-vs-respira{from{transform:scale(1)}to{transform:scale(1.05)}}
 @keyframes sel-vs-pronto{from{transform:scale(1);filter:drop-shadow(-8px 0 10px #ff4d63) drop-shadow(8px 0 10px #6fe8ff)}to{transform:scale(1.12);filter:drop-shadow(-12px 0 18px #ff4d63) drop-shadow(12px 0 18px #6fe8ff) drop-shadow(0 0 10px #fff)}}
 @keyframes sel-sua-vez{from{transform:scale(1)}to{transform:scale(1.07);filter:drop-shadow(0 0 10px #ffd21fb3)}}
@@ -288,6 +308,11 @@
 @keyframes sel-slam{from{transform:translateY(-50%) rotate(-8deg) scale(2.6);opacity:0}60%{opacity:1}}
 @keyframes sel-slam-ban{from{transform:rotate(-6deg) scale(2.8);opacity:0}60%{opacity:1}}
 @keyframes sel-shake{20%{transform:translateX(-4px) rotate(-1.5deg)}45%{transform:translateX(4px) rotate(1.5deg)}70%{transform:translateX(-2px)}}
+@keyframes sel-gema-brilho{50%{filter:drop-shadow(0 2px 0 #0009) drop-shadow(0 0 12px #fffd)}}
+@keyframes sel-salto{0%{transform:translateY(62%) scale(.9);clip-path:polygon(-40% -40%,140% -40%,140% 38%,-40% 38%);opacity:0;filter:brightness(2.6) drop-shadow(0 0 2px #fff) drop-shadow(0 0 16px var(--luz))}
+ 12%{opacity:1}30%{transform:translateY(-5%) scale(1.07);clip-path:polygon(-40% -40%,140% -40%,140% 104%,-40% 104%);filter:brightness(1) drop-shadow(0 0 2px #fff) drop-shadow(0 0 16px var(--luz))}
+ 46%{transform:translateY(0) scale(1)}72%{transform:translateY(0) scale(1);clip-path:polygon(-40% -40%,140% -40%,140% 100%,-40% 100%);opacity:1}
+ 100%{transform:translateY(58%) scale(.94);clip-path:polygon(-40% -40%,140% -40%,140% 42%,-40% 42%);opacity:0}}
 @keyframes sel-info{from{opacity:0;margin-top:10px}}
 @keyframes sel-particula{from{transform:translate(0,0) rotate(0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.15);opacity:0}}
 @keyframes sel-onda{from{transform:scale(.2);opacity:1}to{transform:scale(9);opacity:0;border-width:1px}}

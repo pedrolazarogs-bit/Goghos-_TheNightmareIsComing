@@ -8,7 +8,7 @@ version=json.loads((root/'package.json').read_text())['version']
 out=root/'downloads'/f'arena-original-v{version}.zip'
 files=['laboratorio-chama.html','css/arena.css','css/arena-original.css','css/card_touch.css']
 files += [p.relative_to(root).as_posix() for p in sorted((root/'js/arena').glob('*.js'))]
-files += ['assets/menu-v036/'+name for name in ['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp']+[f'character-{i}.webp' for i in range(5)]]
+files += ['assets/menu-v036/'+name for name in ['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']+[f'character-{i}.webp' for i in range(5)]]
 files += ['assets/card-touch-v044/'+n+'.png' for n in ['heart','sword','star']]
 files += ['assets/scoreboard-v049/scoreboard.png']
 files += ['assets/player-panel-v048/'+n+'.png' for n in ['damage','heart','health-bar','panel-base']]
@@ -20,7 +20,7 @@ files += ['arena-toque.html','assets/arena/penxy.webp','assets/arena/mao-vazia.p
 files += [p.relative_to(root).as_posix() for p in sorted((root/'css').glob('penxy-*.css'))]
 files += ['css/arena-theme.css','css/selecao.css','css/modos.css','css/arena-perspectiva.css','css/cenario-caverna.css','css/recarregamento.css','js/ui/recarregamento.js']
 files += [p.relative_to(root).as_posix() for p in sorted((root/'assets/recarregamento-v065').glob('*'))]
-for folder in ['cartas-virgens-v066','icones-v066','cenarios-v066']:
+for folder in ['cartas-virgens-v066','icones-v066','cenarios-v066','selecao-v096']:
     files += [p.relative_to(root).as_posix() for p in sorted((root/'assets'/folder).rglob('*')) if p.is_file()]
 files += [p.relative_to(root).as_posix() for p in sorted((root/'js/selecao').glob('*.js'))]
 files += [p.relative_to(root).as_posix() for p in sorted((root/'assets/modos-v089').glob('*.webp'))]   # v0.89.0: tela de modos

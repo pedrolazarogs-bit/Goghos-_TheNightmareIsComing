@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.95.0 — Seleção de personagens refeita**
+**v0.96.0 — Seleção com o VS do autor e os apoios nas gemas**
+
+**VS novo e mais coisas do jogo na seleção.** O VS agora é a arte enviada pelo autor, com as cores girando devagar e um brilho passando pelas letras; com as equipes prontas, ele pulsa com o vermelho e o azul das equipes. A gema de cada vaga virou o ícone de uma carta de apoio, como na referência: Sam com Brisa, Sheriff com Escudo Volátil e Nully com Na Moleira; os outros recebem um apoio pela classe (Tank e Mago com Escudo Volátil, Fighter e Destroyer com Na Moleira, Assassin com Papakill, Suporte com Bandeide). Ao passar o mouse, os detalhes mostram esse apoio parceiro. É só uma sugestão: os apoios continuam saindo do monte durante a partida. Quem tem arte recortada (Sam, Nully, Mike, Penxy, Unicorn, Sarck, Eletric, Petra e Chama) salta da vaga com o brilho da equipe ao ser escolhido. A sua fita mostra os troféus do seu perfil, os deuses levam o Fragmento Primordial na faixa, as faíscas usam a estrela holográfica do menu e a trilha do menu toca durante a seleção.
 
 **Seleção de personagens refeita.** A tela de banir e escolher segue a referência nova: céu azul com nuvens e chão xadrez pixelado, o logo no topo, os dois Líderes nos cantos com a aba LIDER, RED TEAM e BLUE TEAM, as três vagas de cada equipe em V numeradas pela ordem de escolha, um VS holográfico em arco-íris e a vez ("VEZ DE BOT1") no centro. Cada vaga mostra a gema da velocidade, a estrela da habilidade e a arte do personagem, e a vaga vazia mostra um "?". Os personagens ficam numa grade de faixas embaixo; os banidos ficam vermelhos com BANNED. Na vez de banir, a vaga mostra o alvo com "BANIR?" e, ao banir, pisca o banido com o carimbo BANNED. O relógio fica ao lado da vaga da vez e agora é de 30 s por vez (antes 15 s). Tudo tem animação: a tela se monta ao abrir, o céu e as nuvens correm, o chão ondula, o logo flutua e brilha, a vaga da vez brilha e a escolha trava com flash, faíscas e o nome do personagem. Com as equipes prontas, a grade recua, o VS pulsa e aparece o botão Iniciar batalha. Com efeitos reduzidos, a tela fica parada.
 
@@ -98,7 +100,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.95.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.96.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

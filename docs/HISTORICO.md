@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## v0.96.0 — VS do autor e coisas do jogo na seleção
+
+- **VS:** a arte enviada pelo autor (`assets/selecao-v096/vs.png`, recortada só nas letras) no lugar do VS desenhado em CSS. As cores giram devagar, um brilho passa só sobre as letras e, com as equipes prontas, ele pulsa com o vermelho e o azul das equipes.
+- **Gemas com os ícones de apoio** (as cartas de apoio do projeto), como na referência:
+  - os três da referência seguem a arte: Sam com Brisa (+30), Sheriff com Escudo Volátil (−80), Nully com Na Moleira (+50);
+  - os outros pela classe, entre os apoios que já funcionam na batalha: Tank e Mago com Escudo Volátil, Fighter e Destroyer com Na Moleira, Assassin com Papakill, Suporte com Bandeide;
+  - os detalhes do personagem mostram o "Apoio parceiro" com o ícone e o texto da carta;
+  - é uma sugestão mostrada na seleção; os apoios continuam saindo do monte durante a partida. A velocidade continua nos detalhes (VEL).
+- **Recorte saltando:** ao travar a escolha, quem tem arte recortada (as do painel do jogador e da tela de modos: Sam, Nully, Mike, Penxy, Unicorn, Sarck, Eletric, Petra e Chama) salta da vaga com um clarão e o brilho da equipe e volta para dentro dela.
+- **Troféus na fita do jogador:** os troféus do perfil salvo pela tela de estatísticas aparecem ao lado do nome (no lugar do "Hardcore" da referência). Sem perfil (nenhuma partida), não aparece.
+- **Fragmento Primordial** na faixa dos deuses (Zeneerian e Zédia), ao lado de "3 fragmentos".
+- **Estrela holográfica do menu** nas faíscas do logo e nas explosões de escolha.
+- **Trilha do menu** durante a seleção (começa no primeiro clique ou tecla); a batalha troca para a trilha da arena. O pacote passa a levar a música do menu.
+- "EQUIPES PRONTAS!" ficou menor para não cobrir a gema da vaga do meio.
+- **Efeitos reduzidos:** sem o salto do recorte e sem animações.
+
 ## v0.95.0 — Seleção de personagens refeita
 
 - **Antes:** a seleção tinha as vagas em duas fileiras retas, as áreas de banidos nos cantos de baixo e 15 s por vez.

@@ -4,6 +4,10 @@
 // VS holográfico, a vez ("VEZ DE BOT1") em letras claras no centro e a grade de faixas embaixo, com BANNED nos banidos.
 // Cada vaga mostra a gema da velocidade, a estrela da habilidade e a arte do personagem, com o nome do lugar na fita.
 // A lógica (bots, tempo, modos de jogo, ordem sorteada) é a mesma da v0.93.0.
+// v0.96.0: usa o que já existe no projeto. A gema da vaga é o ícone do apoio parceiro (cartas de apoio), como na
+// referência; ao travar a escolha, quem tem recorte (painel do jogador e tela de modos) salta da vaga; a fita do jogador
+// mostra os troféus do perfil salvo; os deuses levam o Fragmento Primordial; as faíscas usam a estrela holográfica do
+// menu e a seleção toca a trilha do menu.
 (function(root){
 'use strict';
 const S=root.GoghosSelecao;
@@ -58,14 +62,33 @@ function figureFor(c){
   (a?'<span class="sel-gen-arte" style="'+bg(a)+'"></span>':'')+'</span>'+
   (icon?'<img class="sel-gen-estrela" src="'+esc(icon)+'" alt="" draggable="false">':'')+'</span><b class="sel-name">'+esc(c.name.toUpperCase())+'</b>';
 }
-// Gema da velocidade (no lugar onde a referência mostra uma gema): raio branco e o número, com a cor pela faixa de velocidade.
-function speedGem(c){
- const v=c.speed,tier=v===null||v===undefined?'nula':v>=7?'rapida':v>=4?'media':'lenta';
- return '<span class="sel-gema" data-vel="'+tier+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1 4.5 13.6h6.1L9 23l10.6-13.4h-6.3z"/></svg><b>'+(tier==='nula'?'—':v)+'</b></span>';
+// Apoio parceiro (v0.96.0): a gema da referência é o ícone de uma carta de apoio. Os três da referência seguem a arte
+// (Sam com Brisa, Sheriff com Escudo Volátil, Nully com Na Moleira); os outros, pela classe, entre os apoios que já
+// funcionam na batalha. É uma sugestão mostrada na seleção: os apoios continuam saindo do monte durante a partida.
+const APOIO_REFERENCIA=Object.freeze({Sam:'brisa',Sheriff:'escudo-volatil',Nully:'na-moleira'});
+const APOIO_CLASSE=Object.freeze({Tank:'escudo-volatil',Fighter:'na-moleira',Destroyer:'na-moleira',Assassin:'papakill',Suporte:'bandeide',Mago:'escudo-volatil'});
+function partnerSupport(c){
+ const id=APOIO_REFERENCIA[c.name]||APOIO_CLASSE[c.role]||'na-moleira';
+ const card=(root.GoghosSupports||[]).find(s=>s.id===id);
+ return {id,name:card?.name||id,description:card?.description||'',icon:card?.icon||'assets/supports-v051/'+id+'-icon.png'};
+}
+function supportGem(c){
+ const a=partnerSupport(c);
+ return '<span class="sel-gema" data-apoio="'+a.id+'"><img src="'+esc(a.icon)+'" alt="" draggable="false"></span>';
+}
+// Recortes sem fundo que já existem (painel do jogador v0.94.0 e tela de modos v0.89.0): saltam da vaga ao travar.
+const RECORTES=Object.freeze({Penxy:'assets/estatisticas-v090/penxy.webp',Sarck:'assets/menu-v036/character-2.webp',Unicorn:'assets/modos-v089/unicorn.webp',
+ Sam:'assets/modos-v089/sam.webp',Nully:'assets/modos-v089/nully.webp',Mike:'assets/modos-v089/mike.webp',Eletric:'assets/modos-v089/eletric.webp',
+ Petra:'assets/modos-v089/petra.webp',Chama:'assets/modos-v089/chama.webp'});
+// Troféus do perfil salvo pela tela de estatísticas (o primeiro jogador é o dono do perfil neste aparelho).
+function savedTrophies(){
+ try{const p=JSON.parse(root.localStorage?.getItem('goghos.sanctuary.v1')||'null');
+  if(p&&typeof p==='object'&&(p.matches>0||p.trophies>0))return Math.max(0,Math.floor(Number(p.trophies)||0));}catch{}
+ return null;
 }
 function slotContent(c,leader){
  const a=artOf(c,leader?LEADER_ASPECT:SLOT_ASPECT),icon=root.GoghosAbilityIcons?.forCard(c);
- return speedGem(c)+(icon?'<img class="sel-estrela" src="'+esc(icon)+'" alt="" draggable="false">':'<span class="sel-estrela sem-icone">★</span>')+
+ return supportGem(c)+(icon?'<img class="sel-estrela" src="'+esc(icon)+'" alt="" draggable="false">':'<span class="sel-estrela sem-icone">★</span>')+
   '<span class="sel-arte">'+(a?'<span class="sel-arte-img" style="'+bg(a)+'"></span>':'')+'</span>';
 }
 function attackText(c){
@@ -156,6 +179,9 @@ function open(options){
  const slots=[...screen.querySelectorAll('.sel-slot')];
  const slotOf=id=>screen.querySelector('.sel-slot[data-seat="'+id+'"]');
  const timerBox=$('#sel-timer'),fx=$('.sel-fx'),infoBox=$('#sel-info');
+ const trophies=savedTrophies();
+ // A trilha do menu acompanha a seleção (começa no primeiro clique ou tecla); a batalha troca para a trilha da arena.
+ try{root.GOGHOS?.Soundtrack?.setContext('menu');}catch{}
  let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null,waiting=!!options.aguardar||askMode,lastTick=null,lastTurnKey='',entryUntil=0;
  const ctl={screen,state:st};
  const timers=new Set();
@@ -170,18 +196,20 @@ function open(options){
   let html=onda?'<b class="sel-onda" style="left:'+x+'px;top:'+y+'px;--c:'+cores[0]+'"></b>':'';
   for(let i=0;i<n;i++){
    const ang=Math.random()*Math.PI*2,dist=forca*(.45+Math.random()*.75);
-   html+='<i class="'+forma+'" style="--x:'+x+'px;--y:'+y+'px;--dx:'+Math.round(Math.cos(ang)*dist)+'px;--dy:'+Math.round(Math.sin(ang)*dist-forca*.15)+'px;--r:'+Math.round(Math.random()*540-270)+'deg;--s:'+Math.round(7+Math.random()*12)+'px;--c:'+cores[i%cores.length]+';--d:'+(520+Math.round(Math.random()*480))+'ms"></i>';
+   const holo=forma==='estrela'&&i%3===0;
+   html+='<i class="'+forma+(holo?' holo':'')+'" style="--x:'+x+'px;--y:'+y+'px;--dx:'+Math.round(Math.cos(ang)*dist)+'px;--dy:'+Math.round(Math.sin(ang)*dist-forca*.15)+'px;--r:'+Math.round(Math.random()*540-270)+'deg;--s:'+Math.round(7+Math.random()*12)+'px;--c:'+cores[i%cores.length]+';--d:'+(520+Math.round(Math.random()*480))+'ms"></i>';
   }
   const wrap=document.createElement('span');wrap.innerHTML=html;fx.append(wrap);
   later(()=>wrap.remove(),1200);
  }
  function info(index){
-  const c=deck[index];
+  const c=deck[index],apoio=partnerSupport(c);
   const icon=root.GoghosAbilityIcons?.forCard(c);
   return '<strong>'+(icon?'<img class="sel-skill" src="'+esc(icon)+'" alt="">':'')+'<span>'+esc(c.name)+'</span></strong><em>'+esc([c.role,c.title].filter(Boolean).join(' · '))+'</em>'+
    '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+c.maxHp+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+attackText(c)+'</dd></div>'+
    '<div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div><div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+(c.breath??'—')+'</dd></div></dl>'+
-   (c.description?'<p>'+esc(c.description)+'</p>':'');
+   (c.description?'<p>'+esc(c.description)+'</p>':'')+
+   '<p class="sel-info-apoio"><img src="'+esc(apoio.icon)+'" alt=""><span><b>Apoio parceiro: '+esc(apoio.name)+'</b> '+esc(apoio.description)+'</span></p>';
  }
  // Detalhes do personagem sobre a faixa apontada (ou a selecionada), sem sair da tela.
  function showInfo(index){
@@ -232,6 +260,18 @@ function open(options){
   later(()=>box.classList.remove('just-filled'),1300);
   const p=stagePos(box);
   burst(p.x+p.w*.62,p.y+p.h/2,{cores:box.dataset.team==='red'?['#fff','#ff5a6e','#ffd21f']:['#fff','#6fe8ff','#ffd21f'],n:22,forca:150});
+  popCutout(box,index);
+ }
+ // Quem tem recorte salta da vaga por um instante, com o brilho da equipe, e volta para dentro dela.
+ function popCutout(box,index){
+  const src=RECORTES[deck[index].name];
+  if(!src||calm())return;
+  const art=stagePos(box.querySelector('.sel-arte')),h=Math.round(art.h*2.35);
+  const img=document.createElement('img');
+  img.className='sel-salto';img.src=src;img.alt='';img.draggable=false;img.dataset.team=box.dataset.team;
+  img.style.cssText='left:'+Math.round(art.x+art.w*.52)+'px;top:'+Math.round(art.y+art.h-h)+'px;height:'+h+'px';
+  fx.append(img);
+  later(()=>img.remove(),1700);
  }
  function banFlash(box,index){
   if(calm())return;
@@ -274,7 +314,10 @@ function open(options){
    box.classList.toggle('is-current',current);
    box.classList.toggle('is-player',seat.controller==='player');
    if(seat.human)box.dataset.human=seat.human;else delete box.dataset.human;
-   box.querySelector('.sel-seat-name').textContent=seat.name;
+   const nameTag=box.querySelector('.sel-seat-name');
+   nameTag.textContent=seat.name;
+   // Troféus do perfil na fita de quem é dono do perfil (o jogador, ou o Jogador 1 com duas pessoas).
+   if(seat.controller==='player'&&seat.human===1&&trophies!==null)nameTag.dataset.trofeus=trophies;else delete nameTag.dataset.trofeus;
    const ordem=S.position(st,id,'pick'),chip=box.querySelector('.sel-ordem');
    if(chip.textContent!==String(ordem))chip.textContent=ordem;
    box.dataset.ordem=ordem;
