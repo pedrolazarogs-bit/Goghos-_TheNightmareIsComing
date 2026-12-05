@@ -28,6 +28,6 @@ assert(ui.includes("['kick','fish'].includes(choice.action)")&&ui.includes('M.us
 assert(read('js/penxy/ability-icons.js').includes("duel:'sheriff-verde'"));
 assert(read('js/penxy/art.js').includes('function setAttackName(element,attackName)'));
 assert(ui.includes("c.secondForm?'Heart Attack':ArenaArt.printedAttack(c)"));
-// Seleção com 31 personagens: 7 por fileira.
-assert(read('css/selecao.css').includes('.sel-grid>.sel-pick{flex:0 0 calc((100% - 48px) / 7)}'));
+// Seleção com 31 personagens: faixas de 114 px, 11 por fileira (v0.95.0).
+assert(read('css/selecao.css').includes('.sel-grid>.sel-pick{flex:0 0 114px}'));
 console.log('PASS efeitos v0.72.0: Sheriff (I Magnum, Duelista) e Dashow × WOHS (Heart Attack, aura de troca) integrados com o resultado real do jogo.');

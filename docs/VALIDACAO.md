@@ -1,3 +1,33 @@
+# v0.95.0
+
+- `node tests/selecao_tela.test.js` (novo):
+  - 30 s por vez: `TURN_MS` 30000, o relógio mostra os segundos da vez e a fala de abertura diz "30 s por vez.".
+  - Vagas em V: três por equipe, espelhadas no centro do palco de 1600 px (vermelho 232/316/400, azul 987/903/819, alturas 296/410/524), descendo em direção ao centro. Paralelogramos: `\` no vermelho e `/` no azul. Os números vêm da ordem de escolha; o do jogador em dourado.
+  - Elementos da referência: céu, nuvens, chão (canvas), logo, aba LIDER, RED TEAM, BLUE TEAM, VS, vez, fase, relógio e grade. "VEZ DE BOT1" em maiúsculas e sem exclamação. Sem as áreas de banidos nos cantos; BANNED na faixa banida, "BANIR?" na vaga da vez e BANNED na vaga que acabou de banir.
+  - VS holográfico: o gradiente em arco-íris que se repete a cada 259,8 px e corre 300 px por ciclo.
+  - Gema da velocidade: 9 e 7 rápida, 6 e 4 média, 3 e 0 lenta, sem velocidade "—".
+  - Recortes da arte (faixa 2048², carta virgem 960 × 1280, carta antiga 1536 × 2048) nas proporções da vaga, do Líder e da faixa montada: sempre dentro da imagem, ampliados, com o ajuste vertical da Penxy; sem arte, nenhum recorte.
+  - 24 animações e as regras de movimento reduzido (`body.reduced` e `prefers-reduced-motion`); o piscar do banido não acontece com movimento reduzido.
+  - Sons `sel-passar`, `sel-marcar`, `sel-escolher`, `sel-banir`, `sel-vez`, `sel-tique` e `sel-pronto` no módulo de sons e tocados pela tela.
+  - Chaves v0.95.0 de `selecao.css`, `modelo.js`, `tela.js` e `modos-sons.js`, o título e o logo no pacote.
+- `node scripts/check-selecao-tela-browser.js` (novo), na arena:
+  - **Montagem:** as 6 vagas nas posições do V (±3 px), 381 × 104; os números crescem de cima para baixo e vão de 1 a 8. Líderes em (158, 100) e (980, 100) com LIDER. Logo e VS no centro (logo carregado). Grade com 11 faixas por fileira e 3 fileiras, embaixo e dentro do palco. O chão tem casas claras e escuras desenhadas.
+  - **Vez do Bot1 (banindo):** "VEZ DE BOT1", "BANIMENTO 1/8", o relógio (30 s) na vaga dele, a vaga com a prévia e "BANIR?" e uma faixa marcada pelo olhar do bot.
+  - **Banimento do bot:** a vaga pisca o banido com BANNED e a arte; a faixa fica `ban` com BANNED e "Bot1"; o relógio passa para a vaga seguinte; depois de 1,5 s a vaga volta a esperar.
+  - **Vez do jogador:** "SUA VEZ!", "BANIMENTO 6/8 · clique em quem banir"; clicar mostra a prévia na vaga e "Banir …"; confirmar pisca BANNED. Na escolha, um clique só mostra a prévia e o segundo trava a vaga com o nome do personagem, partículas, gema, estrela e ESCOLHIDO na faixa.
+  - **Equipes prontas:** `sel-ready`, "EQUIPES PRONTAS!", 8 vagas com arte, botão Iniciar batalha visível e o relógio de volta à tela.
+  - **Movimento reduzido:** nenhuma animação rodando na seleção e o banido só marcado na grade.
+- Testes atualizados para a tela nova:
+  - `selecao`: `TURN_MS` 30000;
+  - `check-selecao-browser`: "VEZ DE BOT…", 30s, sem áreas de banidos, logo e chão; BANNED na vaga do jogador;
+  - `check-ordem-selecao-browser`: números só com os dígitos (1 a 8), cor dourada no número do jogador e "30 s por vez.";
+  - `check-sem-banimentos-browser`: a fase abre em "ESCOLHA 1/8" e nenhuma faixa banida;
+  - `efeitos_v072`: faixas de 114 px; `modos`: os sons novos e as chaves; `v081`, `apoios_ativos` e `painel_jogador`: chaves e título v0.95.0.
+- Passaram no repositório: `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos` e `check-modos`.
+- Pacote `downloads/arena-original-v0.95.0.zip` extraído e servido como `batalha.html`: passaram `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-modos`, `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-dois-jogadores` e `check-deuses`.
+- Oscilações sob carga (os dois passaram rodando sozinhos): `check-dois-jogadores` deu tempo esgotado uma vez no repositório, na fase de batalha (ataques revezando), depois de passar pela seleção; `check-deuses` (que usa a lista antiga, sem a tela de seleção) falhou uma vez no fim da bateria do pacote.
+- Testes de unidade que já falhavam antes (iguais na v0.94.0): `battle_lab` (espera fôlego 6 para o Mike, que tem 5 desde o commit a192160), `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+
 # v0.94.0
 
 - `node tests/painel_jogador.test.js` (novo):

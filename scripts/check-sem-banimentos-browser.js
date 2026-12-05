@@ -30,7 +30,9 @@ async function newPage(browser){
    for(const name of ['Zeneerian','Zédia'])assert.equal(await page.locator('.sel-pick[aria-label^="'+name+', deus"]').count(),1,name+' marcado como deus');
    assert.equal(await page.locator('.sel-pick[aria-label*=", banido"]').count(),0,'sem banidos automáticos');
    assert(await page.locator('#selecao.sel-sem-bans').count(),'áreas de banidos ocultas');
-   assert.equal(await page.locator('.sel-bans.red').evaluate(e=>getComputedStyle(e).visibility),'hidden');
+   // v0.95.0: sem áreas de banidos nos cantos; a fase já abre como ESCOLHA 1/8 e nenhuma faixa leva BANNED.
+   assert.match(await page.locator('#sel-phase').textContent(),/^ESCOLHA 1\/8/);
+   assert.equal(await page.locator('.sel-pick[data-status="ban"]').count(),0);
    if(shots){await page.waitForTimeout(600);await page.screenshot({path:shots+'/sem-bans-escolha.png'});}
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   pergunta do modo: "Pular banimentos" começa nas escolhas, sem banidos e com Zeneerian e Zédia como deuses');

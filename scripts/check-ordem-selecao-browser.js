@@ -1,5 +1,5 @@
 // v0.93.0: ordem de escolha sorteada na seleção — o jogador pode escolher em qualquer posição, inclusive primeiro e último.
-// Cada lugar mostra a sua posição (1º a 8º), a fala de abertura diz em que lugar você escolhe e a batalha recebe o que foi escolhido.
+// Cada lugar mostra a sua posição (1 a 8), a fala de abertura diz em que lugar você escolhe e a batalha recebe o que foi escolhido.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {executablePath,acelerarSelecao,concluirSelecao}=require('./lib/selecao');
@@ -35,10 +35,11 @@ const chips=page=>page.evaluate(()=>Object.fromEntries([...document.querySelecto
    assert.equal(s.turn.type,'pick');assert.equal(s.turn.seat.id,'blue-2');assert.equal(s.turn.number,1);
    assert.equal(await page.locator('#sel-title').textContent(),'SUA VEZ!');
    const c=await chips(page);
-   assert.equal(c['blue-2'],'1º','o lugar do jogador mostra 1º');
-   assert.deepEqual(Object.values(c).sort(),['1º','2º','3º','4º','5º','6º','7º','8º']);
+   assert.equal(c['blue-2'],'1','o lugar do jogador mostra 1');
+   assert.deepEqual(Object.values(c).sort(),['1','2','3','4','5','6','7','8']);
    assert.match(await page.locator('.sel-slot[data-seat="blue-2"]').getAttribute('aria-label'),/escolhe em 1º/);
-   assert.equal(await page.locator('.sel-slot.is-player .sel-ordem').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 210, 31)','posição do jogador em dourado');
+   // v0.95.0: os números ficam soltos no canto do lugar, como na referência; o do jogador é dourado.
+   assert.equal(await page.locator('.sel-slot.is-player .sel-ordem').evaluate(e=>getComputedStyle(e).color),'rgb(255, 210, 31)','posição do jogador em dourado');
    if(shots)await page.screenshot({path:shots+'-primeiro.png'});
    const r=await concluirSelecao(page,{personagem:'Sam'});
    assert.equal(r.history.find(h=>h.type==='pick').seat,'blue-2','a 1ª escolha foi do jogador');
@@ -51,10 +52,10 @@ const chips=page=>page.evaluate(()=>Object.fromEntries([...document.querySelecto
   {
    const {page,errors}=await open(browser,'',{pensar:4000,ordem:ordem(3)});
    const c=await chips(page);
-   assert.equal(c['blue-2'],'8º','o lugar do jogador mostra 8º');
+   assert.equal(c['blue-2'],'8','o lugar do jogador mostra 8');
    assert.match(await page.locator('#sel-say').textContent(),/Ordem sorteada: Bot1 bane primeiro; você escolhe em 8º\./);
    assert.equal(await page.locator('.sel-bubble.red p').textContent(),'Eu começo banindo!');
-   assert.equal(await page.locator('.sel-bubble.blue p').textContent(),'Ordem sorteada: você escolhe em 8º. 15 s por vez.');
+   assert.equal(await page.locator('.sel-bubble.blue p').textContent(),'Ordem sorteada: você escolhe em 8º. 30 s por vez.');
    await page.evaluate(()=>{window.GOGHOS_SELECAO_TESTE.pensar=40;});
    const r=await concluirSelecao(page,{iniciar:false});
    const picks=r.history.filter(h=>h.type==='pick');
@@ -70,9 +71,9 @@ const chips=page=>page.evaluate(()=>Object.fromEntries([...document.querySelecto
    for(let k=0;k<6;k++){
     const {page,errors}=await open(browser,'&banimentos=0',{pensar:4000});
     const s=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
-    const esperado=Object.fromEntries(s.order.filter(o=>o.type==='pick').map((o,i)=>[o.seat,(i+1)+'º']));
+    const esperado=Object.fromEntries(s.order.filter(o=>o.type==='pick').map((o,i)=>[o.seat,String(i+1)]));
     assert.deepEqual(await chips(page),esperado,'as posições na tela são as da ordem sorteada');
-    const pos=esperado['blue-2'];vistos.add(pos);
+    const pos=esperado['blue-2']+'º';vistos.add(pos);
     // Se o jogador sorteado é o primeiro, a fala já é a da vez dele; senão, a abertura diz o lugar dele.
     if(s.turn.seat.controller==='player')assert.equal(await page.locator('#sel-title').textContent(),'SUA VEZ!');
     else assert.match(await page.locator('.sel-bubble.blue p').textContent(),new RegExp('você escolhe em '+pos));

@@ -1,6 +1,9 @@
 // Tela de seleção (banimento e escolha) exibida antes da batalha 4×4.
-// Segue a referência enviada pelo autor: escudo central com as faixas, áreas de banidos nos cantos,
-// Líderes acima de cada equipe, RED TEAM à esquerda, BLUE TEAM à direita e VS no centro.
+// v0.95.0: refeita pela referência nova do autor. Céu com nuvens e chão xadrez pixelado, logo no topo, Líderes nos
+// cantos com a aba LIDER, RED TEAM e BLUE TEAM, as três vagas de cada equipe em V (numeradas pela ordem de escolha),
+// VS holográfico, a vez ("VEZ DE BOT1") em letras claras no centro e a grade de faixas embaixo, com BANNED nos banidos.
+// Cada vaga mostra a gema da velocidade, a estrela da habilidade e a arte do personagem, com o nome do lugar na fita.
+// A lógica (bots, tempo, modos de jogo, ordem sorteada) é a mesma da v0.93.0.
 (function(root){
 'use strict';
 const S=root.GoghosSelecao;
@@ -11,71 +14,98 @@ const testing=()=>root.GOGHOS_SELECAO_TESTE||{};
 const turnMs=()=>testing().turno??S.TURN_MS;
 const thinkMs=()=>testing().pensar??(1200+Math.random()*1000);
 const calm=()=>document.body.classList.contains('reduced')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BLUE_ROW=['blue-3','blue-2','blue-1'],RED_ROW=['red-1','red-2','red-3'];
+const som=(nome,dados)=>{try{return root.GoghosModosSons?.tocar(nome,dados);}catch{return false;}};
 const LINES={
  ban:['Nada de {n} hoje!','{n} está fora!','Esse não passa: {n}.','Banido! Tchau, {n}.','{n}? Nem pensar.'],
  pick:['Vou de {n}!','{n} é meu!','Escolho {n}!','Com {n} a gente ganha!','{n}, bora!']
 };
 const line=(type,name)=>{const list=LINES[type];return list[Math.floor(Math.random()*list.length)].replace('{n}',name);};
-// Faixa vazia enviada pelo autor: mesmo enquadramento das faixas de 2048.
-const SILHOUETTE='<img class="sel-art sel-empty" src="assets/icones-v066/faixa-vazia.png" alt="">';
-// Cenário provisório inspirado nas ruínas da referência, gerado com sementes fixas até a arte definitiva chegar.
-const SCENE=(()=>{
- let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
- const n=v=>Math.round(v);
- const cloud=(x,y,s)=>{
-  let puffs='';
-  for(let i=0;i<7;i++){const k=i-3,r=(30+rnd()*20)*s*(1-Math.abs(k)/6);puffs+='<circle cx="'+n(x+k*30*s)+'" cy="'+n(y-r*.45)+'" r="'+n(r)+'"/>';}
-  const shade=puffs.replace(/cy="(\d+)"/g,(_,v)=>'cy="'+(Number(v)+n(12*s))+'"');
-  return '<ellipse cx="'+x+'" cy="'+n(y+8*s)+'" rx="'+n(118*s)+'" ry="'+n(20*s)+'" fill="#cfe5fa"/><g fill="#d6e9fb">'+shade+'</g><g fill="#fff">'+puffs+'</g>';
- };
- const greens=['#2c6427','#367a2f','#47913a','#5aa646','#6cb852'];
- const foliage=(x,y,w,h,count)=>{let out='';for(let i=0;i<count;i++)out+='<circle cx="'+n(x+rnd()*w)+'" cy="'+n(y+rnd()*h)+'" r="'+n(12+rnd()*24)+'" fill="'+greens[Math.floor(rnd()*greens.length)]+'"/>';return out;};
- const vines=(x,w,y,count,max)=>{let out='';for(let i=0;i<count;i++){const vx=n(x+rnd()*w),len=n(30+rnd()*max);out+='<path d="M'+vx+' '+y+'q'+n(rnd()*14-7)+' '+n(len/2)+' '+n(rnd()*10-5)+' '+len+'" stroke="#3a7a2e" stroke-width="'+n(3+rnd()*3)+'" fill="none" stroke-linecap="round"/><circle cx="'+vx+'" cy="'+(y+len)+'" r="5" fill="#4f9a3c"/>';}return out;};
- const courses=(x,y,w,h,step,joint)=>{let d='';for(let row=0,yy=y+step;yy<y+h;row++,yy+=step){d+='M'+x+' '+yy+'h'+w;for(let xx=x+(row%2?joint/2:joint);xx<x+w;xx+=joint)d+='M'+xx+' '+(yy-step)+'v'+step;}return '<path d="'+d+'" stroke="#0000002e" stroke-width="2" fill="none"/>';};
- const birds=[[690,95,1],[722,118,.8],[1118,64,.9],[860,150,.7],[300,120,.6]].map(([x,y,s])=>'<path d="M'+x+' '+y+'q'+n(9*s)+' '+n(-8*s)+' '+n(18*s)+' 0q'+n(9*s)+' '+n(-8*s)+' '+n(18*s)+' 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>').join('');
- const aqueduct='M1110 730V150H1600V730ZM1195 730V385A95 95 0 0 1 1385 385V730ZM1430 730V380A90 90 0 0 1 1610 380V730Z'+
-  [1150,1230,1310,1390,1470,1550].map(x=>'M'+(x-26)+' 262V222A26 26 0 0 1 '+(x+26)+' 222V262Z').join('');
- return '<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+
-  '<defs><linearGradient id="sel-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c68d0"/><stop offset=".42" stop-color="#4aa2ef"/><stop offset=".68" stop-color="#a6dbff"/><stop offset=".8" stop-color="#e2f4ff"/></linearGradient>'+
-  '<radialGradient id="sel-sun" cx=".18" cy=".05" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
-  '<linearGradient id="sel-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86c25a"/><stop offset=".35" stop-color="#57973d"/><stop offset="1" stop-color="#22451c"/></linearGradient>'+
-  '<linearGradient id="sel-stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ead9b0"/><stop offset=".55" stop-color="#c5ad80"/><stop offset="1" stop-color="#94805d"/></linearGradient>'+
-  '<linearGradient id="sel-warm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d6a283"/><stop offset=".6" stop-color="#b07c62"/><stop offset="1" stop-color="#7d5544"/></linearGradient>'+
-  '<linearGradient id="sel-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3bba0"/><stop offset="1" stop-color="#8b8670"/></linearGradient></defs>'+
-  '<image href="assets/cenarios-v066/ceu.webp" width="1600" height="1067" y="-60" preserveAspectRatio="xMidYMid slice"/><rect width="1600" height="900" fill="url(#sel-sun)"/>'+
-  cloud(960,540,1.6)+cloud(380,545,1.3)+birds+
-  // Ruínas distantes e linha de árvores, com a névoa do horizonte.
-  '<g fill="#a9c6d3"><path d="M960 610V470H1010V440H1040V470H1090V610ZM1120 610V500A30 30 0 0 1 1180 500V610ZM1190 610V480H1236V610ZM360 610V450H392V425H430V610ZM450 610V500H496V610Z"/></g>'+
-  '<g fill="#73a383">'+foliage(0,560,1600,60,60)+'</g>'+
-  // Muro arruinado com janelas em arco.
-  '<path fill="url(#sel-wall)" fill-rule="evenodd" d="M300 730V470L360 448 420 462 470 430 530 452 600 440V730ZM350 620V560A22 22 0 0 1 394 560V620ZM450 610V545A24 24 0 0 1 498 545V610ZM540 640V575A20 20 0 0 1 580 575V640Z"/>'+
-  courses(300,470,300,260,34,58)+'<g>'+foliage(300,420,300,50,16)+'</g>'+
-  // Aqueduto à direita, com o céu visto pelos arcos.
-  '<path fill="url(#sel-stone)" fill-rule="evenodd" d="'+aqueduct+'"/>'+courses(1110,150,490,580,36,64)+
-  '<path fill="#00000026" d="M1110 262H1600V280H1110ZM1195 385A95 95 0 0 1 1385 385H1370A80 80 0 0 0 1210 385ZM1430 380A90 90 0 0 1 1610 380H1595A75 75 0 0 0 1445 380Z"/>'+
-  '<g>'+foliage(1100,120,500,50,30)+vines(1120,470,160,12,120)+'</g>'+
-  // Torre e viga à esquerda, cobertas de folhagem.
-  '<path fill="url(#sel-warm)" d="M160 730V120L196 84 232 104 268 62 330 96V730Z"/>'+courses(160,90,170,640,40,56)+
-  '<path fill="#b47e65" d="M0 26H560L540 100H0Z"/><path fill="#00000030" d="M0 86H544L540 100H0Z"/>'+
-  '<g>'+foliage(0,-10,560,60,40)+foliage(150,60,190,60,12)+vines(10,520,98,16,150)+'</g>'+
-  // Chão de grama com pedras soltas e arbustos.
-  '<path fill="url(#sel-grass)" d="M0 650C260 612 520 640 800 628S1320 600 1600 642V900H0Z"/>'+
-  '<g fill="#a69e86"><rect x="640" y="690" width="70" height="26" rx="10"/><rect x="900" y="702" width="52" height="22" rx="9"/><rect x="250" y="760" width="64" height="24" rx="10"/><rect x="1240" y="748" width="58" height="22" rx="9"/></g>'+
-  '<g>'+foliage(40,660,260,70,14)+foliage(1300,660,300,70,16)+'</g></svg>';
-})();
-let active=null;
+
+// Geometria no palco de 1600 × 900 (referência de 1920 × 1080 × 0,8333). As vagas são paralelogramos: no vermelho a
+// base corre para a direita (\), no azul para a esquerda (/), formando o V em direção ao centro.
+const V_POS=Object.freeze({red:[[232,296],[316,410],[400,524]],blue:[[987,296],[903,410],[819,524]]});
+const SLOT_ASPECT=1.44,LEADER_ASPECT=2.1;
+const GRID_COLS=11;
+// Recortes da arte em cada vaga: faixa da fila (2048 × 2048), carta virgem (960 × 1280) ou carta antiga (1536 × 2048).
+const ART=Object.freeze({
+ faixa:{w:2048,h:2048,x:900,cw:1060,y:300},
+ virgem:{w:960,h:1280,x:318,cw:444,y:236},
+ antiga:{w:1536,h:2048,x:540,cw:680,y:330}
+});
+// Ajuste vertical do recorte (em pixels da imagem) para quem tem o rosto mais alto ou mais baixo.
+const ART_Y=Object.freeze({Nully:{faixa:150},Sheriff:{faixa:330},Penxy:{faixa:520},Barn:{faixa:330},Zuri:{faixa:260},Unicorn:{faixa:260},Fonior:{faixa:330},Jonh:{faixa:300},Mike:{faixa:300},'Z-Zus':{faixa:360},Chama:{faixa:360}});
+const isFaixa=src=>/turn-order-v050\//.test(src||'');
+function artOf(c,aspect){
+ let kind=null,src=null;
+ if(isFaixa(c.queueArt)){kind='faixa';src=c.queueArt;}
+ else if(c.face){kind='virgem';src=c.face;}
+ else if(c.image){kind=/characters-v047\//.test(c.image)?'antiga':'virgem';src=c.image;}
+ if(!kind)return null;
+ const a=ART[kind],ch=Math.min(a.h,Math.round(a.cw/aspect));
+ const y=Math.max(0,Math.min(a.h-ch,ART_Y[c.name]?.[kind]??a.y));
+ const pct=v=>(+v.toFixed(2))+'%';
+ return {kind,src,size:pct(a.w/a.cw*100),x:pct(a.x/(a.w-a.cw)*100),y:pct(y/(a.h-ch)*100)};
+}
+const bg=a=>'background-image:url(\''+esc(a.src)+'\');background-size:'+a.size+' auto;background-position:'+a.x+' '+a.y;
+// Faixa da grade: a da fila quando existe; senão uma faixa montada no mesmo formato (fundo da classe, estrela da
+// habilidade à esquerda, a arte da carta à direita e o nome embaixo).
+const ROLE_COLORS=Object.freeze({Fighter:['#fff1a6','#ff9ec8','#8fb8ff'],Assassin:['#ff2a5f','#b81f78','#5b2a9e'],Suporte:['#fffbe8','#ffe6a3','#f0c0ff'],
+ Mago:['#6f2cff','#c14dff','#ff7ad9'],Destroyer:['#ffc061','#ff5f3a','#c2185b'],Tank:['#86f5d6','#3fa9ff','#3949ab']});
 function figureFor(c){
- if(c.queueArt)return '<img class="sel-art" src="'+esc(c.queueArt)+'" alt="">';
- // Faixa ainda não recebida: a carta (de preferência a virgem, sem números) aparece recortada no mesmo formato, como na fila da arena.
- const art=c.face||c.image;
- if(art)return '<span class="sel-cut"><img src="'+esc(art)+'" alt=""></span><b class="sel-name">'+esc(c.name)+'</b>';
- return SILHOUETTE+'<b class="sel-name">'+esc(c.name)+'</b>';
+ if(isFaixa(c.queueArt))return '<img class="sel-art" src="'+esc(c.queueArt)+'" alt="" draggable="false">';
+ const a=artOf(c,0.9),icon=root.GoghosAbilityIcons?.forCard(c),cor=ROLE_COLORS[c.role]||ROLE_COLORS.Fighter;
+ return '<span class="sel-gerada" style="--g1:'+cor[0]+';--g2:'+cor[1]+';--g3:'+cor[2]+'"><span class="sel-gen-fundo">'+
+  (a?'<span class="sel-gen-arte" style="'+bg(a)+'"></span>':'')+'</span>'+
+  (icon?'<img class="sel-gen-estrela" src="'+esc(icon)+'" alt="" draggable="false">':'')+'</span><b class="sel-name">'+esc(c.name.toUpperCase())+'</b>';
+}
+// Gema da velocidade (no lugar onde a referência mostra uma gema): raio branco e o número, com a cor pela faixa de velocidade.
+function speedGem(c){
+ const v=c.speed,tier=v===null||v===undefined?'nula':v>=7?'rapida':v>=4?'media':'lenta';
+ return '<span class="sel-gema" data-vel="'+tier+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1 4.5 13.6h6.1L9 23l10.6-13.4h-6.3z"/></svg><b>'+(tier==='nula'?'—':v)+'</b></span>';
+}
+function slotContent(c,leader){
+ const a=artOf(c,leader?LEADER_ASPECT:SLOT_ASPECT),icon=root.GoghosAbilityIcons?.forCard(c);
+ return speedGem(c)+(icon?'<img class="sel-estrela" src="'+esc(icon)+'" alt="" draggable="false">':'<span class="sel-estrela sem-icone">★</span>')+
+  '<span class="sel-arte">'+(a?'<span class="sel-arte-img" style="'+bg(a)+'"></span>':'')+'</span>';
 }
 function attackText(c){
  if(c.baseAtk===null||c.baseAtk===undefined)return c.skill==='sharpen'?'35%':'—';
  return c.hits>1?c.baseAtk+'×'+c.hits:String(c.baseAtk);
 }
+// Nuvens do horizonte (duas cópias lado a lado para o loop) e o chão xadrez pixelado da referência.
+const CLOUDS=(()=>{
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const n=v=>Math.round(v);
+ let back='',front='';
+ const puff=(x,y,s,count)=>{let out='';for(let i=0;i<count;i++){const k=i-(count-1)/2,r=(36+rnd()*30)*s*(1-Math.abs(k)/(count*.9));out+='<circle cx="'+n(x+k*34*s)+'" cy="'+n(y-r*.55)+'" r="'+n(Math.max(14,r))+'"/>';}return out;};
+ for(let x=-60;x<1660;x+=150+rnd()*90){back+=puff(x,210+rnd()*30,1.1+rnd()*.7,7);}
+ for(let x=0;x<1600;x+=230+rnd()*140){front+=puff(x,262+rnd()*20,.9+rnd()*.6,6);}
+ const svg='<svg viewBox="0 0 1600 300" preserveAspectRatio="none" aria-hidden="true"><g fill="#cfe4fb">'+back+'</g><g fill="#ffffff">'+back.replace(/cy="(\d+)"/g,(_,v)=>'cy="'+(+v-10)+'"')+'</g><g fill="#e4f1ff">'+front+'</g><rect y="268" width="1600" height="32" fill="#eef7ff"/></svg>';
+ return svg+svg;
+})();
+const SPARKS='<span class="sel-brilhos" aria-hidden="true">'+[[690,92,1],[905,70,.8],[668,180,.6],[934,170,.9],[612,300,.7],[990,250,.6],[760,410,.5],[850,236,.55]].map(([x,y,s],i)=>'<i style="left:'+x+'px;top:'+y+'px;--s:'+s+';--a:'+(i*.37).toFixed(2)+'s"></i>').join('')+'</span>';
+function floorPainter(canvas){
+ const ctx=canvas.getContext('2d');if(!ctx)return ()=>{};
+ const W=canvas.width,H=canvas.height,img=ctx.createImageData(W,H),d=img.data;
+ const noise=new Float32Array(W*H);for(let i=0;i<noise.length;i++)noise[i]=Math.random();
+ return t=>{
+  for(let y=0;y<H;y++){
+   const v=(y+.5)/H,z=1.5/(v+.05),haze=Math.max(0,1-v*2.4);
+   const wob=Math.sin(z*.8+t*.9)*.22+Math.sin(y*.9+t*1.7)*.05;
+   for(let x=0;x<W;x++){
+    const u=(x/W-.5)*z*2.4+wob+Math.sin((x*.11)+z*.5)*.04;
+    const w=z*.6+t*.45;
+    const on=((Math.floor(u)+Math.floor(w))&1)===1;
+    const k=noise[y*W+x];
+    let r=on?224+k*20:10+k*26,g=r,b=on?r+6:r+4;
+    r=r*(1-haze)+226*haze;g=g*(1-haze)+238*haze;b=b*(1-haze)+252*haze;
+    const p=(y*W+x)*4;d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=255;
+   }
+  }
+  ctx.putImageData(img,0,0);
+ };
+}
+let active=null;
 function open(options){
  close();
  const deck=options.deck,host=options.host||document.body;
@@ -87,63 +117,127 @@ function open(options){
  let st=S.create(deck,{mode:askMode?'solo':options.modo||'solo',banimentos:!semBans,order:testing().ordem});
  const requested=deck.findIndex(c=>c.name===options.requested);
  const screen=document.createElement('section');
- screen.id='selecao';screen.className='sel';screen.setAttribute('aria-label','Seleção de personagens: banimento e escolha');
+ screen.id='selecao';screen.className='sel sel-espera';screen.setAttribute('aria-label','Seleção de personagens: banimento e escolha');
  const back=options.back;
  const seatName=id=>S.seatIn(st,id).name;
  const leaderOf=team=>S.SEATS.find(seat=>seat.team===team&&seat.leader);
- const humanName=seat=>st.mode==='solo'?'você':seat.name;
- const slot=(id,leader)=>'<div class="sel-slot'+(leader?' sel-leader-faixa':'')+'" data-seat="'+id+'"><div class="sel-faixa"></div><span class="sel-ordem" aria-hidden="true"></span><span class="sel-seat-name">'+esc(seatName(id))+'</span></div>';
- const banSlots=team=>st.order.filter(o=>o.type==='ban'&&S.seatById(o.seat).team===team).map(o=>'<div class="sel-ban-slot" data-seat="'+o.seat+'"><div class="sel-faixa"></div><small>'+esc(seatName(o.seat))+'</small></div>').join('');
+ // As três vagas de cada equipe ficam na ordem em que escolhem (de cima para baixo), como os números da referência.
+ const rowSeats=team=>S.SEATS.filter(seat=>seat.team===team&&!seat.leader).map(seat=>seat.id).sort((a,b)=>S.position(st,a)-S.position(st,b));
+ const slot=(id,leader,pos,o)=>{
+  const team=S.seatById(id).team;
+  return '<div class="sel-slot'+(leader?' sel-leader-faixa':'')+'" data-seat="'+id+'" data-team="'+team+'" style="--o:'+o+(pos?';left:'+pos[0]+'px;top:'+pos[1]+'px':'')+'">'+
+   '<span class="sel-ordem" aria-hidden="true"></span>'+
+   '<div class="sel-caixa"><span class="sel-vazio" aria-hidden="true">?</span><div class="sel-conteudo"></div><span class="sel-carimbo" aria-hidden="true"></span><i class="sel-varre" aria-hidden="true"></i></div>'+
+   '<span class="sel-fita" aria-hidden="true"></span><span class="sel-seat-name">'+esc(seatName(id))+'</span><span class="sel-nome" aria-hidden="true"></span></div>';
+ };
+ const row=team=>'<div class="sel-row '+team+'" role="group" aria-label="'+(team==='red'?'Equipe vermelha':'Equipe azul')+'">'+rowSeats(team).map((id,i)=>slot(id,false,V_POS[team][i],i+1)).join('')+'</div>';
  const bubble=team=>'<div class="sel-bubble '+team+'" aria-hidden="true"><b class="sel-speaker"></b><p></p></div>';
- screen.innerHTML='<div class="sel-scene">'+SCENE+'</div>'+
-  '<button type="button" class="sel-scene-marker" data-art-needed="selecao" aria-label="Arte pendente: cenário da seleção"><b>?</b><small>CENÁRIO DA SELEÇÃO</small></button>'+
+ screen.innerHTML='<div class="sel-fundo" aria-hidden="true"><img class="sel-ceu" src="assets/cenarios-v066/ceu.webp" alt="" draggable="false">'+
+  '<div class="sel-nuvens">'+CLOUDS+'</div><div class="sel-horizonte"></div><canvas class="sel-chao" width="240" height="60"></canvas><div class="sel-chao-sombra"></div></div>'+
   (back?'<a class="sel-back" href="'+esc(back.getAttribute('href')||'')+'"'+(back.hasAttribute('data-recarga')?' data-recarga':'')+'>'+esc(back.textContent)+'</a>':'')+
-  '<section class="sel-bans red" aria-label="Área de banidos da equipe vermelha"><h2>Área banidos</h2><div class="sel-ban-slots">'+banSlots('red')+'</div></section>'+
-  '<section class="sel-bans blue" aria-label="Área de banidos da equipe azul"><h2>Área banidos</h2><div class="sel-ban-slots">'+banSlots('blue')+'</div></section>'+
-  '<svg class="sel-shield" viewBox="0 0 720 800" aria-hidden="true"><path class="sel-shield-body" d="M10 81 360 10 710 81V531L360 781 10 531Z"/><path class="sel-shield-line" d="M360 14V776"/></svg>'+
-  '<h1 class="sel-title" id="sel-title"></h1>'+
-  '<div class="sel-timer"><time id="sel-time">15s</time><small id="sel-phase"></small></div>'+
-  '<div class="sel-grid" role="group" aria-label="Personagens disponíveis">'+deck.map((c,i)=>'<button type="button" class="sel-pick" data-index="'+i+'"><span class="sel-faixa">'+figureFor(c)+'</span><span class="sel-stamp" aria-hidden="true"></span><span class="sel-owner" aria-hidden="true"></span></button>').join('')+'</div>'+
-  '<div class="sel-focus" id="sel-focus"><div class="sel-focus-info" id="sel-info"></div><button type="button" class="sel-confirm" id="sel-confirm" hidden></button></div>'+
-  bubble('red')+bubble('blue')+'<p class="sel-live" id="sel-say" role="status" aria-live="polite"></p>'+
-  '<div class="sel-strip" aria-hidden="true"></div><div class="sel-band red" aria-hidden="true"></div><div class="sel-band blue" aria-hidden="true"></div>'+
-  '<div class="sel-leader red"><span class="sel-leader-tag">Líder</span>'+slot('red-0',true)+'</div>'+
-  '<div class="sel-leader blue"><span class="sel-leader-tag">Líder</span>'+slot('blue-0',true)+'</div>'+
+  '<div class="sel-marca"><img class="sel-logo" src="assets/menu-v036/logo.webp" alt="GOGHOS: The Nightmare Is Coming" draggable="false"><i class="sel-logo-brilho" aria-hidden="true"></i></div>'+SPARKS+
+  '<div class="sel-leader red"><span class="sel-leader-tag">LIDER</span>'+slot('red-0',true,null,0)+'</div>'+
+  '<div class="sel-leader blue"><span class="sel-leader-tag">LIDER</span>'+slot('blue-0',true,null,0)+'</div>'+
   '<h2 class="sel-team-name red">RED TEAM</h2><h2 class="sel-team-name blue">BLUE TEAM</h2>'+
-  '<div class="sel-row red" aria-label="Equipe vermelha">'+RED_ROW.map(id=>slot(id)).join('')+'</div>'+
-  '<div class="sel-row blue" aria-label="Equipe azul">'+BLUE_ROW.map(id=>slot(id)).join('')+'</div>'+
+  row('red')+row('blue')+
   '<div class="sel-vs" aria-hidden="true">VS</div>'+
+  '<h1 class="sel-title" id="sel-title"></h1><p class="sel-phase" id="sel-phase"></p>'+
+  '<button type="button" class="sel-confirm" id="sel-confirm" hidden></button>'+
+  '<div class="sel-timer" id="sel-timer"><time id="sel-time">'+Math.round(turnMs()/1000)+'s</time></div>'+
+  '<div class="sel-grid" role="group" aria-label="Personagens disponíveis">'+deck.map((c,i)=>'<button type="button" class="sel-pick" data-index="'+i+'" style="--c:'+(i%GRID_COLS)+';--r:'+Math.floor(i/GRID_COLS)+'"><span class="sel-faixa">'+figureFor(c)+'</span><span class="sel-stamp" aria-hidden="true"></span><span class="sel-owner" aria-hidden="true"></span></button>').join('')+'</div>'+
+  '<div class="sel-info" id="sel-info" hidden></div>'+
+  bubble('red')+bubble('blue')+'<p class="sel-live" id="sel-say" role="status" aria-live="polite"></p><div class="sel-fx" aria-hidden="true"></div>'+
   // v0.89.0: a pergunta do modo é a tela de modos da referência (js/selecao/modos.js).
   (askMode?root.GoghosModos.markup(semBans):'');
  host.append(screen);
  if(askMode)root.GoghosModos.ligar(screen,mode=>chooseMode(mode));
  const $=selector=>screen.querySelector(selector);
  const picks=[...screen.querySelectorAll('.sel-pick')];
- let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null,waiting=!!options.aguardar||askMode;
+ const slots=[...screen.querySelectorAll('.sel-slot')];
+ const slotOf=id=>screen.querySelector('.sel-slot[data-seat="'+id+'"]');
+ const timerBox=$('#sel-timer'),fx=$('.sel-fx'),infoBox=$('#sel-info');
+ let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null,waiting=!!options.aguardar||askMode,lastTick=null,lastTurnKey='',entryUntil=0;
  const ctl={screen,state:st};
+ const timers=new Set();
+ const later=(fn,ms)=>{const id=setTimeout(()=>{timers.delete(id);fn();},ms);timers.add(id);return id;};
  function turn(){return S.current(st);}
  function playerTurn(){const t=turn();return !!t&&t.seat.controller==='player';}
+ // Posição de um elemento no palco (as vagas dos Líderes ficam dentro do bloco do Líder).
+ function stagePos(el){let x=0,y=0;for(let e=el;e&&e!==screen;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop;}return {x,y,w:el.offsetWidth,h:el.offsetHeight};}
+ // Faíscas: estrelinhas, lascas e uma onda saindo de um ponto do palco.
+ function burst(x,y,{cores=['#fff','#ffd21f'],n=18,forca=120,forma='estrela',onda=true}={}){
+  if(calm())return;
+  let html=onda?'<b class="sel-onda" style="left:'+x+'px;top:'+y+'px;--c:'+cores[0]+'"></b>':'';
+  for(let i=0;i<n;i++){
+   const ang=Math.random()*Math.PI*2,dist=forca*(.45+Math.random()*.75);
+   html+='<i class="'+forma+'" style="--x:'+x+'px;--y:'+y+'px;--dx:'+Math.round(Math.cos(ang)*dist)+'px;--dy:'+Math.round(Math.sin(ang)*dist-forca*.15)+'px;--r:'+Math.round(Math.random()*540-270)+'deg;--s:'+Math.round(7+Math.random()*12)+'px;--c:'+cores[i%cores.length]+';--d:'+(520+Math.round(Math.random()*480))+'ms"></i>';
+  }
+  const wrap=document.createElement('span');wrap.innerHTML=html;fx.append(wrap);
+  later(()=>wrap.remove(),1200);
+ }
  function info(index){
-  if(index===null||index===undefined)return '';
   const c=deck[index];
   const icon=root.GoghosAbilityIcons?.forCard(c);
-  return '<strong>'+(icon?'<img class="sel-skill" src="'+esc(icon)+'" alt="">':'')+esc(c.name)+'</strong><span>'+esc([c.role,c.title].filter(Boolean).join(' · '))+'</span>'+
-   '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+c.maxHp+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+attackText(c)+'</dd></div><div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div>'+'<div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+(c.breath??'—')+'</dd></div></dl>';
+  return '<strong>'+(icon?'<img class="sel-skill" src="'+esc(icon)+'" alt="">':'')+'<span>'+esc(c.name)+'</span></strong><em>'+esc([c.role,c.title].filter(Boolean).join(' · '))+'</em>'+
+   '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+c.maxHp+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+attackText(c)+'</dd></div>'+
+   '<div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div><div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+(c.breath??'—')+'</dd></div></dl>'+
+   (c.description?'<p>'+esc(c.description)+'</p>':'');
  }
- // Cada equipe fala no seu balão; o texto completo também vai para a região anunciada aos leitores de tela.
+ // Detalhes do personagem sobre a faixa apontada (ou a selecionada), sem sair da tela.
+ function showInfo(index){
+  if(index===null||index===undefined||!picks[index]){infoBox.hidden=true;delete infoBox.dataset.index;return;}
+  if(infoBox.dataset.index!==String(index)){
+   infoBox.dataset.index=index;infoBox.innerHTML=info(index);
+   const p=stagePos(picks[index]);
+   infoBox.style.left=Math.max(180,Math.min(1420,p.x+p.w/2))+'px';infoBox.style.top=(p.y-6)+'px';
+   infoBox.classList.remove('entra');void infoBox.offsetWidth;infoBox.classList.add('entra');
+  }
+  infoBox.hidden=false;
+ }
+ // Balões: cada equipe fala no seu, perto de quem fala (o Líder ou a vaga que acabou de agir). Somem sozinhos.
  function speak(team,speaker,text,announce=speaker+': '+text){
   const box=$('.sel-bubble.'+team);
   box.querySelector('.sel-speaker').textContent=speaker;
   box.querySelector('p').textContent=text;
-  if(!calm())box.animate([{transform:'scale(.82)',opacity:.4},{transform:'scale(1)',opacity:1}],{duration:260,easing:'cubic-bezier(.34,1.56,.64,1)'});
+  const seat=st.seats.find(s=>s.name===speaker)||leaderOf(team);
+  const el=slotOf(seat.id)||slotOf(team+'-0'),p=stagePos(el),leader=el.classList.contains('sel-leader-faixa');
+  box.dataset.lado=leader?'baixo':'cima';
+  // O balão do Líder fica ao lado do nome da equipe (BLUE TEAM é mais largo que RED TEAM), sem cobri-lo.
+  const title=stagePos($('.sel-team-name.'+team)),gap=22;
+  if(team==='red'){box.style.right='';box.style.left=(leader?Math.max(500,title.x+title.w+gap):p.x+p.w-170)+'px';}
+  else{box.style.left='';box.style.right=(leader?Math.max(500,1600-title.x+gap):1600-(p.x+170))+'px';}
+  box.style.top=(leader?p.y+p.h+12:p.y-10)+'px';
+  showBubble(box,Math.max(0,entryUntil-clock()));
   $('#sel-say').textContent=announce;
  }
- function fillFaixa(box,index,stamp){
+ // Durante a montagem da tela, os balões esperam as vagas chegarem.
+ function showBubble(box,delay){
+  clearTimeout(box._some);box.classList.remove('mostra');
+  const show=()=>{void box.offsetWidth;box.classList.add('mostra');box._some=later(()=>box.classList.remove('mostra'),3400);};
+  if(delay>0)box._some=later(show,delay);else show();
+ }
+ // Conteúdo de uma vaga: escolha travada, prévia (o que o bot olha ou o jogador aponta) ou o banido de passagem.
+ function fillSlot(box,index){
   const key=index===null||index===undefined?'':String(index);
   if(box.dataset.index===key)return false;
   box.dataset.index=key;
-  box.innerHTML=key===''?SILHOUETTE:figureFor(deck[index])+(stamp?'<span class="sel-stamp" aria-hidden="true">'+stamp+'</span>':'');
-  return key!=='';
+  const content=box.querySelector('.sel-conteudo');
+  content.innerHTML=key===''?'':slotContent(deck[index],box.classList.contains('sel-leader-faixa'));
+  if(key!==''&&!calm()){content.classList.remove('troca');void content.offsetWidth;content.classList.add('troca');}
+  return true;
+ }
+ function lockSlot(box,index){
+  box.classList.remove('just-filled');void box.offsetWidth;box.classList.add('just-filled');
+  box.querySelector('.sel-nome').textContent=deck[index].name;
+  later(()=>box.classList.remove('just-filled'),1300);
+  const p=stagePos(box);
+  burst(p.x+p.w*.62,p.y+p.h/2,{cores:box.dataset.team==='red'?['#fff','#ff5a6e','#ffd21f']:['#fff','#6fe8ff','#ffd21f'],n:22,forca:150});
+ }
+ function banFlash(box,index){
+  if(calm())return;
+  box.dataset.ban=index;box.classList.add('ban-flash');
+  box.querySelector('.sel-carimbo').textContent='BANNED';
+  later(()=>{box.classList.remove('ban-flash');delete box.dataset.ban;box.querySelector('.sel-carimbo').textContent='';render();},1500);
  }
  // O bot da vez passa o olho por alguns personagens antes de travar a escolha.
  function markEye(index){
@@ -156,6 +250,36 @@ function open(options){
   button.dataset.eye=t?t.seat.name:'';
   button.dataset.eyeTeam=t?t.seat.team:'';
   button.classList.add('is-eyed');
+  if(t)renderSlots(t);
+ }
+ function previewIndex(t){
+  if(!t)return null;
+  const index=t.seat.controller==='bot'?eyed:(inspected??selected);
+  return index===null||index===undefined||S.statusOf(st,index)?null:index;
+ }
+ function renderSlots(t){
+  for(const box of slots){
+   const id=box.dataset.seat,index=st.picks[id],seat=S.seatIn(st,id),current=!!t&&t.seat.id===id;
+   const flashing=box.classList.contains('ban-flash');
+   let show=null,mode='';
+   if(index!==undefined){show=index;mode='pick';}
+   else if(flashing){show=Number(box.dataset.ban);mode='ban';}
+   else if(current){show=previewIndex(t);mode=show===null?'':t.type==='ban'?'ban-preview':'preview';}
+   const was=box.classList.contains('filled');
+   fillSlot(box,show);
+   box.classList.toggle('filled',mode==='pick');
+   box.classList.toggle('is-preview',mode==='preview'||mode==='ban-preview');
+   box.classList.toggle('is-ban-preview',mode==='ban-preview');
+   if(mode==='pick'&&!was)lockSlot(box,index);
+   box.classList.toggle('is-current',current);
+   box.classList.toggle('is-player',seat.controller==='player');
+   if(seat.human)box.dataset.human=seat.human;else delete box.dataset.human;
+   box.querySelector('.sel-seat-name').textContent=seat.name;
+   const ordem=S.position(st,id,'pick'),chip=box.querySelector('.sel-ordem');
+   if(chip.textContent!==String(ordem))chip.textContent=ordem;
+   box.dataset.ordem=ordem;
+   box.setAttribute('aria-label',seat.name+(seat.leader?', Líder':'')+', escolhe em '+ordem+'º: '+(index===undefined?'aguardando escolha':deck[index].name));
+  }
  }
  function render(){
   const t=turn();
@@ -164,12 +288,13 @@ function open(options){
   screen.dataset.team=t?t.seat.team:'';
   screen.classList.toggle('sel-ready',!t);
   screen.dataset.human=t?.seat.human||'';screen.dataset.modo=st.mode;screen.classList.toggle('sel-sem-bans',!!st.semBanimentos);
-  const title=$('#sel-title'),heading=!t?'EQUIPES PRONTAS!':t.seat.controller==='player'?(st.mode==='solo'?'SUA VEZ!':'VEZ DO '+t.seat.name.toUpperCase()+'!'):'VEZ DE '+t.seat.name+'!';
+  const title=$('#sel-title'),heading=!t?'EQUIPES PRONTAS!':t.seat.controller==='player'?(st.mode==='solo'?'SUA VEZ!':'VEZ DO '+t.seat.name.toUpperCase()+'!'):'VEZ DE '+t.seat.name.toUpperCase();
   if(title.textContent!==heading){
    title.textContent=heading;
-   if(!calm())title.animate([{transform:'scale(.7) rotate(-3deg)',opacity:.3},{transform:'scale(1.06)',opacity:1,offset:.7},{transform:'none'}],{duration:380,easing:'ease-out'});
+   if(!calm())title.animate([{transform:'translateY(14px) scale(.8)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.65},{transform:'none'}],{duration:420,easing:'ease-out'});
   }
-  $('#sel-phase').textContent=!t?'TUDO PRONTO':(t.type==='ban'?'BANIMENTO ':'ESCOLHA ')+t.number+'/'+t.total;
+  const who=st.mode==='solo'?'':t?.seat.name+': ';
+  $('#sel-phase').textContent=!t?'TUDO PRONTO':(t.type==='ban'?'BANIMENTO ':'ESCOLHA ')+t.number+'/'+t.total+(t.seat.controller==='player'?' · '+who+(t.type==='ban'?'clique em quem banir':'clique em quem jogar'):'');
   picks.forEach((button,index)=>{
    const status=S.statusOf(st,index),c=deck[index];
    button.dataset.status=status?status.type:'';
@@ -182,42 +307,20 @@ function open(options){
    button.dataset.team=status?status.seat.team:'';
    button.setAttribute('aria-label',c.name+(status?(status.type==='god'?', deus: só entra na batalha com os 3 Fragmentos Primordiais':(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name):', disponível')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&!status?', sugerido pelo Líder':''));
   });
-  for(const box of screen.querySelectorAll('.sel-ban-slot')){
-   const ban=st.bans.find(b=>b.seat===box.dataset.seat);
-   if(fillFaixa(box.querySelector('.sel-faixa'),ban?.index,'BANNED'))box.classList.add('just-filled');
-   box.classList.toggle('filled',!!ban);
-   box.querySelector('small').textContent=seatName(box.dataset.seat);
-   box.classList.toggle('is-current',!!t&&t.type==='ban'&&t.seat.id===box.dataset.seat);
-  }
-  for(const box of screen.querySelectorAll('.sel-slot')){
-   const index=st.picks[box.dataset.seat];
-   if(fillFaixa(box.querySelector('.sel-faixa'),index))box.classList.add('just-filled');
-   box.classList.toggle('filled',index!==undefined);
-   box.classList.toggle('is-current',!!t&&t.seat.id===box.dataset.seat);
-   const seat=S.seatIn(st,box.dataset.seat);
-   box.classList.toggle('is-player',seat.controller==='player');
-   if(seat.human)box.dataset.human=seat.human;else delete box.dataset.human;
-   box.querySelector('.sel-seat-name').textContent=seat.name;
-   const ordem=S.position(st,box.dataset.seat,'pick'),chip=box.querySelector('.sel-ordem');
-   if(chip.textContent!==ordem+'º')chip.textContent=ordem+'º';
-   box.dataset.ordem=ordem;
-   box.setAttribute('aria-label',seatName(box.dataset.seat)+(seat.leader?', Líder':'')+', escolhe em '+ordem+'º: '+(index===undefined?'aguardando escolha':deck[index].name));
-  }
+  renderSlots(t);
+  // O relógio fica ao lado da vaga da vez (por fora); com as equipes prontas, junto do botão de iniciar.
+  const home=t?slotOf(t.seat.id):screen;
+  if(timerBox.parentElement!==home)home.append(timerBox);
   const confirm=$('#sel-confirm');
   if(!t){
-   const mine=S.lineups(st);
-   $('#sel-info').innerHTML=st.mode==='separados'?'<strong>Equipes</strong><span>Azul: '+esc(mine.blue.map(i=>deck[i].name).join(' · '))+'</span><span>Vermelha: '+esc(mine.red.map(i=>deck[i].name).join(' · '))+'</span>':
-    '<strong>'+(st.mode==='mesmo'?'Equipe dos jogadores':'Sua equipe')+'</strong><span>'+esc(mine.blue.map(i=>deck[i].name).join(' · '))+'</span>';
-   confirm.hidden=false;confirm.textContent='Iniciar batalha';confirm.disabled=false;
-  }else if(playerTurn()){
-   const shown=inspected??selected;
-   const who=st.mode==='solo'?'':esc(t.seat.name)+': ';
-   $('#sel-info').innerHTML=shown===null?'<p>'+who+(t.type==='ban'?'clique em um personagem para banir.':'clique no personagem que você quer jogar.').replace(/^c/,who?'c':'C')+'</p>':info(shown);
-   confirm.hidden=selected===null;confirm.disabled=selected===null;
-   confirm.textContent=selected===null?'':(t.type==='ban'?'Banir ':'Escolher ')+deck[selected].name;
+   showInfo(null);
+   confirm.hidden=false;confirm.textContent='Iniciar batalha';confirm.disabled=false;confirm.removeAttribute('aria-label');
   }else{
-   $('#sel-info').innerHTML=inspected===null?'<p>'+esc(t.seat.name)+(t.type==='ban'?' está banindo…':' está escolhendo…')+'</p>':info(inspected);
-   confirm.hidden=true;
+   showInfo(inspected??(playerTurn()?selected:null));
+   if(playerTurn()){
+    confirm.hidden=selected===null;confirm.disabled=selected===null;
+    confirm.textContent=selected===null?'':(t.type==='ban'?'Banir ':'Escolher ')+deck[selected].name;
+   }else confirm.hidden=true;
   }
   updateTimer();
  }
@@ -225,11 +328,13 @@ function open(options){
   const left=Math.max(0,Math.ceil((deadline-clock())/1000));
   const time=$('#sel-time');
   if(time.textContent!==left+'s')time.textContent=left+'s';
-  screen.classList.toggle('sel-hurry',left<=5);
+  const hurry=left<=5&&!waiting;
+  screen.classList.toggle('sel-hurry',hurry);
+  if(hurry&&playerTurn()&&lastTick!==left){lastTick=left;som('sel-tique',{resta:left});}
  }
  function startStep(){
   const t=turn(),now=clock();
-  selected=null;hint=null;plan=null;markEye(null);
+  selected=null;hint=null;plan=null;markEye(null);lastTick=null;
   deadline=now+turnMs();
   botAt=t&&t.seat.controller==='bot'?now+thinkMs():null;
   if(t&&t.seat.controller==='bot'){
@@ -246,11 +351,18 @@ function open(options){
    const team=t.seat.team,leader=leaderOf(team).name,name=deck[hint].name,call=st.mode==='solo'?'Sua vez!':t.seat.name+', sua vez!';
    speak(team,leader,t.type==='ban'?call+' Sugiro banir '+name+'.':call+' Que tal '+name+'?',
     (st.mode==='solo'?'Sua vez':t.seat.name)+(t.type==='ban'?': escolha quem banir.':': escolha seu personagem.')+' '+leader+' sugere '+name+'.');
+   som('sel-vez');
   }
   if(!t){
    speak('red',leaderOf('red').name,'Vamos ver quem vence!');
    speak('blue',leaderOf('blue').name,'Equipes prontas! Boa sorte!','Equipes prontas! Clique em Iniciar batalha.');
+   som('sel-pronto');
+   const vs=stagePos($('.sel-vs'));
+   burst(vs.x+vs.w/2,vs.y+vs.h/2,{cores:['#ff5a6e','#6fe8ff','#ffd21f','#fff'],n:34,forca:230});
   }
+  // Troca de vez: um brilho na vaga que vai agir.
+  const key=t?t.index+':'+t.seat.id:'fim';
+  if(key!==lastTurnKey){lastTurnKey=key;if(t){const box=slotOf(t.seat.id);box.classList.remove('vez-entra');void box.offsetWidth;box.classList.add('vez-entra');}}
   render();
   if(!t)$('#sel-confirm').focus({preventScroll:true});
  }
@@ -262,7 +374,18 @@ function open(options){
   else if(how==='tempo')speak('blue',leader,'Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' para você.','Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' automaticamente.');
   else if(t.seat.controller==='player')speak(team,leader,t.type==='ban'?'Boa! '+name+' está fora.':'Boa escolha! '+name+' no time.',(st.mode==='solo'?(t.type==='ban'?'Você baniu ':'Você escolheu '):t.seat.name+(t.type==='ban'?' baniu ':' escolheu '))+name+'.');
   else speak(t.seat.team,t.seat.name,line(t.type,name),t.seat.name+(t.type==='ban'?' baniu ':' escolheu ')+name+'.');
-  picks[index].classList.add('just-locked');
+  const tile=picks[index];
+  tile.classList.remove('just-locked');void tile.offsetWidth;tile.classList.add('just-locked');
+  later(()=>tile.classList.remove('just-locked'),900);
+  const p=stagePos(tile);
+  if(t.type==='ban'){
+   som('sel-banir');
+   burst(p.x+p.w*.55,p.y+p.h*.5,{cores:['#ff2a43','#ff8a9a','#3a0008'],n:16,forca:90,forma:'lasca'});
+   banFlash(slotOf(t.seat.id),index);
+  }else{
+   som('sel-escolher',{equipe:t.seat.team});
+   burst(p.x+p.w*.55,p.y+p.h*.5,{cores:['#fff','#ffd21f'],n:10,forca:70,onda:false});
+  }
   inspected=null;
   startStep();
   return true;
@@ -292,32 +415,39 @@ function open(options){
  screen.addEventListener('click',event=>{
   const mode=event.target.closest('.sel-modo [data-modo]');
   if(mode){chooseMode(mode.dataset.modo);return;}
-  if(event.target.closest('.sel-scene-marker')){speak('blue','Arte pendente','Envie o cenário de ruínas da referência em 16:9 para substituir este fundo provisório.');return;}
   const button=event.target.closest('.sel-pick');
   if(!button)return;
   const index=Number(button.dataset.index);
   if(!playerTurn()||S.statusOf(st,index)){inspected=index;render();return;}
   if(selected===index){perform(index,'jogador');return;}
-  selected=index;inspected=null;render();
+  selected=index;inspected=null;som('sel-marcar');render();
  });
  $('#sel-confirm').addEventListener('click',()=>{if(!turn())begin();else if(playerTurn()&&selected!==null)perform(selected,'jogador');});
- const look=event=>{const button=event.target.closest?.('.sel-pick');if(!button)return;inspected=Number(button.dataset.index);render();};
+ const look=event=>{const button=event.target.closest?.('.sel-pick');if(!button)return;const index=Number(button.dataset.index);if(inspected===index)return;inspected=index;if(playerTurn()&&!S.statusOf(st,index))som('sel-passar');render();};
  const unlook=event=>{const button=event.target.closest?.('.sel-pick');if(!button||button.contains(event.relatedTarget))return;inspected=null;render();};
  const grid=$('.sel-grid');
  grid.addEventListener('pointerover',look);grid.addEventListener('focusin',look);
  grid.addEventListener('pointerout',unlook);grid.addEventListener('focusout',unlook);
- // Setas percorrem a grade; a largura da fileira vem do layout (7 por fileira desde a v0.72.0).
+ // Setas percorrem a grade; a largura da fileira vem do layout (11 por fileira desde a v0.95.0).
  grid.addEventListener('keydown',event=>{
-  const row=picks.filter(p=>p.offsetTop===picks[0].offsetTop).length||7;
-  const step={ArrowRight:1,ArrowLeft:-1,ArrowDown:row,ArrowUp:-row}[event.key],from=picks.indexOf(event.target.closest('.sel-pick'));
+  const perRow=picks.filter(p=>p.offsetTop===picks[0].offsetTop).length||GRID_COLS;
+  const step={ArrowRight:1,ArrowLeft:-1,ArrowDown:perRow,ArrowUp:-perRow}[event.key],from=picks.indexOf(event.target.closest('.sel-pick'));
   if(!step||from<0)return;
   const to=from+step;
   if(to<0||to>=picks.length)return;
   event.preventDefault();picks[to].focus();
  });
- screen.addEventListener('animationend',event=>event.target.closest?.('.just-filled,.just-locked')?.classList.remove('just-filled','just-locked'));
+ // Chão xadrez: pintado num canvas pequeno e ampliado em pixels; anda devagar (parado com movimento reduzido).
+ const paint=floorPainter($('.sel-chao'));
+ let floorFrame=0,floorLast=0;
+ const floor=now=>{
+  floorFrame=requestAnimationFrame(floor);
+  if(document.hidden||now-floorLast<50)return;
+  floorLast=now;paint(calm()?0:now/1000);
+ };
+ paint(0);if(!calm())floorFrame=requestAnimationFrame(floor);
  const timer=setInterval(tick,100);
- ctl.close=()=>{clearInterval(timer);screen.remove();};
+ ctl.close=()=>{clearInterval(timer);cancelAnimationFrame(floorFrame);for(const id of timers)clearTimeout(id);timers.clear();screen.remove();};
  ctl.snapshot=()=>({...JSON.parse(JSON.stringify(st)),turn:turn(),selected,hint,eyed,remainingMs:Math.max(0,deadline-clock())});
  active=ctl;
  // Abertura: quem começa (sorteado) e em que lugar cada pessoa escolhe.
@@ -332,18 +462,27 @@ function open(options){
   lines.blue=(lines.blue?lines.blue+' ':'')+'Ordem sorteada: '+places;
   if(!lines.red)lines.red='Ordem sorteada: a equipe azul começa!';
   speak('red',leaderOf('red').name,lines.red);
-  speak('blue',leaderOf('blue').name,lines.blue+' 15 s por vez.',(semBans?'A seleção começou sem banimentos.':'A seleção começou! Cada participante bane um personagem e depois escolhe um.')+' Ordem sorteada: '+firstName+(semBans?' escolhe':' bane')+' primeiro; '+places);
+  speak('blue',leaderOf('blue').name,lines.blue+' '+Math.round(S.TURN_MS/1000)+' s por vez.',(semBans?'A seleção começou sem banimentos.':'A seleção começou! Cada participante bane um personagem e depois escolhe um.')+' Ordem sorteada: '+firstName+(semBans?' escolhe':' bane')+' primeiro; '+places);
  }
  speakOrder();
  // Com aguardar (fim do fade da recarga) ou com a pergunta do modo, a tela aparece parada e o relógio só começa depois.
+ // A montagem (logo, Líderes, vagas, VS e grade entrando) toca quando a seleção começa de fato.
  let modeChosen=!askMode,faded=!options.aguardar;
- function go(){if(active!==ctl||!modeChosen||!faded||!waiting)return;waiting=false;last=clock();startStep();}
+ function enter(){
+  screen.classList.remove('sel-espera');
+  if(calm())return;
+  screen.classList.remove('sel-entra');void screen.offsetWidth;screen.classList.add('sel-entra');
+  later(()=>screen.classList.remove('sel-entra'),2600);
+  entryUntil=clock()+1150;
+  for(const box of screen.querySelectorAll('.sel-bubble.mostra'))showBubble(box,1150);
+ }
+ function go(){if(active!==ctl||!modeChosen||!faded||!waiting)return;waiting=false;last=clock();enter();startStep();}
  function chooseMode(mode){
   // Também aceita trocar o modo antes da primeira ação da seleção (usado pelos testes e pelo endereço da página).
   if((modeChosen&&st.step>0)||!S.MODES.hasOwnProperty(mode))return;
   const running=modeChosen&&!waiting;
   const box=screen.querySelector('#sel-sem-bans');if(box)semBans=box.checked;
-  // Mesma ordem sorteada na abertura (a área de banidos já está montada nessa ordem).
+  // Mesma ordem sorteada na abertura (as vagas já estão montadas nessa ordem).
   st=S.create(deck,{mode,banimentos:!semBans,order:st.order});ctl.state=st;modeChosen=true;
   if(running){root.GoghosModos.sair(screen);startStep();return;}
   root.GoghosModos.sair(screen);
@@ -353,9 +492,9 @@ function open(options){
  ctl.chooseMode=chooseMode;
  if(waiting){
   deadline=clock()+turnMs();render();
-  if(askMode)screen.querySelector('.sel-modo [data-modo]')?.focus({preventScroll:true});
+  if(askMode){screen.classList.remove('sel-espera');screen.querySelector('.sel-modo [data-modo]')?.focus({preventScroll:true});}
   Promise.resolve(options.aguardar).catch(()=>{}).then(()=>{faded=true;go();});
- }else startStep();
+ }else{enter();startStep();}
  return ctl;
 }
 function close(){if(active){const ctl=active;active=null;ctl.close();}}

@@ -85,7 +85,7 @@ assert(!/\.espia|modos-balanca|modos-espia/.test(css),'regras dos mascotes remov
 assert(css.includes('.modo-char.vira{scale:-1 1}'),'extras espelhados');
 assert(!read('css/selecao.css').includes('.sel-modo-opcoes'),'regras antigas da pergunta removidas');
 const arena=read('arena-batalha.html');
-for(const f of ['css/selecao.css?v=0.93.0','css/modos.css?v=0.89.1','js/selecao/modos-sons.js?v=0.89.2','js/selecao/modos.js?v=0.89.2','js/selecao/tela.js?v=0.93.0'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=0.95.0','css/modos.css?v=0.89.1','js/selecao/modos-sons.js?v=0.95.0','js/selecao/modos.js?v=0.89.2','js/selecao/tela.js?v=0.95.0'])assert(arena.includes(f),f);
 assert(arena.indexOf('js/selecao/modos-sons.js')<arena.indexOf('js/selecao/modos.js')&&arena.indexOf('js/selecao/modos.js')<arena.indexOf('js/selecao/tela.js'),'sons, modos e tela, nessa ordem');
 assert(read('scripts/package-arena-original.py').includes("'css/modos.css'")&&read('scripts/package-arena-original.py').includes('modos-v089'),'ZIP leva a tela de modos');
 
@@ -94,7 +94,7 @@ const sons=read('js/selecao/modos-sons.js');
 {
  const c={GOGHOS:{PresentationFX:{getPreferences:()=>({muted:false,volume:.38})}}};c.window=c;c.globalThis=c;
  vm.runInNewContext(sons,c);const S=c.GoghosModosSons;
- assert.deepEqual([...S.SONS].sort(),['caixa','escolher','foco','passar','passar-caixa','troca']);
+ assert.deepEqual([...S.SONS].sort(),['caixa','escolher','foco','passar','passar-caixa','sel-banir','sel-escolher','sel-marcar','sel-passar','sel-pronto','sel-tique','sel-vez','troca']);
  assert.equal(S.tocar('passar',{modo:'solo'}),false,'sem clique ou tecla antes, o navegador não deixa tocar');
  assert.equal(S.tocar('inexistente'),false);
  assert.deepEqual(JSON.parse(JSON.stringify(S.estado())),{liberado:false,contexto:'nenhum',tocados:[]});

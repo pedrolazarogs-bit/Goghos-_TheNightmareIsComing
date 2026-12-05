@@ -1,5 +1,36 @@
 # Histórico de versões
 
+## v0.95.0 — Seleção de personagens refeita
+
+- **Antes:** a seleção tinha as vagas em duas fileiras retas, as áreas de banidos nos cantos de baixo e 15 s por vez.
+- **Agora a tela segue a referência nova enviada pelo autor:**
+  - fundo de céu azul com nuvens e chão xadrez preto e branco pixelado;
+  - o logo GOGHOS no topo, no centro;
+  - os dois Líderes nos cantos de cima, com a aba amarela LIDER;
+  - RED TEAM (vermelho) e BLUE TEAM (ciano) embaixo dos Líderes;
+  - as três outras vagas de cada equipe em V, descendo em direção ao centro. Cada vaga é um paralelogramo com o número da posição na ordem de escolha (1 a 8; o do jogador em dourado). As vagas seguem a ordem sorteada de escolha da v0.93.0, de cima para baixo;
+  - a vaga vazia mostra um "?" grande; a vaga escolhida mostra a gema da velocidade, a estrela da habilidade, a arte do personagem e o nome do lugar na fita;
+  - VS holográfico em arco-íris no centro e a vez embaixo dele ("VEZ DE BOT1", "SUA VEZ!") em letras claras, com a fase ("BANIMENTO 3/8", "ESCOLHA 5/8");
+  - o relógio fica ao lado da vaga da vez;
+  - os personagens ficam numa grade de faixas embaixo (11 por fileira, 3 fileiras para os 31). Os banidos ficam vermelhos com BANNED e o nome de quem baniu;
+  - os detalhes do personagem (vida, ataque, velocidade, fôlego e habilidade) aparecem num quadro acima da faixa ao passar o mouse.
+- **Banimentos:** sem as áreas de banidos nos cantos. Na vez de banir, a vaga mostra o alvo em vermelho com "BANIR?". Ao banir, ela pisca o banido com o carimbo BANNED por 1,5 s e a faixa fica marcada na grade.
+- **30 s por vez:** como o relógio da referência (antes 15 s). A fala de abertura diz "30 s por vez.".
+- **Animações e efeitos:**
+  - entrada: o céu aparece, o logo cai, os Líderes e as vagas deslizam dos lados, os nomes das equipes carimbam, o VS entra e a grade sobe faixa por faixa;
+  - parado: o céu e as nuvens correm, o chão xadrez ondula, o logo flutua, brilha e solta faíscas, e o VS corre as cores e respira;
+  - vez: a vaga da vez brilha, passa um reflexo, o número pulsa e o "?" balança; o nome da equipe da vez cresce e brilha;
+  - escolha: flash na vaga, a arte desliza, a gema salta, a estrela gira, a fita entra, o nome do personagem aparece grande e saem faíscas com uma onda;
+  - banimento: a faixa leva um tranco, solta lascas vermelhas e recebe o carimbo BANNED;
+  - relógio: nos últimos 5 s fica vermelho e pulsa, com um tique a cada segundo na sua vez;
+  - equipes prontas: a grade recua, o VS pulsa com o brilho das duas equipes, sai uma explosão de faíscas e aparece o botão Iniciar batalha.
+- **Sons novos** (sintetizados): passar o mouse, marcar, escolher (um para cada equipe), banir, sua vez, tique do relógio e equipes prontas.
+- **Efeitos reduzidos:** a tela fica parada, sem animações; o banido só fica marcado na grade.
+- **Diferenças da referência:**
+  - as gemas da referência são ícones de cartas de apoio. Os apoios não ficam presos a uma vaga na seleção, então a gema mostra a velocidade do personagem (verde rápida, 7 ou mais; azul média, 4 a 6; roxa lenta, até 3; cinza sem velocidade);
+  - a fita mostra o nome do lugar (Bot1, Jogador…), não "Hard"/"Hardcore";
+  - a grade tem 3 fileiras de 11 porque são 31 personagens (a referência mostra 2 de 7).
+
 ## v0.94.0 — Painel do jogador refeito
 
 - **Antes:** o painel do canto de baixo mostrava a carta do personagem empurrada para a direita, cortada na borda da tela e com os números impressos repetidos. A vida só piscava entre vermelho e verde abaixo de 15%.

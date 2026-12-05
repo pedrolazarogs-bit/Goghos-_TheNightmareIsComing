@@ -22,11 +22,13 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   await screen.waitFor();
   await page.locator('#recarga').waitFor({state:'detached'});
   // Elementos da referência.
-  assert.match(await page.locator('#sel-title').textContent(),/^VEZ DE Bot[1-7]!$/);
-  assert.equal(await page.locator('#sel-time').textContent(),'15s');
+  // v0.95.0: a vez em maiúsculas ("VEZ DE BOT1"), 30 s por vez e sem as áreas de banidos nos cantos.
+  assert.match(await page.locator('#sel-title').textContent(),/^VEZ DE BOT[1-7]$/);
+  assert.equal(await page.locator('#sel-time').textContent(),'30s');
   assert.equal(await page.locator('.sel-pick').count(),await page.evaluate(()=>GoghosBattleLab.deck.length));
-  assert.equal(await page.locator('.sel-bans h2').allTextContents().then(t=>t.join('|')),'Área banidos|Área banidos');
-  assert.equal(await page.locator('.sel-ban-slot').count(),8);
+  assert.equal(await page.locator('.sel-bans,.sel-ban-slot').count(),0,'os banidos ficam marcados na grade');
+  assert.equal(await page.locator('.sel-logo').count(),1);
+  assert.equal(await page.locator('canvas.sel-chao').count(),1);
   assert.equal(await page.locator('.sel-leader-tag').count(),2);
   assert.equal(await page.locator('.sel-slot').count(),8);
   assert.equal(await page.locator('.sel-team-name.red').textContent(),'RED TEAM');
@@ -67,7 +69,7 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   assert.equal(await banTarget.getAttribute('data-status'),'ban');
   assert.equal(await banTarget.locator('.sel-stamp').textContent(),'BANNED');
   assert.equal(await banTarget.locator('.sel-owner').textContent(),'Jogador');
-  assert.equal(await page.locator('.sel-ban-slot[data-seat="blue-2"].filled').count(),1);
+  assert.equal(await page.locator('.sel-slot[data-seat="blue-2"] .sel-carimbo').textContent(),'BANNED','o lugar mostra o banido');
   // Escolha do jogador: personagem banido não pode ser escolhido; dois cliques confirmam.
   await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.turn?.seat.controller==='player');
   assert.match(await page.locator('#sel-say').textContent(),/Sua vez: escolha seu personagem\./);

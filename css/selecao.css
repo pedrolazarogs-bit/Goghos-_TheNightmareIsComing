@@ -1,188 +1,312 @@
-/* GOGHOS · Seleção antes da batalha (banimento e escolha).
-   Palco de 1600 × 900, escalado com a arena. As posições seguem a referência 1920 × 1080 enviada pelo autor (× 0,8333). */
+/* GOGHOS · Seleção antes da batalha (banimento e escolha) · v0.95.0
+   Refeita pela referência nova do autor (1920 × 1080 → palco de 1600 × 900, × 0,8333): céu com nuvens e chão xadrez
+   pixelado, logo no topo, Líderes nos cantos com a aba LIDER, RED TEAM e BLUE TEAM, as três vagas de cada equipe em V
+   (numeradas pela ordem de escolha), VS holográfico, a vez em letras claras no centro e a grade de faixas embaixo.
+   As vagas são paralelogramos recortados (--forma); a vermelha corre para a direita (\) e a azul para a esquerda (/). */
 .sel{
  --wedge:polygon(2% 66%,84.7% 0,95% 83%,92.8% 100%,23% 100%,2% 73%);
- --sel-ink:#0a0a10;--sel-gold:#ffd21f;--sel-red:#ff2b3a;--sel-blue:#9fe2ff;
+ --sel-ink:#07070c;--sel-gold:#ffd21f;--sel-red:#ff2135;--sel-blue:#5ff2ff;--sel-cream:#ffe7a6;
+ --mola:cubic-bezier(.2,1.4,.4,1);--sai:cubic-bezier(.16,.84,.3,1);
  position:absolute;inset:0;z-index:80;overflow:hidden;font-family:'German Beauty',Georgia,serif;color:#fff;user-select:none;
- background:#5eb0f2;
+ background:#3d8fe8;
 }
 .sel :is(h1,h2,p,dl,dd){margin:0;font-weight:400}
 .sel button{font:inherit;color:inherit}
-.sel :is(.sel-title,.sel-timer,.sel-team-name,.sel-seat-name,.sel-leader-tag,.sel-bans h2,.sel-stamp,.sel-name,.sel-vs,.sel-focus-info,.sel-ban-slot small){paint-order:stroke fill}
+.sel :is(.sel-title,.sel-phase,.sel-team-name,.sel-seat-name,.sel-leader-tag,.sel-stamp,.sel-name,.sel-ordem,.sel-timer,.sel-carimbo,.sel-nome,.sel-gema b){paint-order:stroke fill}
+.sel-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* Cenário provisório: aproximação das ruínas da referência até a arte definitiva chegar. */
-.sel-scene,.sel-scene svg{position:absolute;inset:0;width:100%;height:100%}
-.sel-scene svg{filter:blur(1.4px) saturate(1.08)}
-.sel-scene:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 45%,transparent 55%,#0a1a3340)}
-.sel .sel-scene-marker{position:absolute;left:50%;top:862px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 10px 2px 6px;border:2px solid var(--sel-ink);border-radius:999px;background:#fff6d6e6;color:var(--sel-ink);font-size:11px;letter-spacing:1px;cursor:help;z-index:3;box-shadow:0 2px 0 var(--sel-ink)}
-.sel-scene-marker b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sel-ink);color:#fff;font-size:14px;font-weight:400}
-.sel-back{position:absolute;left:14px;top:12px;z-index:4;padding:5px 13px 2px;border:3px solid var(--sel-ink);border-radius:999px;background:#fff6d6;color:var(--sel-ink);font-size:16px;text-decoration:none;box-shadow:0 3px 0 var(--sel-ink)}
+/* Fundo: céu da referência, nuvens no horizonte andando devagar, névoa clara e o chão xadrez pixelado. */
+.sel-fundo{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.sel-ceu{position:absolute;left:-4%;top:-8%;width:108%;height:92%;object-fit:cover;transform-origin:30% 20%;animation:sel-ceu 46s ease-in-out infinite alternate}
+.sel-nuvens{position:absolute;left:0;top:398px;width:3200px;height:300px;display:flex;animation:sel-nuvens 150s linear infinite;will-change:transform}
+.sel-nuvens svg{flex:0 0 1600px;width:1600px;height:300px}
+.sel-horizonte{position:absolute;left:0;right:0;top:596px;height:150px;background:linear-gradient(#eef7ff00,#eef7ffcc 55%,#f4faffe6 62%,#eef7ff00)}
+.sel-chao{position:absolute;left:0;top:684px;width:1600px;height:216px;image-rendering:pixelated;image-rendering:crisp-edges}
+.sel-chao-sombra{position:absolute;left:0;right:0;top:684px;bottom:0;background:linear-gradient(#ffffff73,#fff0 22%,#0000 60%,#0008)}
+.sel-back{position:absolute;left:14px;top:12px;z-index:9;padding:5px 13px 2px;border:3px solid var(--sel-ink);border-radius:999px;background:#fff6d6;color:var(--sel-ink);font-size:16px;text-decoration:none;box-shadow:0 3px 0 var(--sel-ink)}
 .sel-back:hover{background:#fff}
 
-/* Áreas de banidos nos cantos superiores. */
-.sel-bans{position:absolute;top:0;width:430px;height:178px;z-index:2}
-.sel-bans.red{left:0;clip-path:polygon(0 0,100% 0,80% 100%,0 100%);background:linear-gradient(160deg,#6c5ad8a6,#5446c08c)}
-.sel-bans.blue{right:0;clip-path:polygon(0 0,100% 0,100% 100%,20% 100%);background:linear-gradient(200deg,#ff7a95a6,#e9506f8c)}
-.sel-bans h2{position:absolute;top:66px;font-size:24px;color:#fff;-webkit-text-stroke:4px var(--sel-ink)}
-.sel-bans.red h2{left:86px}.sel-bans.blue h2{right:86px}
-.sel-ban-slots{position:absolute;top:100px;display:flex;gap:4px}
-.sel-bans.red .sel-ban-slots{left:16px}.sel-bans.blue .sel-ban-slots{right:16px}
-.sel-ban-slot{position:relative;width:80px}
-.sel-ban-slot small{position:absolute;left:0;right:0;top:100%;margin-top:1px;text-align:center;font-size:11px;color:#fff;-webkit-text-stroke:3px var(--sel-ink)}
-.sel-ban-slot:not(.filled) .sel-empty{opacity:.42}
-.sel-ban-slot.is-current .sel-faixa{animation:sel-turn 1s ease-in-out infinite alternate}
-.sel-ban-slot.filled .sel-faixa:after,.sel-pick[data-status=ban] .sel-faixa:after{content:'';position:absolute;inset:0;clip-path:var(--wedge);background:radial-gradient(circle at 62% 58%,transparent 0 17%,#7d000fd9 18% 24%,transparent 25%),#e8142dad}
-.sel-ban-slot .sel-stamp{font-size:15cqw}
+/* Logo no topo, com um brilho correndo pelas letras e estrelinhas em volta. */
+.sel-marca{position:absolute;left:716px;top:56px;width:168px;height:144px;z-index:2;animation:sel-logo-flutua 4.6s ease-in-out infinite alternate}
+.sel-logo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px #0a1f5a73)}
+.sel-logo-brilho{position:absolute;inset:0;overflow:hidden;-webkit-mask:url('../assets/menu-v036/logo.webp') center/contain no-repeat;mask:url('../assets/menu-v036/logo.webp') center/contain no-repeat}
+.sel-logo-brilho:before{content:'';position:absolute;top:-20%;bottom:-20%;left:0;width:34%;background:linear-gradient(100deg,#fff0,#fffc 50%,#fff0);transform:translateX(-120%) skewX(-18deg);animation:sel-logo-luz 4.2s ease-in-out 1.6s infinite}
+.sel-brilhos{position:absolute;inset:0;z-index:2;pointer-events:none}
+.sel-brilhos i{position:absolute;width:16px;height:16px;margin:-8px;scale:var(--s);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);background:#fff;filter:drop-shadow(0 0 4px #fff);animation:sel-pisca 2.6s ease-in-out var(--a) infinite}
 
-/* Escudo central com a linha divisória. */
-.sel-shield{position:absolute;left:440px;top:52px;width:720px;height:800px;z-index:1;overflow:visible}
-.sel-shield-body{fill:#0a1622a3;stroke:#141f2eeb;stroke-width:16;stroke-linejoin:round}
-.sel-shield-line{stroke:#9fdcffa6;stroke-width:2}
-.sel-title{position:absolute;left:300px;right:300px;top:6px;z-index:3;text-align:center;font-size:54px;line-height:1;color:var(--sel-gold);-webkit-text-stroke:4px #1b2160;text-shadow:0 4px 0 #0006;white-space:nowrap}
-.sel-timer{position:absolute;left:640px;width:320px;top:76px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:0}
-.sel-timer time{font-size:44px;line-height:1;color:#e8453c;-webkit-text-stroke:3px #2a0606;font-variant-numeric:tabular-nums}
-.sel-timer small{font-size:13px;letter-spacing:2px;color:#cde9ff;-webkit-text-stroke:2px var(--sel-ink)}
-.sel.sel-hurry .sel-timer time{animation:sel-hurry .5s ease-in-out infinite alternate}
+/* Líderes nos cantos superiores, com a aba LIDER. */
+.sel-leader{position:absolute;top:100px;width:462px;height:104px;z-index:3}
+.sel-leader.red{left:158px}.sel-leader.blue{left:980px}
+.sel-leader-tag{position:absolute;top:-24px;z-index:4;width:124px;height:30px;padding-top:3px;box-sizing:border-box;display:grid;place-items:center;font-size:23px;line-height:1;letter-spacing:1px;color:#ec2330;-webkit-text-stroke:1px #6d0812;
+ background:linear-gradient(#fff2b8,#f7d264 74%,#c43a2c 74%);filter:drop-shadow(0 3px 0 #0006)}
+.sel-leader.red .sel-leader-tag{left:-20px;clip-path:polygon(9% 0,100% 0,91% 100%,0 100%)}
+.sel-leader.blue .sel-leader-tag{right:-20px;clip-path:polygon(0 0,91% 0,100% 100%,9% 100%)}
+.sel-team-name{position:absolute;top:234px;z-index:3;font-size:46px;line-height:1;letter-spacing:-1px;white-space:nowrap}
+.sel-team-name{transition:scale .35s var(--mola),filter .35s}
+.sel[data-team=red] .sel-team-name.red,.sel[data-team=blue] .sel-team-name.blue{scale:1.08;filter:drop-shadow(0 0 10px currentColor)}
+.sel-team-name.red{left:282px;color:#ff1d2c;-webkit-text-stroke:3px #5e000e;text-shadow:0 3px 0 #2a000699}
+.sel-team-name.blue{right:288px;color:#5ff2ff;-webkit-text-stroke:3px #0b3478;text-shadow:0 3px 0 #04163a99}
 
-/* Faixas: o PNG original ocupa a cunha inteira. Sem faixa, a carta é recortada no mesmo formato. */
+/* Vagas: caixa preta recortada; dentro, a gema da velocidade, a estrela da habilidade e a arte; a fita leva o nome do lugar. */
+.sel-row{position:absolute;inset:0;z-index:3;pointer-events:none}
+.sel-slot{position:absolute;width:381px;height:104px;--S:60px;--gx:34px;--ex:90px;--es:84px;--ax:206px;--brilho:#6fe8ff;pointer-events:auto}
+.sel-slot[data-team=red]{--forma:polygon(0 0,calc(100% - var(--S)) 0,100% 100%,var(--S) 100%);--brilho:#ff4d63;--f1:#ff3150;--f2:#b80f2c}
+.sel-slot[data-team=blue]{--forma:polygon(var(--S) 0,100% 0,calc(100% - var(--S)) 100%,0 100%);--f1:#2b8dff;--f2:#21d7ff}
+.sel-leader .sel-slot{inset:0;width:auto;height:auto;--S:62px;--gx:42px;--ex:100px;--es:92px;--ax:208px;--f1:#5a2cd8;--f2:#3c6bff}
+.sel-leader.blue .sel-slot{--f1:#3c6bff;--f2:#5a2cd8}
+.sel-slot.is-player{--f1:#ffd21f;--f2:#ff9f1a}
+.sel-caixa{position:absolute;inset:0;overflow:hidden;clip-path:var(--forma);background:linear-gradient(100deg,#08080d,#15151f 55%,#08080d)}
+.sel-caixa:after{content:'';position:absolute;inset:0;z-index:4;background:#fff;opacity:0;pointer-events:none}
+.sel-vazio{position:absolute;left:50%;top:50%;z-index:1;transform:translate(-50%,-52%);font:900 80px/1 'Arial Black','Segoe UI Black','Helvetica Neue',system-ui,sans-serif;color:#fff;text-shadow:0 4px 0 #0008}
+.sel-slot:is(.filled,.is-preview,.ban-flash) .sel-vazio{opacity:0}
+.sel-conteudo{position:absolute;inset:0;z-index:2}
+.sel-gema{position:absolute;left:var(--gx);top:50%;width:52px;height:64px;margin-top:-32px;display:grid;justify-items:center;align-content:center;padding-top:2px;box-sizing:border-box;
+ clip-path:polygon(50% 0,100% 44%,50% 100%,0 44%);background:linear-gradient(152deg,var(--g1) 0 47%,var(--g2) 47%);filter:drop-shadow(0 2px 0 #0007)}
+.sel-gema[data-vel=rapida]{--g1:#86ffc0;--g2:#37d696}
+.sel-gema[data-vel=media]{--g1:#a0e8ff;--g2:#6c97ff}
+.sel-gema[data-vel=lenta]{--g1:#dcbcff;--g2:#9763ff}
+.sel-gema[data-vel=nula]{--g1:#cfd0dc;--g2:#878aa0}
+.sel-gema svg{width:20px;height:20px;fill:#fff;filter:drop-shadow(0 1px 0 #0003)}
+.sel-gema b{font-size:15px;font-weight:400;line-height:1;color:#fff;-webkit-text-stroke:2px #0005}
+.sel-estrela{position:absolute;left:var(--ex);top:50%;width:var(--es);height:var(--es);margin-top:calc(var(--es) / -2);object-fit:contain;filter:drop-shadow(0 3px 2px #000a)}
+.sel-estrela.sem-icone{display:grid;place-items:center;font-size:60px;color:#f7d68a}
+.sel-arte{position:absolute;top:0;bottom:0;left:var(--ax);right:0;overflow:hidden;clip-path:polygon(28px 0,100% 0,100% 100%,0 100%)}
+.sel-slot[data-team=blue] .sel-arte{clip-path:polygon(0 0,100% 0,100% 100%,28px 100%)}
+.sel-arte:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#08080dcc,#08080d00 22%),linear-gradient(#0000 62%,#000a)}
+.sel-arte-img{position:absolute;inset:0;background-repeat:no-repeat}
+.sel-fita{position:absolute;bottom:0;z-index:3;width:48%;height:23px;opacity:0;background:linear-gradient(90deg,var(--f1),var(--f2));transform-origin:var(--fo,100%) 50%;transition:opacity .2s}
+.sel-fita:after{content:'';position:absolute;inset:55% 0 0;background:#0003}
+.sel-slot[data-team=red] .sel-fita{right:-30px;--fo:100%;clip-path:polygon(0 0,calc(100% - 13px) 0,100% 100%,13px 100%)}
+.sel-slot[data-team=blue] .sel-fita{left:-30px;--fo:0%;clip-path:polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%)}
+.sel-slot:is(.filled,.is-preview) .sel-fita{opacity:1}
+.sel-seat-name{position:absolute;bottom:2px;z-index:4;font-size:19px;line-height:1;color:#fff;-webkit-text-stroke:3px var(--sel-ink);white-space:nowrap;transition:opacity .2s}
+.sel-slot[data-team=red] .sel-seat-name{right:20px}
+.sel-slot[data-team=blue] .sel-seat-name{left:20px}
+.sel-slot:not(.filled):not(.is-preview) .sel-seat-name{bottom:8px;font-size:16px;opacity:.72;-webkit-text-stroke:3px #000}
+.sel-slot[data-team=red]:not(.filled):not(.is-preview) .sel-seat-name{right:64px}
+.sel-slot[data-team=blue]:not(.filled):not(.is-preview) .sel-seat-name{left:64px}
+.sel-slot.is-player .sel-seat-name{color:var(--sel-gold);opacity:1}
+.sel-ordem{position:absolute;top:-16px;z-index:5;font-size:40px;line-height:1;color:#fff;-webkit-text-stroke:3px var(--sel-ink);text-shadow:0 3px 0 #0006}
+.sel-slot[data-team=red] .sel-ordem{right:calc(100% + 2px)}
+.sel-slot[data-team=blue] .sel-ordem{left:calc(100% + 2px)}
+.sel-leader .sel-slot .sel-ordem{top:-30px;font-size:34px}
+.sel-leader.red .sel-slot .sel-ordem{right:calc(100% + 26px)}
+.sel-leader.blue .sel-slot .sel-ordem{left:calc(100% + 26px)}
+.sel-slot.is-player .sel-ordem{color:var(--sel-gold)}
+.sel-slot[data-human="2"] .sel-ordem{color:#ff9d2e}
+.sel-slot.filled .sel-ordem{opacity:.6}
+.sel-carimbo{position:absolute;left:0;right:0;top:50%;z-index:5;text-align:center;font-size:48px;line-height:1;color:#ff2a43;-webkit-text-stroke:3px #3a0008;transform:translateY(-50%) rotate(-7deg);pointer-events:none}
+.sel-carimbo:empty{display:none}
+.sel-varre{position:absolute;top:-10%;bottom:-10%;left:0;z-index:4;width:28%;background:linear-gradient(100deg,#fff0,#ffffff38 50%,#fff0);transform:translateX(-140%) skewX(-20deg);opacity:0;pointer-events:none}
+.sel-nome{position:absolute;left:0;right:0;top:50%;z-index:6;text-align:center;font-size:44px;line-height:1;color:var(--sel-gold);-webkit-text-stroke:4px var(--sel-ink);white-space:nowrap;opacity:0;pointer-events:none}
+
+/* Prévia: o personagem que o bot olha (ou que o jogador aponta) aparece meio apagado; no banimento, em vermelho. */
+.sel-slot.is-preview .sel-conteudo{opacity:.6;filter:saturate(.75)}
+.sel-slot.is-ban-preview .sel-conteudo,.sel-slot.ban-flash .sel-conteudo{filter:grayscale(1) sepia(1) saturate(7) hue-rotate(-52deg) brightness(.78);opacity:.82}
+.sel-slot.is-ban-preview .sel-caixa:before{content:'BANIR?';position:absolute;right:52px;top:6px;z-index:5;font-size:17px;color:#ff5a6e;-webkit-text-stroke:3px #2a0006;paint-order:stroke fill}
+.sel-slot[data-team=blue].is-ban-preview .sel-caixa:before{right:auto;left:72px}
+.sel-conteudo.troca{animation:sel-troca .26s ease-out}
+
+/* Vez: a vaga brilha na cor da equipe, um reflexo corre por ela e o número pulsa. O relógio fica do lado de fora. */
+.sel-slot.is-current{z-index:2;animation:sel-vez 1s ease-in-out infinite alternate}
+.sel-slot.is-current .sel-varre{opacity:1;animation:sel-varre 1.7s ease-in-out infinite}
+.sel-slot.is-current .sel-ordem{animation:sel-numero .7s ease-in-out infinite alternate}
+.sel-slot.is-current:not(.filled):not(.is-preview) .sel-vazio{animation:sel-interroga 1.1s ease-in-out infinite alternate}
+.sel-slot.vez-entra .sel-caixa:after{animation:sel-flash .5s ease-out}
+.sel-timer{position:absolute;top:50%;z-index:6;transform:translateY(-50%);pointer-events:none;font-size:34px;line-height:1;color:var(--sel-cream);-webkit-text-stroke:2px #5a3700;text-shadow:0 3px 0 #0005;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sel-slot[data-team=red] .sel-timer{right:calc(100% - 14px)}
+.sel-slot[data-team=blue] .sel-timer{left:calc(100% - 14px)}
+.sel-leader .sel-slot[data-team=red] .sel-timer{right:calc(100% + 8px)}
+.sel-leader .sel-slot[data-team=blue] .sel-timer{left:calc(100% + 8px)}
+.sel>.sel-timer{left:800px;top:812px;transform:translateX(-50%);font-size:24px}
+.sel.sel-hurry .sel-timer{color:#ff4b3e;-webkit-text-stroke:2px #2a0505;animation:sel-pressa .5s ease-in-out infinite alternate}
+
+/* Travou a escolha: clarão, arte entrando pelo lado de dentro, gema e estrela saltando, fita correndo e o nome. */
+.sel-slot.just-filled .sel-caixa:after{animation:sel-flash .55s ease-out}
+.sel-slot.just-filled .sel-arte-img{animation:sel-arte-entra .55s var(--sai)}
+.sel-slot[data-team=blue].just-filled .sel-arte-img{animation-name:sel-arte-entra-azul}
+.sel-slot.just-filled .sel-gema{animation:sel-salta .5s var(--mola) .08s backwards}
+.sel-slot.just-filled .sel-estrela{animation:sel-estrela-gira .6s var(--mola) .14s backwards}
+.sel-slot.just-filled .sel-fita{animation:sel-fita .45s var(--sai) .2s backwards}
+.sel-slot.just-filled .sel-nome{animation:sel-nome 1.15s ease-out .1s}
+.sel-slot.just-filled{animation:sel-tranco .4s ease-out}
+.sel-slot.ban-flash .sel-carimbo{animation:sel-carimbo .45s cubic-bezier(.2,1.6,.4,1)}
+.sel-slot.ban-flash .sel-caixa{animation:sel-tremor .4s ease-out}
+
+/* VS holográfico no centro e a vez em letras claras logo abaixo. */
+.sel-vs{position:absolute;left:630px;width:340px;top:252px;z-index:2;text-align:center;font:900 138px/1 'Arial Black','Segoe UI Black','Helvetica Neue',system-ui,sans-serif;letter-spacing:-6px;padding-right:6px;box-sizing:border-box;
+ color:transparent;background:repeating-linear-gradient(120deg,#ff7fd1 0,#ffe066 52px,#7dffa8 104px,#6fe0ff 156px,#b98cff 208px,#ff7fd1 259.8px);-webkit-background-clip:text;background-clip:text;
+ -webkit-text-stroke:6px #fff;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 16px #ffffffb3) drop-shadow(0 0 30px #a9ecff80);animation:sel-holo 3.6s linear infinite,sel-vs-respira 2.4s ease-in-out infinite alternate}
+.sel-title{position:absolute;left:520px;width:560px;top:414px;z-index:4;text-align:center;font-size:42px;line-height:1;color:var(--sel-cream);opacity:.8;white-space:nowrap;text-shadow:0 2px 0 #9a6a1f66}
+.sel[data-actor=player] .sel-title{color:var(--sel-gold);opacity:1;-webkit-text-stroke:3px #3a1d00;text-shadow:0 4px 0 #0006;animation:sel-sua-vez .8s ease-in-out infinite alternate}
+.sel[data-human="2"] .sel-title{color:#ffb03a}
+.sel-phase{position:absolute;left:520px;width:560px;top:459px;z-index:4;text-align:center;font-size:14px;letter-spacing:1px;color:#fff;-webkit-text-stroke:2px #0c2350;white-space:nowrap}
+.sel-confirm{position:absolute;left:800px;top:482px;z-index:5;transform:translateX(-50%);max-width:236px;padding:8px 20px 5px;border:3px solid var(--sel-ink);border-radius:999px;background:var(--sel-gold);color:var(--sel-ink)!important;
+ font-size:19px;line-height:1;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 0 var(--sel-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:filter .15s,box-shadow .15s;animation:sel-botao .35s var(--mola)}
+.sel-confirm:hover{filter:brightness(1.08) drop-shadow(0 0 8px #ffd21f99)}
+.sel-confirm:active{box-shadow:0 1px 0 var(--sel-ink);translate:0 3px}
+.sel[data-phase=ban] .sel-confirm{background:#ff4d68;color:#fff!important}
+.sel-confirm:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* Grade: 11 faixas por fileira (31 personagens em três fileiras), com o tamanho e o espaçamento da referência. */
+.sel-grid{position:absolute;left:118px;top:634px;width:1364px;z-index:4;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 11px;transition:opacity .5s,transform .5s,filter .5s}
+.sel-grid>.sel-pick{flex:0 0 114px}
+.sel-pick{position:relative;display:block;padding:0;border:0;background:none;cursor:default;container-type:inline-size;transition:transform .18s var(--mola),filter .18s,opacity .25s}
+.sel-pick:hover{filter:brightness(1.08)}
+.sel-pick.is-selectable{cursor:pointer}
+.sel-pick.is-selectable:hover{z-index:2;transform:translateY(-6px) scale(1.08);filter:brightness(1.12) drop-shadow(0 0 7px #fffb)}
+.sel-pick.is-selected{z-index:3;transform:translateY(-4px) scale(1.14);filter:drop-shadow(0 0 6px #ffd21f) drop-shadow(0 0 14px #ffd21fb3)}
+.sel-pick.is-selected:before{content:'';position:absolute;inset:-7% -6% -7% -5%;z-index:-1;clip-path:var(--wedge);background:linear-gradient(110deg,#fff6c8,#ffd21f 45%,#ff9f1a);animation:sel-picked .8s ease-in-out infinite alternate}
+.sel-pick:focus-visible{outline:3px solid var(--sel-gold);outline-offset:3px}
 .sel-faixa{position:relative;display:block;width:100%;aspect-ratio:2048/1357;container-type:inline-size}
 .sel-faixa>*{position:absolute}
 .sel-art{left:0;top:-9.36%;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 3px 0 #0006)}
-.sel-faixa:has(.sel-cut):before{content:'';position:absolute;inset:0;clip-path:var(--wedge);background:var(--sel-ink)}
-.sel-cut{inset:3px;overflow:hidden;clip-path:var(--wedge);background:repeating-linear-gradient(-28deg,#ffffff14 0 6px,transparent 6px 14px),linear-gradient(110deg,#3d3156,#6b5a8e 60%,#c9b6ef)}
-.sel-cut img{position:absolute;left:-6.5%;top:-25%;width:127%;height:auto;pointer-events:none}
-.sel-name{right:9%;bottom:5%;z-index:1;font-size:12cqw;font-weight:400;line-height:1;color:#fff;-webkit-text-stroke:.9cqw var(--sel-ink);white-space:nowrap}
-.sel-empty{filter:none}
-.sel-slot .sel-name{bottom:30%;right:13%}
-
-/* Grade de personagens. */
-/* v0.72.0: 31 personagens (Sheriff verde) → 7 por fileira, 5 fileiras acima do aviso de vez; a última fica centrada no eixo do painel. */
-.sel-grid{position:absolute;left:468px;top:152px;width:664px;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:12px 8px}
-.sel-grid>.sel-pick{flex:0 0 calc((100% - 48px) / 7)}
-.sel-pick{position:relative;display:block;padding:0;border:0;background:none;cursor:default;container-type:inline-size;transition:transform .18s cubic-bezier(.34,1.56,.64,1),filter .18s,opacity .25s}
-.sel-pick:hover{filter:brightness(1.08)}
-.sel-pick.is-selectable{cursor:pointer}
-.sel-pick.is-selectable:hover{transform:translateY(-4px) scale(1.05);filter:brightness(1.1) drop-shadow(0 0 7px #fffa)}
-.sel-pick.is-selected{transform:scale(1.12);z-index:2;filter:drop-shadow(0 0 6px #ffd21f) drop-shadow(0 0 14px #ffd21fb3)}
-.sel-pick.is-selected:before{content:'';position:absolute;inset:-7% -6% -7% -5%;z-index:-1;clip-path:var(--wedge);background:linear-gradient(110deg,#fff6c8,#ffd21f 45%,#ff9f1a);animation:sel-picked .8s ease-in-out infinite alternate}
-.sel-pick:focus-visible{outline:3px solid var(--sel-gold);outline-offset:3px}
+.sel-name{right:7%;bottom:-3%;z-index:1;font-size:8cqw;font-weight:400;line-height:1;color:#fff;-webkit-text-stroke:.9cqw var(--sel-ink);white-space:nowrap}
+/* Faixa montada para quem ainda não tem a da fila: o mesmo recorte, borda preta, fundo da classe, estrela e arte. */
+.sel-gerada{inset:0;filter:drop-shadow(0 3px 0 #0006)}
+.sel-gerada:before{content:'';position:absolute;inset:0;clip-path:polygon(1% 69%,85% 1.5%,94% 79%,23% 99%);background:var(--sel-ink)}
+.sel-gen-fundo{position:absolute;inset:0;clip-path:polygon(4.6% 68%,83.3% 7%,91% 77.2%,24.2% 94.6%);background:linear-gradient(112deg,var(--g1) 8%,var(--g2) 52%,var(--g3))}
+.sel-gen-arte{position:absolute;left:38%;right:5%;top:0;bottom:0;background-repeat:no-repeat;-webkit-mask-image:linear-gradient(90deg,#0000,#000 22%);mask-image:linear-gradient(90deg,#0000,#000 22%)}
+.sel-gen-estrela{position:absolute;left:13%;top:46%;width:24%;height:auto;filter:drop-shadow(0 2px 2px #0008)}
 .sel-stamp{position:absolute;left:0;right:6%;top:50%;z-index:2;text-align:center;font-size:17cqw;line-height:1;transform:translateY(-50%) rotate(-8deg);pointer-events:none;white-space:nowrap}
 .sel-stamp:empty{display:none}
-.sel-pick[data-status=ban] .sel-stamp,.sel-ban-slot .sel-stamp{color:#ff2a43;-webkit-text-stroke:1.6cqw #3a0008}
-.sel-pick[data-status=pick] .sel-faixa{opacity:.55;filter:sepia(.85) saturate(2) brightness(1.18)}
-.sel-pick[data-status=pick] .sel-faixa:after{content:'';position:absolute;inset:0;clip-path:var(--wedge);background:#fff1786b}
-.sel-pick[data-status=pick] .sel-stamp{color:#fff6b8;-webkit-text-stroke:1.4cqw #6b5410;opacity:.92}
+/* Banido: a faixa fica vermelha e o BANNED vai para o alto, à esquerda, como na referência. */
+.sel-pick[data-status=ban] .sel-faixa{filter:grayscale(.65) sepia(.55) saturate(3.2) hue-rotate(-30deg) brightness(.95)}
+.sel-pick[data-status=ban] .sel-faixa:after{content:'';position:absolute;inset:0;clip-path:var(--wedge);background:linear-gradient(110deg,#ff3d5c99,#ff1f3f80)}
+.sel-pick[data-status=ban] .sel-stamp{left:2%;right:auto;top:6%;transform:rotate(-6deg);font-size:15cqw;color:#ff2a43;-webkit-text-stroke:1.5cqw #3a0008}
+.sel-pick[data-status=pick] .sel-faixa{opacity:.5;filter:grayscale(.7) brightness(.8)}
+.sel-pick[data-status=pick] .sel-stamp{font-size:13cqw;color:#fff6b8;-webkit-text-stroke:1.3cqw #3d2c00;opacity:.95}
+.sel-pick[data-status=pick][data-team=red] .sel-stamp{-webkit-text-stroke-color:#5e000e}
+.sel-pick[data-status=pick][data-team=blue] .sel-stamp{-webkit-text-stroke-color:#0b3478}
 /* v0.88.0: os deuses ficam fora da seleção (só entram com os 3 Fragmentos Primordiais). */
 .sel-pick[data-status=god] .sel-faixa{filter:grayscale(1) brightness(.62)}
 .sel-pick[data-status=god] .sel-faixa:after{content:"";position:absolute;inset:0;clip-path:var(--wedge);background:linear-gradient(135deg,#c9b4ff55,#ffb3d155,#ffd6a855,#c8f7a855,#a8e6ff55)}
 .sel-pick[data-status=god] .sel-stamp{color:#f4f1ea;-webkit-text-stroke:1.4cqw #2a1f3a;opacity:.95}
-.sel-owner{position:absolute;left:4%;bottom:-3%;z-index:2;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;font-size:10cqw;line-height:1.2;color:var(--sel-ink);background:#fff;pointer-events:none}
+.sel-owner{position:absolute;left:6%;bottom:-4%;z-index:2;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;font-size:9.5cqw;line-height:1.2;color:var(--sel-ink);background:#fff;pointer-events:none}
 .sel-owner:empty{display:none}
-.sel-pick[data-team=red] .sel-owner{background:#ff8fa3}.sel-pick[data-team=blue] .sel-owner{background:var(--sel-blue)}
-
-/* O bot da vez passa o olho pelas faixas antes de travar; o Líder azul sugere um nome na sua vez. */
-.sel-pick.is-eyed{z-index:2;transform:translateY(-3px) scale(1.06)}
+.sel-pick[data-team=red] .sel-owner{background:#ff8fa3}.sel-pick[data-team=blue] .sel-owner{background:#9fe2ff}
+/* O bot da vez passa o olho pelas faixas antes de travar; o Líder sugere um nome na vez do jogador (DICA). */
+.sel-pick.is-eyed{z-index:2;transform:translateY(-4px) scale(1.07)}
 .sel-pick.is-eyed:before,.sel-pick.is-hint:before{content:'';position:absolute;inset:-7% -6% -7% -5%;z-index:-1;clip-path:var(--wedge);background:var(--eye,#6fd6ff)}
 .sel-pick.is-eyed[data-eye-team=red]{--eye:#ff5a6e}.sel-pick.is-eyed[data-eye-team=blue]{--eye:#6fd6ff}
-.sel-pick.is-eyed:after{content:attr(data-eye);position:absolute;right:2%;top:-14%;z-index:3;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;background:var(--eye);color:var(--sel-ink);font-size:10cqw;line-height:1.2;pointer-events:none;animation:sel-eye .25s cubic-bezier(.34,1.56,.64,1)}
-.sel-pick.is-hint:before{background:repeating-linear-gradient(110deg,#6fd6ff 0 8px,#ffffff 8px 14px);opacity:.85}
-.sel-pick.is-hint:after{content:'DICA';position:absolute;right:2%;top:-14%;z-index:3;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;background:#fff;color:#1675b6;font-size:10cqw;line-height:1.2;pointer-events:none}
+.sel-pick.is-eyed:after{content:attr(data-eye);position:absolute;right:2%;top:-16%;z-index:3;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;background:var(--eye);color:var(--sel-ink);font-size:10cqw;line-height:1.2;pointer-events:none;animation:sel-eye .25s var(--mola)}
+.sel-pick.is-hint:before{background:repeating-linear-gradient(110deg,#6fd6ff 0 8px,#ffffff 8px 14px);opacity:.85;animation:sel-dica 1s linear infinite}
+.sel-pick.is-hint:after{content:'DICA';position:absolute;right:2%;top:-16%;z-index:3;padding:1px 6px 0;border:2px solid var(--sel-ink);border-radius:999px;background:#fff;color:#1675b6;font-size:10cqw;line-height:1.2;pointer-events:none}
 .sel-pick.just-locked .sel-stamp{animation:sel-slam .42s cubic-bezier(.2,1.6,.4,1)}
+.sel-pick[data-status=ban].just-locked .sel-stamp{animation-name:sel-slam-ban}
 .sel-pick.just-locked .sel-faixa{animation:sel-shake .36s ease-out}
 
-/* Painel de detalhes e confirmação, dentro da ponta do escudo. */
-.sel-focus{position:absolute;left:570px;top:546px;width:460px;height:214px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;text-align:center}
-.sel-focus-info{display:flex;flex-direction:column;align-items:center;gap:2px;-webkit-text-stroke:3px var(--sel-ink)}
-.sel-focus-info strong{font-size:32px;font-weight:400;line-height:1;color:#fff}
-.sel-focus-info span{font-size:15px;color:#cfe3ff}
-.sel-focus-info p{max-width:380px;font-size:19px;line-height:1.2;color:#e9f3ff}
-.sel-focus-info dl{display:flex;gap:18px;margin-top:4px}
-.sel-focus-info dl div{display:flex;flex-direction:column;align-items:center}
-.sel-focus-info dt{font-size:11px;letter-spacing:2px;color:var(--sel-gold)}
-.sel-focus-info dd{font-size:24px;line-height:1}
-.sel-confirm{min-width:180px;max-width:300px;padding:9px 24px 5px;border:3px solid var(--sel-ink);border-radius:999px;background:var(--sel-gold);color:var(--sel-ink)!important;font-size:22px;line-height:1;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 0 var(--sel-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .15s,box-shadow .15s,filter .15s}
-.sel-confirm:hover{filter:brightness(1.08) drop-shadow(0 0 8px #ffd21f99)}
-.sel-confirm:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sel-ink)}
-.sel[data-phase=ban] .sel-confirm{background:#ff4d68;color:#fff!important}
-.sel[data-phase=done] .sel-confirm{font-size:26px;padding:11px 30px 7px;animation:sel-ready 1.1s ease-in-out infinite alternate}
+/* Detalhes do personagem apontado, num painel sobre a faixa. */
+.sel-info{position:absolute;z-index:7;width:304px;padding:10px 24px 10px 28px;box-sizing:border-box;transform:translate(-50%,-100%);pointer-events:none;
+ background:linear-gradient(100deg,#07070cf2,#151522f2);clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);filter:drop-shadow(0 6px 10px #0008)}
+.sel-info:before{content:'';position:absolute;left:12px;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--sel-gold),#ff9f1a)}
+.sel-info.entra{animation:sel-info .22s var(--sai)}
+.sel-info strong{display:flex;align-items:center;gap:8px;font-size:25px;font-weight:400;line-height:1;color:#fff}
+.sel-skill{width:36px;height:auto;filter:drop-shadow(0 3px 0 #0007)}
+.sel-info em{display:block;margin:2px 0 4px;font-style:normal;font-size:14px;color:var(--sel-cream)}
+.sel-info dl{display:flex;gap:16px}
+.sel-info dl div{display:flex;flex-direction:column;align-items:center}
+.sel-info dt{display:flex;align-items:center;gap:3px;font-size:11px;letter-spacing:1px;color:var(--sel-gold)}
+.sel-info dt img{height:15px;width:auto}
+.sel-info dd{font-size:20px;line-height:1}
+.sel-info p{margin-top:5px;font:11.5px/1.3 system-ui,'Segoe UI',sans-serif;color:#dfe6ff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
-/* Balão de fala com os anúncios da seleção. */
-.sel-bubble{position:absolute;top:186px;width:232px;min-height:100px;z-index:3;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:9px 14px 8px;border:4px solid var(--sel-ink);border-radius:24px 30px 26px 22px;background:#fff;color:#17131f;box-shadow:0 5px 0 #0004;transform-origin:50% 100%}
-.sel-bubble.blue{left:1352px}.sel-bubble.red{left:16px}
-.sel-bubble:after{content:'';position:absolute;bottom:-30px;width:42px;height:32px;background:var(--sel-ink)}
-.sel-bubble:before{content:'';position:absolute;bottom:-21px;width:31px;height:24px;background:#fff;z-index:1}
-.sel-bubble.blue:after{left:34px;clip-path:polygon(0 0,100% 0,6% 100%)}.sel-bubble.blue:before{left:39px;clip-path:polygon(0 0,100% 0,6% 100%)}
-.sel-bubble.red:after{right:34px;clip-path:polygon(0 0,100% 0,94% 100%)}.sel-bubble.red:before{right:39px;clip-path:polygon(0 0,100% 0,94% 100%)}
-.sel-speaker{font-size:13px;font-weight:400;letter-spacing:1px;line-height:1}
+/* Balões de fala: aparecem perto de quem fala e somem sozinhos. */
+.sel-bubble{position:absolute;z-index:8;width:max-content;max-width:232px;padding:8px 14px 7px;box-sizing:border-box;border:3px solid var(--sel-ink);border-radius:18px 22px 20px 16px;background:#fff;color:#16121f;box-shadow:0 4px 0 #0005;
+ opacity:0;scale:.6;transition:opacity .22s,scale .3s var(--mola);pointer-events:none}
+.sel-bubble[data-lado=cima]{translate:0 -100%;transform-origin:30% 100%}
+.sel-bubble[data-lado=baixo]{transform-origin:30% 0}
+.sel-bubble.blue[data-lado=cima]{transform-origin:70% 100%}.sel-bubble.blue[data-lado=baixo]{transform-origin:70% 0}
+.sel-bubble.mostra{opacity:1;scale:1}
+.sel-bubble:after{content:'';position:absolute;width:20px;height:16px;background:var(--sel-ink)}
+.sel-bubble[data-lado=cima]:after{top:100%;clip-path:polygon(0 0,100% 0,30% 100%)}
+.sel-bubble[data-lado=baixo]:after{bottom:100%;clip-path:polygon(30% 0,100% 100%,0 100%)}
+.sel-bubble.red:after{left:22px}.sel-bubble.blue:after{right:22px;transform:scaleX(-1)}
+.sel-speaker{display:block;font-size:12px;font-weight:400;letter-spacing:1px;line-height:1}
 .sel-bubble.red .sel-speaker{color:#c8102e}.sel-bubble.blue .sel-speaker{color:#1675b6}
-.sel-bubble p{font-size:16px;line-height:1.2}
-.sel[data-actor=bot][data-team=red] .sel-bubble.red,.sel[data-team=blue] .sel-bubble.blue{box-shadow:0 5px 0 #0004,0 0 0 3px #fff8,0 0 18px #fff9}
-.sel-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sel-bubble p{font-size:15px;line-height:1.2}
 
-/* Equipes na parte inferior. */
-.sel-strip{position:absolute;left:0;right:0;top:776px;bottom:0;z-index:1;background:linear-gradient(#0000006b,#000000a6)}
-.sel-band{position:absolute;top:690px;width:380px;height:86px;z-index:1;background:#0000006b}
-.sel-band.red{left:0;clip-path:polygon(0 0,72% 0,100% 100%,0 100%)}
-.sel-band.blue{right:0;clip-path:polygon(28% 0,100% 0,100% 100%,0 100%)}
-.sel-team-name{position:absolute;top:700px;z-index:3;font-size:52px;line-height:1}
-.sel-team-name.red{left:46px;color:var(--sel-red);-webkit-text-stroke:4px #1a0004}
-.sel-team-name.blue{right:30px;color:var(--sel-blue);-webkit-text-stroke:4px #0b2540}
-.sel-leader{position:absolute;top:498px;width:240px;z-index:3}
-.sel-leader.red{left:18px}.sel-leader.blue{right:28px}
-.sel-leader-tag{position:absolute;top:-10px;z-index:2;font-size:36px;line-height:1;color:#f7bb44;-webkit-text-stroke:4px #3a1d00;transform:rotate(-5deg)}
-.sel-leader.red .sel-leader-tag{left:20px}.sel-leader.blue .sel-leader-tag{left:36px}
-.sel-row{position:absolute;top:778px;z-index:3;display:flex;gap:18px}
-.sel-row.red{left:20px}.sel-row.blue{right:20px}
-.sel-slot{position:relative;width:172px}
-.sel-leader .sel-slot{width:100%}
-.sel-seat-name{position:absolute;right:7%;bottom:-6px;z-index:2;font-size:22px;line-height:1;color:#fff;-webkit-text-stroke:4px var(--sel-ink)}
-.sel-slot.is-player .sel-seat-name{color:var(--sel-gold)}
-.sel-slot.is-current .sel-faixa{animation:sel-turn 1s ease-in-out infinite alternate}
-.sel-row.red .sel-slot.is-current .sel-faixa,.sel-leader.red .sel-slot.is-current .sel-faixa{--glow:#ff5a6e}
-.sel-row.blue .sel-slot.is-current .sel-faixa,.sel-leader.blue .sel-slot.is-current .sel-faixa{--glow:#6fd6ff}
-.sel-vs{position:absolute;left:680px;width:240px;top:704px;z-index:2;text-align:center;font-size:100px;line-height:1;color:#ffffff5e;-webkit-text-stroke:2px #ffffff3d;letter-spacing:-2px}
-.just-filled .sel-faixa{animation:sel-fill .45s cubic-bezier(.34,1.56,.64,1)}
-.just-filled.is-current .sel-faixa{animation:sel-fill .45s cubic-bezier(.34,1.56,.64,1)}
+/* Faíscas e ondas das escolhas e banimentos. */
+.sel-fx{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden}
+.sel-fx i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);margin:calc(var(--s) / -2);background:var(--c);animation:sel-particula var(--d) cubic-bezier(.12,.75,.3,1) forwards}
+.sel-fx i.estrela{clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 3px var(--c))}
+.sel-fx i.lasca{clip-path:polygon(0 30%,100% 0,70% 100%);width:calc(var(--s) * 1.4)}
+.sel-fx .sel-onda{position:absolute;width:20px;height:20px;margin:-10px;border:4px solid var(--c);border-radius:50%;animation:sel-onda .6s ease-out forwards}
 
-/* Equipes prontas: a grade recua, as equipes brilham e o VS ganha cor. */
-.sel.sel-ready .sel-grid{opacity:.5;filter:saturate(.55);transition:opacity .5s,filter .5s}
-.sel.sel-ready :is(.sel-row,.sel-leader) .sel-faixa{animation:sel-turn 1.1s ease-in-out infinite alternate}
-.sel.sel-ready :is(.sel-row.red,.sel-leader.red) .sel-faixa{--glow:#ff5a6e}.sel.sel-ready :is(.sel-row.blue,.sel-leader.blue) .sel-faixa{--glow:#6fd6ff}
-.sel.sel-ready .sel-vs{color:#fff;-webkit-text-stroke:4px var(--sel-ink);text-shadow:-7px 0 0 var(--sel-red),7px 0 0 #6fd6ff,0 6px 0 #0006;animation:sel-vs .6s cubic-bezier(.34,1.56,.64,1),sel-vs-beat 1.3s ease-in-out .6s infinite alternate}
+/* Equipes prontas: a grade recua, as vagas brilham, o VS pulsa com as cores das equipes e o botão aparece embaixo. */
+.sel.sel-ready .sel-grid{opacity:.32;filter:saturate(.5);transform:translateY(26px);pointer-events:none}
+.sel.sel-ready .sel-slot.filled{animation:sel-vez 1.1s ease-in-out infinite alternate}
+.sel.sel-ready .sel-vs{animation:sel-holo 1.8s linear infinite,sel-vs-pronto 1.2s ease-in-out infinite alternate}
+.sel.sel-ready .sel-title{color:#fff;opacity:1;-webkit-text-stroke:4px var(--sel-ink);text-shadow:-4px 0 0 var(--sel-red),4px 0 0 #6fd6ff,0 5px 0 #0006}
+.sel.sel-ready .sel-confirm{top:722px;max-width:none;padding:12px 34px 8px;font-size:30px;animation:sel-botao .45s var(--mola),sel-ready 1.1s ease-in-out .45s infinite alternate}
+
+/* Montagem: céu e chão primeiro, depois o logo, os Líderes, os nomes das equipes, as vagas, o VS e a grade em onda. */
+.sel.sel-espera :is(.sel-marca,.sel-brilhos,.sel-leader,.sel-team-name,.sel-slot,.sel-vs,.sel-title,.sel-phase,.sel-pick){opacity:0}
+.sel.sel-entra .sel-ceu{animation:sel-ceu-entra .7s ease-out backwards,sel-ceu 46s ease-in-out infinite alternate}
+.sel.sel-entra .sel-chao,.sel.sel-entra .sel-chao-sombra{animation:sel-sobe .7s var(--sai) .05s backwards}
+.sel.sel-entra .sel-marca{animation:sel-logo-cai .8s var(--mola) .2s backwards,sel-logo-flutua 4.6s ease-in-out 1s infinite alternate}
+.sel.sel-entra .sel-brilhos{animation:sel-aparece .5s ease-out .9s backwards}
+.sel.sel-entra .sel-leader.red{animation:sel-entra-esq .6s var(--sai) .35s backwards}
+.sel.sel-entra .sel-leader.blue{animation:sel-entra-dir .6s var(--sai) .35s backwards}
+.sel.sel-entra .sel-leader-tag{animation:sel-aba .45s var(--mola) .8s backwards}
+.sel.sel-entra .sel-team-name{animation:sel-carimba .45s var(--mola) .6s backwards}
+.sel.sel-entra .sel-row.red .sel-slot{animation:sel-entra-esq .55s var(--sai) calc(.55s + var(--o) * .1s) backwards}
+.sel.sel-entra .sel-row.blue .sel-slot{animation:sel-entra-dir .55s var(--sai) calc(.55s + var(--o) * .1s) backwards}
+.sel.sel-entra .sel-vs{animation:sel-vs-entra .6s var(--mola) .9s backwards,sel-holo 3.6s linear infinite,sel-vs-respira 2.4s ease-in-out 1.5s infinite alternate}
+.sel.sel-entra :is(.sel-title,.sel-phase){animation:sel-aparece .4s ease-out 1.15s backwards}
+.sel.sel-entra .sel-pick{animation:sel-faixa-entra .5s var(--mola) calc(.85s + var(--c) * .03s + var(--r) * .07s) backwards}
+
+@keyframes sel-ceu{to{transform:scale(1.06) translate(-1.2%,.6%)}}
+@keyframes sel-nuvens{to{transform:translateX(-1600px)}}
+@keyframes sel-logo-flutua{from{transform:translateY(-3px)}to{transform:translateY(5px)}}
+@keyframes sel-logo-luz{0%{transform:translateX(-120%) skewX(-18deg)}45%,100%{transform:translateX(420%) skewX(-18deg)}}
+@keyframes sel-pisca{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes sel-vez{from{filter:drop-shadow(0 0 2px var(--brilho))}to{filter:drop-shadow(0 0 7px var(--brilho)) drop-shadow(0 0 16px var(--brilho)) brightness(1.08)}}
+@keyframes sel-varre{0%{transform:translateX(-140%) skewX(-20deg)}70%,100%{transform:translateX(480%) skewX(-20deg)}}
+@keyframes sel-numero{to{transform:scale(1.2)}}
+@keyframes sel-interroga{from{transform:translate(-50%,-52%) rotate(-6deg)}to{transform:translate(-50%,-58%) rotate(6deg) scale(1.06)}}
+@keyframes sel-flash{from{opacity:.85}to{opacity:0}}
+@keyframes sel-troca{from{opacity:0;transform:translateX(10px)}}
+@keyframes sel-pressa{from{scale:1}to{scale:1.18}}
+@keyframes sel-arte-entra{from{transform:translateX(-46px);opacity:0}}
+@keyframes sel-arte-entra-azul{from{transform:translateX(46px);opacity:0}}
+@keyframes sel-salta{from{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.25)}}
+@keyframes sel-estrela-gira{from{transform:scale(0) rotate(-200deg);opacity:0}70%{transform:scale(1.18) rotate(10deg);opacity:1}}
+@keyframes sel-fita{from{transform:scaleX(0)}}
+@keyframes sel-nome{0%{opacity:0;transform:translateY(-50%) scale(2.2) rotate(-4deg)}22%{opacity:1;transform:translateY(-50%) scale(1) rotate(-4deg)}70%{opacity:1;transform:translateY(-50%) scale(1.04) rotate(-4deg)}100%{opacity:0;transform:translateY(-80%) scale(1.1) rotate(-4deg)}}
+@keyframes sel-tranco{30%{transform:translateY(-5px) scale(1.03)}}
+@keyframes sel-carimbo{from{transform:translateY(-50%) rotate(-7deg) scale(2.6);opacity:0}60%{opacity:1}}
+@keyframes sel-tremor{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-2px)}}
+@keyframes sel-holo{to{background-position:300px 0}}
+@keyframes sel-vs-respira{from{transform:scale(1)}to{transform:scale(1.05)}}
+@keyframes sel-vs-pronto{from{transform:scale(1);filter:drop-shadow(-8px 0 10px #ff4d63) drop-shadow(8px 0 10px #6fe8ff)}to{transform:scale(1.12);filter:drop-shadow(-12px 0 18px #ff4d63) drop-shadow(12px 0 18px #6fe8ff) drop-shadow(0 0 10px #fff)}}
+@keyframes sel-sua-vez{from{transform:scale(1)}to{transform:scale(1.07);filter:drop-shadow(0 0 10px #ffd21fb3)}}
+@keyframes sel-botao{from{transform:translateX(-50%) scale(.4);opacity:0}}
+@keyframes sel-picked{to{filter:brightness(1.25)}}
+@keyframes sel-dica{to{background-position:28px 0}}
 @keyframes sel-eye{from{transform:scale(.4);opacity:0}}
 @keyframes sel-slam{from{transform:translateY(-50%) rotate(-8deg) scale(2.6);opacity:0}60%{opacity:1}}
+@keyframes sel-slam-ban{from{transform:rotate(-6deg) scale(2.8);opacity:0}60%{opacity:1}}
 @keyframes sel-shake{20%{transform:translateX(-4px) rotate(-1.5deg)}45%{transform:translateX(4px) rotate(1.5deg)}70%{transform:translateX(-2px)}}
-@keyframes sel-vs{from{transform:scale(2.4);opacity:0}}
-@keyframes sel-vs-beat{to{transform:scale(1.08)}}
-@keyframes sel-turn{from{filter:drop-shadow(0 0 2px var(--glow,#ffe09b))}to{filter:drop-shadow(0 0 6px var(--glow,#ffe09b)) drop-shadow(0 0 14px var(--glow,#ffe09b)) brightness(1.12)}}
-@keyframes sel-fill{from{opacity:0;transform:translateY(-14px) scale(.8)}}
-@keyframes sel-hurry{to{transform:scale(1.14);color:#ff2a2a}}
-@keyframes sel-picked{to{filter:brightness(1.25)}}
-@keyframes sel-ready{to{filter:brightness(1.1) drop-shadow(0 0 12px #ffd21fcc)}}
+@keyframes sel-info{from{opacity:0;margin-top:10px}}
+@keyframes sel-particula{from{transform:translate(0,0) rotate(0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.15);opacity:0}}
+@keyframes sel-onda{from{transform:scale(.2);opacity:1}to{transform:scale(9);opacity:0;border-width:1px}}
+@keyframes sel-ready{to{filter:brightness(1.1) drop-shadow(0 0 14px #ffd21fcc)}}
+@keyframes sel-ceu-entra{from{opacity:0;transform:scale(1.12)}}
+@keyframes sel-sobe{from{transform:translateY(120px);opacity:0}}
+@keyframes sel-logo-cai{from{transform:translateY(-220px) scale(.6);opacity:0}}
+@keyframes sel-aparece{from{opacity:0}}
+@keyframes sel-entra-esq{from{transform:translateX(-520px);opacity:0}}
+@keyframes sel-entra-dir{from{transform:translateX(520px);opacity:0}}
+@keyframes sel-aba{from{transform:translateY(-30px) rotate(-12deg);opacity:0}}
+@keyframes sel-carimba{from{transform:scale(2.4);opacity:0}}
+@keyframes sel-vs-entra{0%{transform:scale(3.2);opacity:0;filter:brightness(3)}60%{opacity:1}}
+@keyframes sel-faixa-entra{from{transform:translateY(60px) scale(.7);opacity:0}}
 body.reduced .sel *,body.reduced .sel *:before,body.reduced .sel *:after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){.sel *,.sel *:before,.sel *:after{animation:none!important;transition:none!important}}
 
-/* Ícones enviados pelo autor (v0.66.0) no painel de detalhes. */
-.sel-focus-info strong{display:flex;align-items:center;gap:8px}
-.sel-skill{width:46px;height:auto;filter:drop-shadow(0 3px 0 #0007)}
-.sel-focus-info dt{display:flex;align-items:center;gap:3px}
-.sel-focus-info dt img{height:16px;width:auto}
-
-/* v0.81.0: modo de jogo (1 ou 2 jogadores) e lugares do Jogador 2 */
-/* A tela de modos (v0.89.0) está em css/modos.css. */
-.sel-slot[data-human="2"] .sel-seat-name{background:#ff9d2e;color:#1a1022}
-.sel-slot[data-human="1"] .sel-seat-name{background:#2fd3ff;color:#1a1022}
-.sel[data-human="2"] .sel-title{color:#ffb03a}
-
-/* v0.84.0 (temporário) · Opção de pular os banimentos e áreas de banidos ocultas nesse modo. */
-.sel.sel-sem-bans .sel-bans,.sel.sel-sem-bans .sel-ban-area{visibility:hidden}
-
-/* v0.93.0 · Ordem de escolha sorteada: cada lugar mostra a sua posição (1º a 8º); o do jogador em dourado. */
-.sel-ordem{position:absolute;left:4%;bottom:-8px;z-index:2;min-width:38px;height:38px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border:3px solid #fff;border-radius:50%;background:var(--sel-ink);color:#fff;font-size:19px;line-height:1;box-shadow:0 3px 0 #0008}
-.sel-slot.is-player .sel-ordem{background:var(--sel-gold);color:var(--sel-ink);border-color:var(--sel-ink)}
-.sel-slot[data-human="2"] .sel-ordem{background:#ff9d2e}
-.sel-slot.filled .sel-ordem{opacity:.55}
-.sel-slot.is-current .sel-ordem{animation:sel-ordem-vez .7s ease-in-out infinite alternate}
-@keyframes sel-ordem-vez{to{transform:scale(1.18)}}
-body.reduced .sel-slot.is-current .sel-ordem{animation:none}
-@media(prefers-reduced-motion:reduce){.sel-slot.is-current .sel-ordem{animation:none}}
+/* v0.81.0: modo de jogo (1 ou 2 jogadores) e lugares do Jogador 2. A tela de modos (v0.89.0) está em css/modos.css. */
+.sel-slot[data-human="2"] .sel-seat-name{color:#ff9d2e}
+.sel-slot[data-human="1"] .sel-seat-name{color:#2fd3ff}
+.sel-slot[data-human="2"]{--f1:#ff9d2e;--f2:#ff6a1a}
+.sel-slot[data-human="1"]{--f1:#2fd3ff;--f2:#1a8cff}

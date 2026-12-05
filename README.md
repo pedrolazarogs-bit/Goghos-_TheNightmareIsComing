@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.94.0 — Painel do jogador refeito**
+**v0.95.0 — Seleção de personagens refeita**
+
+**Seleção de personagens refeita.** A tela de banir e escolher segue a referência nova: céu azul com nuvens e chão xadrez pixelado, o logo no topo, os dois Líderes nos cantos com a aba LIDER, RED TEAM e BLUE TEAM, as três vagas de cada equipe em V numeradas pela ordem de escolha, um VS holográfico em arco-íris e a vez ("VEZ DE BOT1") no centro. Cada vaga mostra a gema da velocidade, a estrela da habilidade e a arte do personagem, e a vaga vazia mostra um "?". Os personagens ficam numa grade de faixas embaixo; os banidos ficam vermelhos com BANNED. Na vez de banir, a vaga mostra o alvo com "BANIR?" e, ao banir, pisca o banido com o carimbo BANNED. O relógio fica ao lado da vaga da vez e agora é de 30 s por vez (antes 15 s). Tudo tem animação: a tela se monta ao abrir, o céu e as nuvens correm, o chão ondula, o logo flutua e brilha, a vaga da vez brilha e a escolha trava com flash, faíscas e o nome do personagem. Com as equipes prontas, a grade recua, o VS pulsa e aparece o botão Iniciar batalha. Com efeitos reduzidos, a tela fica parada.
 
 **Painel do jogador refeito.** O canto de baixo agora mostra a arte do seu personagem centralizada, com a aura da sua equipe atrás, a barra de vida vermelha com o coração, a faixa do dano, a gema de velocidade e a estrela da habilidade na ponta da barra. Quem tem arte recortada aparece solto (Penxy, Sarck, Unicorn, Sam, Nully, Mike, Eletric, Petra e Chama); os outros aparecem numa janela com a arte da carta, sem números repetidos. O painel ganhou animações: a arte entra subindo e flutua, a aura respira, o personagem treme ao levar golpe e brilha em verde na cura, e o número da vida corre até o valor novo. Agora a vida pisca entre vermelho e verde quando fica abaixo de 30% da vida total (antes era 15%), no painel e nas cartas. No painel, a aura também fica vermelha e o coração bate mais rápido.
 
@@ -96,7 +98,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.94.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.95.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

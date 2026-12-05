@@ -16,7 +16,7 @@ assert.deepEqual(S.SEATS.filter(s=>s.leader).map(s=>s.id),['red-0','blue-0']);
 assert.deepEqual(S.SEATS.filter(s=>s.controller==='player').map(s=>s.id),['blue-2']);
 assert.equal(S.SEATS.filter(s=>s.controller==='bot').length,7);
 assert.deepEqual(S.SEATS.filter(s=>s.controller==='bot').map(s=>s.name),['Bot1','Bot2','Bot3','Bot4','Bot5','Bot6','Bot7']);
-assert.equal(S.TURN_MS,15000);
+assert.equal(S.TURN_MS,30000);
 
 // v0.93.0: a ordem é sorteada a cada seleção. A ordem clássica (acima) só vale quando pedida.
 {

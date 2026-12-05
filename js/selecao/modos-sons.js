@@ -5,6 +5,8 @@
               Coop: arpejo em dueto; VS: acorde de choque com tinido metálico);
    caixa    — "Pular banimentos": dois toques subindo (marcou) ou descendo (desmarcou);
    troca    — um extra entra no lugar de um personagem: puf de brilho, estrelinhas e um "boing" leve (baixinho).
+   sel-*    — v0.95.0, tela de seleção: apontar (sel-passar), marcar (sel-marcar), travar a escolha (sel-escolher), banir
+              (sel-banir), a vez do jogador (sel-vez), os últimos 5 segundos (sel-tique) e equipes prontas (sel-pronto).
    Segue as preferências de som do jogo (mudo e volume em GOGHOS.PresentationFX). O navegador só libera o áudio depois
    do primeiro clique ou tecla na página; antes disso os sons não tocam. */
 (function(root){
@@ -72,9 +74,29 @@ const SONS={
   }
  },
  troca(t){ruido(t,{dur:.24,ganho:.035,f:2400,f2:6200,q:1.4});tom(t,{f:380,f2:760,dur:.17,ganho:.04});
-  for(let i=0;i<3;i++)sino(t+.06+i*.06,sorteio(BRILHO),.25,.018);}
+  for(let i=0;i<3;i++)sino(t+.06+i*.06,sorteio(BRILHO),.25,.018);},
+ // v0.95.0 · Seleção: apontar uma faixa, marcar, travar a escolha, banir, a vez do jogador, os últimos segundos e equipes prontas.
+ 'sel-passar'(t){tom(t,{f:1320,f2:1480,tipo:'triangle',dur:.05,ganho:.035});},
+ 'sel-marcar'(t){tom(t,{f:660,f2:990,tipo:'triangle',dur:.09,ganho:.08});sino(t+.04,1760,.3,.045);},
+ 'sel-escolher'(t,{equipe}){
+  tom(t,{f:180,f2:60,dur:.32,ganho:.28,ataque:.004});ruido(t,{dur:.32,ganho:.09,f:2600,f2:700,q:.8,ataque:.01});
+  const base=equipe==='red'?[440,554.4,659.3,880]:[523.3,659.3,784,1046.5];
+  base.forEach((f,i)=>tom(t+.04+i*.045,{f,tipo:'triangle',dur:.24,ganho:.075}));
+  for(let i=0;i<4;i++)sino(t+.2+i*.05,sorteio(BRILHO),.3,.022);
+ },
+ 'sel-banir'(t){
+  tom(t,{f:120,f2:48,dur:.36,ganho:.32,ataque:.003});ruido(t,{dur:.07,ganho:.16,tipo:'highpass',f:2400,ataque:.001});
+  tom(t+.02,{f:330,f2:150,tipo:'sawtooth',dur:.3,ganho:.05,filtro:1600});for(const f of [1180,1720])tom(t+.01,{f,dur:.3,ganho:.025,ataque:.002});
+ },
+ 'sel-vez'(t){sino(t,1046.5,.45,.07);sino(t+.11,1568,.55,.06);},
+ 'sel-tique'(t,{resta}){const f=resta<=2?1480:1180;tom(t,{f,tipo:'square',dur:.04,ganho:.04,filtro:3200});},
+ 'sel-pronto'(t){
+  tom(t,{f:130,f2:65,dur:.5,ganho:.3,ataque:.004});ruido(t,{dur:.6,ganho:.1,f:3200,f2:600,q:.7,ataque:.02});
+  [523.3,659.3,784,1046.5,1318.5].forEach((f,i)=>tom(t+i*.06,{f,tipo:'triangle',dur:.4,ganho:.08}));
+  sino(t+.3,1568,.9,.07);sino(t+.32,2093,.9,.05);
+ }
 };
-const INTERVALO={passar:70,foco:40,'passar-caixa':90,troca:150};
+const INTERVALO={passar:70,foco:40,'passar-caixa':90,troca:150,'sel-passar':60,'sel-tique':300};
 // Toca um som da lista. Devolve true se tocou (som ligado, áudio liberado, página visível).
 function tocar(nome,dados={}){
  const p=preferencias();

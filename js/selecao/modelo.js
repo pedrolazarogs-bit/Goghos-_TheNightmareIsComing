@@ -2,7 +2,8 @@
 // O modelo não toca no DOM. A tela fica em js/selecao/tela.js.
 (function(root){
 'use strict';
-const TURN_MS=15000;
+// v0.95.0: 30 s por vez, como o relógio da referência nova (antes 15 s).
+const TURN_MS=30000;
 const TEAM_SIZE=4;
 // Cada lugar corresponde ao id da carta na arena (equipe-posição). A posição 0 é o Líder.
 const SEATS=Object.freeze([
