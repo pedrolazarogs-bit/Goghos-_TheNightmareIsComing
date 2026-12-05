@@ -21,6 +21,8 @@
 - Chaves e título v0.98.0 em `modos`, `v081`, `apoios_ativos` e `painel_jogador`.
 - **Testes de unidade:** todos da cadeia passam (44 comandos), menos os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
 - **No repositório,** passou `check-selecao-tela`.
+- **No pacote** `downloads/arena-original-v0.98.0.zip`, extraído e servido como `batalha.html`, passaram todos numa mesma bateria: `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-modos`, `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-dois-jogadores`, `check-deuses` e `check-apoios-ativos`.
+- **Seta de voltar no pacote:** "← Menu" na seleção e na batalha vindo do menu, na fonte do jogo (as mesmas asserções do `check-menu-only`, que não roda aqui porque falta o `pngjs`).
 
 # v0.97.0
 
