@@ -1,3 +1,26 @@
+# v0.99.1
+
+- `node tests/selecao_tela.test.js` (atualizado):
+  - **Cabeças medidas:** as 26 artes inteiras têm cabeça medida (centro, topo e queixo dentro da imagem). O enquadramento antigo da figura toda (ponta estreita e cantos de 10 px) saiu.
+  - **Na vaga e no Líder, para cada arte:**
+    - a proporção da arte é mantida;
+    - a arte nunca fica mais baixa que a janela, e a base dela fica abaixo da janela;
+    - a cabeça tem 62 px na vaga e 66 px no Líder (maior só quando a arte apenas enche a altura da janela);
+    - a cabeça inteira fica na altura da janela, com o topo no alto dela, e o centro fica no meio da parte visível.
+  - **De perto:** Vaglar, Stally, Rayyb, Endrik, Petra e Zuri aparecem com a arte pelo menos 1,65 vez mais alta que a vaga.
+  - **Lados cortados:** a lista tem Sam, Zuri, Mike, Unicorn, Penxy, Petra, Striker, Elish, Cavaleiro e Linix. A vaga leva o lado cortado na imagem, e o CSS some com cada lado aos poucos (L, R, LR e RR, este mais largo, no Linix).
+  - Continua valendo que só o Linix é marcado como `espia` e não salta.
+  - Chaves v0.99.1 de `tela.js` e `selecao.css`, e título v0.99.1.
+- `node scripts/check-selecao-tela-browser.js` (atualizado): a arte inteira do personagem escolhido carrega, fica sem holofote, passa da janela (pelo menos 107,5 px de altura) e tem a base abaixo dela.
+- Chaves e título v0.99.1 em `modos`, `v081`, `apoios_ativos` e `painel_jogador`.
+- **Conferido no navegador** com a prova de enquadramento (as 26 artes, na vaga e no Líder, no vermelho e no azul) e com as equipes prontas:
+  - todas as cabeças aparecem grandes e com o mesmo tamanho;
+  - nenhum corte reto aparece como linha;
+  - o rosto do Sheriff e o do Dashow Only ficam acima da fita vermelha.
+- **Testes de unidade:** todos da cadeia passam, menos os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+- **No repositório,** passou `check-selecao-tela`.
+- **No pacote** `downloads/arena-original-v0.99.1.zip`, extraído e servido como `batalha.html`: bateria do navegador em andamento (resultado na próxima anotação).
+
 # v0.99.0
 
 - `node tests/selecao_tela.test.js` (atualizado):

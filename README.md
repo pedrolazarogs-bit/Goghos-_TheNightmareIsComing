@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.99.0 — Mais 17 artes inteiras na seleção**
+**v0.99.1 — Personagens de perto nas vagas da seleção**
+
+**Personagens de perto nas vagas.** As vagas e os Líderes agora mostram as artes inteiras de perto, como num retrato: a cabeça e os ombros grandes, com o resto da arte passando da moldura. Antes a figura toda cabia na vaga e ficava pequena, principalmente em quem foi desenhado de corpo inteiro, como Vaglar, Stally, Rayyb e Endrik. Todas as cabeças têm o mesmo tamanho. Onde a arte foi cortada reta, ela some aos poucos em vez de mostrar a linha.
 
 **26 personagens inteiros nas vagas.** Petra, Barn, Sheriff, Striker, Elish, Fonior, DD-X, Cavaleiro, P.ULLYS, Linix, Vaglar, Stally, Rayyb, Dashow Only e Endrik agora aparecem inteiros na vaga e no Líder, e Rayvilin e Jonh ganharam um enquadramento mais fechado. O Linix aparece espiando da borda da vaga, como na arte dele. Só Zeneerian, Draktar, Zédia, Z-Zus e Eletric seguem com o rosto enquadrado.
 
@@ -106,7 +108,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.99.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.99.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

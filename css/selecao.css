@@ -93,6 +93,12 @@
 .sel-arte.inteira{-webkit-mask-image:none;mask-image:none}
 .sel-arte.inteira:after{background:linear-gradient(#0000 70%,#0007)}
 .sel-arte.inteira .sel-arte-img{filter:drop-shadow(0 2px 3px #0009)}
+/* v0.99.1: no ponto de vista fechado, o lado em que a arte foi cortada reta pode cair na janela: ali ela some aos poucos. */
+.sel-arte-img[data-corte=L]{-webkit-mask-image:linear-gradient(90deg,#0000,#000 16%);mask-image:linear-gradient(90deg,#0000,#000 16%)}
+.sel-arte-img[data-corte=R]{-webkit-mask-image:linear-gradient(270deg,#0000,#000 16%);mask-image:linear-gradient(270deg,#0000,#000 16%)}
+.sel-arte-img[data-corte=LR]{-webkit-mask-image:linear-gradient(90deg,#0000,#000 16% 84%,#0000);mask-image:linear-gradient(90deg,#0000,#000 16% 84%,#0000)}
+/* Linix espia da borda: a arte é cortada reta no meio do rosto, que sai da sombra aos poucos. */
+.sel-arte-img[data-corte=RR]{-webkit-mask-image:linear-gradient(270deg,#0000 3%,#000 34%);mask-image:linear-gradient(270deg,#0000 3%,#000 34%)}
 /* A faixa da fila tem o nome impresso embaixo da cunha: fica fora do recorte (vale o nome do jogo). */
 .sel-arte-img[data-kind=faixa],.sel-art{clip-path:polygon(0 0,100% 0,100% 62.4%,0 76.6%)}
 .sel-fita{position:absolute;bottom:0;z-index:3;width:48%;height:23px;opacity:0;background:linear-gradient(90deg,var(--f1),var(--f2));transform-origin:var(--fo,100%) 50%;transition:opacity .2s}

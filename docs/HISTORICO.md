@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## v0.99.1 — Personagens de perto nas vagas da seleção
+
+- **Antes:** a arte inteira aparecia toda dentro da vaga e do Líder, apoiada na base. Quem foi desenhado de corpo inteiro (Vaglar, Stally, Rayyb, Endrik, Petra, Zuri) ficava pequeno e longe, com o rosto miúdo.
+- **Agora** o ponto de vista é fechado, como num retrato: a vaga mostra a cabeça e os ombros, grandes, e o resto da arte passa da moldura.
+  - A cabeça de cada uma das 26 artes foi medida na imagem (centro, topo e queixo). Orelhas, chifres, auréola e antenas ficam de fora da medida e podem passar do alto da janela.
+  - Todas as cabeças têm a mesma altura: 62 px na vaga e 66 px no Líder, numa janela de 104 px. O topo da cabeça fica perto do alto da janela e o centro dela, no meio da parte visível.
+  - A arte nunca fica mais baixa que a janela, e a base dela, onde o corpo foi cortado, fica sempre abaixo da janela.
+  - Quando a cabeça já é quase a arte toda (Barn, Striker, Elish, P.ULLYS), a arte só enche a altura da janela.
+  - No Sheriff, a medida começa na aba do chapéu, e no Dashow Only ela fica no rosto (olho e boca). Assim a fita vermelha não cobre o rosto deles.
+- **Lados cortados retos:** algumas artes foram cortadas retas pelo autor num lado: Sam dos dois lados, Petra dos dois lados, Zuri e Cavaleiro à esquerda, Mike, Unicorn, Penxy, Striker e Elish à direita. De perto, esse lado pode cair dentro da janela. Ali a arte some aos poucos, sem mostrar a linha reta.
+- **Linix** entra no mesmo enquadramento. A arte dele é cortada reta no meio do rosto, e o rosto sai da sombra numa faixa mais larga. Ele continua sem saltar da vaga, porque o corte apareceria no salto.
+- **Sem mudança:** o salto ao travar continua com a arte inteira, do mesmo tamanho. Zeneerian, Draktar, Zédia, Z-Zus e Eletric seguem com o rosto enquadrado.
+
 ## v0.99.0 — Mais 17 artes inteiras na seleção
 
 - **Antes:** 11 personagens tinham a arte inteira na vaga e no Líder; os outros 20 apareciam com o rosto enquadrado.

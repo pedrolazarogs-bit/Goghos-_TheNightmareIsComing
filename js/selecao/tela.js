@@ -15,6 +15,8 @@
 // inteiro na vaga e no Líder, sem aproximar o rosto e sem o holofote; a mesma arte salta da vaga ao travar.
 // v0.99.0: mais 17 artes inteiras do autor (26 de 31 personagens). Linix, que espia da borda, encosta o corte no fim da
 // vaga. Ficam com o rosto enquadrado só Zeneerian, Draktar, Zédia, Z-Zus e Eletric.
+// v0.99.1: ponto de vista fechado nas artes inteiras. Em vez da figura toda, pequena, a vaga mostra cabeça e ombros,
+// grandes, como num retrato; o resto da arte passa da moldura. Os lados em que a arte foi cortada reta somem aos poucos.
 (function(root){
 'use strict';
 const S=root.GoghosSelecao;
@@ -65,7 +67,8 @@ const ROSTOS=Object.freeze({
 });
 // Janela da arte em cada vaga (px no palco): largura, altura, centro da parte visível, borda direita visível na altura
 // do rosto e altura do rosto.
-const JANELA=Object.freeze({vaga:{w:175,h:104,cx:79,cy:50,direita:140,rosto:86},lider:{w:254,h:104,cx:114,cy:50,direita:214,rosto:94}});
+// v0.99.1: altura da cabeça das artes inteiras e onde fica o topo dela.
+const JANELA=Object.freeze({vaga:{w:175,h:104,cx:79,cy:50,direita:140,rosto:86,cabeca:62,testa:10},lider:{w:254,h:104,cx:114,cy:50,direita:214,rosto:94,cabeca:66,testa:9}});
 // Onde a arte termina por dentro (fração da largura): a borda da cunha da faixa e a moldura das cartas.
 const BORDA_ARTE=Object.freeze({faixa:.895,virgem:.88,antiga:.88});
 function faceArt(c,leader){
@@ -91,21 +94,33 @@ const INTEIRAS=Object.freeze({
  Elish:['assets/selecao-v099/elish.webp',783,640],Fonior:['assets/selecao-v099/fonior.webp',655,640],'DD-X':['assets/selecao-v099/ddx.webp',603,640],Cavaleiro:['assets/selecao-v099/cavaleiro.webp',674,640],'P.ULLYS':['assets/selecao-v099/pullys.webp',500,640],
  Linix:['assets/selecao-v099/linix.webp',582,640,'espia'],Vaglar:['assets/selecao-v099/vaglar.webp',392,640],Stally:['assets/selecao-v099/stally.webp',488,640],Rayyb:['assets/selecao-v099/rayyb.webp',446,640],'Dashow Only':['assets/selecao-v099/dashow.webp',778,640],Endrik:['assets/selecao-v099/endrik.webp',468,640]
 });
-// A janela da arte é um trapézio: a ponta estreita (o topo no vermelho, a base no azul) vai de 28 a 115 px na vaga e de
-// 28 a 192 px no Líder. A arte ocupa a altura toda da janela, apoiada na base, centrada na ponta estreita (na vaga) ou no
-// meio da parte visível (no Líder); as largas encolhem para que só os cantos passem da ponta estreita, no máximo 10 px.
-// A arte que espia da borda (Linix) fica com o corte reto encostado no fim da janela, sempre escondido pela borda
-// inclinada da vaga, e não salta da vaga (o corte apareceria).
+// v0.99.1: ponto de vista fechado. A arte inteira não aparece mais toda, pequena, na janela: a cabeça de cada uma
+// (centro, topo e queixo, em % da imagem; orelhas, chifres, auréola e antenas ficam de fora da medida) ganha a mesma
+// altura em todas, com o topo perto do alto da janela e o centro no meio da parte visível; ombros e corpo descem para
+// fora da moldura. A arte nunca fica mais baixa que a janela e a base dela (o corte do corpo) fica sempre abaixo da
+// janela. Quando a cabeça é quase a arte toda (Barn, Striker, Elish, P.ULLYS), a arte só enche a altura da janela. No
+// Sheriff a medida começa na aba do chapéu e no Dashow Only fica no rosto (olho e boca), para que a fita vermelha não
+// cubra o rosto.
+const CABECAS=Object.freeze({
+ Sam:[58,14,56],Zuri:[55,24,56],Mike:[48,2,52],Unicorn:[78,20,57],Nully:[50,5,50],Sarck:[58,10,50],Penxy:[47,5,62],Daztirry:[55,3,40],
+ Chama:[45,15,57],Petra:[54,2,37],Barn:[52,18,80],Sheriff:[52,22,74],Striker:[47,3,70],Rayvilin:[56,3,48],Jonh:[58,3,50],Elish:[55,6,85],
+ Fonior:[56,12,60],'DD-X':[48,3,48],Cavaleiro:[52,12,70],'P.ULLYS':[48,5,75],Vaglar:[50,5,33],Stally:[60,3,33],Rayyb:[45,2,34],
+ 'Dashow Only':[45,30,80],Endrik:[72,13,43],Linix:[64,10,96]
+});
+// Lados em que a arte foi cortada reta pelo autor (o desenho continuaria além da imagem): L à esquerda, R à direita. No
+// enquadramento fechado esses lados podem cair dentro da janela; ali a arte some aos poucos, sem mostrar a linha reta.
+// Linix (RR), que espia da borda com o corte no meio do rosto, sai da sombra numa faixa mais larga.
+const CORTES=Object.freeze({Sam:'LR',Zuri:'L',Mike:'R',Unicorn:'R',Penxy:'R',Petra:'LR',Striker:'R',Elish:'R',Cavaleiro:'L',Linix:'RR'});
+// A arte que espia da borda (Linix) não salta da vaga: o corte reto apareceria no salto.
 // Eletric não tem arte inteira (o recorte da tela de modos é cortado na borda): só salta da vaga com ele.
 const SALTO_MODOS=Object.freeze({Eletric:'assets/modos-v089/eletric.webp'});
-const PONTA=Object.freeze({vaga:{a:28,b:115,cx:71.5},lider:{a:28,b:192,cx:118}}),CANTO=10;
 function wholeArt(c,leader){
  const a=INTEIRAS[c.name];
  if(!a)return null;
- const [src,iw,ih,jeito]=a,win=JANELA[leader?'lider':'vaga'],p=PONTA[leader?'lider':'vaga'],px=v=>Math.round(v*10)/10+'px';
- if(jeito==='espia'){const w=win.h*iw/ih;return {kind:'inteira',src,left:px(win.w-w),top:'0px',width:px(w),height:px(win.h),espia:true};}
- const room=2*Math.min(p.cx-p.a,p.b-p.cx)+2*CANTO,h=Math.min(win.h,room*ih/iw),w=h*iw/ih;
- return {kind:'inteira',src,left:px(p.cx-w/2),top:px(win.h-h),width:px(w),height:px(h)};
+ const [src,iw,ih]=a,win=JANELA[leader?'lider':'vaga'],px=v=>Math.round(v*10)/10+'px';
+ const [x,topo,queixo]=CABECAS[c.name]||[50,5,40];
+ const h=Math.max(win.h+4,win.cabeca*100/(queixo-topo)),w=h*iw/ih,top=Math.max(win.testa-topo/100*h,win.h+3-h);
+ return {kind:'inteira',src,left:px(win.cx-x/100*w),top:px(top),width:px(w),height:px(h),corte:CORTES[c.name]||''};
 }
 const bg=a=>'background-image:url(\''+esc(a.src)+'\');background-size:'+a.size+' auto;background-position:'+a.x+' '+a.y;
 // Faixa da grade: a da fila quando existe; senão uma faixa montada no mesmo formato (fundo da classe, estrela da
@@ -155,7 +170,7 @@ function savedTrophies(){
 function slotContent(c,leader){
  const a=wholeArt(c,leader)||faceArt(c,leader),icon=root.GoghosAbilityIcons?.forCard(c),inteira=a?.kind==='inteira';
  return GEM+(icon?'<img class="sel-estrela" src="'+esc(icon)+'" alt="" draggable="false">':'<span class="sel-estrela sem-icone" aria-hidden="true"></span>')+
-  '<span class="sel-arte'+(inteira?' inteira':'')+'"'+(a&&!inteira?' style="--mx:'+a.mx+'"':'')+'>'+(a?'<img class="sel-arte-img" data-kind="'+a.kind+'" src="'+esc(a.src)+'" alt="" draggable="false" style="left:'+a.left+';top:'+a.top+';width:'+a.width+'">':'')+'</span>';
+  '<span class="sel-arte'+(inteira?' inteira':'')+'"'+(a&&!inteira?' style="--mx:'+a.mx+'"':'')+'>'+(a?'<img class="sel-arte-img" data-kind="'+a.kind+'"'+(a.corte?' data-corte="'+a.corte+'"':'')+' src="'+esc(a.src)+'" alt="" draggable="false" style="left:'+a.left+';top:'+a.top+';width:'+a.width+'">':'')+'</span>';
 }
 function attackText(c){
  if(c.baseAtk===null||c.baseAtk===undefined)return c.skill==='sharpen'?'35%':'—';

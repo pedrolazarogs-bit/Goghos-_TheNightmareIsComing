@@ -11,6 +11,7 @@
 // saltam da vaga ao travar; quem não tem arte inteira segue com o rosto enquadrado.
 // v0.99.0: 26 artes inteiras (selecao-v098 e selecao-v099). O Linix espia da borda e não salta; o jogador escolhe um dos
 // que saltam.
+// v0.99.1: ponto de vista fechado: a arte inteira passa da janela (cabeça e ombros de perto), com a base abaixo dela.
 // Os cliques usam element.click() porque o clique do Playwright rola o palco (overflow hidden) até o elemento.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -160,13 +161,13 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert(await page.locator('.sel-fx > *').count()>0,'partículas da escolha');
    assert.equal(await slot.locator('.sel-gema').count(),1);assert.equal(await slot.locator('.sel-estrela').count(),1);
    assert.equal(await page.locator('.sel-pick[data-index="'+index+'"] .sel-stamp').textContent(),'ESCOLHIDO');
-   // v0.98.0: a arte inteira do escolhido aparece toda na vaga: carregada, apoiada na base, sem cortar o topo e sem holofote.
+   // v0.98.0: a arte inteira do escolhido aparece na vaga, carregada e sem holofote. v0.99.1: de perto, maior que a janela,
+   // com a base (o corte do corpo) abaixo dela.
    const inteira=await slot.evaluate(e=>{const box=e.querySelector('.sel-arte'),img=box.querySelector('.sel-arte-img'),b=box.getBoundingClientRect(),r=img.getBoundingClientRect(),k=b.height/104;
-    return {classe:box.classList.contains('inteira'),ok:img.complete&&img.naturalWidth>0,src:img.getAttribute('src'),topo:(r.top-b.top)/k,base:(b.bottom-r.bottom)/k,altura:r.height/k,mascara:getComputedStyle(box).maskImage||getComputedStyle(box).webkitMaskImage};});
+    return {classe:box.classList.contains('inteira'),ok:img.complete&&img.naturalWidth>0,src:img.getAttribute('src'),base:(b.bottom-r.bottom)/k,altura:r.height/k,mascara:getComputedStyle(box).maskImage||getComputedStyle(box).webkitMaskImage};});
    assert(inteira.classe,'vaga com a arte inteira');assert(inteira.ok,'arte inteira carregada: '+inteira.src);
    assert.match(inteira.src,/^assets\/selecao-v09[89]\//);
-   assert(inteira.topo>=-0.5,'o topo da arte não é cortado: '+inteira.topo);assert(Math.abs(inteira.base)<=0.6,'apoiada na base: '+inteira.base);
-   assert(inteira.altura>=78&&inteira.altura<=104.5,'altura da arte na janela: '+inteira.altura);
+   assert(inteira.altura>=107.5,'de perto: a arte passa da janela: '+inteira.altura);assert(inteira.base<=-2.5,'a base da arte fica abaixo da janela: '+inteira.base);
    assert.equal(inteira.mascara,'none','sem holofote na arte inteira');
    // v0.97.0: travado o personagem, quem joga escolhe 1 apoio inicial; a grade dá lugar às cartas e a gema pulsa com "?".
    await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.apoio?.seat==='blue-2',null,{timeout:3000});
@@ -241,7 +242,7 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert.equal(await page.locator('.lab-back').innerText(),'← Nova sessão');
    assert.equal(await page.locator('.lab-back .rotulo-voltar').count(),1);
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   jogador: troféus do perfil na fita, prévia na vaga, banimento com BANNED, escolha trava com o nome, partículas e a arte inteira saltando e aparecendo toda na vaga (os outros com o rosto); apoio inicial (4 cartas, sugestão, marcar e levar, ícone voando para a gema); gemas dos bots; equipes prontas; apoio na mão e dos bots armados na batalha');
+   console.log('ok   jogador: troféus do perfil na fita, prévia na vaga, banimento com BANNED, escolha trava com o nome, partículas e a arte inteira saltando e aparecendo de perto na vaga (os outros com o rosto); apoio inicial (4 cartas, sugestão, marcar e levar, ícone voando para a gema); gemas dos bots; equipes prontas; apoio na mão e dos bots armados na batalha');
   }
   // 3) Movimento reduzido: nada animando na seleção e o banido não pisca na vaga.
   {
@@ -285,6 +286,6 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   tempo do apoio: a carta marcada vai com o jogador e a seleção segue até as equipes prontas');
   }
-  console.log('PASS seleção v0.95.0–v0.99.0 (navegador): V numerado, Líderes, VS do autor, artes inteiras nas vagas e saltando, troféus, BANNED, 30 s por vez, apoio inicial (marcar, levar, tempo esgotado), rostos na moldura, fonte do jogo, equipes prontas, trilha do menu e movimento reduzido.');
+  console.log('PASS seleção v0.95.0–v0.99.1 (navegador): V numerado, Líderes, VS do autor, artes inteiras nas vagas (de perto) e saltando, troféus, BANNED, 30 s por vez, apoio inicial (marcar, levar, tempo esgotado), rostos na moldura, fonte do jogo, equipes prontas, trilha do menu e movimento reduzido.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -1,5 +1,5 @@
 // v0.95.0: tela de seleção (banimento e escolha) refeita pela referência nova do autor (v0.97.0: apoio inicial, fonte e rostos;
-// v0.98.0: artes inteiras nas vagas; v0.99.0: mais 17 artes inteiras, 26 de 31).
+// v0.98.0: artes inteiras nas vagas; v0.99.0: mais 17 artes inteiras, 26 de 31; v0.99.1: ponto de vista fechado nas artes inteiras).
 // Céu com nuvens e chão xadrez pixelado, logo no topo, Líderes nos cantos com a aba LIDER, vagas em V numeradas pela
 // ordem de escolha, VS holográfico, a vez em letras claras, 30 s por vez e a grade de faixas com BANNED nos banidos.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
@@ -147,14 +147,19 @@ const T=ctx.GoghosSelecaoTela;
  assert.equal(T.faceArt({name:'Sem arte'},false),null);
 }
 // v0.98.0: artes inteiras nas vagas. As enviadas pelo autor (sem fundo, recortadas na área visível, no máximo 640 px
-// de altura) aparecem inteiras na vaga e no Líder: a altura toda da janela, apoiadas na base, sem aproximar o rosto e sem
-// o holofote; só os cantos passam da ponta estreita do trapézio, no máximo 10 px. Quem não tem arte inteira segue com o rosto.
-// v0.99.0: 26 de 31 (11 em selecao-v098 e 17 em selecao-v099). O Linix, cortado reto à direita, encosta o corte no fim da
-// janela, além da borda inclinada da vaga em todas as alturas.
+// de altura) entram na vaga e no Líder sem o holofote. Quem não tem arte inteira segue com o rosto.
+// v0.99.0: 26 de 31 (11 em selecao-v098 e 17 em selecao-v099).
+// v0.99.1: ponto de vista fechado. A cabeça de cada arte (centro, topo e queixo medidos na imagem) tem a mesma altura em
+// todas, o topo perto do alto da janela e o centro no meio da parte visível; o corpo desce para fora da moldura. A arte
+// nunca fica mais baixa que a janela, a base dela (o corte do corpo) fica abaixo da janela e o lado cortado reto some aos
+// poucos.
 {
  const inteiras=Function('return '+tela.match(/const INTEIRAS=Object\.freeze\((\{[\s\S]*?\})\);/)[1])();
- const ponta=Function('return '+tela.match(/const PONTA=Object\.freeze\((\{[^;]*\})\),CANTO=10;/)[1])();
+ const cabecas=Function('return '+tela.match(/const CABECAS=Object\.freeze\((\{[\s\S]*?\})\);/)[1])();
+ const cortes=Function('return '+tela.match(/const CORTES=Object\.freeze\((\{[^\n]*\})\);/)[1])();
  const J=Function('return '+tela.match(/const JANELA=Object\.freeze\((\{[^\n]*\})\);/)[1])();
+ assert(!/const PONTA=|CANTO=/.test(tela),'o enquadramento da figura toda (ponta estreita) saiu');
+ assert.deepEqual([J.vaga.cabeca,J.vaga.testa,J.lider.cabeca,J.lider.testa],[62,10,66,9],'altura e topo da cabeça');
  const V098=['Chama','Daztirry','Mike','Nully','Penxy','Sam','Sarck','Unicorn','Zuri'];
  const V099=['Barn','Cavaleiro','DD-X','Dashow Only','Elish','Endrik','Fonior','Jonh','Linix','P.ULLYS','Petra','Rayvilin','Rayyb','Sheriff','Stally','Striker','Vaglar'];
  assert.deepEqual(Object.keys(inteiras).sort(),[...V098,...V099].sort(),'as 26 artes do autor');
@@ -166,33 +171,35 @@ const T=ctx.GoghosSelecaoTela;
   if(kind==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];
   if(kind==='VP8L'){const v=b.readUInt32LE(21);return [1+(v&0x3fff),1+((v>>14)&0x3fff)];}
   return [b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff];};
- for(const [name,[src,w,h,jeito]] of Object.entries(inteiras)){
+ assert.deepEqual(Object.keys(cabecas).sort(),Object.keys(inteiras).sort(),'cabeça medida nas 26 artes');
+ for(const [n,v] of Object.entries(cortes)){assert(inteiras[n],n);assert(['L','R','LR','RR'].includes(v),n+': '+v);}
+ assert.deepEqual(Object.keys(cortes).sort(),['Cavaleiro','Elish','Linix','Mike','Penxy','Petra','Sam','Striker','Unicorn','Zuri'],'lados cortados retos');
+ for(const [name,[src,w,h]] of Object.entries(inteiras)){
   assert.match(src,V098.includes(name)?/^assets\/selecao-v098\/[a-z]+\.webp$/:/^assets\/selecao-v099\/[a-z]+\.webp$/,name);
   assert.deepEqual(webpSize(src),[w,h],name+': tamanho gravado');
   assert(h<=640,name+': no máximo 640 px de altura');
   const c=battle.deck.find(x=>x.name===name);assert(c,name+' está no baralho');
+  const [x,t,q]=cabecas[name];assert(x>0&&x<100&&t>=0&&q>t&&q<=100,name+': cabeça medida dentro da imagem');
   for(const leader of [false,true]){
-   const a=T.wholeArt(c,leader),win=J[leader?'lider':'vaga'],p=ponta[leader?'lider':'vaga'],num=parseFloat;
-   assert.equal(a.kind,'inteira');assert.equal(a.src,src);
+   const a=T.wholeArt(c,leader),win=J[leader?'lider':'vaga'],num=parseFloat,onde=name+(leader?' (Líder)':'');
+   assert.equal(a.kind,'inteira');assert.equal(a.src,src);assert.equal(a.corte,cortes[name]||'',onde+': lado cortado');
    const left=num(a.left),top=num(a.top),aw=num(a.width),ah=num(a.height);
-   assert(Math.abs(aw/ah-w/h)<0.01,name+': proporção da arte');
-   assert(Math.abs(top+ah-win.h)<0.11,name+': apoiada na base da janela');
-   assert(top>=-0.05&&ah<=win.h+0.05,name+': a arte inteira cabe na altura da janela');
-   if(jeito==='espia'){
-    // A borda direita visível vai de p.b (ponta estreita) a win.w (ponta larga): o corte fica em win.w, sempre escondido.
-    assert(Math.abs(ah-win.h)<0.11&&Math.abs(left+aw-win.w)<0.11,name+(leader?' (Líder)':'')+': o corte encostado no fim da janela');
-    assert(left<p.b-20,name+': o rosto aparece na parte visível');
-    assert.equal(a.espia,true);
-   }else{
-    assert(Math.abs(left+aw/2-p.cx)<0.11,name+': centrada');
-    assert(left>=p.a-10.06&&left+aw<=p.b+10.06,name+(leader?' (Líder)':'')+': os cantos passam no máximo 10 px da ponta estreita');
-    if(w/h<=1)assert(Math.abs(ah-win.h)<0.11,name+': as estreitas ocupam a altura toda');
-   }
+   assert(Math.abs(aw/ah-w/h)<0.01,onde+': proporção da arte');
+   assert(ah>=win.h+3.95,onde+': a arte nunca fica mais baixa que a janela');
+   assert(top+ah>=win.h+2.9,onde+': a base da arte fica abaixo da janela');
+   const alto=top+t/100*ah,queixo=top+q/100*ah,cabeca=queixo-alto;
+   assert(cabeca>=win.cabeca-0.11,onde+': cabeça no tamanho do ponto de vista fechado');
+   if(ah>win.h+4.05)assert(Math.abs(cabeca-win.cabeca)<0.11,onde+': todas as cabeças com a mesma altura');
+   assert(alto>=win.testa-0.11&&queixo<=win.h,onde+': a cabeça inteira fica na altura da janela');
+   if(top>win.h+3-ah+0.11)assert(Math.abs(alto-win.testa)<0.11,onde+': topo da cabeça no alto da janela');
+   assert(Math.abs(left+x/100*aw-win.cx)<0.11,onde+': cabeça no meio da parte visível');
    const html=T.slotContent(c,leader);
-   assert(html.includes('<span class="sel-arte inteira"><img class="sel-arte-img" data-kind="inteira" src="'+src+'"'),name+': a vaga usa a arte inteira');
-   assert(!html.includes('--mx'),name+': sem holofote');
+   assert(html.includes('<span class="sel-arte inteira"><img class="sel-arte-img" data-kind="inteira"'+(cortes[name]?' data-corte="'+cortes[name]+'"':'')+' src="'+src+'"'),onde+': a vaga usa a arte inteira');
+   assert(!html.includes('--mx'),onde+': sem holofote');
   }
  }
+ // Antes a figura toda cabia na janela; agora quem foi desenhado de corpo inteiro aparece de perto (arte bem maior que a janela).
+ for(const n of ['Vaglar','Stally','Rayyb','Endrik','Petra','Zuri'])assert(parseFloat(T.wholeArt(battle.deck.find(c=>c.name===n),false).height)>=1.65*J.vaga.h,n+': de perto');
  // Quem não tem arte inteira segue com o rosto enquadrado e o holofote.
  for(const c of battle.deck.filter(c=>!inteiras[c.name])){
   assert.equal(T.wholeArt(c,false),null,c.name);
@@ -200,6 +207,8 @@ const T=ctx.GoghosSelecaoTela;
  }
  assert(css.includes('.sel-arte.inteira{-webkit-mask-image:none;mask-image:none}'),'arte inteira sem o holofote');
  assert(css.includes('.sel-arte.inteira:after{background:linear-gradient(#0000 70%,#0007)}'),'sem escurecer a esquerda');
+ for(const [v,m] of [['L','linear-gradient(90deg,#0000,#000 16%)'],['R','linear-gradient(270deg,#0000,#000 16%)'],['LR','linear-gradient(90deg,#0000,#000 16% 84%,#0000)'],['RR','linear-gradient(270deg,#0000 3%,#000 34%)']])
+  assert(css.includes('.sel-arte-img[data-corte='+v+']{-webkit-mask-image:'+m+';mask-image:'+m+'}'),'lado cortado '+v+' some aos poucos');
  assert(pkg0.includes("'selecao-v098'")&&pkg0.includes("'selecao-v099'"),'ZIP leva as artes inteiras');
 }
 // v0.99.0: o modo escolhido antes do fim do fade da recarga não faz a primeira vez recomeçar e apagar o que o jogador já
@@ -226,8 +235,8 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=0.98.0','js/selecao/modelo.js?v=0.95.0','js/selecao/tela.js?v=0.99.0','js/selecao/modos-sons.js?v=0.95.0','Arena 4×4 · v0.99.0'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=0.99.1','js/selecao/modelo.js?v=0.95.0','js/selecao/tela.js?v=0.99.1','js/selecao/modos-sons.js?v=0.95.0','Arena 4×4 · v0.99.1'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');
-console.log('PASS v0.95.0–v0.99.0: seleção pela referência (V numerado, Líderes, VS do autor, apoio inicial na gema, 26 artes inteiras do autor nas vagas (Linix espiando da borda), rosto enquadrado nos outros 5, tudo na German Beauty, recortes saltando, troféus, BANNED na grade, 30 s por vez, efeitos, sons e trilha).');
+console.log('PASS v0.95.0–v0.99.1: seleção pela referência (V numerado, Líderes, VS do autor, apoio inicial na gema, 26 artes inteiras do autor nas vagas, de perto (cabeça e ombros, lados cortados somem aos poucos), rosto enquadrado nos outros 5, tudo na German Beauty, recortes saltando, troféus, BANNED na grade, 30 s por vez, efeitos, sons e trilha).');
