@@ -202,6 +202,14 @@ const T=ctx.GoghosSelecaoTela;
  assert(css.includes('.sel-arte.inteira:after{background:linear-gradient(#0000 70%,#0007)}'),'sem escurecer a esquerda');
  assert(pkg0.includes("'selecao-v098'")&&pkg0.includes("'selecao-v099'"),'ZIP leva as artes inteiras');
 }
+// v0.99.0: o modo escolhido antes do fim do fade da recarga não faz a primeira vez recomeçar e apagar o que o jogador já
+// marcou (a marcação continua; um apoio aberto segue aberto com o relógio cheio).
+{
+ const go=tela.match(/ function go\(\)\{[\s\S]*?\n \}\n/)[0];
+ assert(go.includes('if(apoioStep){deadline=clock()+supportMs();render();return;}'),'apoio aberto segue aberto');
+ assert(go.includes('const kept=selected;')&&go.includes('if(kept!==null&&playerTurn()&&!S.statusOf(st,kept)){selected=kept;render();}'),'a marcação continua');
+ assert(go.indexOf('const kept=selected;')<go.indexOf('startStep();'),'guarda a marcação antes de recomeçar a vez');
+}
 // Efeitos e animações, com movimento reduzido desligando tudo.
 for(const n of ['sel-ceu','sel-nuvens','sel-logo-flutua','sel-holo','sel-vs-brilho','sel-gema-brilho','sel-salto','sel-vs-respira','sel-vs-pronto','sel-varre','sel-numero','sel-interroga','sel-flash','sel-arte-entra','sel-salta','sel-estrela-gira','sel-fita','sel-nome','sel-carimbo','sel-slam-ban','sel-particula','sel-onda','sel-pressa','sel-entra-esq','sel-entra-dir','sel-vs-entra','sel-faixa-entra'])
  assert(css.includes('@keyframes '+n+'{'),'animação '+n);

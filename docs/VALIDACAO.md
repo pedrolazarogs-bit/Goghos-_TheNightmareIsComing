@@ -24,6 +24,13 @@
   - o corte do Linix não aparece.
 - **Testes de unidade:** todos da cadeia passam (44 comandos), menos os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
 - **No repositório,** passou `check-selecao-tela`, com as 8 vagas das equipes prontas mostrando artes inteiras.
+- **Corrida na abertura da seleção** (achada pela bateria do pacote): `check-dois-jogadores` e `check-sem-banimentos` falharam no clique em confirmar.
+  - **Causa:** com o modo escolhido antes do fim do fade da recarga, a marcação do jogador ("Banir Unicorn", "Escolher Chama") era apagada quando a seleção começava de fato. A primeira vez recomeçava e o botão sumia.
+  - **Quando acontecia:** só quando uma pessoa joga primeiro, porque a ordem é sorteada. O pacote v0.98.0 passou por sorte na comparação.
+  - **Registro:** 4 das 5 reproduções na v0.99.0 sem a correção falharam.
+  - **Correção:** `go()` guarda a marcação, e o apoio aberto, ao começar.
+  - **Teste de unidade:** confere esse trecho.
+  - **No navegador:** 10 seleções de 2 jogadores em times separados passaram. Em 2 delas o Jogador 2 bania primeiro, e a marcação continuou até o banimento.
 
 # v0.98.0
 

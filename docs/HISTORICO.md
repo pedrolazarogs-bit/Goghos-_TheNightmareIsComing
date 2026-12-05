@@ -12,6 +12,7 @@
 - **Linix** vem cortado reto à direita, espiando da borda. O corte fica encostado no fim da janela e a borda inclinada da vaga o esconde em todas as alturas. Por isso ele aparece espiando e não salta da vaga ao travar.
 - **Salto ao travar:** os outros 16 novos saltam da vaga com a arte inteira. A Petra troca o recorte da tela de modos pela arte inteira.
 - **Com o rosto enquadrado** ficam só Zeneerian, Draktar, Zédia, Z-Zus e Eletric. O Eletric continua saltando com o recorte da tela de modos.
+- **Correção na abertura da seleção:** quem escolhia o modo e marcava um personagem enquanto a tela de carregamento ainda sumia perdia a marcação. No fim do carregamento, a primeira vez recomeçava do zero. Isso só acontecia quando uma pessoa jogava primeiro, o que depende da ordem sorteada. Agora a marcação continua, e um apoio inicial já aberto segue aberto, com o relógio cheio.
 
 ## v0.98.0 — Artes inteiras nas vagas da seleção
 

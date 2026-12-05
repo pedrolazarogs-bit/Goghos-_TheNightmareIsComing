@@ -676,7 +676,16 @@ function open(options){
   entryUntil=clock()+1150;
   for(const box of screen.querySelectorAll('.sel-bubble.mostra'))showBubble(box,1150);
  }
- function go(){if(active!==ctl||!modeChosen||!faded||!waiting)return;waiting=false;last=clock();enter();startStep();}
+ function go(){
+  if(active!==ctl||!modeChosen||!faded||!waiting)return;
+  waiting=false;last=clock();enter();
+  // v0.99.0: quem já agiu enquanto a recarga terminava de sumir (o modo escolhido antes do fim do fade) não perde o que
+  // fez. O apoio aberto segue aberto com o relógio cheio e a marcação na grade continua marcada.
+  if(apoioStep){deadline=clock()+supportMs();render();return;}
+  const kept=selected;
+  startStep();
+  if(kept!==null&&playerTurn()&&!S.statusOf(st,kept)){selected=kept;render();}
+ }
  function chooseMode(mode){
   // Também aceita trocar o modo antes da primeira ação da seleção (usado pelos testes e pelo endereço da página).
   if((modeChosen&&st.step>0)||!S.MODES.hasOwnProperty(mode))return;
