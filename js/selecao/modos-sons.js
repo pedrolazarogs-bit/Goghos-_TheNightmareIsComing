@@ -47,7 +47,7 @@ function ruido(t,{dur=.2,ganho=.08,tipo='bandpass',f=2000,f2=f,q=1.2,ataque=.01}
  fl.type=tipo;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(f2!==f)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);
  env(g,t,ganho,ataque,dur);s.connect(fl);fl.connect(g);g.connect(mestre);s.start(t,Math.random()*.5);s.stop(t+dur+.03);
 }
-const NOTA={solo:1046.5,mesmo:1318.5,separados:1568};
+const NOTA={solo:1046.5,mesmo:1318.5,separados:1568,zeneerian:784};
 const BRILHO=[2093,2349.3,2637,3136,3520,4186];
 const sorteio=a=>a[Math.floor(Math.random()*a.length)];
 const SONS={
@@ -63,6 +63,11 @@ const SONS={
   if(modo==='mesmo'){
    [[523.3,659.3],[659.3,784],[784,1046.5],[1046.5,1318.5]].forEach(([a,b],i)=>{tom(t+i*.055,{f:a,tipo:'triangle',dur:.3,ganho:.075});tom(t+i*.055+.012,{f:b,tipo:'triangle',dur:.3,ganho:.06});});
    sino(t+.24,1318.5,.7,.07);sino(t+.25,1568,.7,.05);
+  }else if(modo==='zeneerian'){
+   // v0.99.2 · Desafio: Zeneerian: acorde menor grave e um sino que desce.
+   for(const f of [73.4,87.3,110])tom(t,{f,tipo:'sawtooth',dur:.9,ganho:.06,filtro:900});
+   [587.3,523.3,440,349.2].forEach((f,i)=>tom(t+.08+i*.07,{f,tipo:'triangle',dur:.34,ganho:.07}));
+   sino(t+.36,293.7,1.1,.08);
   }else if(modo==='separados'){
    tom(t,{f:110,tipo:'sawtooth',dur:.38,ganho:.07,filtro:1400});tom(t,{f:164.8,tipo:'sawtooth',dur:.38,ganho:.06,filtro:1400});
    ruido(t+.02,{dur:.28,ganho:.1,tipo:'highpass',f:5200,ataque:.002});

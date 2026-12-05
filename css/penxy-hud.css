@@ -240,3 +240,6 @@ body.reduced .fragment-slot.on{animation:none;box-shadow:0 0 10px 2px #c9b4ffcc}
 #portrait .support-badge .sb-face{filter:drop-shadow(0 0 2.4cqw #ffffff8c)}
 body.reduced .sb-gem,body.reduced .support-badge.entra,body.reduced .support-badge.sai{animation:none}
 @media(prefers-reduced-motion:reduce){.sb-gem,.support-badge.entra,.support-badge.sai{animation:none}}
+/* v0.99.2 · Desafio: Zeneerian (modo temporário): sozinho na equipe vermelha, Zeneerian fica maior que a carta da frente
+   comum (mesma base no chão e o mesmo centro). */
+body.single-player-arena[data-desafio=zeneerian] .team.red .combat-card[data-depth="0"]{left:204.5px;top:-91.6px;width:240px;height:400px}

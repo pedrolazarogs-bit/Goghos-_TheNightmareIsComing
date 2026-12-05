@@ -40,7 +40,8 @@ async function attackAny(page,team){
    await page.goto(arena);
    await page.locator('.sel-modo').waitFor({timeout:30000});
    const options=await page.locator('.sel-modo [data-modo]').allTextContents();
-   assert.equal(options.length,3);assert.match(options[0],/1 Jogador/);assert.match(options[1],/2 Jogadores Coop/);assert.match(options[2],/2 Jogadores VS/);
+   // v0.99.2: além dos três painéis, o botão do desafio temporário contra Zeneerian.
+   assert.equal(options.length,4);assert.match(options[0],/1 Jogador/);assert.match(options[1],/2 Jogadores Coop/);assert.match(options[2],/2 Jogadores VS/);assert.match(options[3],/Desafio: Zeneerian/);
    const before=await page.evaluate(()=>GoghosSelecaoTela.snapshot().remainingMs);
    await page.waitForTimeout(1200);
    assert.equal(await page.evaluate(()=>GoghosSelecaoTela.snapshot().step),0,'A seleção espera o modo');

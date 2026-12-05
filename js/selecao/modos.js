@@ -6,7 +6,9 @@
    estrelas piscando; ao passar o mouse (ou com as setas), o painel sobe e brilha e os outros escurecem; ao escolher,
    clarão e estrelas saindo do ponto do clique antes de abrir a seleção.
    v0.89.1: as artes extras do autor (Eletric, Unicorn, Petra, o de pedra e o Chama) não voam mais pela tela: de vez em
-   quando uma delas entra no lugar de um personagem dentro de um painel e, depois de alguns segundos, ele volta. */
+   quando uma delas entra no lugar de um personagem dentro de um painel e, depois de alguns segundos, ele volta.
+   v0.99.2: modo temporário Desafio: Zeneerian, num botão embaixo dos painéis (fora da referência): quem joga escolhe 5
+   personagens e enfrenta Zeneerian sozinho. */
 (function(root){
 'use strict';
 const A='assets/modos-v089/';
@@ -34,6 +36,9 @@ const PAINEIS=[
   extras:[{vaga:0,src:'eletric.webp',x:1085,y:604.6,w:345.4,h:345.4,vira:1},{vaga:0,src:'unicorn.webp',x:1085,y:574.6,w:375.4,h:375.4,vira:1},{vaga:0,src:'pedra.webp',x:1085,y:573.8,w:376.2,h:376.2,vira:1},{vaga:0,src:'chama.webp',x:1212.6,y:619.1,w:172.3,h:229.7,flutua:1},
    {vaga:1,src:'eletric.webp',x:1390.1,y:614.2,w:335.8,h:335.8},{vaga:1,src:'unicorn.webp',x:1358.4,y:585,w:365,h:365},{vaga:1,src:'petra.webp',x:1388.7,y:514,w:327,h:436,corte:1},{vaga:1,src:'pedra.webp',x:1382.5,y:584.3,w:365.7,h:365.7},{vaga:1,src:'chama.webp',x:1485.1,y:626.6,w:167.5,h:223.3,flutua:1}]}
 ];
+// v0.99.2 (temporário): o desafio contra Zeneerian fica fora dos três painéis da referência, num botão embaixo deles.
+const DESAFIO=Object.freeze({modo:'zeneerian',selo:'Modo temporário',titulo:'Desafio: Zeneerian',sub:'Escolha 5 personagens e enfrente o deus sozinho!',
+ nome:'Desafio temporário: escolha 5 personagens e enfrente Zeneerian sozinho',arte:'assets/arena/deuses/zeneerian-virgem.webp'});
 const EXTRAS=[...new Set(PAINEIS.flatMap(p=>p.extras.map(e=>e.src)))].map(s=>s.replace('.webp',''));
 const BAND_Y=333;   // fim da faixa do título (referência)
 const r=v=>Math.round(v*K*10)/10;
@@ -65,12 +70,20 @@ function painel(p,i){
    '<span class="modo-flash" aria-hidden="true"></span>'+
   '</span></button>';
 }
+function desafio(){
+ const d=DESAFIO;
+ return '<button type="button" class="modo-desafio" data-modo="'+d.modo+'" aria-label="'+esc(d.nome)+'"><span class="modo-desafio-face">'+
+  '<span class="modo-desafio-rosto" aria-hidden="true" style="background-image:url(\''+d.arte+'\')"></span>'+
+  '<span class="modo-desafio-texto"><small class="modo-desafio-selo">'+esc(d.selo)+'</small><b class="modo-desafio-titulo">'+esc(d.titulo)+'</b>'+
+  '<span class="modo-desafio-sub">'+esc(d.sub)+'</span></span><span class="modo-desafio-luz" aria-hidden="true"></span></span></button>';
+}
 function markup(semBans){
  return '<div class="sel-modo modos" role="dialog" aria-modal="true" aria-labelledby="modos-titulo">'+
   '<div class="modos-fundo" aria-hidden="true"><img class="modos-ceu estrelas" alt="" src="'+A+'estrelas.webp"><img class="modos-ceu cristais" alt="" src="'+A+'cristais.webp">'+
    '<span class="modos-raios"></span><span class="modos-pontos">'+estrelas(34,7,[0,0,1600,900])+'</span></div>'+
   '<h2 class="modos-oculto" id="modos-titulo">Modo de jogo</h2>'+
   '<div class="modos-paineis" role="group" aria-label="Modos de jogo">'+PAINEIS.map(painel).join('')+'</div>'+
+  desafio()+
   '<label class="sel-sem-bans modos-bans"><input type="checkbox" id="sel-sem-bans"'+(semBans?' checked':'')+'><span class="modos-caixa" aria-hidden="true"></span><span>Pular banimentos</span></label>'+
   '<div class="modos-faiscas" aria-hidden="true"></div>'+
  '</div>';
@@ -156,22 +169,34 @@ function rodizio(tela){
 // Liga as interações. escolher(modo) é chamado logo no clique (o estado muda na hora); a tela sai com animação.
 function ligar(host,escolher){
  const tela=host.querySelector('.modos');if(!tela)return;
- const botoes=[...tela.querySelectorAll('.modo')];
+ // Setas: esquerda e direita passam pelos três painéis (e dão a volta), como na referência; a seta para baixo desce até o
+ // botão do desafio temporário e a seta para cima volta ao último painel.
+ const botoes=[...tela.querySelectorAll('.modo,.modo-desafio')];
+ const paineis=botoes.filter(b=>b.classList.contains('modo')),desafio=botoes.find(b=>b.classList.contains('modo-desafio'));
+ let ultimo=null;
  const foco=m=>{if(m)tela.dataset.foco=m;else delete tela.dataset.foco;};
  for(const b of botoes){
   b.addEventListener('pointerenter',()=>{if(tela.dataset.foco!==b.dataset.modo&&!tela.classList.contains('saindo'))som('passar',{modo:b.dataset.modo});foco(b.dataset.modo);});
   b.addEventListener('pointerleave',()=>{if(!tela.classList.contains('teclado')||document.activeElement!==b)foco(null);});
-  b.addEventListener('focus',()=>{if(tela.classList.contains('teclado'))foco(b.dataset.modo);});
+  b.addEventListener('focus',()=>{if(b!==desafio)ultimo=b;if(tela.classList.contains('teclado'))foco(b.dataset.modo);});
   b.addEventListener('blur',()=>{if(tela.dataset.foco===b.dataset.modo)foco(null);});
   b.addEventListener('pointerdown',()=>tela.classList.remove('teclado'));
   b.addEventListener('click',event=>{event.stopPropagation();if(tela.classList.contains('saindo'))return;som('escolher',{modo:b.dataset.modo});festa(tela,b,event);escolher(b.dataset.modo);});
  }
  tela.addEventListener('keydown',event=>{
-  const passo={ArrowRight:1,ArrowLeft:-1,ArrowDown:1,ArrowUp:-1}[event.key];
-  if(event.key==='Tab'||passo)tela.classList.add('teclado');
-  if(!passo)return;
-  const de=botoes.indexOf(document.activeElement);if(de<0&&!event.target.closest('.modos-paineis'))return;
-  event.preventDefault();const para=botoes[(Math.max(0,de)+passo+botoes.length)%botoes.length];para.focus();foco(para.dataset.modo);som('foco',{modo:para.dataset.modo});
+  const seta=['ArrowRight','ArrowLeft','ArrowDown','ArrowUp'].includes(event.key);
+  if(event.key==='Tab'||seta)tela.classList.add('teclado');
+  if(!seta)return;
+  const atual=document.activeElement,de=paineis.indexOf(atual);
+  if(de<0&&atual!==desafio&&!event.target.closest('.modos-paineis'))return;
+  event.preventDefault();
+  let para;
+  if(atual===desafio)para=event.key==='ArrowDown'?null:ultimo||paineis[paineis.length-1];
+  else if(event.key==='ArrowDown')para=desafio;
+  else if(event.key==='ArrowUp')para=null;
+  else para=paineis[(Math.max(0,de)+(event.key==='ArrowRight'?1:-1)+paineis.length)%paineis.length];
+  if(!para||para===atual)return;
+  para.focus();foco(para.dataset.modo);som('foco',{modo:para.dataset.modo});
  });
  // Respiração sem sincronia: cada carga começa num ponto diferente do ciclo.
  tela.style.setProperty('--fase',(-Math.random()*4).toFixed(2)+'s');
@@ -200,5 +225,5 @@ function sair(host){
  const fim=()=>tela.remove();
  setTimeout(fim,760);
 }
-root.GoghosModos=Object.freeze({markup,ligar,sair,trocar,estado,PAINEIS,EXTRAS});
+root.GoghosModos=Object.freeze({markup,ligar,sair,trocar,estado,PAINEIS,EXTRAS,DESAFIO});
 })(typeof window!=='undefined'?window:globalThis);

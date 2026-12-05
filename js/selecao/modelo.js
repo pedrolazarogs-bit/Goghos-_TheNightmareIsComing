@@ -62,6 +62,19 @@ function seatsFor(mode='solo'){
  return Object.freeze(SEATS.map(seat=>seat.controller==='player'?Object.freeze({...seat,name:second?'Jogador 1':'Jogador',human:1}):
   seat.id===second?Object.freeze({...seat,name:'Jogador 2',controller:'player',human:2}):seat));
 }
+// v0.99.2 · Desafio Zeneerian (modo temporário): sem banimentos e sem bots. Quem joga escolhe os 5 personagens da equipe
+// azul (blue-0 a blue-4, nessa ordem) e enfrenta Zeneerian sozinho (red-0). Zédia continua fora da seleção.
+const CHALLENGES=Object.freeze({zeneerian:Object.freeze({boss:'Zeneerian',size:5,title:'Desafio: Zeneerian'})});
+const isMode=mode=>Object.prototype.hasOwnProperty.call(MODES,mode)||Object.prototype.hasOwnProperty.call(CHALLENGES,mode);
+const challengeOf=s=>CHALLENGES[s?.desafio]||null;
+function challengeSeats(key){
+ const c=CHALLENGES[key];
+ return Object.freeze([
+  Object.freeze({id:'red-0',team:'red',slot:0,name:c.boss,leader:true,controller:'chefe',boss:true}),
+  ...Array.from({length:c.size},(_,i)=>Object.freeze({id:'blue-'+i,team:'blue',slot:i,name:'Jogador',leader:i===0,controller:'player',human:1}))
+ ]);
+}
+const challengeOrder=key=>Object.freeze(Array.from({length:CHALLENGES[key].size},(_,i)=>Object.freeze({type:'pick',seat:'blue-'+i})));
 const seatsOf=s=>s?.seats||SEATS;
 const seatIn=(s,id)=>id===AUTO_SEAT.id?AUTO_SEAT:seatsOf(s).find(seat=>seat.id===id)||null;
 // Força impressa usada só para orientar os bots: vida, dano total e velocidade.
@@ -69,8 +82,16 @@ function power(c){
  const atk=c.baseAtk===null||c.baseAtk===undefined?120:c.baseAtk*(c.hits||1);
  return Math.round((c.maxHp||300)/4+atk+(c.speed??4)*20);
 }
+function createChallenge(deck,key){
+ const c=CHALLENGES[key],boss=deck.findIndex(card=>card.name===c.boss);
+ if(boss<0)throw new Error('O desafio precisa de '+c.boss+' no baralho.');
+ const order=challengeOrder(key);
+ return {phase:'draft',step:0,order,mode:key,desafio:key,semBanimentos:true,seats:challengeSeats(key),names:deck.map(card=>card.name),power:deck.map(power),bans:[],picks:{'red-0':boss},history:[],
+  boss:{seat:'red-0',index:boss},gods:GODS.map(name=>deck.findIndex(card=>card.name===name)).filter(i=>i>=0&&i!==boss)};
+}
 function create(deck,options={}){
  if(!Array.isArray(deck)||deck.length<ORDER.length)throw new Error('A seleção precisa de pelo menos '+ORDER.length+' personagens.');
+ if(Object.prototype.hasOwnProperty.call(CHALLENGES,options.mode))return createChallenge(deck,options.mode);
  // options.order: 'classica' (a ordem antiga, fixa) ou uma ordem pronta; sem ela, a ordem é sorteada (options.random).
  const order=options.order==='classica'?ORDER:validOrder(options.order)?Object.freeze(options.order.map(o=>Object.freeze({type:o.type,seat:o.seat}))):drawOrder(options.random||Math.random);
  const mode=MODES[options.mode]!==undefined?options.mode:'solo';
@@ -92,6 +113,7 @@ function position(s,seatId,type='pick'){
  return i<0?null:i+1;
 }
 function statusOf(s,index){
+ if(s.boss?.index===index)return {type:'boss',seat:seatIn(s,s.boss.seat)};
  if(s.gods?.includes(index))return {type:'god',seat:GOD_SEAT};
  const ban=s.bans.find(b=>b.index===index);
  if(ban)return {type:'ban',seat:seatIn(s,ban.seat)};
@@ -124,11 +146,15 @@ function autoChoice(s,random=Math.random){
 }
 function lineups(s){
  if(s.phase!=='done')return null;
+ if(challengeOf(s)){
+  const blue=seatsOf(s).filter(seat=>seat.team==='blue').sort((a,b)=>a.slot-b.slot).map(seat=>s.picks[seat.id]);
+  return {blue,red:[s.boss.index],player:'blue-0',humans:blue.map((_,i)=>'blue-'+i),desafio:s.desafio};
+ }
  const team=name=>SEATS.filter(seat=>seat.team===name).sort((a,b)=>a.slot-b.slot).map(seat=>s.picks[seat.id]);
  const second=seatsOf(s).find(seat=>seat.human===2);
  return {blue:team('blue'),red:team('red'),player:SEATS.find(seat=>seat.controller==='player').id,...(second?{player2:second.id}:{})};
 }
-const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,AUTO_BANS,GODS,seatsFor,seatIn,seatById,power,drawOrder,validOrder,orderOf,position,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
+const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,CHALLENGES,isMode,challengeOf,AUTO_BANS,GODS,seatsFor,seatIn,seatById,power,drawOrder,validOrder,orderOf,position,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
  playerSeat:()=>SEATS.find(seat=>seat.controller==='player')});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosSelecao=api;
 })(globalThis);

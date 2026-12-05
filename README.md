@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.99.1 — Personagens de perto nas vagas da seleção**
+**v0.99.2 — Desafio temporário: 5 contra Zeneerian**
+
+**Desafio: Zeneerian (modo temporário).** Na tela de modos, embaixo dos três painéis, clique em **Desafio: Zeneerian**. Escolha 5 personagens, um de cada vez, e enfrente Zeneerian sozinho do outro lado. Você controla os cinco, e o painel passa para cada um na vez dele. Zeneerian entra com os valores da carta do autor: 999 PV, Presence 100 (cada ataque atinge os cinco) e VEL 7. No desafio não há banimentos, bots, apoio inicial nem Fragmentos Primordiais. Quem vencer 3 rodadas primeiro leva a série. Também dá para abrir direto com `?desafio=zeneerian` no endereço.
 
 **Personagens de perto nas vagas.** As vagas e os Líderes agora mostram as artes inteiras de perto, como num retrato: a cabeça e os ombros grandes, com o resto da arte passando da moldura. Antes a figura toda cabia na vaga e ficava pequena, principalmente em quem foi desenhado de corpo inteiro, como Vaglar, Stally, Rayyb e Endrik. Todas as cabeças têm o mesmo tamanho. Onde a arte foi cortada reta, ela some aos poucos em vez de mostrar a linha.
 
@@ -108,7 +110,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.99.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.99.2.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

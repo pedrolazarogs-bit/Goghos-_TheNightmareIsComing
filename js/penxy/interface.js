@@ -386,7 +386,8 @@ function renderFragments(){
  }
  for(const group of fragmentTray.querySelectorAll('.fragment-group')){
   const t=group.dataset.team,row=M.bottomRow(state,t),n=f[t]||0,god=state.god?.team===t?state.cards.find(c=>c.id===state.god.id):null;
-  group.querySelector('b').textContent=(god?god.name+' em campo':'Fragmentos '+n+'/'+M.FRAGMENTS)+' · '+row.length+'/'+M.ROW_LIMIT+label(t);
+  // No desafio não há Fragmentos Primordiais no monte: a bandeja mostra só a linha inferior.
+  group.querySelector('b').textContent=(state.desafio?'Linha inferior':god?god.name+' em campo':'Fragmentos '+n+'/'+M.FRAGMENTS)+' · '+row.length+'/'+M.ROW_LIMIT+label(t);
   group.dataset.god=god?'1':'';
   group.setAttribute('aria-label','Linha inferior'+label(t)+': '+row.length+' de '+M.ROW_LIMIT+' cartas');
   group.querySelectorAll('.fragment-slot').forEach((slot,i)=>{
@@ -396,7 +397,8 @@ function renderFragments(){
    slot.setAttribute('aria-label','Espaço '+(i+1)+(on?': '+card.name:': vazio'));
   });
  }
- fragmentTray.title='Linha inferior: até '+M.ROW_LIMIT+' cartas (itens, habilidades especiais e fragmentos). A cada reset da contagem de velocidade você ganha uma carta do monte; sem espaço, ela não entra. Há só 3 Fragmentos Primordiais na série, a carta mais rara do monte; com os 3, escolha qual deus invocar.'+(f.void?' No monte: '+f.void+'.':'');
+ fragmentTray.title=state.desafio?'Linha inferior: até '+M.ROW_LIMIT+' cartas (itens e habilidades especiais). No desafio contra Zeneerian não há Fragmentos Primordiais no monte.':
+  'Linha inferior: até '+M.ROW_LIMIT+' cartas (itens, habilidades especiais e fragmentos). A cada reset da contagem de velocidade você ganha uma carta do monte; sem espaço, ela não entra. Há só 3 Fragmentos Primordiais na série, a carta mais rara do monte; com os 3, escolha qual deus invocar.'+(f.void?' No monte: '+f.void+'.':'');
  queueMicrotask(godFlow);
 }
 // Fragmento novo: o efeito toca na carta da bandeja; com os 3 juntos, abre a escolha do deus.
@@ -579,7 +581,8 @@ const now=()=>performance.now(),teamName=t=>t==='blue'?'Azul':'Vermelho';
 const bookMarks=new Map();
 const player=()=>state.cards.find(c=>c.id===state.playerId);
 // Modo de 2 jogadores (v0.81.0): duas pessoas revezam na mesma tela, cada uma com o próprio personagem; os demais são bots.
-const twoPlayers=()=>(state.humans?.length||0)>1,seatOf=id=>twoPlayers()?M.seatNumber(state,id):0,seatLabel=id=>'Jogador '+seatOf(id);
+// v0.99.2 · Desafio: Zeneerian: uma pessoa joga com os 5 personagens azuis (sem aviso de vez nem marcas J1/J2).
+const twoPlayers=()=>!state.desafio&&(state.humans?.length||0)>1,seatOf=id=>twoPlayers()?M.seatNumber(state,id):0,seatLabel=id=>'Jogador '+seatOf(id);
 let shownSeat=0,seatTimer=null;
 // Quando a vez passa para a outra pessoa, um aviso grande mostra de quem é a vez (sem travar a partida).
 function announceSeat(){
@@ -640,7 +643,7 @@ function beginSeries(choice){
 }
 const recarga=window.GoghosRecarga;
 const artOf=i=>{const c=M.deck[i];return [c.queueArt,c.image,c.face];};
-// Seleção → batalha: fade para a tela de recarregamento enquanto as cartas das oito escolhas carregam.
+// Seleção → batalha: fade para a tela de recarregamento enquanto as cartas das escolhas carregam (8, ou 5 + Zeneerian no desafio).
 function startFromSelection(choice){
   if(!recarga)return beginSeries(choice);
   const chosen=[...choice.blue,...choice.red];
@@ -660,7 +663,8 @@ function showSetup(aguardar){
   if(params.get('selecao')!=='lista'&&window.GoghosSelecaoTela){
    dialog.close();dialogKind='';
    // v0.81.0: ?jogadores=2&times=mesmo|separados (ou ?jogadores=1) pula a pergunta do modo.
-   const players=params.get('jogadores'),modo=players==='1'?'solo':players==='2'?(params.get('times')==='separados'?'separados':'mesmo'):undefined;
+   // v0.99.2: ?desafio=zeneerian abre direto o desafio temporário (5 personagens contra Zeneerian).
+   const players=params.get('jogadores'),modo=params.get('desafio')==='zeneerian'?'zeneerian':players==='1'?'solo':players==='2'?(params.get('times')==='separados'?'separados':'mesmo'):undefined;
    GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:startFromSelection,aguardar,modo,banimentos:params.get('banimentos')!=='0'});
    return;
   }
@@ -911,7 +915,7 @@ function renderQueue(){
  });
 }
 function render(){hideTip();drawInfo();queueMicrotask(syncSwitchAura);
- document.body.dataset.phase=state.phase;
+ document.body.dataset.phase=state.phase;document.body.dataset.desafio=state.desafio||"";
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:3},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
  renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
  syncTurnClock();

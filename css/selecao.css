@@ -397,3 +397,33 @@ body.reduced .sel *,body.reduced .sel *:before,body.reduced .sel *:after{animati
 .sel-slot[data-human="1"] .sel-seat-name{color:#2fd3ff}
 .sel-slot[data-human="2"]{--f1:#ff9d2e;--f2:#ff6a1a}
 .sel-slot[data-human="1"]{--f1:#2fd3ff;--f2:#1a8cff}
+
+/* v0.99.2 · Desafio: Zeneerian (modo temporário). Sem o time vermelho: a carta de Zeneerian (os números impressos são os
+   da batalha) flutua no lado vermelho com uma aura; a equipe azul tem o Líder e mais quatro vagas em V, em 80%. */
+.sel-slot[hidden]{display:none!important}
+.sel-chefe{display:none}
+.sel.sel-desafio .sel-chefe{display:block;position:absolute;left:206px;top:70px;width:380px;height:540px;z-index:3;pointer-events:none}
+.sel.sel-desafio :is(.sel-leader.red,.sel-team-name.red,.sel-row.red),.sel.sel-desafio .sel-leader-tag,.sel.sel-desafio .sel-gema,.sel.sel-desafio .sel-info-apoio{display:none}
+.sel.sel-desafio .sel-row.blue .sel-slot{scale:.8;transform-origin:0 0}
+.sel-chefe-aura{position:absolute;inset:-34px -50px 10px;background:radial-gradient(ellipse 48% 46% at 50% 46%,#ff1f4a99,#5a0b2a66 48%,#0000 72%);animation:sel-chefe-aura 2.6s ease-in-out infinite alternate}
+.sel-chefe-carta{position:absolute;left:50%;top:0;height:470px;width:auto;translate:-50% 0;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 16px #ff2a55) drop-shadow(0 8px 0 #0007);
+ transform-origin:50% 60%;animation:sel-chefe-flutua 3.6s ease-in-out infinite alternate}
+.sel-chefe-tag{position:absolute;left:50%;top:-10px;z-index:2;padding:4px 22px 1px;translate:-50% 0;rotate:-4deg;background:linear-gradient(#ff3150,#b80f2c);color:#fff;font-size:26px;line-height:1;letter-spacing:2px;
+ -webkit-text-stroke:2px #4a0010;paint-order:stroke fill;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);filter:drop-shadow(0 3px 0 #0008)}
+.sel-chefe-texto{position:absolute;left:-36px;right:-36px;top:472px;margin:0;padding:6px 14px 5px;border:3px solid var(--sel-ink);border-radius:14px;background:#14080fe6;color:#ffe3ea;
+ font-size:13px;line-height:1.2;text-align:center;box-shadow:0 4px 0 #0006}
+.sel-chefe-texto b{display:block;font-size:18px;font-weight:400;color:#fff;-webkit-text-stroke:2px #5e000e;paint-order:stroke fill;margin-bottom:2px}
+.sel.sel-entra.sel-desafio .sel-chefe{animation:sel-chefe-entra .7s var(--mola) .45s backwards}
+.sel.sel-espera .sel-chefe{opacity:0}
+.sel.sel-desafio.sel-ready .sel-chefe-carta{animation:sel-chefe-flutua 1.2s ease-in-out infinite alternate}
+@keyframes sel-chefe-flutua{from{transform:translateY(4px) rotate(-1.2deg)}to{transform:translateY(-8px) rotate(1.2deg)}}
+@keyframes sel-chefe-aura{from{opacity:.65;scale:.96}to{opacity:1;scale:1.05}}
+@keyframes sel-chefe-entra{from{opacity:0;transform:translateX(-120px) scale(.9)}}
+@media (prefers-reduced-motion:reduce){.sel-chefe-carta,.sel-chefe-aura{animation:none!important}}
+body.reduced .sel-chefe-carta,body.reduced .sel-chefe-aura{animation:none}
+/* Na grade, Zeneerian aparece como CHEFE (não pode ser escolhido no desafio). */
+.sel-pick[data-status=boss] .sel-faixa{filter:grayscale(.4) brightness(.55) sepia(.4) saturate(2.4) hue-rotate(-28deg)}
+.sel-pick[data-status=boss] .sel-stamp{font-size:15cqw;color:#ff4d68;-webkit-text-stroke:1.5cqw #3a0008;opacity:.98;transform:rotate(-6deg)}
+/* As vagas de cima ficam por cima das de baixo: o número da ordem não some atrás da vaga seguinte. */
+.sel.sel-desafio .sel-row.blue .sel-slot{z-index:calc(10 - var(--o,1))}
+.sel.sel-desafio .sel-row.blue .sel-slot.is-current{z-index:12}

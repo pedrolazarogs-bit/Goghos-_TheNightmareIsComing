@@ -124,3 +124,33 @@ body .sel .modos .modo:focus,body .sel .modos .modo:focus-visible{outline:none}
  .modos,.modos *{animation:none!important;transition-duration:.01s!important}
  .modos-ceu.cristais{opacity:0}
 }
+
+/* v0.99.2 · Desafio: Zeneerian (modo temporário). Botão em paralelogramo embaixo dos painéis, com a mesma inclinação deles:
+   rosto de Zeneerian à esquerda, selo dourado de modo temporário e um brilho vermelho que pulsa. */
+.sel .modos .modo-desafio{position:absolute;left:1000px;top:786px;z-index:3;width:520px;height:94px;padding:0;margin:0;border:0;background:none;color:#fff;cursor:pointer;outline:none;
+ transform-origin:50% 60%;transition:transform .4s var(--mola),filter .3s;filter:drop-shadow(0 0 2px #ff3a5c) drop-shadow(0 6px 12px #0d0620aa);
+ animation:modo-entra .8s var(--mola) .5s backwards}
+body .sel .modos .modo-desafio:focus,body .sel .modos .modo-desafio:focus-visible{outline:none}
+.modo-desafio-face{position:absolute;inset:0;display:block;overflow:hidden;clip-path:polygon(30px 0,100% 0,calc(100% - 30px) 100%,0 100%);
+ background:radial-gradient(ellipse 60% 120% at 18% 50%,#5b0b25,#0000 70%),linear-gradient(100deg,#120610,#1d0a24 55%,#0b0510)}
+.modo-desafio-face:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 3px #ff4d6b99,inset 0 0 22px #ff1f4a55;pointer-events:none;animation:modo-desafio-pulsa 2.2s ease-in-out 1.3s infinite alternate}
+.modo-desafio-rosto{position:absolute;left:18px;top:-6px;width:150px;height:106px;background-repeat:no-repeat;background-size:270px auto;background-position:-58px -58px;
+ filter:contrast(1.08) drop-shadow(0 0 8px #ff2a55);mask-image:linear-gradient(90deg,#0000,#000 22%,#000 72%,#0000);-webkit-mask-image:linear-gradient(90deg,#0000,#000 22%,#000 72%,#0000);
+ transition:transform .45s var(--mola)}
+.modo-desafio-texto{position:absolute;left:162px;right:40px;top:9px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;pointer-events:none}
+.modo-desafio-selo{display:block;padding:3px 10px 1px;border-radius:999px;background:#ffd21f;color:#2a0a12;font-size:13px;line-height:1;letter-spacing:.5px;text-transform:uppercase;box-shadow:0 2px 0 #0007}
+.modo-desafio-titulo{display:block;font-size:31px;font-weight:400;line-height:1;white-space:nowrap;color:#fff;text-shadow:0 2px 0 #0009,0 0 12px #ff2a5599}
+.modo-desafio-sub{display:block;font-size:14px;line-height:1.1;white-space:nowrap;color:#ffd9e1;text-shadow:0 1px 0 #000a}
+.modo-desafio-luz{position:absolute;inset:0;background:linear-gradient(105deg,#fff0 38%,#ff9ab03a 46%,#ffffff70 50%,#ff9ab03a 54%,#fff0 62%) no-repeat;background-size:300% 100%;background-position:130% 0;
+ mix-blend-mode:screen;animation:modo-luz 6.5s ease-in-out 3s infinite;pointer-events:none}
+.modos[data-foco]:not([data-foco=zeneerian]) .modo-desafio{filter:drop-shadow(0 6px 12px #0d062066) brightness(.7) saturate(.72)}
+.modos[data-foco=zeneerian] .modo-desafio{z-index:4;transform:translateY(-6px) scale(1.05);filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px #ff3a5c) drop-shadow(0 12px 18px #0d062080)}
+.modos[data-foco=zeneerian] .modo-desafio-rosto{transform:scale(1.12) translateY(2px)}
+.modos[data-foco=zeneerian] .modo-desafio-titulo{color:#fff7d1}
+.modos[data-foco=zeneerian] .modo-desafio-luz{animation:modo-luz-foco .9s ease-out both}
+.modos .modo-desafio:active{transform:translateY(-3px) scale(1.01)!important;transition-duration:.08s}
+.modos .modo-desafio.escolhido .modo-desafio-face{animation:modo-desafio-flash .55s ease-out both}
+.modos.saindo .modo-desafio:not(.escolhido){animation:modo-sai .42s ease-in both}
+.modos.saindo .modo-desafio.escolhido{transform:translateY(-10px) scale(1.08);transition-duration:.35s}
+@keyframes modo-desafio-pulsa{from{box-shadow:inset 0 0 0 3px #ff4d6b99,inset 0 0 22px #ff1f4a55}to{box-shadow:inset 0 0 0 3px #ff8aa0,inset 0 0 34px #ff1f4aaa}}
+@keyframes modo-desafio-flash{0%{filter:none}25%{filter:brightness(2.4) saturate(.6)}100%{filter:none}}

@@ -17,6 +17,8 @@
 // vaga. Ficam com o rosto enquadrado só Zeneerian, Draktar, Zédia, Z-Zus e Eletric.
 // v0.99.1: ponto de vista fechado nas artes inteiras. Em vez da figura toda, pequena, a vaga mostra cabeça e ombros,
 // grandes, como num retrato; o resto da arte passa da moldura. Os lados em que a arte foi cortada reta somem aos poucos.
+// v0.99.2: modo temporário Desafio: Zeneerian. Sem banimentos, sem bots e sem apoio inicial: quem joga escolhe os 5
+// personagens da equipe azul (o Líder e mais quatro vagas em V, menores) e a carta de Zeneerian fica no lado vermelho.
 (function(root){
 'use strict';
 const S=root.GoghosSelecao;
@@ -37,6 +39,9 @@ const line=(type,name)=>{const list=LINES[type];return list[Math.floor(Math.rand
 // Geometria no palco de 1600 × 900 (referência de 1920 × 1080 × 0,8333). As vagas são paralelogramos: no vermelho a
 // base corre para a direita (\), no azul para a esquerda (/), formando o V em direção ao centro.
 const V_POS=Object.freeze({red:[[232,296],[316,410],[400,524]],blue:[[987,296],[903,410],[819,524]]});
+// Desafio: as quatro vagas azuis depois do Líder, em V e em escala menor (DESAFIO_ESCALA), cabendo acima da grade.
+const DESAFIO_ESCALA=0.8;
+const DESAFIO_POS=Object.freeze([[1070,286],[1007,372],[944,458],[880,544]]);
 const GRID_COLS=11;
 // Recortes da arte em cada vaga: faixa da fila (2048 × 2048), carta virgem (960 × 1280) ou carta antiga (1536 × 2048).
 const ART=Object.freeze({
@@ -215,7 +220,7 @@ function open(options){
  const deck=options.deck,host=options.host||document.body;
  // Modo (v0.81.0): 'solo', 'mesmo' (2 jogadores na equipe azul) ou 'separados' (Jogador 2 na equipe vermelha).
  // Sem modo informado, a tela pergunta antes de começar (nos testes automatizados, segue com 1 jogador).
- const askMode=!S.MODES.hasOwnProperty(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
+ const askMode=!S.isMode(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
  let semBans=options.banimentos===false;   // v0.84.0 (temporário): pular os banimentos
  // v0.93.0: a ordem de banimento e de escolha é sorteada a cada seleção (os testes podem pedir a ordem clássica).
  let st=S.create(deck,{mode:askMode?'solo':options.modo||'solo',banimentos:!semBans,order:testing().ordem});
@@ -223,18 +228,30 @@ function open(options){
  const screen=document.createElement('section');
  screen.id='selecao';screen.className='sel sel-espera';screen.setAttribute('aria-label','Seleção de personagens: banimento e escolha');
  const back=options.back;
- const seatName=id=>S.seatIn(st,id).name;
- const leaderOf=team=>S.SEATS.find(seat=>seat.team===team&&seat.leader);
+ const seatName=id=>S.seatIn(st,id)?.name||'';
+ const leaderOf=team=>st.seats.find(seat=>seat.team===team&&seat.leader)||S.SEATS.find(seat=>seat.team===team&&seat.leader);
+ // Desafio: quem fala é Zeneerian (vermelho) e o próprio desafio (azul), em vez dos Líderes bots.
+ const challenge=()=>!!S.challengeOf(st);
+ const voice=team=>challenge()?(team==='red'?S.challengeOf(st).boss:'Desafio'):leaderOf(team).name;
  // As três vagas de cada equipe ficam na ordem em que escolhem (de cima para baixo), como os números da referência.
  const rowSeats=team=>S.SEATS.filter(seat=>seat.team===team&&!seat.leader).map(seat=>seat.id).sort((a,b)=>S.position(st,a)-S.position(st,b));
  const slot=(id,leader,pos,o)=>{
-  const team=S.seatById(id).team;
+  const team=id.split('-')[0];
   return '<div class="sel-slot'+(leader?' sel-leader-faixa':'')+'" data-seat="'+id+'" data-team="'+team+'" style="--o:'+o+(pos?';left:'+pos[0]+'px;top:'+pos[1]+'px':'')+'">'+
    '<span class="sel-ordem" aria-hidden="true"></span>'+
    '<div class="sel-caixa"><span class="sel-vazio" aria-hidden="true">?</span><div class="sel-conteudo"></div><span class="sel-carimbo" aria-hidden="true"></span><i class="sel-varre" aria-hidden="true"></i></div>'+
    '<span class="sel-fita" aria-hidden="true"></span><span class="sel-seat-name">'+esc(seatName(id))+'</span><span class="sel-nome" aria-hidden="true"></span></div>';
  };
  const row=team=>'<div class="sel-row '+team+'" role="group" aria-label="'+(team==='red'?'Equipe vermelha':'Equipe azul')+'">'+rowSeats(team).map((id,i)=>slot(id,false,V_POS[team][i],i+1)).join('')+'</div>';
+ // Carta de Zeneerian no lado vermelho durante o desafio, com os números da carta (os mesmos da batalha).
+ const bossCard=()=>{
+  const name=S.CHALLENGES.zeneerian.boss,c=deck.find(x=>x.name===name);
+  if(!c)return '';
+  return '<div class="sel-chefe" aria-label="'+esc(name+', chefe do desafio: '+c.maxHp+' PV, ataque '+attackText(c)+' em todos os oponentes, velocidade '+c.speed)+'">'+
+   '<span class="sel-chefe-aura" aria-hidden="true"></span><img class="sel-chefe-carta" src="'+esc(c.image||c.portrait||c.face)+'" alt="" draggable="false">'+
+   '<span class="sel-chefe-tag">CHEFE</span><p class="sel-chefe-texto"><b>'+esc((c.attackName||'Presence')+' · '+attackText(c)+' em todos')+'</b>'+
+   'Atinge os 5 de uma vez, sem esquiva e sem Parry. Ignora as habilidades dos outros personagens.</p></div>';
+ };
  const bubble=team=>'<div class="sel-bubble '+team+'" aria-hidden="true"><b class="sel-speaker"></b><p></p></div>';
  screen.innerHTML='<div class="sel-fundo" aria-hidden="true"><img class="sel-ceu" src="assets/cenarios-v066/ceu.webp" alt="" draggable="false">'+
   '<div class="sel-nuvens">'+CLOUDS+'</div><div class="sel-horizonte"></div><canvas class="sel-chao" width="240" height="60"></canvas><div class="sel-chao-sombra"></div></div>'+
@@ -244,6 +261,7 @@ function open(options){
   '<div class="sel-leader blue"><span class="sel-leader-tag">LIDER</span>'+slot('blue-0',true,null,0)+'</div>'+
   '<h2 class="sel-team-name red">RED TEAM</h2><h2 class="sel-team-name blue">BLUE TEAM</h2>'+
   row('red')+row('blue')+
+  bossCard()+
   '<div class="sel-vs" aria-hidden="true">VS</div>'+
   '<h1 class="sel-title" id="sel-title"></h1><p class="sel-phase" id="sel-phase"></p>'+
   '<button type="button" class="sel-confirm" id="sel-confirm" hidden></button>'+
@@ -317,6 +335,12 @@ function open(options){
   box.querySelector('.sel-speaker').textContent=speaker;
   box.querySelector('p').textContent=text;
   const seat=st.seats.find(s=>s.name===speaker)||leaderOf(team);
+  // No desafio, Zeneerian fala ao lado da própria carta.
+  if(challenge()&&team==='red'){
+   const p=stagePos($('.sel-chefe'));
+   box.dataset.lado='baixo';box.style.right='';box.style.left=(p.x+p.w*.62)+'px';box.style.top=(p.y+p.h*.12)+'px';
+   showBubble(box,Math.max(0,entryUntil-clock()));$('#sel-say').textContent=announce;return;
+  }
   const el=slotOf(seat.id)||slotOf(team+'-0'),p=stagePos(el),leader=el.classList.contains('sel-leader-faixa');
   box.dataset.lado=leader?'baixo':'cima';
   // O balão do Líder fica ao lado do nome da equipe (BLUE TEAM é mais largo que RED TEAM), sem cobri-lo.
@@ -450,6 +474,10 @@ function open(options){
  function renderSlots(t){
   for(const box of slots){
    const id=box.dataset.seat,index=st.picks[id],seat=S.seatIn(st,id),current=!!t&&t.seat.id===id;
+   // Vagas fora do modo (blue-4 fora do desafio; as vermelhas no desafio, onde fica a carta de Zeneerian) somem.
+   const off=!seat||!!seat.boss;
+   if(box.hidden!==off)box.hidden=off;
+   if(off)continue;
    const flashing=box.classList.contains('ban-flash');
    let show=null,mode='';
    if(index!==undefined){show=index;mode='pick';}
@@ -469,7 +497,7 @@ function open(options){
    nameTag.textContent=seat.name;
    // Troféus do perfil na fita de quem é dono do perfil (o jogador, ou o Jogador 1 com duas pessoas).
    if(seat.controller==='player'&&seat.human===1&&trophies!==null)nameTag.dataset.trofeus=trophies;else delete nameTag.dataset.trofeus;
-   const ordem=S.position(st,id,'pick'),chip=box.querySelector('.sel-ordem');
+   const ordem=S.position(st,id,'pick')??'',chip=box.querySelector('.sel-ordem');
    if(chip.textContent!==String(ordem))chip.textContent=ordem;
    box.dataset.ordem=ordem;
    box.setAttribute('aria-label',seat.name+(seat.leader?', Líder':'')+', escolhe em '+ordem+'º: '+(index===undefined?'aguardando escolha':deck[index].name));
@@ -483,13 +511,15 @@ function open(options){
   screen.classList.toggle('sel-ready',!t&&!ap);
   screen.classList.toggle('sel-apoio-vez',!!ap);
   screen.dataset.human=(ap?ap.seat.human:t?.seat.human)||'';screen.dataset.modo=st.mode;screen.classList.toggle('sel-sem-bans',!!st.semBanimentos);
-  const title=$('#sel-title'),heading=ap?(st.mode==='solo'?'ESCOLHA SEU APOIO!':'APOIO DO '+ap.seat.name.toUpperCase()+'!'):!t?'EQUIPES PRONTAS!':t.seat.controller==='player'?(st.mode==='solo'?'SUA VEZ!':'VEZ DO '+t.seat.name.toUpperCase()+'!'):'VEZ DE '+t.seat.name.toUpperCase();
+  const desafio=challenge();
+  if(screen.classList.contains('sel-desafio')!==desafio){screen.classList.toggle('sel-desafio',desafio);placeSlots();}
+  const title=$('#sel-title'),heading=ap?(st.mode==='solo'?'ESCOLHA SEU APOIO!':'APOIO DO '+ap.seat.name.toUpperCase()+'!'):!t?(desafio?'EQUIPE PRONTA!':'EQUIPES PRONTAS!'):t.seat.controller==='player'?(st.mode==='solo'||desafio?'SUA VEZ!':'VEZ DO '+t.seat.name.toUpperCase()+'!'):'VEZ DE '+t.seat.name.toUpperCase();
   if(title.textContent!==heading){
    title.textContent=heading;
    if(!calm())title.animate([{transform:'translateY(14px) scale(.8)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.65},{transform:'none'}],{duration:420,easing:'ease-out'});
   }
-  const who=st.mode==='solo'?'':t?.seat.name+': ';
-  $('#sel-phase').textContent=ap?'APOIO INICIAL · '+(st.mode==='solo'?'':ap.seat.name+': ')+'clique em uma carta':!t?'TUDO PRONTO':(t.type==='ban'?'BANIMENTO ':'ESCOLHA ')+t.number+'/'+t.total+(t.seat.controller==='player'?' · '+who+(t.type==='ban'?'clique em quem banir':'clique em quem jogar'):'');
+  const who=st.mode==='solo'||desafio?'':t?.seat.name+': ';
+  $('#sel-phase').textContent=ap?'APOIO INICIAL · '+(st.mode==='solo'?'':ap.seat.name+': ')+'clique em uma carta':!t?(desafio?'5 CONTRA ZENEERIAN':'TUDO PRONTO'):(desafio?'DESAFIO · ':'')+(t.type==='ban'?'BANIMENTO ':'ESCOLHA ')+t.number+'/'+t.total+(t.seat.controller==='player'?' · '+who+(t.type==='ban'?'clique em quem banir':'clique em quem jogar'):'');
   picks.forEach((button,index)=>{
    const status=S.statusOf(st,index),c=deck[index];
    button.dataset.status=status?status.type:'';
@@ -497,10 +527,10 @@ function open(options){
    button.classList.toggle('is-selectable',!status&&playerTurn());
    button.classList.toggle('is-hint',playerTurn()&&hint===index&&selected!==index&&!status);
    button.setAttribute('aria-pressed',String(selected===index));
-   button.querySelector('.sel-stamp').textContent=status?(status.type==='god'?'DEUS':status.type==='ban'?'BANNED':'ESCOLHIDO'):'';
-   button.querySelector('.sel-owner').textContent=status?(status.type==='god'?'3 fragmentos':status.seat.name):'';
+   button.querySelector('.sel-stamp').textContent=status?(status.type==='boss'?'CHEFE':status.type==='god'?'DEUS':status.type==='ban'?'BANNED':'ESCOLHIDO'):'';
+   button.querySelector('.sel-owner').textContent=status?(status.type==='boss'?'desafio':status.type==='god'?'3 fragmentos':status.seat.name):'';
    button.dataset.team=status?status.seat.team:'';
-   button.setAttribute('aria-label',c.name+(status?(status.type==='god'?', deus: só entra na batalha com os 3 Fragmentos Primordiais':(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name):', disponível')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&!status?', sugerido pelo Líder':''));
+   button.setAttribute('aria-label',c.name+(status?(status.type==='boss'?', chefe do desafio: você enfrenta este personagem':status.type==='god'?', deus: só entra na batalha com os 3 Fragmentos Primordiais':(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name):', disponível')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&!status?', sugerido pelo Líder':''));
   });
   renderSlots(ap?{seat:ap.seat,type:'apoio'}:t);
   for(const b of screen.querySelectorAll('.sel-apoio')){const on=!!ap&&ap.selected===b.dataset.apoio;b.classList.toggle('is-selected',on);b.setAttribute('aria-pressed',String(on));}
@@ -514,7 +544,7 @@ function open(options){
    confirm.textContent=ap.selected?'Levar '+supportInfo(ap.selected).name:'';
   }else if(!t){
    showInfo(null);
-   confirm.hidden=false;confirm.textContent='Iniciar batalha';confirm.disabled=false;confirm.removeAttribute('aria-label');
+   confirm.hidden=false;confirm.textContent=desafio?'Enfrentar '+S.challengeOf(st).boss:'Iniciar batalha';confirm.disabled=false;confirm.removeAttribute('aria-label');
   }else{
    showInfo(inspected??(playerTurn()?selected:null));
    if(playerTurn()){
@@ -548,12 +578,17 @@ function open(options){
   if(t&&t.seat.controller==='player'){
    hint=S.botChoice(st);
    if(t.type==='pick'&&t.seat.human!==2&&requested>=0&&!S.statusOf(st,requested))selected=requested;
-   const team=t.seat.team,leader=leaderOf(team).name,name=deck[hint].name,call=st.mode==='solo'?'Sua vez!':t.seat.name+', sua vez!';
-   speak(team,leader,t.type==='ban'?call+' Sugiro banir '+name+'.':call+' Que tal '+name+'?',
+   const team=t.seat.team,leader=voice(team),name=deck[hint].name,call=st.mode==='solo'?'Sua vez!':t.seat.name+', sua vez!';
+   if(challenge())speak(team,leader,'Escolha '+t.number+' de '+t.total+'. Que tal '+name+'?','Escolha o personagem '+t.number+' de '+t.total+' para enfrentar '+S.challengeOf(st).boss+'. Sugestão: '+name+'.');
+   else speak(team,leader,t.type==='ban'?call+' Sugiro banir '+name+'.':call+' Que tal '+name+'?',
     (st.mode==='solo'?'Sua vez':t.seat.name)+(t.type==='ban'?': escolha quem banir.':': escolha seu personagem.')+' '+leader+' sugere '+name+'.');
    som('sel-vez');
   }
-  if(!t){
+  if(!t&&challenge()){
+   const boss=S.challengeOf(st).boss;
+   speak('red',boss,'Cinco contra um? Venham.');
+   speak('blue',voice('blue'),'Equipe pronta! Boa sorte!','Equipe pronta! Clique em Enfrentar '+boss+'.');
+  }else if(!t){
    speak('red',leaderOf('red').name,'Vamos ver quem vence!');
    speak('blue',leaderOf('blue').name,'Equipes prontas! Boa sorte!','Equipes prontas! Clique em Iniciar batalha.');
    som('sel-pronto');
@@ -569,13 +604,16 @@ function open(options){
  function perform(index,how){
   const t=turn();
   if(!t||!S.act(st,t.seat.id,index,how))return false;
-  const name=deck[index].name,team=t.seat.controller==='player'?t.seat.team:'blue',leader=leaderOf(team).name;
+  const name=deck[index].name,team=t.seat.controller==='player'?t.seat.team:'blue',leader=voice(team);
   // Apoio inicial (v0.97.0): o bot leva o dele na hora; com o tempo esgotado, quem joga leva o sugerido; senão escolhe.
-  const picked=t.type==='pick',opensSupport=picked&&t.seat.controller==='player'&&how!=='tempo';
+  // No desafio não há apoio inicial: as cartas chegam só do monte durante a batalha.
+  const desafio=challenge(),picked=t.type==='pick',opensSupport=picked&&t.seat.controller==='player'&&how!=='tempo'&&!desafio;
   if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index]);
-  if(picked&&t.seat.controller==='player'&&how==='tempo')apoios[t.seat.id]=suggestedSupport(deck[index]);
-  const extra=picked&&how==='tempo'?' Apoio: '+supportInfo(apoios[t.seat.id]).name+'.':'';
-  if(how==='tempo'&&t.seat.controller==='player'&&st.mode!=='solo')speak(team,leader,'Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' para '+t.seat.name+'.'+extra);
+  if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index]);
+  const extra=picked&&how==='tempo'&&apoios[t.seat.id]?' Apoio: '+supportInfo(apoios[t.seat.id]).name+'.':'';
+  if(desafio){const left=st.order.length-st.step;speak('blue',leader,(how==='tempo'?'Tempo esgotado! '+name+' foi escolhido para você.':name+' no time!')+(left?' Faltam '+left+'.':''),
+   (how==='tempo'?'Tempo esgotado! '+name+' foi escolhido automaticamente.':'Você escolheu '+name+'.')+(left?' Faltam '+left+' personagens.':''));}
+  else if(how==='tempo'&&t.seat.controller==='player'&&st.mode!=='solo')speak(team,leader,'Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' para '+t.seat.name+'.'+extra);
   else if(how==='tempo')speak('blue',leader,'Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' para você.'+extra,'Tempo esgotado! '+name+(t.type==='ban'?' foi banido':' foi escolhido')+' automaticamente.'+extra);
   else if(opensSupport){}
   else if(t.seat.controller==='player')speak(team,leader,t.type==='ban'?'Boa! '+name+' está fora.':'Boa escolha! '+name+' no time.',(st.mode==='solo'?(t.type==='ban'?'Você baniu ':'Você escolheu '):t.seat.name+(t.type==='ban'?' baniu ':' escolheu '))+name+'.');
@@ -668,6 +706,13 @@ function open(options){
  // Abertura: quem começa (sorteado) e em que lugar cada pessoa escolhe.
  function speakOrder(prefix={}){
   const first=S.current(st);if(!first)return;
+  if(challenge()){
+   const boss=S.challengeOf(st).boss;
+   speak('red',boss,'Cinco contra um? Escolham bem.');
+   speak('blue',voice('blue'),'Escolha 5 personagens para enfrentar '+boss+'! '+Math.round(S.TURN_MS/1000)+' s por escolha.',
+    'Desafio: escolha 5 personagens para enfrentar '+boss+' sozinho. Sem banimentos; '+Math.round(S.TURN_MS/1000)+' segundos por escolha.');
+   return;
+  }
   const team=first.seat.team,leader=leaderOf(team),solo=st.mode==='solo',humans=st.seats.filter(seat=>seat.controller==='player').sort((a,b)=>a.human-b.human);
   const self=first.seat.id===leader.id,firstName=first.seat.controller==='player'&&solo?'você':first.seat.name;
   const start=semBans?'Sem banimentos: '+(self?'eu escolho':firstName.replace(/^v/,'V')+' escolhe')+' primeiro!':(self?'Eu começo':firstName.replace(/^v/,'V')+' começa')+' banindo!';
@@ -682,7 +727,7 @@ function open(options){
  speakOrder();
  // Com aguardar (fim do fade da recarga) ou com a pergunta do modo, a tela aparece parada e o relógio só começa depois.
  // A montagem (logo, Líderes, vagas, VS e grade entrando) toca quando a seleção começa de fato.
- let modeChosen=!askMode,faded=!options.aguardar;
+ let modeChosen=!askMode,faded=!options.aguardar,drawn=null;
  function enter(){
   screen.classList.remove('sel-espera');
   if(calm())return;
@@ -703,17 +748,36 @@ function open(options){
  }
  function chooseMode(mode){
   // Também aceita trocar o modo antes da primeira ação da seleção (usado pelos testes e pelo endereço da página).
-  if((modeChosen&&st.step>0)||!S.MODES.hasOwnProperty(mode))return;
+  if((modeChosen&&st.step>0)||!S.isMode(mode))return;
   const running=modeChosen&&!waiting;
   const box=screen.querySelector('#sel-sem-bans');if(box)semBans=box.checked;
   // Mesma ordem sorteada na abertura (as vagas já estão montadas nessa ordem).
-  st=S.create(deck,{mode,banimentos:!semBans,order:st.order});ctl.state=st;modeChosen=true;
+  // O desafio tem a própria ordem (as 5 escolhas de quem joga); a ordem sorteada fica guardada para os outros modos.
+  drawn=drawn||(S.challengeOf(st)?null:st.order);
+  st=S.create(deck,{mode,banimentos:!semBans,order:drawn||undefined});ctl.state=st;modeChosen=true;placeSlots();
   if(running){root.GoghosModos.sair(screen);startStep();return;}
   root.GoghosModos.sair(screen);
   speakOrder({blue:mode==='mesmo'?'Jogador 1 e Jogador 2 no nosso time!':mode==='separados'?'Jogador 1 com a gente!':'',red:mode==='separados'?'Jogador 2 joga com a gente!':''});
+  if(challenge())som('sel-vez');
   deadline=clock()+turnMs();render();go();
  }
  ctl.chooseMode=chooseMode;
+ // Posição das vagas em V: a ordem de escolha dos outros modos ou as cinco vagas do desafio (Líder + quatro menores).
+ function placeSlots(){
+  const desafio=challenge();
+  screen.classList.toggle('sel-desafio',desafio);
+  // A vaga blue-4 (o 5º personagem) só existe no desafio.
+  let fifth=slotOf('blue-4');
+  if(desafio&&!fifth){$('.sel-row.blue').insertAdjacentHTML('beforeend',slot('blue-4',false,DESAFIO_POS[3],4));fifth=slotOf('blue-4');slots.push(fifth);}
+  else if(!desafio&&fifth){fifth.remove();slots.splice(slots.indexOf(fifth),1);}
+  const blue=desafio?['blue-1','blue-2','blue-3','blue-4']:rowSeats('blue'),red=rowSeats('red');
+  for(const [team,list] of [['blue',blue],['red',red]])list.forEach((id,i)=>{
+   const box=slotOf(id),pos=desafio&&team==='blue'?DESAFIO_POS[i]:V_POS[team][i];
+   if(!box||!pos)return;
+   box.style.left=pos[0]+'px';box.style.top=pos[1]+'px';box.style.setProperty('--o',String(i+1));
+  });
+ }
+ placeSlots();
  if(waiting){
   deadline=clock()+turnMs();render();
   if(askMode){screen.classList.remove('sel-espera');screen.querySelector('.sel-modo [data-modo]')?.focus({preventScroll:true});}

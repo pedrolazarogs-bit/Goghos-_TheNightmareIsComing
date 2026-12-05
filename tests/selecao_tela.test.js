@@ -27,7 +27,7 @@ for(let i=0;i<3;i++){
 assert(css.includes('.sel-slot[data-team=red]{--forma:polygon(0 0,calc(100% - var(--S)) 0,100% 100%,var(--S) 100%)'));
 assert(css.includes('.sel-slot[data-team=blue]{--forma:polygon(var(--S) 0,100% 0,calc(100% - var(--S)) 100%,0 100%)'));
 // A ordem das vagas segue a ordem sorteada de escolha (v0.93.0) e os números são só os dígitos.
-assert(tela.includes("const ordem=S.position(st,id,'pick'),chip=box.querySelector('.sel-ordem');"));
+assert(tela.includes("const ordem=S.position(st,id,'pick')??'',chip=box.querySelector('.sel-ordem');"));
 assert(css.includes('.sel-slot.is-player .sel-ordem{color:var(--sel-gold)}'),'a posição do jogador em dourado');
 
 // Elementos da referência.
@@ -71,7 +71,7 @@ const T=ctx.GoghosSelecaoTela;
  // A gema vazia na vaga, o passo do apoio depois de travar o personagem e o envio para a batalha.
  assert(tela.includes('const GEM=\'<span class="sel-gema vazia" data-apoio=""><img alt="" draggable="false" hidden><b aria-hidden="true">?</b></span>\';'));
  assert(tela.includes("if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index]);"));
- assert(tela.includes("if(picked&&t.seat.controller==='player'&&how==='tempo')apoios[t.seat.id]=suggestedSupport(deck[index]);"),'tempo esgotado: o sugerido');
+ assert(tela.includes("if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index]);"),'tempo esgotado: o sugerido (v0.99.2: menos no desafio, sem apoio inicial)');
  assert(tela.includes('if(opensSupport)openSupport(t.seat,index);else startStep();'));
  assert(tela.includes("if(apoioStep){if(now>=deadline)chooseSupport(apoioStep.selected||apoioStep.hint,'tempo');"),'o tempo do apoio leva o marcado ou o sugerido');
  assert(tela.includes('const supportMs=()=>testing().apoio??Math.round(turnMs()/2);'),'15 s para escolher o apoio');
@@ -235,7 +235,7 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=0.99.1','js/selecao/modelo.js?v=0.95.0','js/selecao/tela.js?v=0.99.1','js/selecao/modos-sons.js?v=0.95.0','Arena 4×4 · v0.99.1'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=0.99.2','js/selecao/modelo.js?v=0.99.2','js/selecao/tela.js?v=0.99.2','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v0.99.2'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');

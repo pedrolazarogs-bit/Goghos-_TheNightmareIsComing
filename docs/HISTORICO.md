@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## v0.99.2 — Desafio temporário: 5 contra Zeneerian
+
+- **Novo botão na tela de modos:** embaixo dos três painéis aparece **Desafio: Zeneerian**, com o selo "Modo temporário", o rosto do deus e um brilho pulsando. Ao passar o mouse, os três painéis escurecem, como nos outros modos. O clique toca um acorde grave próprio. No teclado, as setas para os lados continuam passando só pelos três painéis; a seta para baixo desce até o desafio e a seta para cima volta ao painel de onde veio.
+- **Seleção do desafio:**
+  - Quem joga escolhe **5 personagens**, um de cada vez, nas vagas azuis (a 5ª vaga só existe no desafio). As vagas ficam um pouco menores para caberem as cinco no V.
+  - Não há banimentos, bots nem outro jogador: as 5 escolhas são de quem joga, cada uma com os 30 s de sempre.
+  - No lado vermelho, no lugar das vagas e do Líder, fica a **carta de Zeneerian** (a arte impressa do autor), flutuando com uma aura. Na grade, ele aparece com o selo **CHEFE** e não pode ser escolhido. A Zédia continua fora da seleção.
+  - Não há apoio inicial no desafio. As cartas de apoio vêm só do monte, durante a batalha.
+  - O botão final vira **Enfrentar Zeneerian**.
+- **Batalha 5 contra 1:**
+  - Os cinco personagens azuis são todos de quem joga. Na vez de cada um, o painel do jogador passa para ele.
+  - Zeneerian entra com os valores da carta do autor: 999 PV, Presence 100 (um ataque atinge os cinco, sem esquiva e sem Parry) e VEL 7, e ignora as habilidades dos outros. Na arena, a carta dele é maior que as outras.
+  - Durante o desafio não há Fragmentos Primordiais no monte, e nenhum deus é invocado.
+  - A série continua em melhor de 5 rodadas, com a tela de estatísticas no fim.
+- **Endereço direto:** `arena-batalha.html?desafio=zeneerian` (no pacote, `batalha.html?desafio=zeneerian`) abre a seleção do desafio sem passar pela tela de modos.
+- **Sem mudança** nos três modos da referência (solo, mesmo computador e computadores separados): 4 contra 4, com banimentos e bots.
+
 ## v0.99.1 — Personagens de perto nas vagas da seleção
 
 - **Antes:** a arte inteira aparecia toda dentro da vaga e do Líder, apoiada na base. Quem foi desenhado de corpo inteiro (Vaglar, Stally, Rayyb, Endrik, Petra, Zuri) ficava pequeno e longe, com o rosto miúdo.

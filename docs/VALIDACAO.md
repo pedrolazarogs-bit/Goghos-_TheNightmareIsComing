@@ -1,3 +1,44 @@
+# v0.99.2
+
+- `node tests/desafio.test.js` (novo, na cadeia do `npm test`):
+  - **Modos:** os três da referência continuam (`solo`, `mesmo`, `separados`) e o desafio `zeneerian` fica à parte; `S.isMode` aceita os quatro.
+  - **Seleção do desafio:** 5 escolhas de quem joga (blue-0 a blue-4), sem banimentos e sem bots. Zeneerian já está no vermelho como chefe e não pode ser escolhido. A Zédia continua fora. Só a vaga da vez escolhe, e o resultado sai como 5 azuis contra Zeneerian, com os cinco lugares humanos.
+  - **Os outros modos** continuam com 8 lugares, 16 passos e 4 contra 4.
+  - **Validação na batalha:** recusa 4 azuis, repetidos, deus na equipe azul, outro chefe, dois vermelhos, outro lugar de jogador e desafio desconhecido.
+  - **Valores da carta do autor:** 999 PV, ataque 100 em 1 golpe, VEL 7 e a habilidade `immune`.
+  - **Sem Fragmentos:** nenhum Fragmento Primordial no monte.
+  - **O painel acompanha a vez:** na vez de cada azul, `playerId` é ele; na vez de Zeneerian, fica o último azul.
+  - **Presence:** um ataque de Zeneerian atinge os cinco azuis.
+  - **Série inteira com a IA nos dois lados:** termina sem erro, 5 contra 1 em toda rodada, sem deus invocado.
+  - **Tela de modos:** três painéis e um botão de desafio fora deles, com nome acessível e a arte de Zeneerian. Esquerda e direita ficam nos três painéis; a seta para baixo vai ao desafio.
+  - **Strings da tela e da arena:** 5ª vaga, carta do chefe, um jogador só, `?desafio=zeneerian` e a carta maior na arena.
+- `node scripts/check-desafio-browser.js` (novo):
+  - **Tela de modos:**
+    - o botão fica embaixo dos painéis;
+    - teclado: a seta para baixo desce do painel ao desafio, a para cima volta ao mesmo painel, e a volta pelos lados fica nos três painéis;
+    - ao passar o mouse, os painéis escurecem.
+  - **Seleção:**
+    - só as cinco vagas azuis aparecem;
+    - a carta de Zeneerian (`deuses/zeneerian.webp`) está no lado vermelho;
+    - Zeneerian tem o selo CHEFE e não pode ser escolhido; a Zédia continua fora.
+  - **5 escolhas sem apoio inicial:**
+    - o título vira "EQUIPE PRONTA!";
+    - o botão é "Enfrentar Zeneerian".
+  - **Batalha:**
+    - 5 contra 1, os cinco de quem joga, sem marcas J1/J2 e sem Fragmentos;
+    - Zeneerian com 100 de ataque e VEL 7, e a carta dele é maior que a da frente;
+    - o painel fica no personagem da vez em 3 rodadas, até a VITÓRIA na tela de estatísticas.
+  - `?desafio=zeneerian` abre direto a seleção do desafio.
+- **Atualizados:**
+  - `check-dois-jogadores`: 4 opções no seletor de modo, a 4ª é o desafio.
+  - `selecao_tela`: a ordem da vaga e o apoio por tempo esgotado, que não sai no desafio.
+  - Chaves e título v0.99.2 em `deuses`, `v081`, `monte`, `v082`, `estatisticas`, `modos`, `v086`, `selecao_tela`, `apoios_ativos`, `painel_jogador` e `eletric`.
+- **Testes de unidade:** todos da cadeia passam, menos os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+- **Balanço com a IA nos dois lados:** em 20 séries, os cinco azuis venceram 14 e Zeneerian, 6.
+- **No repositório,** a bateria do navegador está em andamento:
+  - passaram `check-desafio`, `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-painel-jogador` e `check-estatisticas`;
+  - `check-modos` falhou: com o botão novo, as setas também passavam pelo desafio e a volta não ficava nos três painéis. Corrigido: esquerda e direita ficam nos painéis, e a seta para baixo vai ao desafio.
+
 # v0.99.1
 
 - `node tests/selecao_tela.test.js` (atualizado):
