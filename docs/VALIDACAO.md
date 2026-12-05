@@ -22,7 +22,7 @@
   - `check-penxy-browser`: confere o recorte novo do Penxy.
 - Chaves v0.94.0 de `interface.js` nos testes que conferem chaves (`deuses`, `v081`, `v082`, `monte`, `estatisticas`, `eletric`, `apoios_ativos`).
 - Passaram no repositório: `check-painel-jogador`, `check-apoios-ativos`, `check-eletric` e `check-rodadas`.
-- Pacote `downloads/arena-original-v0.94.0.zip` extraído e servido como `batalha.html`: passaram `check-painel-jogador`, `check-apoios-ativos`, `check-ordem-selecao`, `check-selecao`, `check-sem-banimentos`, `check-dois-jogadores`, `check-estatisticas`, `check-rodadas` e `check-monte`. `check-selecao` e `check-dois-jogadores` passam rodando sozinhos; com a máquina carregada (vários testes juntos) às vezes estouram o tempo, como já acontecia na v0.93.0.
+- Pacote `downloads/arena-original-v0.94.0.zip` extraído e servido como `batalha.html`: passaram `check-painel-jogador`, `check-apoios-ativos`, `check-ordem-selecao`, `check-selecao`, `check-sem-banimentos`, `check-dois-jogadores`, `check-estatisticas`, `check-rodadas`, `check-monte` e `check-deuses`. `check-selecao` e `check-dois-jogadores` passam rodando sozinhos; com a máquina carregada (vários testes juntos) às vezes estouram o tempo, como já acontecia na v0.93.0.
 - `check-penxy-browser` e `check-v080-browser` já falhavam antes desta versão, no mesmo ponto: esperam o menu de toque (`.tc-atk`/`.tc-ability`) depois de clicar na carta.
 - Testes de unidade que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
 
