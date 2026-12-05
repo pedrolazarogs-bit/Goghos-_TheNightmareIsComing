@@ -245,6 +245,33 @@ function makeCard(s,team,i,art){
 function create(singlePlayer=true){const seed=Math.floor(Math.random()*4294967296);return {...rules.create({seed,cycleRewards:false}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[],
  // v0.91.0: as cartas chegam do monte (drawCycleCards), não mais do sorteio de apoios do laboratório.
  fragments:{void:FRAGMENTS,blue:0,red:0,last:null},god:null,godChoice:null,draws:[],drawSequence:0,row:{blue:[],red:[]}};}
+// v0.97.0: apoio inicial escolhido na seleção (choice.apoios: lugar → apoio). Quem joga recebe a carta pronta na mão
+// de apoios da sua equipe; o apoio de cada bot (Na Moleira ou Escudo Volátil, que agem sozinhos) já entra armado no
+// próprio personagem. Só os apoios que funcionam e têm carta valem; o resto é ignorado.
+const STARTING_EFFECTS=Object.freeze(['heal','boost','guard','execute']);
+const BOT_STARTING_EFFECTS=Object.freeze(['boost','guard']);
+function startingSupportCard(id){return rules.supportCards.find(c=>c.id===id&&c.card&&STARTING_EFFECTS.includes(c.effect))||null;}
+function startingSupports(s,apoios,now){
+ if(!apoios||typeof apoios!=='object'||Array.isArray(apoios))return [];
+ const given=[];
+ for(const id of ['blue','red'].flatMap(team=>[0,1,2,3].map(i=>team+'-'+i))){
+  const card=startingSupportCard(apoios[id]),c=byId(s,id);
+  if(!card||!c)continue;
+  const team=c.team,human=rules.humans(s).includes(id),who=human&&rules.humans(s).length>1?'Jogador '+(rules.humans(s).indexOf(id)+1)+' ('+c.name+')':c.name;
+  if(human){
+   const slot=freeSupportSlot(s,team);
+   if(slot<0)continue;
+   s.supports[team][slot]={id:card.id,instanceId:'inicial-'+id,status:'ready',targetId:null,starting:true};
+   record(s,'apoio inicial',card.name+': escolhido por '+who+' na seleção, já está na mão de apoios'+(rules.humanTeams(s).length>1?' da equipe '+(team==='blue'?'azul':'vermelha'):'')+'.',now);
+  }else if(BOT_STARTING_EFFECTS.includes(card.effect)){
+   s.supportEffects.push({id:card.id,instanceId:'inicial-'+id,status:'armed',targetId:id,starting:true});
+   record(s,'apoio inicial',c.name+' (bot) começa com '+card.name+' armado: '+(card.effect==='boost'?'+50 de dano no próximo ataque.':'bloqueia até 80 no próximo ataque recebido.'),now);
+  }else continue;
+  given.push({seat:id,id:card.id});
+ }
+ if(given.length)s.revision++;
+ return given;
+}
 function start(s,now,choice){
  if(s.phase!=='ready'||!Number.isFinite(now))return false;
  let lineups=choice||s.lineups,draft=null;
@@ -270,7 +297,9 @@ function start(s,now,choice){
  else s.humans=s.playerId?[s.playerId]:[];
  s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);beginTurn(s,now);
  if(s.draft?.bans?.length)record(s,'seleção','Banidos: '+s.draft.bans.map(b=>b.name).join(', ')+'.',now);
- record(s,'início','Série iniciada: vence quem alcançar 3 pontos.'+(s.humans.length>1?' Dois jogadores: '+s.humans.map((id,i)=>'Jogador '+(i+1)+' com '+byId(s,id).name).join(' e ')+'.':''),now);return true;
+ record(s,'início','Série iniciada: vence quem alcançar 3 pontos.'+(s.humans.length>1?' Dois jogadores: '+s.humans.map((id,i)=>'Jogador '+(i+1)+' com '+byId(s,id).name).join(' e ')+'.':''),now);
+ if(drafted)startingSupports(s,choice.apoios,now);
+ return true;
 }
 function participant(s,c){return !!c&&(!s.haunt||[s.haunt.owner,s.haunt.target].includes(c.id));}
 function markedTarget(s,c){
@@ -806,6 +835,6 @@ function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;se
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,GODS,FRAGMENTS,RARITIES,ROW_LIMIT,monte,monteChances,drawCard,bottomRow,activeSupports,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,GODS,FRAGMENTS,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

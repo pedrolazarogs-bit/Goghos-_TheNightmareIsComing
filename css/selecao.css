@@ -1,4 +1,7 @@
-/* GOGHOS · Seleção antes da batalha (banimento e escolha) · v0.95.0
+/* GOGHOS · Seleção antes da batalha (banimento e escolha) · v0.97.0
+   v0.97.0: escolha do apoio inicial (cartas no lugar da grade e a gema da vaga com o apoio), tudo na German Beauty
+   (o "?" das vagas, a descrição do detalhe, o nome das faixas da fila e a seta de voltar) e o rosto enquadrado na vaga.
+   (v0.95.0)
    Refeita pela referência nova do autor (1920 × 1080 → palco de 1600 × 900, × 0,8333): céu com nuvens e chão xadrez
    pixelado, logo no topo, Líderes nos cantos com a aba LIDER, RED TEAM e BLUE TEAM, as três vagas de cada equipe em V
    (numeradas pela ordem de escolha), VS holográfico, a vez em letras claras no centro e a grade de faixas embaixo.
@@ -25,6 +28,7 @@
 .sel-chao-sombra{position:absolute;left:0;right:0;top:684px;bottom:0;background:linear-gradient(#ffffff73,#fff0 22%,#0000 60%,#0008)}
 .sel-back{position:absolute;left:14px;top:12px;z-index:9;padding:5px 13px 2px;border:3px solid var(--sel-ink);border-radius:999px;background:#fff6d6;color:var(--sel-ink);font-size:16px;text-decoration:none;box-shadow:0 3px 0 var(--sel-ink)}
 .sel-back:hover{background:#fff}
+.seta-voltar{display:inline-block;width:.8em;height:.62em;margin-right:.1em;vertical-align:.02em;color:transparent;font-size:inherit;overflow:hidden;background:var(--sel-ink,#07070c);clip-path:polygon(0 50%,48% 0,48% 30%,100% 30%,100% 70%,48% 70%,48% 100%)}
 
 /* Logo no topo, com um brilho correndo pelas letras e estrelinhas em volta. */
 .sel-marca{position:absolute;left:716px;top:56px;width:168px;height:144px;z-index:2;animation:sel-logo-flutua 4.6s ease-in-out infinite alternate}
@@ -57,18 +61,34 @@
 .sel-slot.is-player{--f1:#ffd21f;--f2:#ff9f1a}
 .sel-caixa{position:absolute;inset:0;overflow:hidden;clip-path:var(--forma);background:linear-gradient(100deg,#08080d,#15151f 55%,#08080d)}
 .sel-caixa:after{content:'';position:absolute;inset:0;z-index:4;background:#fff;opacity:0;pointer-events:none}
-.sel-vazio{position:absolute;left:50%;top:50%;z-index:1;transform:translate(-50%,-52%);font:900 80px/1 'Arial Black','Segoe UI Black','Helvetica Neue',system-ui,sans-serif;color:#fff;text-shadow:0 4px 0 #0008}
+.sel-vazio{position:absolute;left:50%;top:50%;z-index:1;transform:translate(-50%,-48%);font-size:86px;line-height:1;color:#fff;-webkit-text-stroke:5px var(--sel-ink);paint-order:stroke fill;text-shadow:0 5px 0 #0008}
 .sel-slot:is(.filled,.is-preview,.ban-flash) .sel-vazio{opacity:0}
 .sel-conteudo{position:absolute;inset:0;z-index:2}
 /* v0.96.0: a gema é o ícone da carta de apoio parceira (assets/supports-v051), com um brilho que respira. */
 .sel-gema{position:absolute;left:calc(var(--gx) - 7px);top:50%;width:66px;height:66px;margin-top:-33px;filter:drop-shadow(0 2px 0 #0009) drop-shadow(0 0 5px #fff5);animation:sel-gema-brilho 3.2s ease-in-out infinite}
 .sel-gema img{display:block;width:100%;height:100%;object-fit:contain}
+.sel-gema img[hidden]{display:none}
+.sel-gema b{display:none}
+/* Vazia: o encaixe em losango espera o apoio (o "?" na fonte do jogo); enquanto quem joga escolhe, ele pulsa. */
+.sel-gema.vazia{animation:none;filter:drop-shadow(0 2px 0 #0009)}
+.sel-gema.vazia:before{content:'';position:absolute;inset:9% 16%;clip-path:polygon(50% 0,100% 47%,50% 100%,0 47%);background:linear-gradient(160deg,#3a3a52,#16161f);box-shadow:inset 0 0 0 3px #fff3}
+.sel-gema.vazia:after{content:'';position:absolute;inset:14% 21%;clip-path:polygon(50% 0,100% 47%,50% 100%,0 47%,50% 0,50% 9%,8% 47%,50% 91%,92% 47%,50% 9%);background:#ffffff38}
+.sel-gema.vazia b{position:absolute;inset:0;z-index:1;display:grid;place-items:center;font-size:28px;font-weight:400;line-height:1;color:#ffffffa0;-webkit-text-stroke:3px var(--sel-ink);paint-order:stroke fill}
+.sel-gema.escolhendo{animation:sel-gema-espera .7s ease-in-out infinite alternate}
+.sel-gema.escolhendo:after{background:var(--sel-gold)}
+.sel-gema.escolhendo b{color:var(--sel-gold)}
+.sel-gema.nova{animation:sel-gema-nova .62s var(--mola) .3s backwards,sel-gema-brilho 3.2s ease-in-out .92s infinite}
 .sel-estrela{position:absolute;left:var(--ex);top:50%;width:var(--es);height:var(--es);margin-top:calc(var(--es) / -2);object-fit:contain;filter:drop-shadow(0 3px 2px #000a)}
-.sel-estrela.sem-icone{display:grid;place-items:center;font-size:60px;color:#f7d68a}
+.sel-estrela.sem-icone{clip-path:polygon(50% 2%,62% 36%,98% 37%,69% 59%,80% 95%,50% 74%,20% 95%,31% 59%,2% 37%,38% 36%);background:linear-gradient(#f7d68a,#c79a3c)}
 .sel-arte{position:absolute;top:0;bottom:0;left:var(--ax);right:0;overflow:hidden;clip-path:polygon(28px 0,100% 0,100% 100%,0 100%)}
 .sel-slot[data-team=blue] .sel-arte{clip-path:polygon(0 0,100% 0,100% 100%,28px 100%)}
 .sel-arte:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#08080dcc,#08080d00 22%),linear-gradient(#0000 62%,#000a)}
-.sel-arte-img{position:absolute;inset:0;background-repeat:no-repeat}
+/* v0.97.0: holofote no rosto. A arte some aos poucos para as bordas, sem mostrar a moldura da carta nem a borda da faixa. */
+.sel-arte{--holofote:radial-gradient(ellipse 50% 98% at var(--mx,45%) 48%,#000 54%,#0000 100%);-webkit-mask-image:var(--holofote);mask-image:var(--holofote)}
+.sel-leader .sel-arte{--holofote:radial-gradient(ellipse 36% 98% at var(--mx,45%) 48%,#000 54%,#0000 100%)}
+.sel-arte-img{position:absolute;max-width:none;height:auto;pointer-events:none}
+/* A faixa da fila tem o nome impresso embaixo da cunha: fica fora do recorte (vale o nome do jogo). */
+.sel-arte-img[data-kind=faixa],.sel-art{clip-path:polygon(0 0,100% 0,100% 62.4%,0 76.6%)}
 .sel-fita{position:absolute;bottom:0;z-index:3;width:48%;height:23px;opacity:0;background:linear-gradient(90deg,var(--f1),var(--f2));transform-origin:var(--fo,100%) 50%;transition:opacity .2s}
 .sel-fita:after{content:'';position:absolute;inset:55% 0 0;background:#0003}
 .sel-slot[data-team=red] .sel-fita{right:-30px;--fo:100%;clip-path:polygon(0 0,calc(100% - 13px) 0,100% 100%,13px 100%)}
@@ -216,9 +236,9 @@
 .sel-info dd{font-size:20px;line-height:1}
 .sel-info .sel-info-apoio{display:flex;align-items:center;gap:7px;-webkit-line-clamp:3}
 .sel-info .sel-info-apoio img{flex:0 0 auto;width:28px;height:28px;object-fit:contain}
-.sel-info .sel-info-apoio b{font-weight:700;color:var(--sel-cream)}
+.sel-info .sel-info-apoio b{font-weight:400;color:var(--sel-cream)}
 .sel-info .sel-info-apoio span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.sel-info p{margin-top:5px;font:11.5px/1.3 system-ui,'Segoe UI',sans-serif;color:#dfe6ff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sel-info p{margin-top:5px;font-size:13.5px;line-height:1.18;letter-spacing:.2px;color:#dfe6ff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* Balões de fala: aparecem perto de quem fala e somem sozinhos. */
 .sel-bubble{position:absolute;z-index:8;width:max-content;max-width:232px;padding:8px 14px 7px;box-sizing:border-box;border:3px solid var(--sel-ink);border-radius:18px 22px 20px 16px;background:#fff;color:#16121f;box-shadow:0 4px 0 #0005;
@@ -236,6 +256,31 @@
 .sel-bubble p{font-size:15px;line-height:1.2}
 
 /* Faíscas e ondas das escolhas e banimentos. */
+/* v0.97.0: escolha do apoio inicial. As quatro cartas que já funcionam na batalha sobem no lugar da grade; a sugerida
+   pelo Líder leva a fita SUGESTÃO, a marcada sobe dourada e a escolhida voa até a gema da vaga. */
+.sel-apoios{position:absolute;left:800px;top:630px;z-index:6;width:720px;translate:-50% 0;text-align:center;pointer-events:auto}
+.sel-apoios[hidden]{display:none}
+.sel-apoios h3{margin:0;font-size:25px;font-weight:400;line-height:1;color:var(--sel-gold);-webkit-text-stroke:4px var(--sel-ink);paint-order:stroke fill;text-shadow:0 4px 0 #0007}
+.sel-apoios-sub{margin:2px 0 0!important;font-size:14px;color:#fff;-webkit-text-stroke:3px #0c2350;paint-order:stroke fill}
+.sel-apoios-cartas{display:flex;justify-content:center;gap:34px;margin-top:24px}
+.sel-apoio{position:relative;width:108px;height:170px;padding:0;border:0;background:none;cursor:pointer;transition:transform .2s var(--mola),filter .2s;transform-origin:50% 60%}
+.sel-apoio-carta{position:absolute;inset:0;border-radius:11px;background-size:153.3% auto;background-position:50% 50.1%;background-repeat:no-repeat;box-shadow:0 0 0 3px var(--sel-ink),0 6px 0 3px #0008}
+.sel-apoio:hover,.sel-apoio:focus-visible{transform:translateY(-6px) rotate(-2deg) scale(1.04);filter:brightness(1.08) drop-shadow(0 0 10px #fffa);outline:none}
+.sel-apoio.is-selected{transform:translateY(-3px) scale(1.05);filter:drop-shadow(0 0 7px var(--sel-gold)) drop-shadow(0 0 18px #ffd21fb0)}
+.sel-apoio.is-selected .sel-apoio-carta{box-shadow:0 0 0 4px var(--sel-gold),0 0 0 7px var(--sel-ink),0 8px 0 6px #0008}
+.sel-apoio.is-selected:after{content:'Clique de novo para levar';position:absolute;left:50%;bottom:-19px;translate:-50% 0;white-space:nowrap;font-size:13px;color:var(--sel-gold);-webkit-text-stroke:3px var(--sel-ink);paint-order:stroke fill}
+.sel-apoio-raridade{position:absolute;left:50%;top:-11px;translate:-50% 0;padding:2px 9px 0;border:2px solid var(--sel-ink);border-radius:999px;font-size:12px;line-height:1.15;color:var(--sel-ink);background:#d6e4ff;white-space:nowrap}
+.sel-apoio[data-raridade=raro] .sel-apoio-raridade{background:#8ff3c4}
+.sel-apoio[data-raridade=epico] .sel-apoio-raridade{background:#e0a8ff}
+.sel-apoio[data-raridade=lendario] .sel-apoio-raridade{background:linear-gradient(90deg,#ffb3d1,#ffe9a8,#b9f6ff);animation:sel-holo 4s linear infinite}
+.sel-apoio-dica{position:absolute;right:-12px;top:20px;z-index:1;display:none;padding:3px 9px 1px;border:2px solid var(--sel-ink);font-size:13px;line-height:1.1;color:var(--sel-ink);background:var(--sel-gold);rotate:12deg;box-shadow:0 3px 0 #0007}
+.sel-apoio.is-hint .sel-apoio-dica{display:block}
+.sel-apoios.entra h3,.sel-apoios.entra .sel-apoios-sub{animation:sel-apoio-titulo .4s var(--sai) backwards}
+.sel-apoios.entra .sel-apoio{animation:sel-apoio-entra .5s var(--mola) calc(.08s + var(--i) * .07s) backwards}
+.sel-apoios.sai{animation:sel-apoio-sai .3s ease-in forwards;pointer-events:none}
+.sel.sel-apoio-vez .sel-grid{opacity:0;transform:translateY(40px);pointer-events:none}
+.sel.sel-apoio-vez .sel-info{display:none}
+.sel-fx .sel-apoio-voo{position:absolute;width:80px;height:80px;object-fit:contain;filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 16px var(--sel-gold))}
 .sel-fx{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden}
 .sel-fx i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);margin:calc(var(--s) / -2);background:var(--c);animation:sel-particula var(--d) cubic-bezier(.12,.75,.3,1) forwards}
 .sel-fx i.estrela{clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 3px var(--c))}
@@ -308,6 +353,11 @@
 @keyframes sel-slam{from{transform:translateY(-50%) rotate(-8deg) scale(2.6);opacity:0}60%{opacity:1}}
 @keyframes sel-slam-ban{from{transform:rotate(-6deg) scale(2.8);opacity:0}60%{opacity:1}}
 @keyframes sel-shake{20%{transform:translateX(-4px) rotate(-1.5deg)}45%{transform:translateX(4px) rotate(1.5deg)}70%{transform:translateX(-2px)}}
+@keyframes sel-gema-espera{to{transform:scale(1.12);filter:drop-shadow(0 2px 0 #0009) drop-shadow(0 0 9px #ffd21fd0)}}
+@keyframes sel-gema-nova{0%{transform:scale(0) rotate(-140deg);filter:brightness(3) drop-shadow(0 0 14px #fff)}65%{transform:scale(1.3) rotate(12deg)}100%{transform:none}}
+@keyframes sel-apoio-entra{from{transform:translateY(180px) rotate(14deg) scale(.6);opacity:0}}
+@keyframes sel-apoio-titulo{from{transform:translateY(16px);opacity:0}}
+@keyframes sel-apoio-sai{to{transform:translateY(60px);opacity:0}}
 @keyframes sel-gema-brilho{50%{filter:drop-shadow(0 2px 0 #0009) drop-shadow(0 0 12px #fffd)}}
 @keyframes sel-salto{0%{transform:translateY(62%) scale(.9);clip-path:polygon(-40% -40%,140% -40%,140% 38%,-40% 38%);opacity:0;filter:brightness(2.6) drop-shadow(0 0 2px #fff) drop-shadow(0 0 16px var(--luz))}
  12%{opacity:1}30%{transform:translateY(-5%) scale(1.07);clip-path:polygon(-40% -40%,140% -40%,140% 104%,-40% 104%);filter:brightness(1) drop-shadow(0 0 2px #fff) drop-shadow(0 0 16px var(--luz))}

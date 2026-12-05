@@ -1,3 +1,69 @@
+# v0.97.0
+
+- `node tests/apoio_inicial.test.js` (novo), no modelo da batalha:
+  - **Apoios aceitos:** só os 4 que funcionam e têm carta (Bandeide, Na Moleira, Escudo Volátil e Papakill). Brisa, Sortudo, Máscara, um id inexistente e nenhum id são recusados.
+  - **Sem apoios vindos da seleção:** a mão e os efeitos ficam vazios e o registro não muda (lista antiga e testes de efeitos).
+  - **1 jogador:**
+    - a Papakill dele vai pronta para o 1º lugar da mão azul;
+    - os bots com Na Moleira ou Escudo Volátil começam com o apoio armado no próprio personagem e mostram o apoio ativo na carta;
+    - a Bandeide e a Brisa de um bot são ignoradas, e a mão vermelha fica vazia;
+    - o registro tem 4 linhas "apoio inicial";
+    - o Escudo Volátil do bot bloqueia 80 de um ataque de 200 (passam 120) uma vez só;
+    - a Na Moleira do bot soma 50 ao ataque.
+  - **2 jogadores:**
+    - na mesma equipe, as duas cartas vão para a mão azul, com "Jogador 1"/"Jogador 2" no registro;
+    - em equipes separadas, cada carta vai para a mão da sua equipe, com a equipe no registro.
+  - **Uso:** o Escudo Volátil inicial é ativado no próprio personagem na vez da equipe azul e fica armado.
+- `node tests/selecao_tela.test.js` (atualizado):
+  - **Catálogo:** as 4 cartas, com a carta e o ícone existindo no projeto.
+  - **Sugestões:** Sheriff → Escudo Volátil, Nully → Na Moleira, Sam → Na Moleira (a Brisa da referência ainda não funciona, então vale a classe), Penxy → Papakill, Elish → Bandeide, Cavaleiro e Chama → Escudo Volátil, Mike → Na Moleira.
+  - **Bots:**
+    - Assassin → Na Moleira, Suporte → Escudo Volátil, e quem não tem ataque impresso leva o escudo;
+    - nos 31 do baralho, a sugestão sempre é um apoio que funciona, o do bot é Na Moleira ou Escudo Volátil e a batalha aceita esse apoio.
+  - **O passo do apoio no código:** a gema vazia com "?", o apoio do bot na escolha, o sugerido quando o tempo da escolha acaba, o passo que abre depois de travar o personagem, o tempo do apoio (metade da vez) levando o marcado ou o sugerido, os apoios enviados para a batalha, os detalhes "Apoio inicial"/"Apoio sugerido" e o título "ESCOLHA SEU APOIO!". As regras e as 4 animações novas estão no CSS, e o apoio parceiro saiu.
+  - **Fonte:**
+    - a seleção usa `'German Beauty',Georgia,serif` e nenhum texto dela fica em outra fonte;
+    - o nome pintado na faixa sai do recorte e o nome do jogo é escrito por cima;
+    - a seta de voltar é desenhada em "Nova sessão" e "Menu";
+    - a estrela de texto saiu.
+  - **Rostos:**
+    - um rosto medido para cada um dos 31 personagens;
+    - na vaga e na vaga do Líder, para todos: o tipo de arte certo, a mesma altura do rosto, o rosto na altura do meio e dentro da parte visível, a imagem cobrindo a janela e o holofote acompanhando o rosto;
+    - o recorte antigo saiu;
+    - sem arte, não há recorte.
+  - Chaves v0.97.0 de `selecao.css` e `tela.js` e título v0.97.0.
+- `node scripts/check-selecao-tela-browser.js` (atualizado), na arena:
+  - **Montagem:**
+    - a German Beauty carregada;
+    - os nomes da grade, o título, a fase, os números, a aba LIDER, as fitas, o "?" das vagas, o botão e "Nova sessão" na fonte do jogo;
+    - cada faixa com o nome em caixa alta;
+    - a vaga do banido mostra a arte como imagem.
+  - **Vez do jogador:**
+    - Rosto do escolhido: imagem carregada, cobrindo a janela, holofote entre 35% e 70%.
+    - Painel do apoio:
+      - as cartas aparecem e a grade some e não aceita cliques;
+      - título "ESCOLHA SEU APOIO!", a fase "APOIO INICIAL · clique em uma carta" e "Apoio inicial de <personagem>";
+      - as 4 cartas na ordem, com a arte carregada e uma sugestão;
+      - a gema vazia pulsando, o relógio na vaga do jogador e entre 10 e 15 s.
+    - Escolha:
+      - um clique marca a carta e o botão diz "Levar …";
+      - o segundo clique leva a carta, o ícone voa, a gema recebe o ícone da carta escolhida e o painel some.
+    - Equipes prontas:
+      - 8 gemas com ícones carregados e um apoio por vaga;
+      - os 7 bots com Na Moleira ou Escudo Volátil, e a gema do jogador com a carta escolhida.
+    - Batalha: o apoio pronto na mão azul, os 7 bots com o apoio armado e 8 linhas "apoio inicial".
+  - **Tempo do apoio** (900 ms nos testes): a carta marcada vai com o jogador, com o aviso "Tempo esgotado! Seu apoio inicial: …", e a seleção segue até as equipes prontas.
+- `node scripts/check-selecao-browser.js` (atualizado):
+  - depois da escolha, o aviso "Você escolheu … Escolha o apoio inicial; Bot5 sugere …";
+  - sem carta marcada, não há botão; a sugestão está marcada na carta;
+  - "Levar Bandeide" leva a carta;
+  - na batalha, a Bandeide está no 1º lugar da mão azul.
+- `scripts/lib/selecao.js`: `concluirSelecao` passa pelo passo do apoio (leva o sugerido ou o pedido em `apoio`). Por isso os outros testes de navegador seguem sem mudança.
+- Chaves e título v0.97.0 em `deuses`, `v081`, `v082`, `monte`, `estatisticas`, `modos`, `apoios_ativos`, `painel_jogador` e `eletric`.
+- **Testes de unidade:** todos da cadeia passam (44 comandos), menos os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+- **No repositório,** passaram `check-selecao-tela`, `check-selecao` e `check-ordem-selecao`.
+- **No pacote** `downloads/arena-original-v0.97.0.zip`, extraído e servido como `batalha.html`: passaram `check-selecao-tela` e `check-selecao` (bateria completa em andamento).
+
 # v0.96.0
 
 - `node tests/selecao_tela.test.js` (atualizado):

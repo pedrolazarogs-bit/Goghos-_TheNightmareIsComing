@@ -1,4 +1,4 @@
-// v0.95.0: tela de seleção (banimento e escolha) refeita pela referência nova do autor.
+// v0.95.0: tela de seleção (banimento e escolha) refeita pela referência nova do autor (v0.97.0: apoio inicial, fonte e rostos).
 // Céu com nuvens e chão xadrez pixelado, logo no topo, Líderes nos cantos com a aba LIDER, vagas em V numeradas pela
 // ordem de escolha, VS holográfico, a vez em letras claras, 30 s por vez e a grade de faixas com BANNED nos banidos.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
@@ -45,25 +45,54 @@ assert(css.includes("mask:url('../assets/selecao-v096/vs.png') center/contain no
 assert(css.includes('@keyframes sel-holo{to{filter:hue-rotate(360deg)}}')&&css.includes('@keyframes sel-vs-brilho{'));
 assert(!css.includes('repeating-linear-gradient(120deg'),'o VS desenhado em CSS saiu');
 
-// v0.96.0: a gema é o ícone do apoio parceiro (cartas de apoio do projeto): Sam, Sheriff e Nully como na referência; os
-// outros pela classe, entre os apoios que já funcionam.
+// v0.97.0: apoio inicial. A gema começa vazia e recebe o apoio escolhido; quem joga escolhe entre os apoios que já
+// funcionam na batalha (com carta), com a sugestão do Líder; os bots levam Na Moleira ou Escudo Volátil.
+const supports=require('../js/lab/supports.js'),battle=require('../js/penxy/battle.js');
+const ctx={GoghosSelecao:S,GoghosSupports:supports};ctx.globalThis=ctx;
+vm.runInNewContext(tela,ctx);
+const T=ctx.GoghosSelecaoTela;
 {
- const pick=re=>tela.match(re)[0];
- const code=[pick(/const esc=[^\n]*;/),pick(/const APOIO_REFERENCIA=[^\n]*;/),pick(/const APOIO_CLASSE=[^\n]*;/),pick(/function partnerSupport\(c\)\{[\s\S]*?\n\}/),pick(/function supportGem\(c\)\{[\s\S]*?\n\}/)].join('\n');
- const supports=require('../js/lab/supports.js');
- const api=Function('root',code+';return {partnerSupport,supportGem};')({GoghosSupports:supports});
- const id=(name,role)=>api.partnerSupport({name,role}).id;
- assert.equal(id('Sam','Fighter'),'brisa');assert.equal(id('Sheriff','Assassin'),'escudo-volatil');assert.equal(id('Nully','Assassin'),'na-moleira');
- assert.equal(id('Cavaleiro','Tank'),'escudo-volatil');assert.equal(id('Jonh','Fighter'),'na-moleira');assert.equal(id('Mike','Destroyer'),'na-moleira');
- assert.equal(id('Penxy','Assassin'),'papakill');assert.equal(id('Elish','Suporte'),'bandeide');assert.equal(id('Chama','Mago'),'escudo-volatil');
- const working=new Set(supports.filter(c=>c.effect).map(c=>c.id));
- for(const role of ['Tank','Fighter','Destroyer','Assassin','Suporte','Mago'])assert(working.has(id('Qualquer',role)),role+': apoio que já funciona na batalha');
- const brisa=api.partnerSupport({name:'Sam',role:'Fighter'});
- assert.equal(brisa.name,'Brisa');assert.match(brisa.description,/\+30/);
- assert.equal(api.supportGem({name:'Sam',role:'Fighter'}),'<span class="sel-gema" data-apoio="brisa"><img src="assets/supports-v051/brisa-icon.png" alt="" draggable="false"></span>');
- for(const c of supports)if(['brisa','escudo-volatil','na-moleira','papakill','bandeide'].includes(c.id))assert(fs.existsSync(path.join(__dirname,'..',c.icon)),c.icon);
- assert(tela.includes('<p class="sel-info-apoio"><img src="\'+esc(apoio.icon)+\'" alt=""><span><b>Apoio parceiro: \'+esc(apoio.name)+\'</b> \'+esc(apoio.description)+\'</span></p>'),'detalhes mostram o apoio parceiro');
- assert(!/function speedGem|data-vel=/.test(tela),'a gema de velocidade saiu');
+ assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','na-moleira','escudo-volatil','papakill'],'as quatro cartas que funcionam');
+ for(const c of T.supportCatalog())assert(fs.existsSync(path.join(__dirname,'..',c.card))&&fs.existsSync(path.join(__dirname,'..',c.icon)),c.id);
+ const sug=(name,role,baseAtk=100)=>T.suggestedSupport({name,role,baseAtk}),bot=(name,role,baseAtk=100)=>T.botSupport({name,role,baseAtk});
+ assert.equal(sug('Sheriff','Assassin'),'escudo-volatil');assert.equal(sug('Nully','Assassin'),'na-moleira');
+ assert.equal(sug('Sam','Fighter'),'na-moleira','a Brisa da referência ainda não funciona: vale a classe');
+ assert.equal(sug('Penxy','Assassin'),'papakill');assert.equal(sug('Elish','Suporte'),'bandeide');assert.equal(sug('Cavaleiro','Tank'),'escudo-volatil');
+ assert.equal(sug('Chama','Mago'),'escudo-volatil');assert.equal(sug('Mike','Destroyer'),'na-moleira');
+ assert.equal(bot('Penxy','Assassin'),'na-moleira','bot Assassin sem Papakill: Na Moleira');
+ assert.equal(bot('Elish','Suporte'),'escudo-volatil','bot Suporte sem Bandeide: Escudo Volátil');
+ assert.equal(bot('Linix','Fighter',null),'escudo-volatil','sem ataque impresso, o bot leva o escudo');
+ for(const c of battle.deck){
+  assert(T.supportCatalog().some(s=>s.id===T.suggestedSupport(c)),c.name+': sugestão que funciona');
+  assert(['na-moleira','escudo-volatil'].includes(T.botSupport(c)),c.name+': o apoio do bot age sozinho');
+  assert.equal(battle.startingSupportCard(T.botSupport(c))?.id,T.botSupport(c),c.name+': a batalha aceita o apoio do bot');
+ }
+ // A gema vazia na vaga, o passo do apoio depois de travar o personagem e o envio para a batalha.
+ assert(tela.includes('const GEM=\'<span class="sel-gema vazia" data-apoio=""><img alt="" draggable="false" hidden><b aria-hidden="true">?</b></span>\';'));
+ assert(tela.includes("if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index]);"));
+ assert(tela.includes("if(picked&&t.seat.controller==='player'&&how==='tempo')apoios[t.seat.id]=suggestedSupport(deck[index]);"),'tempo esgotado: o sugerido');
+ assert(tela.includes('if(opensSupport)openSupport(t.seat,index);else startStep();'));
+ assert(tela.includes("if(apoioStep){if(now>=deadline)chooseSupport(apoioStep.selected||apoioStep.hint,'tempo');"),'o tempo do apoio leva o marcado ou o sugerido');
+ assert(tela.includes('const supportMs=()=>testing().apoio??Math.round(turnMs()/2);'),'15 s para escolher o apoio');
+ assert(tela.includes('options.onStart?.({...result,modo:st.mode,apoios:{...apoios},draft:'),'os apoios vão para a batalha');
+ assert(tela.includes("'+(chosen?'Apoio inicial: ':'Apoio sugerido: ')+esc(apoio.name)+'</b>"),'detalhe com o apoio inicial ou o sugerido');
+ assert(tela.includes("heading=ap?(st.mode==='solo'?'ESCOLHA SEU APOIO!':'APOIO DO '+ap.seat.name.toUpperCase()+'!')"));
+ for(const s of ['.sel-apoios{','.sel-apoio.is-selected{','.sel-apoio.is-hint .sel-apoio-dica{display:block}','.sel.sel-apoio-vez .sel-grid{opacity:0;','.sel-gema.vazia:before{','.sel-gema.escolhendo{','.sel-fx .sel-apoio-voo{'])assert(css.includes(s),s);
+ for(const n of ['sel-gema-espera','sel-gema-nova','sel-apoio-entra','sel-apoio-sai'])assert(css.includes('@keyframes '+n+'{'),n);
+ assert(!/partnerSupport|supportGem|Apoio parceiro/.test(tela),'o apoio parceiro deu lugar ao apoio inicial');
+}
+// v0.97.0: tudo na fonte do jogo (German Beauty): o "?" das vagas, a descrição do detalhe, os nomes das faixas da fila
+// (o nome impresso na arte fica fora do recorte) e a seta de voltar (desenhada: a fonte não tem "←").
+{
+ assert(css.includes("font-family:'German Beauty',Georgia,serif"),'a seleção usa a German Beauty');
+ assert(!/font:[^;}]*(system-ui|Arial|Segoe|sans-serif)/.test(css),'nenhum texto da seleção em outra fonte');
+ assert(css.includes('.sel-arte-img[data-kind=faixa],.sel-art{clip-path:polygon(0 0,100% 0,100% 62.4%,0 76.6%)}'),'o nome impresso na faixa sai do recorte');
+ assert(tela.includes('<img class="sel-art" src="\'+esc(c.queueArt)+\'" alt="" draggable="false"><b class="sel-name">\'+esc(c.name.toUpperCase())+\'</b>'),'nome do jogo na faixa');
+ assert(tela.includes('<span class="seta-voltar" aria-hidden="true">←</span> '),'seta de voltar desenhada');
+ assert(css.includes('.seta-voltar{display:inline-block;')&&css.includes('color:transparent'),'o caractere fica invisível; vale o desenho');
+ assert(!tela.includes("sem-icone\">★"),'sem a estrela de texto');
+ assert(arena.includes('<a href="" class="lab-back" data-recarga><span class="seta-voltar" aria-hidden="true">←</span> Nova sessão</a>'));
+ assert(read('js/penxy/interface.js').includes("back.innerHTML='<span class=\"seta-voltar\" aria-hidden=\"true\">←</span> Menu';"));
 }
 // Recortes que já existem saltam da vaga ao travar; troféus do perfil; Fragmento nos deuses; estrela do menu; trilha do menu.
 {
@@ -85,23 +114,31 @@ assert(!css.includes('repeating-linear-gradient(120deg'),'o VS desenhado em CSS 
  assert(css.includes("url('../assets/menu-v036/star.webp')")&&tela.includes("const holo=forma==='estrela'&&i%3===0;"),'estrela holográfica do menu nas faíscas');
  assert(tela.includes("root.GOGHOS?.Soundtrack?.setContext('menu');"),'trilha do menu na seleção');
 }
-// Recortes da arte: dentro da imagem, com o ajuste vertical por personagem.
+// v0.97.0: o rosto de cada personagem enquadrado na vaga e na vaga do Líder: medido nas artes (centro e altura), com a
+// mesma altura para todos, no meio da parte visível e sem passar da janela; a imagem cobre a janela de cima a baixo.
 {
- const pick=re=>tela.match(re)[0];
- const code=[pick(/const ART=Object\.freeze\(\{[\s\S]*?\}\);/),pick(/const ART_Y=Object\.freeze\([^\n]*\);/),pick(/const isFaixa=[^\n]*;/),pick(/function artOf\(c,aspect\)\{[\s\S]*?\n\}/)].join('\n');
- const artOf=Function(code+';return artOf;')();
+ const R=Function('return '+tela.match(/const ROSTOS=Object\.freeze\((\{[\s\S]*?\})\);/)[1])();
+ const J=Function('return '+tela.match(/const JANELA=Object\.freeze\((\{[^\n]*\})\);/)[1])();
+ const ART=Function('return '+tela.match(/const ART=Object\.freeze\((\{[\s\S]*?\})\);/)[1])();
+ assert.deepEqual(Object.keys(R).sort(),battle.deck.map(c=>c.name).sort(),'um rosto medido para cada personagem');
  const num=s=>parseFloat(s);
- for(const [c,kind] of [[{name:'Penxy',queueArt:'assets/turn-order-v050/penxy.webp'},'faixa'],[{name:'X',face:'assets/x/face.webp'},'virgem'],[{name:'Y',image:'assets/characters-v047/y.png'},'antiga'],[{name:'Z',image:'assets/z.png'},'virgem']])
-  for(const aspect of [1.44,2.1,0.9]){
-   const a=artOf(c,aspect);
-   assert.equal(a.kind,kind,c.name);
-   assert(num(a.size)>100,'amplia a imagem');
-   for(const v of [a.x,a.y])assert(num(v)>=0&&num(v)<=100,c.name+' '+aspect+' recorte dentro da imagem: '+v);
-  }
- assert.notEqual(artOf({name:'Penxy',queueArt:'assets/turn-order-v050/penxy.webp'},1.44).y,artOf({name:'Outro',queueArt:'assets/turn-order-v050/outro.webp'},1.44).y,'ajuste vertical da Penxy');
- assert.equal(artOf({name:'Sem arte'},1.44),null);
+ for(const c of battle.deck)for(const leader of [false,true]){
+  const a=T.faceArt(c,leader),win=J[leader?'lider':'vaga'],img=ART[a.kind],r=R[c.name];
+  const expected=/turn-order-v050\//.test(c.queueArt||'')?'faixa':c.face?'virgem':/characters-v047\//.test(c.image)?'antiga':'virgem';
+  assert.equal(a.kind,expected,c.name);
+  const w=num(a.width),h=w*img.h/img.w,left=num(a.left),top=num(a.top);
+  const faceX=left+r[0]/100*w,faceY=top+r[1]/100*h,faceH=r[2]/100*h;
+  assert(Math.abs(faceH-win.rosto)<0.5,c.name+': altura do rosto '+faceH);
+  assert(Math.abs(faceY-win.cy)<0.5,c.name+': rosto na altura do meio');
+  assert(faceX>=win.cx-0.5&&faceX<=win.direita-win.rosto*.46+0.5,c.name+(leader?' (Líder)':'')+': rosto dentro da parte visível ('+faceX+')');
+  assert(top<=0&&top+h>=win.h,c.name+': a imagem cobre a janela');
+  assert(/%$/.test(a.mx)&&Math.abs(num(a.mx)-faceX/win.w*100)<0.3,c.name+': o holofote acompanha o rosto');
+ }
+ assert(tela.includes('<span class="sel-arte"\'+(a?\' style="--mx:\'+a.mx+\'"\':\'\')+\'>\''),'holofote no rosto');
+ assert(css.includes('.sel-arte{--holofote:radial-gradient(ellipse 50% 98% at var(--mx,45%) 48%,#000 54%,#0000 100%);'));
+ assert(!/ART_Y|SLOT_ASPECT|LEADER_ASPECT/.test(tela),'o recorte antigo saiu');
+ assert.equal(T.faceArt({name:'Sem arte'},false),null);
 }
-
 // Efeitos e animações, com movimento reduzido desligando tudo.
 for(const n of ['sel-ceu','sel-nuvens','sel-logo-flutua','sel-holo','sel-vs-brilho','sel-gema-brilho','sel-salto','sel-vs-respira','sel-vs-pronto','sel-varre','sel-numero','sel-interroga','sel-flash','sel-arte-entra','sel-salta','sel-estrela-gira','sel-fita','sel-nome','sel-carimbo','sel-slam-ban','sel-particula','sel-onda','sel-pressa','sel-entra-esq','sel-entra-dir','sel-vs-entra','sel-faixa-entra'])
  assert(css.includes('@keyframes '+n+'{'),'animação '+n);
@@ -118,8 +155,8 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=0.96.0','js/selecao/modelo.js?v=0.95.0','js/selecao/tela.js?v=0.96.0','js/selecao/modos-sons.js?v=0.95.0','Arena 4×4 · v0.96.0'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=0.97.0','js/selecao/modelo.js?v=0.95.0','js/selecao/tela.js?v=0.97.0','js/selecao/modos-sons.js?v=0.95.0','Arena 4×4 · v0.97.0'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');
-console.log('PASS v0.95.0/v0.96.0: seleção pela referência (V numerado, Líderes, VS do autor, apoio parceiro na gema, recortes saltando, troféus, BANNED na grade, 30 s por vez, efeitos, sons e trilha).');
+console.log('PASS v0.95.0–v0.97.0: seleção pela referência (V numerado, Líderes, VS do autor, apoio inicial na gema, rosto enquadrado, tudo na German Beauty, recortes saltando, troféus, BANNED na grade, 30 s por vez, efeitos, sons e trilha).');

@@ -4,6 +4,9 @@
 // movimento reduzido sem animações.
 // v0.96.0: VS com a arte do autor, gema com o ícone do apoio parceiro, recorte saltando da vaga ao travar, troféus do perfil
 // na fita do jogador, Fragmento Primordial nos deuses e a trilha do menu durante a seleção.
+// v0.97.0: depois de travar o personagem quem joga escolhe 1 apoio inicial (as cartas sobem no lugar da grade, a gema da vaga
+// pulsa com "?" e recebe o ícone), o tempo esgotado leva o apoio marcado, os rostos ficam centrados na moldura (imagem
+// carregada, holofote no rosto) e os nomes das faixas, placas e textos usam a fonte original do jogo (German Beauty).
 // Os cliques usam element.click() porque o clique do Playwright rola o palco (overflow hidden) até o elemento.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -59,6 +62,15 @@ const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra'
    assert.equal(await page.evaluate(()=>GOGHOS.Soundtrack.getDebugState().context),'menu','trilha do menu na seleção');
    assert.match(await page.locator('.sel-pick[data-status="god"] .sel-owner').first().evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/arena\/fragmento\.webp/,'Fragmento Primordial nos deuses');
    assert.equal(await page.locator('.sel-seat-name[data-trofeus]').count(),0,'sem perfil salvo, sem troféus');
+   // Fonte original do jogo nos nomes das faixas, nas placas e nos textos da tela.
+   assert.equal(await page.evaluate(()=>document.fonts.check('24px "German Beauty"')),true,'German Beauty carregada');
+   const fontes=await page.evaluate(()=>['.sel-pick .sel-name','#sel-title','#sel-phase','.sel-ordem','.sel-leader-tag','.sel-seat-name','.sel-vazio','#sel-confirm','.lab-back']
+    .map(sel=>[sel,document.querySelector(sel)]).filter(([,e])=>e).map(([sel,e])=>[sel,getComputedStyle(e).fontFamily]));
+   assert(fontes.length>=8,'elementos com texto encontrados: '+JSON.stringify(fontes));
+   for(const [sel,f] of fontes)assert.match(f,/^"?German Beauty"?/,sel+' na fonte do jogo: '+f);
+   const nomes=await page.locator('.sel-pick .sel-name').allTextContents();
+   assert.equal(nomes.length,await page.locator('.sel-pick').count(),'cada faixa com o nome escrito na fonte do jogo');
+   assert(nomes.every(n=>n&&n===n.toUpperCase()),'nomes em caixa alta: '+nomes.join(','));
    const [logo]=await stage(page,'.sel-logo');near(logo.x+logo.w/2,800,'logo no centro',12);assert(logo.y<120,'logo no topo');
    assert.equal(await page.locator('.sel-logo').evaluate(e=>e.complete&&e.naturalWidth>0),true,'logo carregado');
    // Grade de faixas: 11 por fileira, 3 fileiras para os 31 personagens.
@@ -90,7 +102,7 @@ const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra'
    await page.locator('.sel-slot[data-seat="red-0"].ban-flash').waitFor({timeout:8000});
    const banned=(await page.evaluate(()=>GoghosSelecaoTela.snapshot().bans[0])).index;
    assert.equal(await page.locator('.sel-slot[data-seat="red-0"] .sel-carimbo').textContent(),'BANNED');
-   assert.match(await page.locator('.sel-slot[data-seat="red-0"] .sel-arte-img').getAttribute('style'),/background-image:url/,'a vaga mostra o banido');
+   assert.match(await page.locator('.sel-slot[data-seat="red-0"] .sel-arte-img').getAttribute('src'),/^assets\//,'a vaga mostra o banido');
    const tile=page.locator('.sel-pick[data-index="'+banned+'"]');
    assert.equal(await tile.getAttribute('data-status'),'ban');
    assert.equal(await tile.locator('.sel-stamp').textContent(),'BANNED');
@@ -142,23 +154,77 @@ const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra'
    assert(await page.locator('.sel-fx > *').count()>0,'partículas da escolha');
    assert.equal(await slot.locator('.sel-gema').count(),1);assert.equal(await slot.locator('.sel-estrela').count(),1);
    assert.equal(await page.locator('.sel-pick[data-index="'+index+'"] .sel-stamp').textContent(),'ESCOLHIDO');
-   await page.waitForFunction(()=>!GoghosSelecaoTela.snapshot()?.turn,null,{timeout:30000});
+   // v0.97.0: o rosto do escolhido fica centrado na moldura (imagem carregada, holofote no rosto).
+   const rosto=await slot.evaluate(e=>{const box=e.querySelector('.sel-arte'),img=box.querySelector('.sel-arte-img'),b=box.getBoundingClientRect(),r=img.getBoundingClientRect();
+    return {ok:img.complete&&img.naturalWidth>0,mx:parseFloat(box.style.getPropertyValue('--mx')),cobre:r.left<=b.left+1&&r.top<=b.top+1&&r.bottom>=b.bottom-1};});
+   assert(rosto.ok,'arte do rosto carregada');assert(rosto.cobre,'a arte preenche a janela da vaga');
+   assert(rosto.mx>=35&&rosto.mx<=70,'holofote no rosto: '+rosto.mx+'%');
+   // v0.97.0: travado o personagem, quem joga escolhe 1 apoio inicial; a grade dá lugar às cartas e a gema pulsa com "?".
+   await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.apoio?.seat==='blue-2',null,{timeout:3000});
+   const panel=page.locator('#sel-apoios');
+   assert.equal(await panel.isVisible(),true,'cartas de apoio na tela');
+   assert.equal(await page.locator('#selecao.sel-apoio-vez').count(),1);
+   assert.equal(await page.locator('#sel-title').textContent(),'ESCOLHA SEU APOIO!');
+   assert.match(await page.locator('#sel-phase').textContent(),/^APOIO INICIAL · clique em uma carta/);
+   assert.match(await panel.locator('h3').textContent(),new RegExp('^Apoio inicial de '+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'));
+   const cartas=await panel.locator('.sel-apoio').evaluateAll(list=>list.map(b=>({id:b.dataset.apoio,hint:b.classList.contains('is-hint'),bg:getComputedStyle(b.querySelector('.sel-apoio-carta')).backgroundImage})));
+   assert.deepEqual(cartas.map(c=>c.id),['bandeide','na-moleira','escudo-volatil','papakill'],'os quatro apoios que funcionam na batalha');
+   assert.equal(cartas.filter(c=>c.hint).length,1,'um apoio sugerido pelo Líder');
+   for(const c of cartas)assert.match(c.bg,/supports-v051\/.+-card\.(png|webp)/,'carta '+c.id);
+   const sugerido=cartas.find(c=>c.hint).id;
+   assert.equal((await page.evaluate(()=>GoghosSelecaoTela.snapshot().apoio)).hint,sugerido);
+   assert.equal(await slot.locator('.sel-gema').evaluate(e=>e.classList.contains('vazia')&&e.classList.contains('escolhendo')),true,'gema vazia pulsando');
+   assert.equal(await page.locator('#sel-timer').evaluate(e=>e.closest('.sel-slot')?.dataset.seat),'blue-2','o relógio fica na vaga de quem escolhe o apoio');
+   assert.match(await page.locator('#sel-time').textContent(),/^1[0-5]s$/,'metade da vez para o apoio');
+   assert.equal(await page.locator('.sel-grid').evaluate(e=>getComputedStyle(e).pointerEvents),'none','a grade não aceita cliques durante o apoio');
+   await page.waitForTimeout(500);
+   if(shots)await page.screenshot({path:shots+'-apoio.png'});
+   // Um clique marca a carta; o segundo leva. Escolhe um apoio diferente do sugerido.
+   const escolhido=cartas.map(c=>c.id).find(id=>id!==sugerido);
+   await click(page,'.sel-apoio[data-apoio="'+escolhido+'"]');
+   assert.equal(await page.locator('.sel-apoio.is-selected').getAttribute('data-apoio'),escolhido);
+   assert.match(await page.locator('#sel-confirm').textContent(),/^Levar /);
+   assert.equal((await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoio.selected,escolhido,'marcado, ainda não levado');
+   await page.waitForTimeout(300);
+   if(shots)await page.screenshot({path:shots+'-apoio-marcado.png'});
+   await click(page,'.sel-apoio[data-apoio="'+escolhido+'"]');
+   const depois=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
+   assert.equal(depois.apoio,null,'apoio escolhido');assert.equal(depois.apoios['blue-2'],escolhido);
+   assert(await page.locator('.sel-fx .sel-apoio-voo').count()>=1,'o ícone voa até a gema');
+   const gema=slot.locator('.sel-gema');
+   assert.equal(await gema.getAttribute('data-apoio'),escolhido);
+   assert.equal(await gema.evaluate(e=>e.classList.contains('vazia')||e.classList.contains('escolhendo')),false);
+   assert.match(await gema.locator('img').getAttribute('src'),new RegExp('supports-v051/'+escolhido+'-icon\\.png$'));
+   await panel.waitFor({state:'hidden',timeout:3000});
+   await page.waitForFunction(()=>{const s=GoghosSelecaoTela.snapshot();return !s?.turn&&!s?.apoio;},null,{timeout:30000});
    assert.equal(await page.locator('#selecao.sel-ready').count(),1);
    assert.equal(await page.locator('#sel-title').textContent(),'EQUIPES PRONTAS!');
    assert.equal(await page.locator('.sel-slot.filled').count(),8);
    assert.equal(await page.locator('.sel-slot.filled .sel-arte-img').count(),8,'as oito vagas mostram a arte');
-   // As gemas são os ícones das cartas de apoio, carregados.
-   const gems=await page.locator('.sel-slot.filled .sel-gema img').evaluateAll(list=>list.map(i=>({src:i.getAttribute('src'),ok:i.complete&&i.naturalWidth>0})));
+   // As gemas são os ícones dos apoios iniciais (o do jogador e os dos bots), carregados.
+   const gems=await page.locator('.sel-slot.filled .sel-gema img').evaluateAll(list=>list.map(i=>({seat:i.closest('.sel-slot').dataset.seat,src:i.getAttribute('src'),ok:i.complete&&i.naturalWidth>0})));
    assert.equal(gems.length,8);
    for(const g of gems){assert.match(g.src,/^assets\/supports-v051\/[a-z-]+-icon\.png$/);assert(g.ok,'ícone carregado: '+g.src);}
+   const apoios=(await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoios;
+   assert.equal(Object.keys(apoios).length,8,'um apoio por vaga: '+JSON.stringify(apoios));
+   for(const [seat,id] of Object.entries(apoios))if(seat!=='blue-2')assert(['na-moleira','escudo-volatil'].includes(id),'bot com Na Moleira ou Escudo Volátil: '+seat+' '+id);
+   assert.equal(gems.find(g=>g.seat==='blue-2').src,'assets/supports-v051/'+escolhido+'-icon.png');
    await page.waitForFunction(()=>!document.querySelector('.sel-fx .sel-salto'),null,{timeout:3000});   // cada salto some sozinho (1,7 s)
    assert.equal(await page.locator('#sel-confirm').textContent(),'Iniciar batalha');
    assert.equal(await page.locator('#sel-confirm').isVisible(),true);
    assert.equal(await page.locator('#sel-timer').evaluate(e=>e.parentElement.id),'selecao','relógio volta para a tela');
    await page.waitForTimeout(700);
    if(shots)await page.screenshot({path:shots+'-pronto.png'});
+   // Na batalha, o apoio do jogador está pronto na mão azul e os dos bots já entram armados.
+   await click(page,'#sel-confirm');
+   await page.waitForFunction(()=>window.GoghosBattle?.snapshot()?.phase==='active',null,{timeout:30000});
+   const batalha=await page.evaluate(()=>{const s=GoghosBattle.snapshot();return {mao:s.supports.blue.filter(Boolean).map(x=>[x.id,x.status]),armados:s.supportEffects.filter(e=>e.starting).map(e=>[e.targetId,e.id,e.status]),log:s.events.filter(e=>e.type==='apoio inicial').length};});
+   assert.deepEqual(batalha.mao,[[escolhido,'ready']],'apoio inicial na mão: '+JSON.stringify(batalha));
+   assert.deepEqual(batalha.armados.map(a=>a[0]).sort(),Object.keys(apoios).filter(k=>k!=='blue-2').sort(),'os sete bots com o apoio armado');
+   assert(batalha.armados.every(a=>a[2]==='armed'));
+   assert.equal(batalha.log,8,'o registro conta os apoios iniciais');
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   jogador: troféus do perfil na fita, prévia na vaga, banimento com BANNED, escolha trava com o nome, partículas e o recorte saltando; gemas com os ícones de apoio; equipes prontas com Iniciar batalha');
+   console.log('ok   jogador: troféus do perfil na fita, prévia na vaga, banimento com BANNED, escolha trava com o nome, partículas e o recorte saltando, rosto centrado; apoio inicial (4 cartas, sugestão, marcar e levar, ícone voando para a gema); gemas dos bots; equipes prontas; apoio na mão e dos bots armados na batalha');
   }
   // 3) Movimento reduzido: nada animando na seleção e o banido não pisca na vaga.
   {
@@ -173,6 +239,35 @@ const RECORTES=['Sam','Nully','Mike','Penxy','Unicorn','Sarck','Eletric','Petra'
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   movimento reduzido: nenhuma animação na seleção e o banido só fica marcado na grade');
   }
-  console.log('PASS seleção v0.95.0/v0.96.0 (navegador): V numerado, Líderes, VS do autor, apoio parceiro, recorte saltando, troféus, BANNED, 30 s por vez, equipes prontas, trilha do menu e movimento reduzido.');
+  // 4) v0.97.0: o tempo do apoio esgota e leva a carta marcada; com a grade de volta, a seleção segue.
+  {
+   const {page,errors}=await open(browser,{pensar:40,ordem:'classica',apoio:900});
+   for(let k=0;k<200;k++){
+    const s=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
+    if(s.apoio)break;
+    const t=s.turn;
+    if(t?.seat.controller==='player'){
+     const free=page.locator('.sel-pick[data-status=""]').first();
+     await free.evaluate(e=>e.click());await free.evaluate(e=>e.click());
+     if(t.type==='ban')await click(page,'#sel-confirm');
+    }
+    await page.waitForTimeout(60);
+   }
+   const ap=(await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoio;
+   assert(ap&&ap.seat==='blue-2','o apoio abre depois da escolha do jogador');
+   const marcado=['bandeide','papakill','escudo-volatil'].find(id=>id!==ap.hint);
+   await page.evaluate(()=>{window.__falas=[];new MutationObserver(()=>window.__falas.push(document.querySelector('#sel-say').textContent)).observe(document.querySelector('#sel-say'),{childList:true,characterData:true,subtree:true});});
+   await click(page,'.sel-apoio[data-apoio="'+marcado+'"]');
+   await page.waitForFunction(()=>!GoghosSelecaoTela.snapshot()?.apoio,null,{timeout:4000});
+   assert.equal((await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoios['blue-2'],marcado,'tempo esgotado leva a carta marcada');
+   const falas=await page.evaluate(()=>window.__falas);
+   assert(falas.some(f=>/^Tempo esgotado! Seu apoio inicial: .+\.$/.test(f)),'aviso do tempo esgotado: '+JSON.stringify(falas));
+   await page.waitForFunction(()=>{const s=GoghosSelecaoTela.snapshot();return !s?.turn&&!s?.apoio;},null,{timeout:30000});
+   assert.equal(await page.locator('.sel-slot[data-seat="blue-2"] .sel-gema').getAttribute('data-apoio'),marcado);
+   assert.equal(await page.locator('#sel-apoios').isVisible(),false);
+   assert.deepEqual(errors,[]);await page.close();
+   console.log('ok   tempo do apoio: a carta marcada vai com o jogador e a seleção segue até as equipes prontas');
+  }
+  console.log('PASS seleção v0.95.0/v0.96.0/v0.97.0 (navegador): V numerado, Líderes, VS do autor, recorte saltando, troféus, BANNED, 30 s por vez, apoio inicial (marcar, levar, tempo esgotado), rostos na moldura, fonte do jogo, equipes prontas, trilha do menu e movimento reduzido.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

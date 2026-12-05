@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.96.0 — Seleção com o VS do autor e os apoios nas gemas**
+**v0.97.0 — Apoio inicial na seleção**
+
+**Escolha 1 apoio para começar a batalha.** Depois de travar o seu personagem, sobem as cartas dos quatro apoios que funcionam na batalha: Bandeide, Na Moleira, Escudo Volátil e Papakill. O seu Líder sugere uma. Clique uma vez para marcar e de novo para levar. A carta voa até a gema ao lado da estrela da habilidade e começa pronta na sua mão de apoios. Você tem 15 s; se o tempo acabar, vai a carta marcada ou a sugerida. Os bots também começam com um apoio, Na Moleira ou Escudo Volátil, já armado no personagem deles. Todas as placas e letras da seleção agora usam a fonte original do jogo, inclusive os nomes da grade e a seta de voltar. Os rostos dos personagens ficam centrados na moldura das vagas e dos Líderes, sem bordas da carta aparecendo.
 
 **VS novo e mais coisas do jogo na seleção.** O VS agora é a arte enviada pelo autor, com as cores girando devagar e um brilho passando pelas letras; com as equipes prontas, ele pulsa com o vermelho e o azul das equipes. A gema de cada vaga virou o ícone de uma carta de apoio, como na referência: Sam com Brisa, Sheriff com Escudo Volátil e Nully com Na Moleira; os outros recebem um apoio pela classe (Tank e Mago com Escudo Volátil, Fighter e Destroyer com Na Moleira, Assassin com Papakill, Suporte com Bandeide). Ao passar o mouse, os detalhes mostram esse apoio parceiro. É só uma sugestão: os apoios continuam saindo do monte durante a partida. Quem tem arte recortada (Sam, Nully, Mike, Penxy, Unicorn, Sarck, Eletric, Petra e Chama) salta da vaga com o brilho da equipe ao ser escolhido. A sua fita mostra os troféus do seu perfil, os deuses levam o Fragmento Primordial na faixa, as faíscas usam a estrela holográfica do menu e a trilha do menu toca durante a seleção.
 
@@ -100,7 +102,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.96.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.97.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

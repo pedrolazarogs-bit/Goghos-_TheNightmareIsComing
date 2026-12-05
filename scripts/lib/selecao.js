@@ -8,6 +8,8 @@ async function acelerarSelecao(page,ritmo={pensar:40}){
 async function vezDoJogador(page){
  const handle=await page.waitForFunction(()=>{
   const s=window.GoghosSelecaoTela?.snapshot();
+  // v0.97.0: depois de travar o personagem, quem joga escolhe o apoio inicial.
+  if(s?.apoio)return {type:'apoio',step:s.step,seat:s.apoio.seat,human:s.apoio.human,hint:s.apoio.hint};
   if(!s||!s.turn)return {done:true};
   return s.turn.seat.controller==='player'?{type:s.turn.type,step:s.step}:false;
  },null,{timeout:60000,polling:50});
@@ -15,7 +17,14 @@ async function vezDoJogador(page){
 }
 // Bane o primeiro disponível (preservando o personagem desejado) e escolhe o desejado, se ainda estiver livre.
 // modo (v0.81.0): 'solo', 'mesmo' ou 'separados'; com dois jogadores, o teste escolhe pelos dois lugares.
-async function concluirSelecao(page,{personagem=null,iniciar=true,modo='solo'}={}){
+// apoio (v0.97.0): o apoio inicial (id, ou lista com um por jogador); sem ele, leva o sugerido pelo Líder.
+async function escolherApoio(page,turn,apoio){
+ const ids=[].concat(apoio||[]),wanted=ids.length?ids[turn.human-1]??ids[0]:turn.hint;
+ const card=page.locator('.sel-apoio[data-apoio="'+wanted+'"]');
+ await card.click();await card.click();
+ await page.waitForFunction(seat=>{const s=window.GoghosSelecaoTela?.snapshot();return !s||!s.apoio||s.apoio.seat!==seat;},turn.seat);
+}
+async function concluirSelecao(page,{personagem=null,iniciar=true,modo='solo',apoio=null}={}){
  await page.locator('#selecao').waitFor();
  const pergunta=page.locator('.sel-modo [data-modo="'+modo+'"]');
  if(await pergunta.count())await pergunta.click();
@@ -23,6 +32,7 @@ async function concluirSelecao(page,{personagem=null,iniciar=true,modo='solo'}={
  for(;;){
   const turn=await vezDoJogador(page);
   if(turn.done)break;
+  if(turn.type==='apoio'){await escolherApoio(page,turn,apoio);continue;}
   const free=page.locator('.sel-pick[data-status=""]');
   // personagem pode ser uma lista (2 jogadores): cada escolha usa o primeiro nome da lista ainda livre.
   let target=null;

@@ -1,5 +1,37 @@
 # Histórico de versões
 
+## v0.97.0 — Apoio inicial na seleção, fonte do jogo e rostos na moldura
+
+- **Apoio inicial:**
+  - Antes, a gema ao lado da estrela da habilidade só mostrava um "apoio parceiro" sugerido; os apoios vinham apenas do monte, durante a partida.
+  - Agora, assim que você trava o personagem, a grade desce e sobem as cartas dos 4 apoios que funcionam na batalha: Bandeide, Na Moleira, Escudo Volátil e Papakill, com a raridade de cada um.
+  - O Líder sugere um: o da referência, se funcionar na batalha, ou senão o da classe. A carta sugerida leva a etiqueta "Sugestão".
+  - Um clique marca a carta ("Clique de novo para levar"). O segundo clique, ou o botão "Levar …", leva a carta.
+  - A carta escolhida voa até a gema da sua vaga. A gema fica vazia com "?" e pulsa enquanto você escolhe, e estoura ao receber o ícone.
+  - Você tem 15 s (metade da vez). Se o tempo acabar, vai a carta marcada; sem nenhuma marcada, vai a sugerida.
+  - Se o tempo da escolha do personagem acabar, o apoio sugerido vai junto, sem abrir as cartas.
+- **Na batalha:**
+  - A carta escolhida começa pronta na mão de apoios da sua equipe e ocupa 1 dos 3 lugares. Ela é usada como qualquer outra carta.
+  - O registro mostra "apoio inicial".
+  - Com 2 jogadores, cada um escolhe o seu: na mesma equipe, as duas cartas vão para a mão azul; em equipes separadas, cada carta vai para a mão da sua equipe.
+- **Bots:**
+  - Os bots também recebem um apoio, mostrado na gema da vaga.
+  - Como eles não usam a mão de apoios, o apoio já começa armado no próprio personagem, com o selo de apoio ativo na carta:
+    - Na Moleira, para quem ataca: +50 no próximo ataque;
+    - Escudo Volátil, para os outros: bloqueia até 80 do próximo ataque recebido.
+- **Fonte original do jogo (German Beauty) em todas as placas da seleção:**
+  - os nomes das faixas da grade agora são escritos na fonte do jogo. O nome que vinha pintado na arte foi recortado, o que também corrige os nomes errados dessas artes;
+  - o "?" das vagas vazias;
+  - os textos dos detalhes do personagem;
+  - a estrela de quem não tem ícone;
+  - a seta de "Nova sessão" e de "Menu": a fonte não tem a seta, então ela é desenhada.
+- **Rostos na moldura:**
+  - Antes, o recorte da vaga cortava os personagens ao acaso: rosto fora do quadro e bordas da carta ou da faixa aparecendo dentro da moldura.
+  - Agora cada personagem tem o centro e a altura do rosto marcados. O rosto ocupa a mesma altura em todas as vagas e nos Líderes e se afasta da borda da arte quando ela entraria no quadro.
+  - Um holofote suave centrado no rosto esconde o resto da arte nas pontas.
+- Os detalhes do personagem mostram "Apoio sugerido" e, depois da escolha, "Apoio inicial".
+- **Efeitos reduzidos:** as cartas aparecem e somem sem animação, e o ícone não voa até a gema.
+
 ## v0.96.0 — VS do autor e coisas do jogo na seleção
 
 - **VS:** a arte enviada pelo autor (`assets/selecao-v096/vs.png`, recortada só nas letras) no lugar do VS desenhado em CSS. As cores giram devagar, um brilho passa só sobre as letras e, com as equipes prontas, ele pulsa com o vermelho e o azul das equipes.
