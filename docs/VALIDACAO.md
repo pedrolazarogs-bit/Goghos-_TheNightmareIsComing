@@ -19,7 +19,12 @@
   - o rosto do Sheriff e o do Dashow Only ficam acima da fita vermelha.
 - **Testes de unidade:** todos da cadeia passam, menos os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
 - **No repositório,** passou `check-selecao-tela`.
-- **No pacote** `downloads/arena-original-v0.99.1.zip`, extraído e servido como `batalha.html`: bateria do navegador em andamento (resultado na próxima anotação).
+- **No pacote** `downloads/arena-original-v0.99.1.zip`, extraído e servido como `batalha.html`:
+  - Na bateria, passaram `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-deuses` e `check-apoios-ativos`.
+  - Dois falharam por tempo, fora da vaga da seleção:
+    - `check-modos`, ao conferir o escurecimento dos painéis sem foco: o filtro ainda estava em `brightness(0.7015)` no instante medido, com a transição a ponto de terminar. Falhou também na primeira repetição, logo depois da bateria. Nas 2 repetições seguintes passou, e o pacote v0.99.0 passou nas 3 vezes em que rodou para comparar. Esta versão não muda a tela de modos.
+    - `check-dois-jogadores`, na batalha, depois de passar pelas duas seleções: o ataque não avançou a sequência em 20 s, ou o botão ATACAR saiu da página no clique. Em 5 execuções do pacote v0.99.1 passou 2 vezes. Em 7 execuções do v0.99.0 passou 5 vezes e falhou 2, nos mesmos dois pontos (linhas 84 e 31 do teste). Entre os dois pacotes só mudam os arquivos da seleção (`tela.js` e `selecao.css`) e os números de versão. O código da batalha é o mesmo, e essa oscilação já estava registrada.
+- **Seta de voltar no pacote:** "← Menu" na seleção e na batalha vindo do menu, na fonte do jogo (as asserções do `check-menu-only`, que não roda aqui porque falta o `pngjs`).
 
 # v0.99.0
 
