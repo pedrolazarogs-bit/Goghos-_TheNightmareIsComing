@@ -66,13 +66,15 @@
   const artesSvg = new Map();
   function arteDe(card) {
     if (!card) return { el: null, img: null };
-    const img = card.querySelector('img'); if (img) return { el: img, img: img };
-    const im = card.querySelector('.original-card image:not(.card-health image)') || card.querySelector('svg image');
+    // v0.99.6: a arte SVG vem primeiro; as cartas da arena podem ter outros <img> (camadas de queimadura e desgaste).
+    const im = card.querySelector('.original-card image:not(.card-health image)');
     const href = im && (im.getAttribute('href') || im.getAttribute('xlink:href'));
-    if (!href) return { el: im || card, img: null };
-    const url = new URL(href, document.baseURI).href; let I = artesSvg.get(url);
-    if (!I) { I = new Image(); I.decoding = 'async'; I.src = url; artesSvg.set(url, I); }
-    return { el: im, img: I };
+    if (href) {
+      const url = new URL(href, document.baseURI).href; let I = artesSvg.get(url);
+      if (!I) { I = new Image(); I.decoding = 'async'; I.src = url; artesSvg.set(url, I); }
+      return { el: im, img: I };
+    }
+    const img = card.querySelector('img'); return { el: img || card, img: img || null };
   }
   function carregaArtes(cards) {   // Patch da arena: espera a arte (já em cache) antes de medir, com limite de 600 ms
     const ps = cards.map(arteDe).map(function (a) { const I = a.img; return !I || I.complete ? null : new Promise(function (r) { I.addEventListener('load', r, { once: true }); I.addEventListener('error', r, { once: true }); }); }).filter(Boolean);

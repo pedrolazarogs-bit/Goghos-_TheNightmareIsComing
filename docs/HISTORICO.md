@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## v0.99.6 — Endrik: Metal Shark, Devorador e a barbatana, com os efeitos do autor
+
+- **Efeitos do Endrik** (`js/penxy/endrik-efeitos.js`, enviado pelo autor). Antes ele usava o ataque comum da arena e caía como qualquer carta:
+  - **Metal Shark (ataque):** sonar, mira travando, cut-in do olho vermelho e da lente, faixa "METAL SHARK! ATK 250", o tubarão de metal nadando pelo ar, a mordida com hit-stop e o canhão da boca. O número da mordida é o **dano real** do golpe, vindo do ensaio; esquiva e Parry aparecem sem número;
+  - **Devorador (ao cair):** o tubarão sai atrás de quem derrotou o Endrik, e o d6 aparece em 3D com **o mesmo número que o jogo tirou** (as faces 1 e 2 têm pontos vermelhos). Com 1 ou 2, a bocarra fecha sobre o oponente ("DEVORA!") e ele é eliminado; de 3 a 6, o oponente escapa e o tubarão vira sucata. O Devorador entra depois da animação do golpe e substitui a queda comum. A carta de quem foi devorado também some. Fora de um ataque (queimadura, habilidades), o Devorador aparece do mesmo jeito;
+  - **aura:** enquanto o Endrik está vivo, uma barbatana circula na água em volta da carta dele, com o selo do Devorador. A aura sai quando ele cai ou quando a série recomeça.
+- **Regras sem mudança:** os números do material do autor já eram os do jogo: 160 PV, Metal Shark 250, e o Devorador devora com 1 ou 2 no d6. A descrição da carta continua "Ao cair, o tubarão elimina quem derrotou Endrik se o dado mostrar 1 ou 2."
+- **Motor:** o Devorador agora entrega à arena o dado, quem derrotou o Endrik e se foi devorado (`sharks` no registro do golpe). A regra e os registros ("Endrik tirou N no d6.", "X foi eliminado.") são os mesmos de antes.
+- **Patches da arena no arquivo do autor**, marcados com "Patch da arena": a arte das cartas SVG, a aura na camada que fica exatamente sobre a arte pintada, `signal`, `encerrar()` e `pausado()`, e a mesma trava de segurança do Nully (o golpe encerra se passar 6 s do fim previsto).
+- **Nully:** o efeito agora procura primeiro a arte SVG da carta, porque as cartas da arena podem ter outros `<img>` (as camadas de queimadura e de desgaste).
+
 ## v0.99.5 — Nully: Corte Preciso com o efeito novo do autor
 
 - **Efeito novo do Corte Preciso** (`js/penxy/nully-efeitos.js`, enviado pelo autor). Ele substitui o `katana.js` na arena:

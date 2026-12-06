@@ -11,7 +11,7 @@ music.init();
 const FX=window.PenxyFX, ZFX=window.ZzusFX;
 const mikeFx=GoghosFx.forName('Mike'),knightFx=GoghosFx.forName('Cavaleiro'), knightIntroduced=new WeakSet();
 const canvasReady=!!document.createElement('canvas').getContext('2d');
-const auras=new Map(),celestialAuras=new Map(),oniAuras=new Map();
+const auras=new Map(),celestialAuras=new Map(),oniAuras=new Map(),endrikAuras=new Map();
 const cardElement=id=>stage.querySelector('[data-battle-card="'+id+'"]');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function fullEffects(){return !reduced&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&canvasReady;}
@@ -134,6 +134,8 @@ function resolveMove(action){
  move.hypnosisHits=move.hits.filter(hit=>hit.hypnosis);
  move.oniBlocks=move.hits.filter(hit=>hit.oniBlocked);
  if(fullEffects())for(const id of move.oniDeaths)cardElement(id)?.classList.add('falling');
+ // Endrik (v0.99.6): a carta dele e a de quem foi devorado continuam à vista até o Devorador terminar.
+ if(fullEffects()&&window.Efeitos?.endrik)for(const x of move.sharks||[]){cardElement(x.endrik)?.classList.add('falling');if(x.devoured)cardElement(x.killer)?.classList.add('falling');}
  move.blocks=move.hits.filter(hit=>hit.armorBlocked);
  move.stoneExecutions=move.hits.filter(hit=>hit.stoneExecution);
  move.bookExecutions=move.hits.filter(hit=>hit.bookExecution);
@@ -245,6 +247,8 @@ async function presentMove(move,signal){
    const card=cardElement(fall.id),fx=godFx(fall.id);
    if(card&&fx){godAuras.delete(fall.id);try{await fx.derrota(card,{...effectOptions(signal),restaurar:true});}catch(error){console.warn('Derrota do deus',error);}}
   }
+  // Endrik (v0.99.6): fora do ataque (queimadura, habilidades, fim de turno), o Devorador entra aqui.
+  if(!move.deferSharks)await presentSharks(move,signal);
   for(const hit of move.oniBlocks||[]){
    const card=cardElement(hit.recipient),active=oniAuras.get(hit.recipient);
    if(!card||!fullEffects()||!await whenPlaying(signal))continue;
@@ -500,6 +504,36 @@ function syncCelestialAuras(){
  for(const [id,aura] of celestialAuras)if(!allies.some(c=>c.id===id)){aura.remove();celestialAuras.delete(id);}
  for(const c of allies)if(!celestialAuras.has(c.id))celestialAuras.set(c.id,UnicornFX.showAura(cardElement(c.id)));
 }
+// Endrik (v0.99.6): a barbatana circula na água em volta da carta enquanto o Devorador está armado (Endrik vivo). A aura fica na
+// camada exatamente sobre a arte pintada (ArenaCardEffects.artHost), que tem um <img> da mesma arte.
+function syncEndrikAuras(){
+ const on=fullEffects()&&state.phase==='active'&&window.Efeitos?.endrik?state.cards.filter(c=>c.skill==='shark'&&c.hp>0):[];
+ for(const [id,host] of endrikAuras)if(!on.some(c=>c.id===id)||!host.isConnected){Efeitos.endrik.aura(host,false);endrikAuras.delete(id);}
+ for(const c of on)if(!endrikAuras.has(c.id)){
+  const host=ArenaCardEffects.artHost(cardElement(c.id));
+  if(host){endrikAuras.set(c.id,host);Efeitos.endrik.aura(host,true).catch(error=>console.warn('Aura do Endrik',error));}
+ }
+}
+function clearEndrikAuras(){for(const host of endrikAuras.values())window.Efeitos?.endrik?.remover(host);endrikAuras.clear();}
+// Endrik (v0.99.6): Devorador do autor. O dado do jogo vai para o dado 3D; com 1 ou 2, a bocarra fecha sobre quem o derrotou.
+// Devolve os Endriks mostrados, para a queda comum não repetir a animação.
+async function presentSharks(move,signal){
+ const shown=[];
+ for(const shark of move?.sharks||[]){
+  if(!fullEffects()||!window.Efeitos?.endrik||signal.aborted||!await whenPlaying(signal))break;
+  const card=cardElement(shark.endrik),killer=cardElement(shark.killer);
+  if(!card)continue;
+  const host=endrikAuras.get(shark.endrik);if(host){Efeitos.endrik.remover(host);endrikAuras.delete(shark.endrik);}
+  const endrik=state.cards.find(c=>c.id===shark.endrik),foe=state.cards.find(c=>c.id===shark.killer);
+  say('Devorador · '+endrik.name+' tirou '+shark.face+(shark.devoured?' · o tubarão devorou '+foe.name+'!':' · '+foe.name+' escapou.'));
+  try{await Efeitos.endrik.devorador(card,killer,{...effectOptions(signal),resultado:shark.face,restaurar:false});shown.push(shark.endrik);}
+  catch(error){console.warn('Devorador',error);}
+  if(signal.aborted)break;
+  card.style.visibility='hidden';card.classList.remove('falling');
+  if(shark.devoured&&killer){killer.style.visibility='hidden';killer.classList.remove('falling');}
+ }
+ return shown;
+}
 function syncOniAuras(){
  for(const [id,item] of oniAuras){
   const card=state.cards.find(c=>c.id===id),remaining=card?.lease?Math.min(4,Math.max(0,card.lease-state.turnNumber+1)):0;
@@ -603,7 +637,7 @@ function clearStoneEffects(){
  for(const card of stage.querySelectorAll('[data-battle-card]')) Efeitos.estatua.remover(card);
 }
 function clearOniAuras(){for(const item of oniAuras.values())item.aura.parar();oniAuras.clear();}
-function cancelTimers(){clearGods();window.DdxFX?.clear();stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
+function cancelTimers(){clearGods();clearEndrikAuras();window.DdxFX?.clear();stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
 function say(text){
  const message=$('battle-message');if(message.textContent===text)return;
  message.textContent=text;
@@ -926,7 +960,7 @@ function render(){hideTip();queueMicrotask(syncSwitchAura);
  document.body.dataset.phase=state.phase;document.body.dataset.desafio=state.desafio||"";
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:M.winsNeeded(state,team)},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
  seriesRule();
- renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
+ renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncEndrikAuras();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
  syncTurnClock();
  $('red-alive').textContent=alive('red').length+'/'+state.cards.filter(c=>c.team==='red').length;$('blue-alive').textContent=alive('blue').length+'/'+state.cards.filter(c=>c.team==='blue').length;
  $('pass-turn').disabled=state.phase!=='active'||state.paused||busy||selectedSupport!==null||isAutomatic()||!!M.pendingSupportReward(state);
@@ -1135,15 +1169,16 @@ function perform(targetId,controller='player',mana){
  const rayvilinRoll=actor.skill==='stone'&&victim.skill!=='immune'&&!victim.status.some(e=>e.type==='stone')?Efeitos.estatua.rolar().dado:null;
  // Sheriff (v0.72.0): os dados do I Magnum e do Duelista saem antes da animação; o ensaio diz quem cai de fato.
  const magnum=M.prepareMagnum(actor),duel=M.prepareDuel(actor,victim),heart=actor.skill==='switch'&&!!actor.secondForm;
- const plan=magnum||duel||['switch','stone','fish','heal','katana'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
+ const plan=magnum||duel||['switch','stone','fish','heal','katana','shark'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
  const planned=plan?.result||null,landed=!planned||planned.damage>0;
- const ownNumber=['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal','katana'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
+ const ownNumber=['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal','katana','shark'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
  let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null,nullyExecution=false;
  target.classList.remove('tc-hit');
  function impact(){
   if(result||signal.aborted)return;
   const strike=()=>M.attack(state,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel);
   const move=finalMove=resolveMove(()=>plan?plan.replay(strike):strike());
+  move.deferSharks=true;   // v0.99.6: o Devorador do Endrik entra depois da animação do golpe (resolveAttack)
   result=move.result;
   if(!result)return;
   if(state.haunt&&state.haunt.owner===actor.id)state.haunt.exchanged=true;
@@ -1293,6 +1328,11 @@ function perform(targetId,controller='player',mana){
     await Efeitos.nully.corte(source,katana?cardElement(katana.recipient)||target:target,{...effectOptions(signal),resultado:face||1,dado:!!face,
      dano:face&&!executes&&planned?.damage>0?planned.damage:null,cutin:!!face,esboco:!!face,titulo:face?true:false,inverter:actor.team==='red',
      restaurar:!nullyExecution,onImpacto:impact});
+   }else if(visuals&&actor.skill==='shark'&&window.Efeitos?.endrik){
+    // Endrik (v0.99.6): Metal Shark do autor. O tubarão sai da carta, morde e dispara o canhão; o número da mordida é o dano
+    // real do ensaio (escudos, Retaguarda, Parry e esquiva incluídos) e some quando o golpe não entra.
+    say('Metal Shark · '+actor.name+' → '+victim.name);
+    await Efeitos.endrik.ataque(source,target,{...effectOptions(signal),dano:planned&&planned.damage>0?planned.damage:null,onImpacto:impact});
    }else{
     if(visuals&&victim.skill==='fire'){
      const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
@@ -1313,11 +1353,14 @@ function perform(targetId,controller='player',mana){
    if(signal.aborted)return;
    if(wasHaunted&&!state.haunt)await FX.haunt.exit();
    if(signal.aborted)return;
+   const sharkShown=await presentSharks(finalMove,signal);
+   if(signal.aborted)return;
    if(result.attackerDefeated){source.style.visibility='hidden';source.classList.remove('falling');}
    if(result.defeated){
     const soulTarget=finalMove?.soulsGained?.some(gain=>gain.eliminatedId===targetId);
     if(sheriffShot?.eliminou){/* o I Magnum já mostrou a eliminação (buraco de bala, carimbo e queda) */}
     else if(nullyExecution){/* a execução do Nully já desmontou a carta em pedaços (OBRA-PRIMA) */}
+    else if(sharkShown.includes(targetId)){/* o Devorador do Endrik já mostrou a queda (o tubarão sai e a carta some) */}
     else if(visuals&&!soulTarget&&victim.skill==='book'&&!finalMove?.bookBackfires.some(hit=>hit.recipient===targetId))await VaglarFX.death(target,{hide:false});
     else if(visuals&&!soulTarget&&!finalMove?.oniDeaths.includes(targetId)&&!['protect','celestial','book','hunt'].includes(victim.skill))await FX.death(target);
     target.style.visibility='hidden';target.classList.remove('falling');
@@ -1332,7 +1375,7 @@ function perform(targetId,controller='player',mana){
  return true;
 }
 function finishMove(text,move){
- if((move?.godFalls?.length||move?.presence?.length||move?.hypnosisHits?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
+ if((move?.godFalls?.length||move?.sharks?.length||move?.presence?.length||move?.hypnosisHits?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
   const signal=lockAction();
   render();if(text)say(text);
   presentMove(move,signal).catch(error=>console.warn('Efeito de combate',error)).finally(()=>finishAction(signal));

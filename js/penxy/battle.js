@@ -494,8 +494,13 @@ function eliminate(s,victim,source,now,expiry=false,fromDamage=false){
   moveCollectors.get(s)?.godFalls?.push({id:victim.id,name:victim.name});
   record(s,'fragmento',victim.name+' caiu: os 3 Fragmentos Primordiais voltam ao monte.',now);
  }
- if(victim.skill==='shark'&&source?.hp&&source.team!==victim.team&&source.skill!=='immune'&&roll(s,victim,now)<=2)
-  eliminate(s,source,victim,now);
+ // Devorador (Endrik): o tubarão vai atrás de quem o derrotou; com 1 ou 2 no d6, devora. v0.99.6: a arena recebe o dado e
+ // quem caiu para mostrar o efeito do autor (o dado 3D com o mesmo número e a bocarra fechando sobre o oponente).
+ if(victim.skill==='shark'&&source?.hp&&source.team!==victim.team&&source.skill!=='immune'){
+  const face=roll(s,victim,now),devoured=face<=2;
+  moveCollectors.get(s)?.sharks.push({endrik:victim.id,killer:source.id,face,devoured});
+  if(devoured)eliminate(s,source,victim,now);
+ }
 }
 function zediaImmune(s,victim,source,now){
  moveCollectors.get(s)?.defenses.push({kind:'zediaImmune',source:source?.id||null,target:victim.id});
@@ -504,7 +509,7 @@ function zediaImmune(s,victim,source,now){
 // Capture resolved recipients only for the action being presented, including area and end-of-turn damage.
 const moveCollectors=new WeakMap();
 function resolveHits(s,action){
- const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[]};moveCollectors.set(s,move);
+ const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[]};moveCollectors.set(s,move);
  try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){

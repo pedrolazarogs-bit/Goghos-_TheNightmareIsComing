@@ -78,10 +78,12 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   await ready();
   await page.locator('[data-battle-card=red-2]').click();await page.locator('.tc-atk').click();await ready();
   assert(!await page.locator('[data-battle-card=red-2]').isVisible());
-  const offset=await page.locator('#team-red').evaluate(row=>{
+  // v0.99.6: a fileira desliza até o centro depois da queda; espera o deslize (antes media no instante e pegava o meio do caminho).
+  const offsetOf=()=>page.locator('#team-red').evaluate(row=>{
    const boxes=[...row.querySelectorAll('button:not(.dead)')].map(el=>el.getBoundingClientRect());
    const r=row.getBoundingClientRect();return Math.abs((boxes[0].left+boxes.at(-1).right-r.left-r.right)/2);
   });
+  let offset=await offsetOf();for(let i=0;i<30&&offset>=2;i++){await page.waitForTimeout(100);offset=await offsetOf();}
   assert(offset<2,'Equipe recentralizada: '+offset);
   const touch=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
   await touch.goto(process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html');await touch.locator('[data-lineup=blue]').first().waitFor();assert(touch.url().includes('arena-toque.html'));

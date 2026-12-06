@@ -1,3 +1,21 @@
+# v0.99.6
+
+- `node tests/endrik.test.js` (novo, na cadeia do `npm test`):
+  - **Carta:** 160 PV, Metal Shark 250 em 1 golpe, Devorador, Destroyer, e a descrição "Ao cair, o tubarão elimina quem derrotou Endrik se o dado mostrar 1 ou 2." Os números são os do material do autor.
+  - **Devorador no motor:** a Petra derruba o Endrik. Com 1 e 2 no d6, ela também cai, e `sharks` traz `{endrik,killer,face,devoured:true}`. De 3 a 6, ela escapa (`devoured:false`). O registro mostra "Endrik tirou N no d6.". Sem Endrik caindo, `sharks` vem vazio, e a regra continua sem rolar contra quem é imune.
+  - **Arquivo do autor com os patches da arena:** `endrik-efeitos.js?v=0.99.6` na página e a regra `devora: [1, 2]`, com a mordida mostrando 250 por padrão. Os patches são a arte SVG (`arteDe`, `carregaArtes`, o cut-in do ataque e do Devorador), `signal`, `encerrar()` e `pausado()`, e a trava de segurança.
+  - **Ligação na arena:** o Metal Shark ensaia o golpe e passa o dano do ensaio; o número de dano é o do efeito. O Devorador entra depois da animação do golpe (`deferSharks`) ou pelo `presentMove`, recebe o dado do jogo e `restaurar:false`, e dispensa a queda comum. A aura usa `ArenaCardEffects.artHost` e sai no `cancelTimers`.
+- `node scripts/check-endrik-browser.js` (novo, no `test:arena`): seleção pela lista, com quem joga em blue-0 e na vez. O dado do Devorador é forçado no motor.
+  - **Metal Shark:** com o Endrik jogando, a barbatana (canvas) e o selo aparecem na carta. A mordida recebe o dano real (250, ou 265 com o crítico do Destroyer), a Elish perde exatamente esse número, e o registro bate. O canvas do efeito aparece, e a aura continua com o Endrik vivo.
+  - **Devorador com 1:** o Mike derruba o Endrik (1 PV). O efeito recebe `resultado:1` e `restaurar:false` e devolve `{resultado:1,devorou:true}`. O Endrik e o Mike ficam com 0 PV, as duas cartas somem, e a aura sai.
+  - **Devorador com 4:** devolve `{resultado:4,devorou:false}`. O Mike continua vivo e à vista, e só o Endrik some.
+  - Sem erros na página. Os prints da aura, do Metal Shark e do Devorador foram conferidos.
+- `tests/nully.test.js`, `tests/v080.test.js`: a lista de ensaio agora inclui `'shark'`.
+- `scripts/check-penxy-browser.js`: a fileira vermelha desliza até o centro depois da queda, e o check agora espera o deslize em vez de medir no instante. Ele passou do Nully e do recentralizar, e para no último passo: a arena de toque (`arena-toque.html`) aberta numa página de celular não mostra `[data-lineup=blue]` a tempo (linha 89). Esse passo nunca tinha sido alcançado nas versões anteriores e não tem relação com o Endrik nem com o Nully.
+- Chaves v0.99.6 de `battle.js`, `interface.js`, `nully-efeitos.js` e `endrik-efeitos.js`, e título v0.99.6, nos testes que as conferem.
+- **Testes de unidade:** 43 dos 48 passam. Falham os 5 que já falhavam antes (`battle_lab`, `supports`, `live_card_values`, `penxy_arena` e `profile_skills`).
+- **Pacote `downloads/arena-original-v0.99.6.zip`**, servido como `batalha.html`: `check-endrik` e `check-nully` passaram. `check-penxy` parou na arena de toque (linha 89), como descrito acima.
+
 # v0.99.5
 
 - `node tests/nully.test.js` (novo, na cadeia do `npm test`):

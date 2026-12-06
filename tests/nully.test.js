@@ -29,7 +29,7 @@ assert.equal(M.deck[idx('Nully')].description,'Rola o d6: de 1 a 5, o corte caus
 
 // O efeito novo carrega na arena no lugar da katana antiga, com a regra igual à do jogo e os patches da arena.
 const html=read('arena-batalha.html'),fx=read('js/penxy/nully-efeitos.js'),ui=read('js/penxy/interface.js');
-assert(html.includes('<script src="js/penxy/nully-efeitos.js?v=0.99.5"></script>')&&!html.includes('js/penxy/katana.js'),'nully-efeitos.js no lugar de katana.js');
+assert(html.includes('<script src="js/penxy/nully-efeitos.js?v=0.99.6"></script>')&&!html.includes('js/penxy/katana.js'),'nully-efeitos.js no lugar de katana.js');
 assert(/Nu\.regra = \{ execucao: \[6\], dano: function \(n\) \{ return 50 \* n; \} \};/.test(fx),'regra do efeito: 6 executa, 50 × o dado');
 assert(/function arteDe\(card\)/.test(fx)&&/\.original-card image:not\(\.card-health image\)/.test(fx),'patch: arte das cartas SVG da arena');
 assert(/const a = arteDe\(card\), img = a\.img, r = \(a\.el \|\| card\)\.getBoundingClientRect\(\)/.test(fx));
@@ -42,8 +42,8 @@ assert(/Efeitos\.katana = function \(alvo, op\)/.test(fx),'a chamada antiga cont
 // A arena chama Efeitos.prepararSom() ao começar a série; o katana.js antigo o definia, o arquivo novo precisa manter.
 assert(/Efeitos\.prepararSom = function \(\) \{ try \{ audio\(0\.8\); \}/.test(fx)&&/window\.Efeitos\?\.prepararSom\(\)/.test(ui),'Efeitos.prepararSom continua existindo');
 // Na arena: o dado do jogo vai para o efeito, o dano vem do ensaio, e a execução dispensa a queda comum.
-assert(/\['switch','stone','fish','heal','katana'\]\.includes\(actor\.skill\)\?rehearse\(/.test(ui),'ensaio do corte');
-assert(/'heal','katana'\]\.includes\(actor\.skill\)\|\|/.test(ui),'o número de dano é o do efeito');
+assert(/\['switch','stone','fish','heal','katana'(,'shark')?\]\.includes\(actor\.skill\)\?rehearse\(/.test(ui),'ensaio do corte');
+assert(/'heal','katana'(,'shark')?\]\.includes\(actor\.skill\)\|\|/.test(ui),'o número de dano é o do efeito');
 assert(/await Efeitos\.nully\.corte\(source,katana\?cardElement\(katana\.recipient\)\|\|target:target,\{\.\.\.effectOptions\(signal\),resultado:face\|\|1,dado:!!face,/.test(ui));
 assert(/dano:face&&!executes&&planned\?\.damage>0\?planned\.damage:null/.test(ui)&&/restaurar:!nullyExecution,onImpacto:impact\}\);/.test(ui));
 assert(/else if\(nullyExecution\)\{/.test(ui),'sem a queda comum depois da execução');
