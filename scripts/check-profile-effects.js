@@ -110,15 +110,18 @@ const {executablePath}=require('./lib/selecao');
   const after=(await snapshot()).cards.slice(4).map(c=>c.hp);
   assert.deepEqual(before.map((hp,i)=>hp-after[i]),[60,300,60,0]);
   // Check the animation actually selected in Chromium, including a normal lethal cut.
-  for(const [face,hp,style,remaining] of [[1,45,'normal',0],[5,300,'normal',80],[6,300,'brutal',0]]){
-   await start('Nully','Mike',hp);
+  // v0.99.5: o efeito novo do Nully (Efeitos.nully.corte) recebe o dado do jogo; de 1 a 5 o corte tira 50 × o dado e
+  // a carta volta (restaurar), e o 6 executa e deixa a carta oculta. O alvo é a Elish (Suporte): o Mike anula ataques de Assassino
+  // com a Retaguarda, então não serve para conferir o dano do Nully.
+  for(const [face,hp,restaurar,remaining] of [[1,45,true,0],[5,300,true,50],[6,300,false,0]]){
+   await start('Nully','Elish',hp);
    await page.evaluate(face=>{
     Math.random=()=>(face-.5)/6;
-    const original=Efeitos.katana;
-    Efeitos.katana=(el,options)=>{moves.push(['katana',el.dataset.battleCard,options.tipo]);return original(el,options);};
+    const original=Efeitos.nully.corte;
+    Efeitos.nully.corte=(nully,el,options)=>{moves.push(['katana',el.dataset.battleCard,options.resultado,options.restaurar]);return original(nully,el,options);};
    },face);
    await attack();
-   assert.deepEqual(await page.evaluate(()=>moves.find(m=>m[0]==='katana')),['katana','red-0',style]);
+   assert.deepEqual(await page.evaluate(()=>moves.find(m=>m[0]==='katana')),['katana','red-0',face,restaurar]);
    assert.equal((await snapshot()).cards[4].hp,remaining);
   }
   for(const [name,target,action] of [['Vaglar','red-0','book'],['Z-Zus','blue-1','protect']]){

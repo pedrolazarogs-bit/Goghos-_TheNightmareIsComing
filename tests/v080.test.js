@@ -12,7 +12,8 @@ const elysh=read('js/penxy/efeito-elysh.js');assert(elysh.includes('op.signal?.a
 // Interface: Fish no ataque, Cardume na habilidade, Lazer Gun no ataque da Elish e cura com o valor real.
 assert(ui.includes('DdxFX.attack(source,target,{hits,damages:fishDamages(')&&ui.includes('DdxFX.cardume(cardElement(actor.id)'));
 assert(ui.includes("Efeitos.elysh(source,target,{...effectOptions(signal),modo:'atk'")&&ui.includes("modo:'cura',valor"));
-assert(ui.includes("'switch','stone','fish','heal'].includes(actor.skill)?rehearse("),'Fish e Lazer Gun ensaiam o dano real');
+// v0.99.5: o Corte Preciso do Nully ('katana') entrou na mesma lista de ensaio.
+assert(ui.includes("'switch','stone','fish','heal','katana'].includes(actor.skill)?rehearse("),'Fish e Lazer Gun ensaiam o dano real');
 assert(ui.includes('window.DdxFX?.clear()'),'Cancelar a partida limpa os peixes');
 assert(ui.includes('GoghosFx.sound={get enabled()'),'Som do Mike segue a arena');
 // Divisão do dano entre os golpes (o resto no último).

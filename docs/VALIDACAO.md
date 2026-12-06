@@ -1,3 +1,27 @@
+# v0.99.5
+
+- `node tests/nully.test.js` (novo, na cadeia do `npm test`):
+  - **Regra no combate:** `katanaDamage` dá 50, 100, 150, 200 e 250 para 1 a 5. Com o dado do jogo (`katana.face`), o corte tira exatamente 50 × o dado e registra "Nully tirou N no d6.". O 6 executa, e 250 derruba quem tem menos vida. `prepareKatana` não rola contra Zeneerian (imune).
+  - **Carta:** a descrição é "Rola o d6: de 1 a 5, o corte causa 50 × o dado (50, 100, 150, 200 ou 250 de dano). Com 6, executa o alvo."
+  - **Arquivo do autor com os patches da arena:** `nully-efeitos.js?v=0.99.5` entra no lugar do `katana.js`. A regra do efeito é `execucao: [6]` com `50 * n`. Os patches cobrem a arte das cartas SVG (`arteDe`, `carregaArtes`), `signal`, `encerrar()` e `pausado()` no laço do efeito, e `Efeitos.prepararSom()`. A chamada antiga `Efeitos.katana` continua existindo.
+  - **Ligação na arena:** o corte ensaia o golpe; o número de dano é o do efeito; o dado do jogo vai em `resultado`, e o dano do ensaio em `dano`. A execução usa `restaurar:false` e dispensa a queda comum. A arena não chama mais `window.Efeitos.katana(`.
+- `node scripts/check-nully-browser.js` (novo, no `test:arena`): seleção solo com o Nully, vermelhos sem esquiva nem Parry e com 2000 PV, e o dado forçado no motor.
+  - **Dado 3:** o efeito recebe `resultado:3`, `dado:true`, `dano:150`, `restaurar:true`, `signal` e `pausado`, e devolve `{resultado:3,dano:150,executou:false}`. O canvas do efeito aparece por cima da arena e sai no fim. O alvo perde exatamente 150, e a carta volta visível.
+  - **Dado 6:** `dano:null`, `restaurar:false` e `executou:true`. O alvo fica com 0 PV e a carta continua oculta.
+  - **Pausa:** com o jogo pausado durante o corte, o efeito não termina em 5 s; ao retomar, ele termina.
+  - Sem erros na página. Os prints do corte e da execução foram conferidos.
+- `scripts/check-profile-effects.js` (atualizado): agora embrulha `Efeitos.nully.corte` e confere o dado e o `restaurar` dos casos 1/45 PV (cai), 5/300 PV (sobram 50) e 6/300 PV (execução). O alvo virou a Elish, porque o Mike anula ataques de Assassino com a Retaguarda e o trecho antigo nunca causava dano. O trecho do Nully passa sozinho. O check inteiro para antes, na queimadura da Chama contra a Petra (linha 85); isso já acontecia na v0.99.4, sem relação com o Nully.
+- `tests/v080.test.js` (atualizado): a lista de ensaio agora inclui `'katana'`. `tests/profile_skills.test.js`: a conta do Nully virou `50*face`.
+- **Erro corrigido no caminho:** o arquivo do autor não tinha `Efeitos.prepararSom`, que a arena chama ao começar a série. Sem ele, o início da batalha registrava "TypeError: window.Efeitos?.prepararSom is not a function". O patch devolve a função.
+- Chaves v0.99.5 de `battle.js`, `interface.js`, `profiles.js` e `nully-efeitos.js`, e título v0.99.5, nos testes que as conferem.
+- **Testes de unidade:** 42 dos 47 passam. Falham os 5 que já falhavam antes (`battle_lab`, `supports`, `live_card_values`, `penxy_arena` e `profile_skills`), conferidos também na v0.99.4.
+- **Trava de segurança no efeito:** em duas de cerca de 25 execuções do `check-nully` com o Vaglar no time vermelho, o corte de execução congelou no "ZAN ZAN ZAN!!": os quadros continuavam rodando, mas o golpe não terminava e a partida ficava ocupada. Com o Vaglar fora, foram 15 execuções sem travar, e a causa exata não foi isolada. O efeito agora encerra sozinho se o tempo real (fora da pausa) passar 6 s do fim previsto, e a arena aplica o golpe pelo caminho de reserva. `nully.test.js` confere a trava. O teste da pausa (5 s pausado) continua passando, porque o tempo pausado não conta.
+- `check-nully` (atualizado): a seleção é pela lista, com o Nully em blue-0. Na seleção comum, um bot podia pegar o Nully antes. Todos entram com vida alta, e o Vaglar ficou de fora, porque a Escrita Mortal dele pode eliminar o Nully antes do 3º corte.
+- `check-penxy` (atualizado): espera a arena liberar depois do reinício antes de mirar com o Nully (linha 77). O trecho do Nully, rodado à parte, executa o alvo no 6 e esconde a carta, sem erros.
+- **Pacote `downloads/arena-original-v0.99.5.zip`**, servido como `batalha.html`:
+  - passaram 15 das 16: `check-nully`, `check-desafio`, `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-modos`, `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-dois-jogadores`, `check-deuses`, `check-apoios-ativos` e `check-eletric`. O `check-nully` passou no pacote final, com a trava;
+  - `check-penxy` parou no menu de toque (linha 59), a falha antiga registrada na v0.99.3.
+
 # v0.99.4
 
 - `node tests/desafio.test.js` (atualizado):

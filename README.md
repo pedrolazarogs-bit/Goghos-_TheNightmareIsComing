@@ -1,6 +1,8 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.99.4 — Desafio: uma vitória basta contra Zeneerian**
+**v0.99.5 — Nully: Corte Preciso com o efeito novo do autor**
+
+**Nully: Corte Preciso novo.** O ataque do Nully ganhou os efeitos novos do autor. Antes do golpe, ele estuda o alvo com linhas de lápis e a proporção áurea marcando o ponto vital. Depois avança, embainha a katana num mundo parado em preto e branco, e o corte aparece como uma pincelada de nanquim com o selo dele. O d6 aparece em 3D com o mesmo número que o jogo tirou, e o número de dano mostrado é o dano real. A regra agora segue o material do autor: de 1 a 5, o corte causa 50 × o dado (50, 100, 150, 200 ou 250); com 6, executa o alvo. Na execução, uma rajada de riscos brancos atravessa o alvo em estrela de 8 pontas, três cortes passam pelo ponto vital, e a carta se desmonta em pedaços com "OBRA-PRIMA". O efeito congela quando o jogo é pausado e para junto com a série. A descrição da carta mostra a regra nova.
 
 **Desafio: uma vitória basta.** No desafio contra Zeneerian, vencer uma rodada já encerra a série a seu favor; Zeneerian precisa vencer 3. E ele não recupera vida na troca de rodada: começa a rodada seguinte com a vida com que terminou a anterior, enquanto os seus cinco voltam com vida cheia. O placar mostra "VOCÊ: 1 / ZENEERIAN: 3", com um marcador azul e três vermelhos.
 
@@ -114,7 +116,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.99.4.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.99.5.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

@@ -1,5 +1,25 @@
 # Histórico de versões
 
+## v0.99.5 — Nully: Corte Preciso com o efeito novo do autor
+
+- **Efeito novo do Corte Preciso** (`js/penxy/nully-efeitos.js`, enviado pelo autor). Ele substitui o `katana.js` na arena:
+  - **estudo do golpe:** linhas de construção a lápis, o ângulo medido e a proporção áurea achando o ponto vital;
+  - **o corte:** o avanço rápido demais para os olhos, a katana embainhada num mundo parado em preto e branco, e o corte como uma pincelada de nanquim assinada com o selo dele (×× ☹), com faixa, cut-in do olho, hit-stop, folhas de bordo e respingos de tinta;
+  - **o dado:** um d6 em 3D que mostra **o mesmo número que o jogo tirou**;
+  - **o número de dano:** é o dano real, vindo do ensaio do golpe; esquiva e Parry aparecem sem número;
+  - **execução no 6:** uma rajada de riscos brancos atravessa o alvo de todos os lados (estrela de 8 pontas), três cortes passam pelo ponto vital, e a carta se desmonta em pedaços e vira "OBRA-PRIMA". A carta executada não volta e não repete a queda comum;
+  - **som** de koto, taikô, lápis, bainha, aço e tinta, todo em Web Audio.
+- **Regra pela referência do autor.** De 1 a 5 no d6, o corte causa **50 × o dado** (50, 100, 150, 200 ou 250); com **6**, executa o alvo. Antes eram valores de 45 a 220. A regra vale no combate (`katanaDamage` em `battle.js`), no efeito (`Efeitos.nully.regra`) e na descrição da carta: "Rola o d6: de 1 a 5, o corte causa 50 × o dado (50, 100, 150, 200 ou 250 de dano). Com 6, executa o alvo."
+- **Patches da arena no arquivo do autor**, marcados com "Patch da arena":
+  - **arte das cartas SVG:** a moldura vem do `<image>` principal da carta, e a arte é carregada antes do golpe para as margens, o cut-in e os rastros;
+  - **pausa e cancelamento:** `signal`, `encerrar()` e `pausado()` fazem o golpe congelar com o jogo pausado e parar junto com a série;
+  - **`Efeitos.prepararSom()`:** destrava o áudio no início da série, como fazia o `katana.js`. Sem isso, o início da batalha registrava um erro.
+  - **trava de segurança:** se o golpe passar 6 s do fim previsto em tempo real (fora da pausa), ele encerra sozinho e a partida segue. Nos testes, o corte de execução às vezes congelava no meio, e a partida ficava parada.
+- **Testes:**
+  - `check-profile-effects` agora confere o Nully contra a Elish, porque o Mike anula ataques de Assassino com a Retaguarda;
+  - `check-nully-browser.js` é novo: confere o dado 3, a execução no 6 e a pausa na arena;
+  - `check-penxy` espera a arena liberar antes de mirar com o Nully.
+
 ## v0.99.4 — Desafio: uma vitória basta contra Zeneerian
 
 - **Série de 1 contra 3.** No desafio, quem joga fecha a série vencendo **uma** rodada contra Zeneerian. Zeneerian precisa vencer **3**. Os outros modos continuam com 3 vitórias para cada lado.

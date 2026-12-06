@@ -510,6 +510,8 @@ function resolveHits(s,action){
 function recipient(s,target){
  return (target.skill!=='immune'&&living(s).find(c=>c.skill==='protect'&&c.link===target.id&&participant(s,c)&&!immobile(c)))||target;
 }
+const KATANA_STEP=50;
+function katanaDamage(face){return KATANA_STEP*face;}
 // Roll before playback so the katana animation and the impact share one result.
 function prepareKatana(s,actor,target){
  if(actor.skill!=='katana'||target.skill==='immune')return null;
@@ -713,7 +715,8 @@ function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRol
   else total=0;
  }
  if(!missed&&!immune&&actor.skill==='katana'){
-  const n=roll(s,actor,now,katana?.face);execute=n===6;total=execute?target.hp:Math.round(45+(n-1)*175/4);
+  // v0.99.5 · Corte Preciso pela referência do autor (efeitos do Nully): de 1 a 5, 50 × o dado (50 a 250); com 6, executa.
+  const n=roll(s,actor,now,katana?.face);execute=n===6;total=execute?target.hp:katanaDamage(n);
  }
  if(!immune&&actor.skill==='sharpen')total=Math.round(target.maxHp*sharpenFraction);
  const hunted=actor.skill==='hunt'&&!immune&&actor.link===target.id;
@@ -908,6 +911,6 @@ function continueRound(s,now){
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,winsNeeded,challengeBoss,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

@@ -74,6 +74,8 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   await page.locator('summary').click();await page.locator('#restart').click();await page.getByRole('button',{name:'Reiniciar',exact:true}).last().click();
   await page.locator('#owned-character').selectOption({label:'Nully'});await page.getByRole('button',{name:'Iniciar batalha'}).click();
   await page.evaluate(()=>{Math.random=()=>.99;});
+  // v0.99.5: espera a arena liberar depois do reinício (Zeneerian está em campo na partida fixa) antes de mirar com o Nully.
+  await ready();
   await page.locator('[data-battle-card=red-2]').click();await page.locator('.tc-atk').click();await ready();
   assert(!await page.locator('[data-battle-card=red-2]').isVisible());
   const offset=await page.locator('#team-red').evaluate(row=>{

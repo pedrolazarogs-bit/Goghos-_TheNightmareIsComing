@@ -235,7 +235,7 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=0.99.4','js/selecao/modelo.js?v=0.99.4','js/selecao/tela.js?v=0.99.4','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v0.99.4'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=0.99.4','js/selecao/modelo.js?v=0.99.4','js/selecao/tela.js?v=0.99.4','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v0.99.5'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');

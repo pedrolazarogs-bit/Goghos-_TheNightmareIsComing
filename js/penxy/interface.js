@@ -1135,10 +1135,10 @@ function perform(targetId,controller='player',mana){
  const rayvilinRoll=actor.skill==='stone'&&victim.skill!=='immune'&&!victim.status.some(e=>e.type==='stone')?Efeitos.estatua.rolar().dado:null;
  // Sheriff (v0.72.0): os dados do I Magnum e do Duelista saem antes da animação; o ensaio diz quem cai de fato.
  const magnum=M.prepareMagnum(actor),duel=M.prepareDuel(actor,victim),heart=actor.skill==='switch'&&!!actor.secondForm;
- const plan=magnum||duel||['switch','stone','fish','heal'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
+ const plan=magnum||duel||['switch','stone','fish','heal','katana'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
  const planned=plan?.result||null,landed=!planned||planned.damage>0;
- const ownNumber=['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
- let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null;
+ const ownNumber=['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal','katana'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
+ let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null,nullyExecution=false;
  target.classList.remove('tc-hit');
  function impact(){
   if(result||signal.aborted)return;
@@ -1284,10 +1284,15 @@ function perform(targetId,controller='player',mana){
    }else if(visuals&&actor.name==='Penxy'){
     say('Garra Fantasma · '+actor.name+' → '+victim.name);
     await FX.attack(source,target,{signal,beforeImpact:()=>whenPlaying(signal),onImpact:impact});
-   }else if(visuals&&actor.name==='Nully'&&window.Efeitos?.katana){
-    say('Katana · '+actor.name+' → '+victim.name);
-    await window.Efeitos.katana(katana?cardElement(katana.recipient):target,{tipo:katana?.brutal?'brutal':'normal',inverter:actor.team==='red',
-     signal,pausado:()=>state.paused||dialog.open||document.hidden,onImpacto:impact});
+   }else if(visuals&&actor.skill==='katana'&&window.Efeitos?.nully){
+    // Nully (v0.99.5): Corte Preciso do autor. O dado do jogo (katana.face) vai para o dado 3D do efeito; o ensaio diz o dano
+    // real (escudos e Retaguarda incluídos), se houve esquiva ou Parry e se o alvo cai. Na execução, a carta some em pedaços.
+    const missed=!!(planned&&(planned.dodged||planned.parried)),face=katana&&!missed?katana.face:null,executes=face===6;
+    nullyExecution=executes&&!!planned?.defeated;
+    say('Corte Preciso · '+actor.name+' → '+victim.name+(face?' · dado '+face+(executes?' · execução!':''):''));
+    await Efeitos.nully.corte(source,katana?cardElement(katana.recipient)||target:target,{...effectOptions(signal),resultado:face||1,dado:!!face,
+     dano:face&&!executes&&planned?.damage>0?planned.damage:null,cutin:!!face,esboco:!!face,titulo:face?true:false,inverter:actor.team==='red',
+     restaurar:!nullyExecution,onImpacto:impact});
    }else{
     if(visuals&&victim.skill==='fire'){
      const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
@@ -1312,6 +1317,7 @@ function perform(targetId,controller='player',mana){
    if(result.defeated){
     const soulTarget=finalMove?.soulsGained?.some(gain=>gain.eliminatedId===targetId);
     if(sheriffShot?.eliminou){/* o I Magnum já mostrou a eliminação (buraco de bala, carimbo e queda) */}
+    else if(nullyExecution){/* a execução do Nully já desmontou a carta em pedaços (OBRA-PRIMA) */}
     else if(visuals&&!soulTarget&&victim.skill==='book'&&!finalMove?.bookBackfires.some(hit=>hit.recipient===targetId))await VaglarFX.death(target,{hide:false});
     else if(visuals&&!soulTarget&&!finalMove?.oniDeaths.includes(targetId)&&!['protect','celestial','book','hunt'].includes(victim.skill))await FX.death(target);
     target.style.visibility='hidden';target.classList.remove('falling');

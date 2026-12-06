@@ -150,7 +150,7 @@ for(const controller of ['bot','player']){
   const before=t.hp;
   dice(face===6?1:6,()=>assert(M.attack(s,a.id,t.id,3,controller,plan)));
   assert.equal(s.events.filter(e=>e.type==='dado').length,1);
-  assert.equal(before-t.hp,face===6?before:Math.min(before,Math.round(45+(face-1)*175/4)));
+  assert.equal(before-t.hp,face===6?before:Math.min(before,50*face));   // v0.99.5: 50 × o dado
  }
 }
 for(const guard of ['Zédia','Daztirry','Z-Zus']){

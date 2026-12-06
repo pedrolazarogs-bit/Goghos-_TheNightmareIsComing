@@ -25,7 +25,7 @@ const rows=[
  ['Endrik','Devorador','Destroyer','shark','Ao cair, o tubarão elimina quem derrotou Endrik se o dado mostrar 1 ou 2.'],
  ['Jonh','Rebelde','Fighter','guitar','Crava a guitarra no alvo. Ela causa 40 de dano por turno corrido e impede novos ataques até ser recuperada.'],
  ['Barn','Hipnose','Suporte','hypnosis','Barn hipnotiza um oponente e nenhum dos dois age. Na própria vez, Barn pode trocar o alvo ou desfazer a hipnose, e o hipnotizado sofre 120 de dano fixo a cada vez do Barn.'],
- ['Nully','Corte Preciso','Assassin','katana','Resultados de 1 a 5 causam de 45 a 220 de dano. Com 6, o corte executa o alvo.'],
+ ['Nully','Corte Preciso','Assassin','katana','Rola o d6: de 1 a 5, o corte causa 50 × o dado (50, 100, 150, 200 ou 250 de dano). Com 6, executa o alvo.'],
  ['Chama','Esquentadinho','Mago','fire','Ao atacar, incendeia o rival por 6 pulsos de 50. Ao sofrer um ataque, queima o agressor por 3 pulsos de 35.'],
  ['Vaglar · azul','Voadora','Fighter','kick','O segundo ataque causa +40 de dano. Com 1 ou 2 no dado, atordoa por dois turnos corridos.','Stally'],
  ['Petra','Desgaste','Destroyer','wear','Com 180 PV ou mais, tem 7 VEL e 300 ATQ. De 100 a 179, tem 4 VEL e 190 ATQ. Abaixo de 100, tem 2 VEL e 70 ATQ.'],

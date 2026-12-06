@@ -69,5 +69,5 @@ function golpe(red){
 assert(read('js/penxy/interface.js').includes("say('3000W · Eletric eletrocuta toda a equipe adversária.')"));
 assert(read('js/ui/recarregamento.js').includes('Eletric eletrocuta todos os oponentes em um só golpe: 200 de dano em cada um.'));
 const arena=read('arena-batalha.html');
-for(const f of ['js/penxy/profiles.js?v=0.99.3','js/lab/characters.js?v=0.90.1','js/penxy/interface.js?v=0.99.4','js/ui/recarregamento.js?v=0.99.4'])assert(arena.includes(f),f);
+for(const f of ['js/penxy/profiles.js?v=0.99.5','js/lab/characters.js?v=0.90.1','js/penxy/interface.js?v=0.99.5','js/ui/recarregamento.js?v=0.99.4'])assert(arena.includes(f),f);
 console.log('ok eletric: ficha (5 VEL · fôlego 1 · mana 3 · 200 ATK · 200 vida · 3000W passivo em área), combate e textos v0.90.1');
