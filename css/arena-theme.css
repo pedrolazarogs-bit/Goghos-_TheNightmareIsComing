@@ -175,17 +175,10 @@ body.single-player-arena{
 .single-player-arena[data-phase=ready] :is(#support-hand button,.action-slots button){pointer-events:none}
 
 /* ───────── Painéis: informação, aviso de apoio, dica ───────── */
-.single-player-arena :is(#card-info,#support-offer,#arena-tip){font-family:var(--font);border:3px solid var(--ink);background:var(--panel);box-shadow:var(--panel-edge);color:#fff}
-.single-player-arena #card-info{top:74px;left:22px;width:300px;padding:12px 16px 12px 18px;border-radius:12px 22px 24px 18px;font-size:17px;line-height:1.3;animation:panel-pop .38s var(--spring)}
-.single-player-arena #card-info:before,.single-player-arena #support-offer:before{content:'';position:absolute;left:12px;right:18px;top:-3px;height:4px;border-radius:0 0 4px 4px;background:var(--holo,linear-gradient(90deg,#8ffcff,#fff3b8,#c9a2ff,#ffb3d6,#9de9ff));background-size:200% 100%;animation:holo-run 6s linear infinite}
-.single-player-arena #card-info:after{content:'';position:absolute;left:-3px;top:14px;bottom:14px;width:6px;border-radius:0 4px 4px 0;background:var(--team-accent,var(--gold));box-shadow:0 0 10px var(--team-accent,var(--gold))}
-.single-player-arena #card-info[data-team=blue]{--team-accent:var(--blue)}
-.single-player-arena #card-info[data-team=red]{--team-accent:var(--red)}
-.single-player-arena #card-info strong{font-size:22px;font-weight:400;line-height:1.1;color:var(--gold);margin-right:28px}
-.single-player-arena #card-info p{margin:6px 0 7px;padding:4px 10px 2px;border-radius:999px;background:#0a0a1080;color:var(--cream);font-size:16px;letter-spacing:.3px;display:inline-block}
-.single-player-arena #card-info small{display:block;font-size:15px;line-height:1.32;color:#f1eafc}
-.single-player-arena #close-info,.single-player-arena #dialog-close{display:grid;place-items:center;width:30px;height:30px;right:6px;top:6px;border:2.5px solid var(--ink);border-radius:50%;background:var(--cream);color:var(--ink);font:400 20px/1 var(--font);box-shadow:0 2px 0 var(--ink);transition:transform .2s var(--spring),background-color .15s}
-.single-player-arena #close-info:hover,.single-player-arena #dialog-close:hover{background:var(--gold);transform:rotate(90deg);filter:none}
+.single-player-arena :is(#support-offer,#arena-tip){font-family:var(--font);border:3px solid var(--ink);background:var(--panel);box-shadow:var(--panel-edge);color:#fff}
+.single-player-arena #support-offer:before{content:'';position:absolute;left:12px;right:18px;top:-3px;height:4px;border-radius:0 0 4px 4px;background:var(--holo,linear-gradient(90deg,#8ffcff,#fff3b8,#c9a2ff,#ffb3d6,#9de9ff));background-size:200% 100%;animation:holo-run 6s linear infinite}
+.single-player-arena #dialog-close{display:grid;place-items:center;width:30px;height:30px;right:6px;top:6px;border:2.5px solid var(--ink);border-radius:50%;background:var(--cream);color:var(--ink);font:400 20px/1 var(--font);box-shadow:0 2px 0 var(--ink);transition:transform .2s var(--spring),background-color .15s}
+.single-player-arena #dialog-close:hover{background:var(--gold);transform:rotate(90deg);filter:none}
 .single-player-arena #support-offer{left:14px;bottom:116px;max-width:330px;padding:10px 16px 9px;border-radius:12px 20px 22px 16px;font-size:17px;line-height:1.3;animation:panel-pop .38s var(--spring)}
 .single-player-arena #support-offer button{margin-top:7px;padding:4px 14px 2px;border:2.5px solid var(--ink);border-radius:999px;background:var(--cream);color:var(--ink);text-decoration:none;font-size:16px;box-shadow:0 3px 0 var(--ink);transition:transform .18s var(--spring)}
 .single-player-arena #support-offer button:hover{transform:translateY(-2px);filter:none;background:#fff}
@@ -203,9 +196,6 @@ body.single-player-arena{
 .single-player-arena #support-hand .support-ready{outline:none;filter:drop-shadow(0 0 6px #ffe09b)}
 .single-player-arena #support-hand [aria-pressed="true"]{outline:none;filter:drop-shadow(0 0 4px #7dffa6) drop-shadow(0 0 12px #7dffa6);transform:translateY(-8px) scale(1.08)}
 .single-player-arena .combat-card[data-passive-mark]:not([data-passive-mark=""])::after{padding:4px 11px 2px;border:2.5px solid var(--ink);border-radius:999px;background:var(--ink-2);color:var(--gold);font:400 15px/1.1 var(--font);letter-spacing:.5px;box-shadow:0 3px 0 var(--ink),0 0 12px #ffe09b55;z-index:6;animation:panel-pop .35s var(--spring)}
-.single-player-arena #card-info .character-sheet{display:inline-block;margin-top:8px;padding:4px 13px 2px;border:2.5px solid var(--ink);border-radius:999px;background:var(--cream);color:var(--ink);text-decoration:none;font-size:15px;box-shadow:0 3px 0 var(--ink);transition:transform .18s var(--spring)}
-.single-player-arena #card-info .character-sheet:hover{transform:translateY(-2px);background:#fff}
-.single-player-arena #card-info .character-sheet[hidden]{display:none}
 
 /* ───────── Botões de ação sobre a carta ───────── */
 .single-player-arena .tc-actions{gap:8px}

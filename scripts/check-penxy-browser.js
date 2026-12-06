@@ -20,7 +20,8 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   await page.locator('#owned-character').selectOption({label:'Penxy'});
   await page.getByRole('button',{name:'Iniciar batalha'}).click();
   const ability=page.locator('[data-slot=ability]');
-  const ready=()=>page.waitForFunction(()=>!GoghosBattle.snapshot().busy);
+  // v0.99.3: com Zeneerian em campo nas partidas fixas, o pulso da Presença soma-se aos turnos dos bots antes de liberar.
+  const ready=()=>page.waitForFunction(()=>!GoghosBattle.snapshot().busy,null,{timeout:60000});
   assert.equal(await page.locator('#portrait .hero-img').getAttribute('src'),'assets/estatisticas-v090/penxy.webp');
   assert.equal(await page.locator('#support-free').textContent(),'3/3');
   assert.equal(await page.locator('#support-hand button').count(),3);
@@ -54,7 +55,7 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   }
   async function enter(){await ability.click();await page.locator('#dialog-actions button').first().click();await ready();assert.equal(await page.evaluate(()=>GoghosBattle.snapshot().haunt.target),'red-0');}
   await page.locator('[data-battle-card=red-0]').click();
-  assert.match(await page.locator('#card-info').innerText(),/Linix/);
+  assert.equal(await page.locator('#card-info').count(),0,'v0.99.3: sem a caixa de descrição ao clicar na carta');
   await page.locator('.tc-ability').click();await ready();assert.equal(await page.evaluate(()=>GoghosBattle.snapshot().haunt.target),'red-0');
   assert(await page.evaluate(()=>PenxyFX.haunt.active));
   await page.screenshot({path:'/tmp/0601-penxy-mente.png'});
@@ -62,7 +63,11 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   await enter();await page.locator('[data-battle-card=red-1]').click();assert.equal(await page.locator('.tc-atk').count(),0);
   await page.locator('[data-battle-card=red-0]').click();await page.locator('.tc-atk').click();await ready();
   const s=await page.evaluate(()=>GoghosBattle.snapshot());
-  assert.equal(s.haunt.target,'red-0');assert.equal(s.cards.find(c=>c.id==='red-0').hp,520);assert.equal(s.last,s.playerId);
+  assert.equal(s.haunt.target,'red-0');
+  // v0.99.3: o 520 era de quando outro personagem ocupava red-0 na partida fixa; agora a vida cai exatamente o golpe registrado.
+  {const t=s.cards.find(c=>c.id==='red-0'),golpe=s.events.map(e=>e.text.match(/^Penxy → (.+) · (\d+) PV\.$/)).find(m=>m&&m[1]===t.name);
+   assert(golpe,'o golpe do Penxy no alvo da mente está no registro');assert.equal(t.hp,t.maxHp-Number(golpe[2]));assert(Number(golpe[2])>0);}
+  assert.equal(s.last,s.playerId);
   await page.screenshot({path:'/tmp/0601-penxy.png'});
   await page.locator('summary').click();await page.locator('#pause').click();
   assert.equal(await page.locator('#inspector h2').textContent(),'Penxy');

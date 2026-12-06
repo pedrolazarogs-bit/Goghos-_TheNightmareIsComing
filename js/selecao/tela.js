@@ -247,10 +247,10 @@ function open(options){
  const bossCard=()=>{
   const name=S.CHALLENGES.zeneerian.boss,c=deck.find(x=>x.name===name);
   if(!c)return '';
-  return '<div class="sel-chefe" aria-label="'+esc(name+', chefe do desafio: '+c.maxHp+' PV, ataque '+attackText(c)+' em todos os oponentes, velocidade '+c.speed)+'">'+
+  return '<div class="sel-chefe" aria-label="'+esc(name+', chefe do desafio: '+c.maxHp+' PV, ataque '+attackText(c)+' em todos os oponentes a cada turno corrido, velocidade '+c.speed+'; tributos de Parry, esquiva e ataque crítico')+'">'+
    '<span class="sel-chefe-aura" aria-hidden="true"></span><img class="sel-chefe-carta" src="'+esc(c.image||c.portrait||c.face)+'" alt="" draggable="false">'+
-   '<span class="sel-chefe-tag">CHEFE</span><p class="sel-chefe-texto"><b>'+esc((c.attackName||'Presence')+' · '+attackText(c)+' em todos')+'</b>'+
-   'Atinge os 5 de uma vez, sem esquiva e sem Parry. Ignora as habilidades dos outros personagens.</p></div>';
+   '<span class="sel-chefe-tag">CHEFE</span><p class="sel-chefe-texto"><b>'+esc((c.attackName||'Presence')+' · '+attackText(c)+' em todos a cada turno')+'</b>'+
+   'Não precisa da vez: a cada turno corrido, atinge os 5, sem esquiva e sem Parry. Tributos: Parry, esquiva e ataque crítico.</p></div>';
  };
  const bubble=team=>'<div class="sel-bubble '+team+'" aria-hidden="true"><b class="sel-speaker"></b><p></p></div>';
  screen.innerHTML='<div class="sel-fundo" aria-hidden="true"><img class="sel-ceu" src="assets/cenarios-v066/ceu.webp" alt="" draggable="false">'+

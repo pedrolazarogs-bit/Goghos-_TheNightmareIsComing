@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## v0.99.3 — Zeneerian pela carta: Presença a cada turno corrido e os 3 tributos; sem a caixa de descrição ao clicar nas cartas
+
+- **Presença a cada turno corrido.** O ataque de Zeneerian é a própria habilidade e não espera a vez dele. A cada turno corrido, isto é, cada vez que a vez passa de um personagem para outro, de qualquer lado, todos os oponentes vivos sofrem **100 de dano**, sem esquiva e sem Parry.
+  - Na arena, cada pulso mostra a onda da Presença sobre os oponentes, com a mensagem "Presença · turno corrido · −100 em cada oponente", e entra no registro como "Zeneerian · Presença (turno corrido)".
+  - A vez do próprio Zeneerian passa sozinha, com o aviso "não precisa da vez: a Presença atinge a cada turno corrido". A IA também passa a vez dele.
+  - Vale no desafio e também quando Zeneerian é invocado pelos Fragmentos Primordiais no 4 contra 4.
+  - Se estiver atordoado, congelado ou preso, ele não pulsa naquele turno.
+- **Os 3 tributos da carta agora funcionam:**
+  - **Ataque crítico** (ícone do coração com a mira, o tributo do Destroyer): a cada pulso ele joga o d6. Com 1 ou 2, o pulso faz **+15 em cada oponente** (115). O registro mostra "tirou N: ataque crítico, +15 em cada oponente", e a onda aparece com "CRÍTICO +15".
+  - **Parry** (o escudo 5.5 da carta): quando um personagem ataca Zeneerian, ele joga o d6. De 1 a 5, bloqueia o ataque. Como no Parry do Fighter, ataques de Destroyer não podem ser bloqueados.
+  - **Esquiva** (a espiral roxa, o tributo do Assassin): com VEL 7, ele escapa dos atacantes mais lentos pela mesma conta da esquiva do Assassin. Magos não são esquivados.
+- **Texto da carta e da seleção:** a descrição de Zeneerian e a carta do chefe no desafio agora dizem "a cada turno corrido, 100 em todos os oponentes" e citam os três tributos.
+- **Sem a caixa de descrição ao clicar nas cartas.** A caixa com a ficha que abria ao clicar num personagem (com a descrição, os atributos e o botão de fechar) saiu do jogo. O botão **Detalhes** do painel do jogador, que só abria essa caixa, saiu junto. Clicar numa carta continua escolhendo o alvo do ataque e da habilidade, e os painéis de apoio, as dicas e as janelas de aviso seguem como estavam.
+
 ## v0.99.2 — Desafio temporário: 5 contra Zeneerian
 
 - **Novo botão na tela de modos:** embaixo dos três painéis aparece **Desafio: Zeneerian**, com o selo "Modo temporário", o rosto do deus e um brilho pulsando. Ao passar o mouse, os três painéis escurecem, como nos outros modos. O clique toca um acorde grave próprio. No teclado, as setas para os lados continuam passando só pelos três painéis; a seta para baixo desce até o desafio e a seta para cima volta ao painel de onde veio.

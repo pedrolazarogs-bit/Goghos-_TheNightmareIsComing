@@ -76,11 +76,11 @@ const ARMED="s.supports.blue=[{id:'escudo-volatil',instanceId:'a',status:'armed'
    for(const g of geo){assert(g.inside,'ícone inteiro dentro do retrato');assert(g.offset,'camadas no lugar');assert(g.anim,'sem a animação de entrada do retrato');}
    // Carta pronta na mão não aparece em ninguém.
    assert.equal(await page.evaluate(()=>document.querySelectorAll('[data-battle-card] .support-badge').length),4,'só os 4 apoios armados (a carta pronta não conta)');
-   // Painel da carta: descreve o apoio ativo.
+   // v0.99.3: clicar na carta não abre mais a caixa de descrição; o apoio ativo continua no ícone da carta.
    await page.locator('[data-battle-card="blue-1"] .card-hit').click({force:true});
-   await page.waitForFunction(()=>!document.querySelector('#card-info').hidden&&/Cavaleiro/.test(document.querySelector('#card-info strong').textContent));
-   const info=await page.evaluate(()=>document.querySelector('#card-info small').textContent);
-   assert.match(info,/Apoio ativo · Escudo Volátil: /);
+   await page.waitForTimeout(300);
+   assert.equal(await page.locator('#card-info').count(),0,'sem a caixa de descrição');
+   assert(await page.locator('[data-battle-card="blue-1"] .support-badge').count()>0,'o ícone do apoio ativo continua na carta');
    await page.keyboard.press('Escape').catch(()=>{});
    if(shots)await page.screenshot({path:shots+'-ativos.png'});
    // A Elish ataca: a Na Moleira é gasta e o ícone sai (o Escudo dela continua).

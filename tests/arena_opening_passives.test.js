@@ -12,6 +12,12 @@ function start(blue, red, value) {
  withRandom(value, () => assert(M.start(s, 0, {blue: team(blue), red: team(red)})));
  return s;
 }
+// v0.99.3: a Presença do Zeneerian atinge a cada turno corrido. Aqui ele só está para as marcas pularem o deus, então fica
+// atordoado (sem pulsos e sem vez) para o teste medir apenas as marcas de entrada.
+function calm(s) {
+ for (const c of s.cards) if (c.skill === 'immune') c.status.push({type: 'stun', name: 'Teste: sem Presença'});
+ return s;
+}
 function untilActor(s, actor) {
  for (let i = 0; M.current(s) !== actor && i < 24; i++) assert(M.pass(s, i + 1));
  assert.equal(M.current(s), actor);
@@ -21,7 +27,7 @@ for (const skill of ['hunt', 'stone', 'book']) {
  const name = {hunt:'Draktar', stone:'Rayvilin', book:'Vaglar'}[skill];
  const team = [name, 'Mike', 'Jonh', 'Nully'];
  for (const side of ['blue', 'red']) {
-  const s = start(side === 'blue' ? team : rivals, side === 'red' ? team : rivals, 0);
+  const s = calm(start(side === 'blue' ? team : rivals, side === 'red' ? team : rivals, 0));
   const source = s.cards.find(c => c.skill === skill);
   s.singlePlayer = true;
   s.playerId = 'blue-0';
@@ -50,6 +56,7 @@ for (const skill of ['hunt', 'stone', 'book']) {
   assert.equal(s.turnNumber, turn + 1);
   s.phase = 'round-end';
   withRandom(0.99, () => assert(M.continueRound(s, 42)));
+  calm(s);
   const opening = s.openingMarks[0];
   assert.notEqual(opening.target, target.id);
   if (skill === 'stone') {

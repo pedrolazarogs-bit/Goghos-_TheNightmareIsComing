@@ -311,6 +311,18 @@ async function presentMove(move,signal){
    const barn=cardElement(hit.source),victim=cardElement(hit.recipient);
    if(barn&&victim)await Efeitos.hipnose.dano(barn,victim,{...effectOptions(signal),dano:hit.damage});
   }
+  // v0.99.3: Presença do Zeneerian a cada turno corrido. O pulso vem do avanço da fila, em qualquer vez (não só na dele):
+  // a onda de nanquim atinge todos os oponentes, a esquiva e o Parry deles falham, e o crítico aparece na faixa.
+  for(const pulse of move.presence||[]){
+   if(signal.aborted||!fullEffects()||!window.Efeitos?.zeneerian||!await whenPlaying(signal))break;
+   const source=cardElement(pulse.source);
+   const foes=pulse.dealt.map(d=>({c:state.cards.find(c=>c.id===d.id),el:cardElement(d.id)})).filter(f=>f.c&&f.el);
+   if(!source||!foes.length)continue;
+   say('Presença · turno corrido'+(pulse.critical?.bonus?' · ataque crítico (+'+pulse.critical.bonus+')':'')+' · −'+pulse.damage+' em cada oponente');
+   const reacoes=foes.map(({c})=>c.status.some(e=>['stone','sleep','stun','hypnosis'].includes(e.type))?null:c.role==='Assassin'?'esquiva':c.role==='Fighter'&&M.profile(c).cardBadge?'parry':null);
+   try{await Efeitos.zeneerian.presenca(source,foes.map(f=>f.el),{...effectOptions(signal),dano:pulse.damage,reacoes,cutin:false,titulo:pulse.critical?.bonus?'CRÍTICO +'+pulse.critical.bonus:false});}
+   catch(error){console.warn('Presença · Zeneerian',error);}
+  }
  }finally{
   await characterEffects;
   const vital=move.zuriHeal?move.heals.filter(h=>h.source===move.zuriActor&&h.target!==move.zuriActor):[];
@@ -561,21 +573,7 @@ function note(owner,text){
  tip.style.left=Math.max(8,Math.min(innerWidth-box.width-8,r.left+(r.width-box.width)/2))+'px';
  tip.style.top=(r.top>=box.height+16?r.top-box.height-8:Math.min(innerHeight-box.height-8,r.bottom+8))+'px';
 }
-let inspectedId=null;
-function inform(c){inspectedId=c.id;drawInfo();}
-function drawInfo(){
- const c=state.cards.find(c=>c.id===inspectedId),box=$('card-info');
- box.hidden=!c||state.phase!=='active';if(box.hidden)return;
- box.dataset.team=c.team;
- const profile=M.profile(c),sheet=box.querySelector('.character-sheet');
- box.querySelector('strong').textContent=[c.name,profile.role,teamName(c.team)].filter(Boolean).join(' · ');
- sheet.hidden=!profile.sheet;
- if(profile.sheet)sheet.href='assets/arena/character-sheets/'+profile.sheet+'.webp';
- box.querySelector('p').textContent=c.hp+'/'+c.maxHp+' PV · '+(c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':M.attackPower(state,c)??'—')+' ATQ · '+(c.speed===null?'—':M.effectiveSpeed(c))+' VEL · '+(profile.breath??'—')+' Fôlego';
- box.querySelector('small').textContent=[c.hp?'':'Eliminado',...c.status.map(e=>e.name),...(c.hp?M.activeSupports(state,c.id).map(x=>'Apoio ativo · '+x.name+': '+x.description):[]),c.secondForm?'Player 2 ativo':'',c.reserveHp!==undefined?'Forma em reserva: '+c.reserveHp+' PV':'',c.switchLost?'Troca perdida: a outra forma caiu.':'',abilityText(c),c.role==='Suporte'?'Tributo · Recupera '+Math.round(M.SUPPORT_TRIBUTE*100)+'% da própria vida máxima a cada dois turnos corridos.':'',c.role==='Fighter'&&profile.cardBadge?'Parry · bloqueia ao tirar 1–'+profile.cardBadge+' no d6, exceto contra Destroyer.':'',c.role==='Destroyer'?'Tributo · Fúria: ao atacar, rola um d6; com '+(M.DESTROYER_TRIBUTE.faces===2?'1 ou 2':'1–'+M.DESTROYER_TRIBUTE.faces)+', +'+M.DESTROYER_TRIBUTE.bonus+' de dano.':'',c.role==='Assassin'?'Tributo · Esquiva: cada ponto de velocidade acima do atacante vale uma face do d6. Com 6 ou mais, esquiva garantida. Magos ignoram a esquiva.':''].filter(Boolean).join(' · ');
-}
-function closeInfo(){inspectedId=null;drawInfo();}
-$('close-info').onclick=closeInfo;
+// v0.99.3: a caixa de descrição que abria ao clicar numa carta (#card-info) saiu do jogo, a pedido do autor.
 let reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const now=()=>performance.now(),teamName=t=>t==='blue'?'Azul':'Vermelho';
 const bookMarks=new Map();
@@ -914,7 +912,7 @@ function renderQueue(){
   face.animate([{opacity:0,transform:'translateY(-7px)'},{opacity:1,transform:'none'}],timing);
  });
 }
-function render(){hideTip();drawInfo();queueMicrotask(syncSwitchAura);
+function render(){hideTip();queueMicrotask(syncSwitchAura);
  document.body.dataset.phase=state.phase;document.body.dataset.desafio=state.desafio||"";
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:3},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
  renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
@@ -1009,8 +1007,8 @@ function updateInspector(){
   portrait.innerHTML=heroMarkup(c);delete portrait.dataset.hp;
   inspectorRoot.dataset.team=c.team;inspectorRoot.classList.remove('hero-dano','hero-cura');
   inspectorRoot.classList.remove('hero-entra');void inspectorRoot.offsetWidth;inspectorRoot.classList.add('hero-entra');
-  panel.innerHTML='<h2'+(c.name.length>9?' class="nome-longo"':'')+'>'+escape(c.name)+'</h2><div class="stat-life"><span class="damage-trail" aria-hidden="true"></span><i></i><strong></strong><small>PV</small><img src="'+('assets/player-panel-v048/heart.png')+'" alt="Vida"></div><div class="stat-def" aria-hidden="true"></div><div class="stat-speed" role="img"><b></b></div><div class="stat-detail"><b></b><img src="'+('assets/player-panel-v048/damage.png')+'" alt="Dano"><span>ATK</span></div><button id="inspect-selected">Detalhes</button>';
-  $('inspect-selected').addEventListener('click',()=>inspect(player().id));
+  panel.innerHTML='<h2'+(c.name.length>9?' class="nome-longo"':'')+'>'+escape(c.name)+'</h2><div class="stat-life"><span class="damage-trail" aria-hidden="true"></span><i></i><strong></strong><small>PV</small><img src="'+('assets/player-panel-v048/heart.png')+'" alt="Vida"></div><div class="stat-def" aria-hidden="true"></div><div class="stat-speed" role="img"><b></b></div><div class="stat-detail"><b></b><img src="'+('assets/player-panel-v048/damage.png')+'" alt="Dano"><span>ATK</span></div>';
+  // v0.99.3: o botão Detalhes do painel só abria a caixa de descrição da carta, que saiu do jogo; saiu junto.
   ability.innerHTML=ArenaArt.emblem(c)+'<span>HABILIDADE</span>';
   ability.setAttribute('aria-label','Habilidade de '+c.name);
   ability.querySelector('span').textContent=M.deck[c.art].title||'HABILIDADE';
@@ -1045,7 +1043,6 @@ function updateInspector(){
 function inspect(id){
  const c=state.cards.find(c=>c.id===id);if(!c)return;
  selected=id;updateInspector();
- inform(c);
 }
 function lockAction(){
  CardTouch.close();clearTimeout(aiTimer);busy=true;stopSwitchAura();syncTurnClock();
@@ -1318,7 +1315,7 @@ function perform(targetId,controller='player',mana){
  return true;
 }
 function finishMove(text,move){
- if((move?.godFalls?.length||move?.hypnosisHits?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
+ if((move?.godFalls?.length||move?.presence?.length||move?.hypnosisHits?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
   const signal=lockAction();
   render();if(text)say(text);
   presentMove(move,signal).catch(error=>console.warn('Efeito de combate',error)).finally(()=>finishAction(signal));
@@ -1495,7 +1492,7 @@ function playChoice(c,choice){
  cast(c,choice);
 }
 function skillMenu(c,choices=playerChoices(c)){
- if(!choices.length){inform(c);return;}
+ if(!choices.length)return;
  if(choices.length===1&&choices[0].action==='leave'){playChoice(c,choices[0]);return;}
  openDialog('ability',M.deck[c.art].title||(c.name==='Penxy'?'Assombração':'Ações'),'<p>'+escape(abilityText(c))+'</p>',
   choices.map(o=>({label:o.label,run:()=>{closeDialog();playChoice(c,o);}})));
@@ -1525,7 +1522,7 @@ function schedule(){
  if(ticket!==generation||revision!==state.revision||busy||state.paused||dialog.open||document.hidden)return;
  if(M.automaticTurn(state)){
   const actor=M.current(state),move=resolveMove(()=>M.pass(state,now()));
-  if(move.result)finishMove(actor.name+' · '+M.deck[actor.art].title,move);
+  if(move.result)finishMove(actor.name+' · '+M.deck[actor.art].title+(actor.skill==='immune'?' · não precisa da vez: a Presença atinge a cada turno corrido':''),move);
   return;
  }
  const plan=intent&&intent.revision===state.revision&&intent.id===M.current(state)?.id?intent.decision:null;
@@ -1659,9 +1656,10 @@ function restart(){
  music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();
  recarga.mostrar({contexto:'selecao'}).then(()=>{const fading=recarga.ocultar();resetSeries(fading);});
 }
-function resetSeries(aguardar){window.GoghosEstatisticas?.fechar();music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();shownSeat=0;selectedSupport=null;clockTurn=-1;inspectedId=null;manualPause=hiddenPause=false;selected=null;render();showSetup(aguardar);}
+function resetSeries(aguardar){window.GoghosEstatisticas?.fechar();music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();shownSeat=0;selectedSupport=null;clockTurn=-1;manualPause=hiddenPause=false;selected=null;render();showSetup(aguardar);}
 function setPaused(){const value=manualPause||hiddenPause;if(state.phase==='active'){M.pause(state,value,now());CardTouch.close();clearTimeout(aiTimer);render();schedule();}}
-CardTouch.init({inlineDetails:inform,selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackCandidate(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>state.haunt?.owner===state.playerId?'Sair da mente':'Habilidade',onAbility:c=>{
+// v0.99.3: sem caixa de descrição ao tocar na carta (nem a do CardTouch): os detalhes não abrem.
+CardTouch.init({inlineDetails:()=>{},selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackCandidate(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>state.haunt?.owner===state.playerId?'Sair da mente':'Habilidade',onAbility:c=>{
  const choices=playerChoices(player()).filter(o=>o.target===c.id);
  if(choices.length===1)playChoice(player(),choices[0]);else if(choices.length)skillMenu(player(),choices);
 },onAttack:c=>perform(c.id)});
@@ -1752,7 +1750,7 @@ setInterval(()=>{$('clock').textContent=format(M.elapsed(state,now()));checkTime
 const menu=$('arena-menu');
 document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))menu.open=false;});
 menu.addEventListener('click',e=>{if(e.target.closest('button'))menu.open=false;});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(selectedSupport!==null)selectSupport(null);if(menu.open)menu.querySelector('summary').focus();menu.open=false;closeInfo();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(selectedSupport!==null)selectSupport(null);if(menu.open)menu.querySelector('summary').focus();menu.open=false;}});
 window.GoghosBattle=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify({...state,elapsedMs:M.elapsed(state,now()),control:'single-player',busy})),destroy(){window.GoghosSelecaoTela?.close();music.destroy();cancelTimers();CardTouch.destroy();}});
 fit();document.body.classList.toggle('reduced',reduced);$('motion').setAttribute('aria-pressed',String(reduced));render();openFirstScreen();
 })();

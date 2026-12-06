@@ -53,6 +53,7 @@ function immobile(c){return !!c?.status?.some(e=>IMMOBILE.includes(e.type));}
 function advance(s,now){
  const actor=current(s);
  tickEffects(s,now);
+ presencePulse(s,now);
  if(settleRound(s,now))return;
  if(++s.classTributeTurns%2===0){
   for(const c of living(s)){
@@ -157,6 +158,13 @@ function summonGod(s,key,now){
 }
 function pass(s,now){
  if(s.phase!=='active'||s.paused||rules.pendingSupportReward(s)||s.godChoice||!Number.isFinite(now))return false;
+ if(automaticTurn(s)&&current(s).skill==='immune'){
+  const actor=current(s);
+  record(s,'vez',actor.name+' não precisa da vez: a Presença atinge a cada turno corrido.',now);
+  s.last=actor.id;
+  if(!settleRound(s,now))advance(s,now);
+  s.revision++;return true;
+ }
  if(automaticTurn(s)){
   const actor=current(s),target=markedTarget(s,actor);
   if(target){
@@ -329,7 +337,8 @@ function markedTarget(s,c){
 }
 function automaticTurn(s){
  const c=current(s);
- return !!(s.phase==='active'&&!s.blockedTurn&&c?.hp&&(c.skill==='book'||c.skill==='stone'&&markedTarget(s,c)));
+ // v0.99.3: o Zeneerian não age na própria vez (a Presença atinge a cada turno corrido), então a vez dele passa sozinha.
+ return !!(s.phase==='active'&&!s.blockedTurn&&c?.hp&&(c.skill==='book'||c.skill==='immune'||c.skill==='stone'&&markedTarget(s,c)));
 }
 function canAct(s,actor,id,controller){
  return s.phase==='active'&&!s.paused&&!rules.pendingSupportReward(s)&&!s.godChoice&&actor&&actor.id===id&&actor.hp>0&&
@@ -487,7 +496,7 @@ function zediaImmune(s,victim,source,now){
 // Capture resolved recipients only for the action being presented, including area and end-of-turn damage.
 const moveCollectors=new WeakMap();
 function resolveHits(s,action){
- const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[]};moveCollectors.set(s,move);
+ const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[]};moveCollectors.set(s,move);
  try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){
@@ -618,9 +627,10 @@ function airNeighbors(s,actor,target){
  return [line.filter(c=>c.slot<target.slot).at(-1),line.find(c=>c.slot>target.slot)]
   .filter(c=>c&&c.skill!=='immune'&&visibleTo(actor,c));
 }
+// v0.99.3: o Zeneerian também tem o Parry (o escudo 5.5 da carta): no d6, de 1 a 5 bloqueia.
 function fighterParries(s,actor,target,now){
- const defender=recipient(s,target),limit=profileOf(defender).cardBadge;
- if(actor.role==='Destroyer'||defender.role!=='Fighter'||!limit||immobile(defender))return false;
+ const defender=recipient(s,target),limit=Number(profileOf(defender).cardBadge);
+ if(actor.role==='Destroyer'||defender.role!=='Fighter'&&defender.skill!=='immune'||!limit||immobile(defender))return false;
  const face=roll(s,defender,now);
  if(face>limit)return false;
  moveCollectors.get(s)?.defenses.push({kind:'parry',source:actor.id,target:defender.id});
@@ -741,6 +751,33 @@ function attack(s,actorId,targetId,now,controller='player',katana,combo,stoneRol
  return {actor:actor.id,target:target.id,damage,dodged,parried:parried&&!damage,defeated:!target.hp,rayvilin,magnum:magnumShot,fury,roundWinner:s.roundWinner,winner:s.winner};
 }
 const PRESENCE_IGNORES=Object.freeze(['scare','fire','rearguard','armor','duel','protect','shark']);
+// v0.99.3 · Zeneerian, pela carta do autor: a Presença é o próprio ataque e não depende da vez dele. A cada turno corrido
+// (cada vez que a fila avança), todos os oponentes vivos sofrem o ataque (100), sem esquiva e sem Parry. Tributos da carta:
+// Parry (escudo 5.5, em fighterParries), esquiva de Assassin (espiral, em assassinDodges) e ataque crítico (coração na mira,
+// o tributo de Destroyer: com 1 ou 2 no d6, o pulso causa +15 em cada oponente).
+function presencePulse(s,now){
+ for(const god of living(s).filter(c=>c.skill==='immune'&&participant(s,c)&&!immobile(c))){
+  const foes=living(s).filter(c=>c.team!==god.team&&participant(s,c)).sort((a,b)=>a.slot-b.slot);
+  let total=attackPower(s,god);
+  if(!foes.length||!(total>0))continue;
+  const face=roll(s,god,now),critical={dado:face,bonus:face<=DESTROYER_TRIBUTE.faces?DESTROYER_TRIBUTE.bonus:0};
+  if(critical.bonus){total+=critical.bonus;record(s,'tributo',god.name+' tirou '+face+': ataque crítico, +'+critical.bonus+' em cada oponente.',now);}
+  const strike=new Set(),dealt=[];
+  for(const foe of foes){
+   if(!foe.hp)continue;
+   const lost=hit(s,god,foe,total,now,{presence:true,strike});dealt.push({id:foe.id,damage:lost,defeated:!foe.hp});
+   if(PRESENCE_IGNORES.includes(foe.skill)&&(foe.skill!=='shark'||!foe.hp)&&(foe.skill!=='protect'||foe.link))
+    moveCollectors.get(s)?.defenses.push({kind:'ignored',source:foe.id,target:god.id,name:deck[foe.art].title});
+  }
+  // Um apoio de reforço armado no Zeneerian vale para o próximo pulso inteiro e é gasto uma vez.
+  const boost=[...Object.values(s.supports).flat(),...s.supportEffects].find(slot=>slot?.status==='armed'&&slot.targetId===god.id&&rules.supportCards.find(c=>c.id===slot.id)?.effect==='boost');
+  if(boost){boost.status='spent';s.supportEffects=s.supportEffects.filter(e=>e.status==='armed');}
+  finishStrike(s,strike,now);
+  stat(s,god).skills++;
+  moveCollectors.get(s)?.presence.push({source:god.id,damage:total,critical,dealt});
+  record(s,'ataque',god.name+' · Presença (turno corrido'+(critical.bonus?', crítico':'')+') → '+dealt.map(d=>byId(s,d.id).name+' '+d.damage).join(', ')+' PV.',now);
+ }
+}
 function presenceAttack(s,actor,target,now){
  const foes=living(s).filter(c=>c.team!==actor.team&&participant(s,c)).sort((a,b)=>(a.id===target.id?-1:0)-(b.id===target.id?-1:0)||a.slot-b.slot);
  const strike=new Set(),total=attackPower(s,actor),before=target.hp,dealt=[];

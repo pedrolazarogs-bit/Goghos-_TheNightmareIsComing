@@ -44,15 +44,11 @@ window.GoghosBattleLab={...m,start(s,now){const r=m.start(s,now,{blue:['Eletric'
   }
   assert(printed.card.speed!==null,'a carta da Eletric tem os valores escritos');
   if(printed.card.attackName!==null)assert.match(printed.card.attackName,/3000w/,'nome do ataque impresso');
-  // Painel da carta: 3000W passivo em área e a ficha ilustrada enviada pelo autor.
+  // v0.99.3: clicar na carta não abre mais a caixa de descrição (pedido do autor); a ficha ilustrada continua no projeto.
   await page.locator('[data-battle-card="blue-0"] .card-hit').click({force:true});
-  await page.waitForFunction(()=>!document.querySelector('#card-info').hidden&&/Eletric/.test(document.querySelector('#card-info strong').textContent));
-  const info=await page.evaluate(()=>{const b=document.querySelector('#card-info'),a=b.querySelector('.character-sheet');return {strong:b.querySelector('strong').textContent,p:b.querySelector('p').textContent,small:b.querySelector('small').textContent,sheet:a.hidden?null:a.getAttribute('href')};});
-  assert.match(info.strong,/Eletric · Mago/);
-  assert.match(info.p,/200\/200 PV · 200 ATQ · 5 VEL · 1 Fôlego/);
-  assert.match(info.small,/3000W · Passivo · Dano em área: eletrocuta todos os oponentes em um só golpe\./);
-  assert.equal(info.sheet,'assets/arena/character-sheets/eletric.webp');
-  const ficha=await page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();return [img.naturalWidth,img.naturalHeight];},info.sheet);
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#card-info').count(),0,'sem a caixa de descrição');
+  const ficha=await page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();return [img.naturalWidth,img.naturalHeight];},'assets/arena/character-sheets/eletric.webp');
   assert.deepEqual(ficha,[1280,1707],'ficha ilustrada carrega');
   if(shots)await page.screenshot({path:shots+'-painel.png'});
   await page.keyboard.press('Escape').catch(()=>{});

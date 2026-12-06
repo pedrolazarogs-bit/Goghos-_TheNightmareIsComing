@@ -53,17 +53,56 @@ for(const [bad,why] of [[{blue:team.slice(0,4)},'4 azuis'],[{blue:[...team.slice
  assert(s.events.some(e=>/Desafio: Mike, Sam, Petra, Chama, Endrik contra Zeneerian\./.test(e.text)));
  assert(!s.events.some(e=>/Dois jogadores/.test(e.text)));
  // Na vez de cada azul, ele é o personagem de quem joga (o painel acompanha); na vez de Zeneerian, fica o último azul.
+ // (Os azuis resistem aqui para todos chegarem à própria vez: a Presença atinge a cada turno corrido.)
+ for(const c of s.cards)if(c.team==='blue')c.maxHp=c.hp=5000;
  const seen=new Set();let guard=0,last=null;
  while(seen.size<5&&guard++<40){const c=M.current(s);if(c.controller==='player'){assert.equal(s.playerId,c.id);seen.add(c.id);last=c.id;}else if(last)assert.equal(s.playerId,last);M.pass(s,10+guard);}
  assert.equal(seen.size,5,'os cinco azuis jogam');}
-// Presence: um ataque de Zeneerian atinge os cinco de uma vez.
-{const s=M.create();assert(M.start(s,0,choice()));for(const c of s.cards)c.status=[];
- let guard=0;while(M.current(s).team!=='red'&&guard++<20)M.pass(s,10+guard);
- const before=s.cards.filter(c=>c.team==='blue').map(c=>c.hp);
- const target=s.cards.find(c=>c.team==='blue'&&c.hp>0);
- const r=M.resolveHits(s,()=>M.attack(s,'red-0',target.id,100,'bot'));assert(r.result?.presence,'Zeneerian ataca com Presence');
- const hit=s.cards.filter(c=>c.team==='blue').filter((c,i)=>c.hp<before[i]).length;
- assert.equal(hit,5,'Presence atinge os cinco oponentes');}
+// v0.99.3 · Presença pela regra do autor: o ataque é a própria habilidade e não depende da vez do Zeneerian. A cada turno
+// corrido (a vez de qualquer um), todos os oponentes sofrem 100; com 1 ou 2 no d6, o ataque crítico soma +15 em cada um.
+const withDie=(faces,fn)=>{const original=Math.random,list=[...faces];Math.random=()=>((list.length?list.shift():3)-1)/6+0.01;try{return fn();}finally{Math.random=original;}};
+const fresh=()=>{const s=M.create();assert(M.start(s,0,choice()));for(const c of s.cards){c.status=[];if(c.team==='blue')c.maxHp=c.hp=5000;}return s;};
+const blueHp=s=>s.cards.filter(c=>c.team==='blue').map(c=>c.hp);
+{const s=fresh();
+ for(let i=0;i<12;i++){
+  const actor=M.current(s),before=blueHp(s),zen=s.cards.find(c=>c.team==='red').hp;
+  const face=i%3===0?1:i%3===1?2:4;
+  const {presence}=withDie([face],()=>M.resolveHits(s,()=>M.pass(s,100+i)));
+  const expected=face<=2?115:100;
+  assert.equal(presence.length,1,'um pulso por turno corrido ('+actor.name+')');
+  assert.deepEqual([presence[0].damage,presence[0].critical],[expected,{dado:face,bonus:face<=2?15:0}]);
+  assert.deepEqual(blueHp(s),before.map(hp=>hp-expected),'os cinco sofrem '+expected+' na vez de '+actor.name);
+  assert.equal(s.cards.find(c=>c.team==='red').hp,zen);
+ }
+ assert(s.events.some(e=>/ataque crítico, \+15 em cada oponente/.test(e.text)));}
+// A vez do Zeneerian passa sozinha: ele não escolhe alvo nem ataca na própria vez.
+{const s=fresh();let guard=0;while(M.current(s).team!=='red'&&guard++<20)M.pass(s,10+guard);
+ assert.equal(M.current(s).name,'Zeneerian');assert(M.automaticTurn(s));
+ assert.equal(M.attack(s,'red-0','blue-0',50,'bot'),null,'sem ataque na vez dele');
+ const before=blueHp(s),{presence,result}=withDie([4],()=>M.resolveHits(s,()=>M.pass(s,60)));
+ assert(result);assert.equal(presence.length,1);assert.deepEqual(blueHp(s),before.map(hp=>hp-100));
+ assert.notEqual(M.current(s).name,'Zeneerian','a fila segue');
+ assert(s.events.some(e=>/Zeneerian não precisa da vez/.test(e.text)));
+ assert.equal(IA.decide(M,(()=>{const x=fresh();let g=0;while(M.current(x).team!=='red'&&g++<20)M.pass(x,10+g);return x;})(),{now:70,samples:1,depth:1,controller:'bot'}).kind,'pass');}
+// Tributos da carta: Parry (escudo 5.5: 1 a 5 no d6 bloqueia), esquiva de Assassin (espiral) e ataque crítico (coração na mira).
+const strikeOn=(name,faces)=>{const s=fresh(),a=s.cards.find(c=>c.name===name);let guard=0;while(M.current(s)!==a&&guard++<20)M.pass(s,10+guard);
+ assert.equal(M.current(s),a);const zen=s.cards.find(c=>c.team==='red'),hp=zen.hp;
+ const move=withDie(faces,()=>M.resolveHits(s,()=>M.attack(s,a.id,'red-0',200,'player')));return {move,lost:hp-zen.hp};};
+{// Chama é Maga: ignora a esquiva, mas cai no Parry com 1 a 5; com 6, acerta.
+ let r=strikeOn('Chama',[5]);assert.equal(r.move.result.parried,true,'Parry 5.5 com 5');assert.equal(r.lost,0);assert(r.move.defenses.some(d=>d.kind==='parry'&&d.target==='red-0'));
+ r=strikeOn('Chama',[6]);assert.equal(r.move.result.parried,false,'com 6 o Parry falha');assert(r.lost>0);
+ // Sam (VEL 3) contra Zeneerian (VEL 7): esquiva com até 4 no d6; acima disso, ainda há o Parry.
+ r=strikeOn('Sam',[4]);assert.equal(r.move.result.dodged,true,'esquiva');assert.equal(r.lost,0);assert(r.move.defenses.some(d=>d.kind==='dodge'&&d.target==='red-0'));
+ r=strikeOn('Sam',[5,6,1,1,1,1,1,1,1]);assert.equal(r.move.result.dodged,false);assert.equal(r.move.result.parried,false);assert(r.lost>0);
+ // Petra (Destroyer, VEL 7): sem vantagem de velocidade não há esquiva, e o Destroyer não é bloqueado pelo Parry.
+ r=strikeOn('Petra',[1,1]);assert.equal(r.move.result.dodged,false);assert.equal(r.move.result.parried,false);assert(r.lost>=300);}
+// Fora do desafio, quando um time invoca o Zeneerian, a Presença também atinge a cada turno corrido.
+{const s=M.create(false);assert(M.start(s,0,{blue:['Mike','Sam','Petra','Chama'].map(idx),red:['Elish','Zuri','Unicorn','Nully'].map(idx)}));
+ s.fragments={void:0,blue:3,red:0,last:'blue'};s.godChoice={team:'blue'};const summon=M.summonGod(s,'zeneerian',5);
+ assert.equal(summon?.name,'Zeneerian');
+ {for(const c of s.cards)if(c.team==='red')c.maxHp=c.hp=5000;const before=s.cards.filter(c=>c.team==='red').map(c=>c.hp);
+  const {presence}=withDie([4],()=>M.resolveHits(s,()=>M.pass(s,6)));assert.equal(presence.length,1);
+  assert.deepEqual(s.cards.filter(c=>c.team==='red').map(c=>c.hp),before.map(hp=>hp-100),'os quatro rivais sofrem 100');}}
 // Série inteira com a IA nos dois lados: termina sem erro, sem deus invocado.
 {const s=M.create();assert(M.start(s,0,choice()));let now=1,guard=0;
  while(s.phase!=='finished'&&guard++<4000){now+=1000;
@@ -95,4 +134,10 @@ for(const [bad,why] of [[{blue:team.slice(0,4)},'4 azuis'],[{blue:[...team.slice
  assert(/const twoPlayers=\(\)=>!state\.desafio&&/.test(arena),'um jogador só no desafio');
  assert(/params\.get\('desafio'\)==='zeneerian'\?'zeneerian'/.test(arena),'?desafio=zeneerian');
  assert(/body\.single-player-arena\[data-desafio=zeneerian\] \.team\.red \.combat-card\[data-depth="0"\]\{left:204\.5px;top:-91\.6px;width:240px;height:400px\}/.test(hud),'Zeneerian maior na arena');}
-console.log('PASS desafio Zeneerian: botão temporário, 5 escolhas sem bots, 5 contra Zeneerian (999 PV, Presence 100 em todos) e série completa.');
+// v0.99.3: a descrição da carta, a carta do chefe na seleção e a arena mostram a regra nova.
+{const tela=read('js/selecao/tela.js'),arena=read('js/penxy/interface.js'),zen=M.deck[boss];
+ assert(/A cada turno corrido, todos os oponentes sofrem 100 de dano, sem esquiva e sem Parry\. Tributos: Parry \(escudo 5\.5/.test(zen.description),'descrição da carta');
+ assert(/em todos a cada turno/.test(tela)&&/Tributos: Parry, esquiva e ataque crítico/.test(tela),'carta do chefe na seleção');
+ assert(/for\(const pulse of move\.presence\|\|\[\]\)/.test(arena)&&/Efeitos\.zeneerian\.presenca\(source,foes\.map\(f=>f\.el\)/.test(arena),'onda da Presença a cada pulso');
+ assert(/move\?\.presence\?\.length/.test(arena),'o pulso conta como efeito do lance');}
+console.log('PASS desafio Zeneerian: botão temporário, 5 escolhas sem bots, Presença de 100 em todos a cada turno corrido (crítico +15), Parry 5.5 e esquiva, e série completa.');

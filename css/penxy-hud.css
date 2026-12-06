@@ -120,13 +120,7 @@
  white-space:nowrap;pointer-events:none;
 }
 #turn-time.urgent{color:#ffbd90}
-#card-info,#support-offer{position:absolute;z-index:18;color:#fff;background:#231c35f5;border-left:3px solid #ffdb85;border-radius:2px 8px 8px 2px;padding:10px 14px;font:16px/1.36 system-ui}
-#card-info{top:78px;left:24px;width:278px}
-#card-info p{margin:5px 0;color:#ffe4ac}
-#card-info .character-sheet{display:block;margin-top:7px;color:#ffe4ac;text-decoration:underline}
-#card-info .character-sheet[hidden]{display:none}
-#card-info strong{display:block;margin-right:25px}
-#close-info{position:absolute;right:5px;top:2px;color:#fff;font:24px system-ui}
+#support-offer{position:absolute;z-index:18;color:#fff;background:#231c35f5;border-left:3px solid #ffdb85;border-radius:2px 8px 8px 2px;padding:10px 14px;font:16px/1.36 system-ui}
 #support-offer{left:14px;bottom:109px;max-width:320px;pointer-events:auto}
 #support-offer button{position:static;display:block;margin-top:5px;color:#ffdc91;text-decoration:underline}
 #support-offer button[hidden]{display:none}

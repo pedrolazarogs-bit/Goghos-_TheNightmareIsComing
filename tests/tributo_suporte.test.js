@@ -15,7 +15,8 @@ for(const c of supports)assert.equal(c.hp,before[s.cards.indexOf(c)]+Math.round(
 for(const c of others)assert.equal(c.hp,before[s.cards.indexOf(c)],c.name+' não é Suporte');
 assert.deepEqual(s.events.filter(e=>e.type==='cura').slice(0,3).map(e=>Number(/recuperou (\d+)/.exec(e.text)[1])).sort((a,b)=>a-b),supports.map(c=>Math.round(c.maxHp*0.07)).sort((a,b)=>a-b));
 const zuri=s.cards.find(c=>c.name==='Zuri');zuri.hp=zuri.maxHp-5;s.classTributeTurns=1;M.pass(s,30);assert.equal(zuri.hp,zuri.maxHp,'Não passa da vida máxima');
-// A ficha da carta mostra o valor da regra.
+// A ficha da carta mostrava o valor da regra. v0.99.3: a caixa de descrição ao clicar na carta saiu do jogo (pedido do autor);
+// a regra continua no motor, e o texto antigo de 15% não volta.
 const ui=fs.readFileSync(path.join(__dirname,'../js/penxy/interface.js'),'utf8');
-assert(ui.includes("'Tributo · Recupera '+Math.round(M.SUPPORT_TRIBUTE*100)+'% da própria vida máxima")&&!ui.includes('Recupera 15%'));
-console.log('PASS Tributo de Suporte: 7% da vida máxima a cada dois turnos, só Suportes, sem passar do máximo, e a ficha mostra 7%.');
+assert(!ui.includes('Recupera 15%')&&!ui.includes("$('card-info')"));
+console.log('PASS Tributo de Suporte: 7% da vida máxima a cada dois turnos, só Suportes, sem passar do máximo.');

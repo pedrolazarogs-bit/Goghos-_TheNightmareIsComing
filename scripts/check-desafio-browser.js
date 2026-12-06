@@ -119,6 +119,44 @@ async function newPage(browser,curto=false){
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   5 escolhas sem apoio inicial; batalha 5 contra Zeneerian com o painel na carta da vez, até a vitória');
   }
+  // 4) v0.99.3: a Presença atinge a cada turno corrido. Os azuis resistem (5000 PV) e Zeneerian fica com os 999 da carta:
+  //    passar a vez de um azul já dispara o pulso, com a onda de nanquim na tela, e a vez de Zeneerian passa sozinha.
+  {
+   const PULSO=`;(()=>{const m=window.GoghosBattleLab;const ajusta=s=>{if(!s.desafio)return;for(const c of s.cards)if(c.team==='blue')c.maxHp=c.hp=5000;};
+    window.GoghosBattleLab={...m,start(s,now,choice){const r=m.start(s,now,choice);if(r)ajusta(s);return r;}};})();`;
+   const page=await browser.newPage({viewport:{width:1600,height:900}});
+   await page.route(/\/js\/penxy\/battle\.js(\?|$)/,async route=>{const r=await route.fetch();await route.fulfill({response:r,body:(await r.text())+PULSO});});
+   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+   page.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load resource'))errors.push(m.text());});
+   await acelerarSelecao(page);
+   await page.goto(arena);
+   await concluirSelecao(page,{modo:'zeneerian',personagem:TIME,iniciar:false});
+   await page.getByRole('button',{name:'Enfrentar Zeneerian',exact:true}).click();
+   await page.waitForFunction(()=>window.GoghosBattle?.snapshot().phase==='active'&&!document.querySelector('#recarga.visivel'),null,{timeout:30000});
+   const pulsos=()=>page.evaluate(()=>GoghosBattle.snapshot().events.filter(e=>/Presença \(turno corrido/.test(e.text)).length);
+   await page.waitForFunction(()=>{const s=GoghosBattle.snapshot();if(s.phase!=='active'||s.busy||s.paused||s.blockedTurn)return false;
+    const c=s.cards.find(c=>c.id===s.order[s.cursor]);return c&&c.controller==='player';},null,{timeout:60000,polling:100});
+   const antes=await pulsos(),hp=await page.evaluate(()=>GoghosBattle.snapshot().cards.filter(c=>c.team==='blue').map(c=>c.hp));
+   // O azul da vez ataca Zeneerian (com esquiva, Parry ou acerto, a fila avança e vem o pulso).
+   await page.locator('[data-battle-card="red-0"] .card-hit').click({force:true});
+   const atk=page.locator('.tc-atk');
+   if(await atk.count())await atk.click();else await page.evaluate(()=>document.querySelector('#pass-turn').click());
+   const mana=page.getByRole('button',{name:/^1 mana/});if(await mana.count().catch(()=>0))await mana.click().catch(()=>{});
+   await page.waitForFunction(n=>GoghosBattle.snapshot().events.filter(e=>/Presença \(turno corrido/.test(e.text)).length>n,antes,{timeout:20000});
+   const depois=await page.evaluate(()=>GoghosBattle.snapshot().cards.filter(c=>c.team==='blue').map(c=>c.hp));
+   const perda=hp.map((v,i)=>v-depois[i]);
+   assert(perda.every(x=>x===perda[0])&&[100,115].includes(perda[0]),'os cinco perdem 100 (ou 115 no crítico) na vez de um azul: '+perda);
+   assert.equal(await page.locator('#card-info').count(),0,'v0.99.3: clicar na carta não abre a caixa de descrição');
+   await page.waitForFunction(()=>/Presença · turno corrido/.test(document.querySelector('#battle-message')?.textContent||''),null,{timeout:15000});
+   await page.waitForTimeout(900);
+   if(shots)await page.screenshot({path:shots+'/desafio-presenca.png'});
+   assert((await page.evaluate(()=>GoghosBattle.snapshot().cards.find(c=>c.team==='red').hp))>0,'Zeneerian segue em campo');
+   // A vez de Zeneerian chega e passa sozinha, com outro pulso.
+   await page.waitForFunction(()=>GoghosBattle.snapshot().events.some(e=>/Zeneerian não precisa da vez/.test(e.text)),null,{timeout:60000,polling:200});
+   assert((await pulsos())>=antes+2,'mais um pulso na vez dele');
+   assert.deepEqual(errors,[]);await page.close();
+   console.log('ok   Presença a cada turno corrido: os cinco perdem 100 na vez de um azul, com a onda na tela, e a vez de Zeneerian passa sozinha');
+  }
   // 3) ?desafio=zeneerian abre a seleção do desafio sem a tela de modos.
   {
    const {page,errors}=await newPage(browser);
@@ -129,6 +167,6 @@ async function newPage(browser,curto=false){
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   ?desafio=zeneerian abre direto a seleção do desafio');
   }
-  console.log('PASS desafio Zeneerian: botão temporário, 5 escolhas, carta do chefe e batalha 5 contra 1.');
+  console.log('PASS desafio Zeneerian: botão temporário, 5 escolhas, carta do chefe, batalha 5 contra 1 e Presença a cada turno corrido.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

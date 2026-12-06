@@ -92,11 +92,11 @@ async function summon(page,name){
    await page.waitForFunction(()=>window.CHAMADAS.some(c=>c.tag==='zeneerian.aura'&&c.id==='blue-4'),null,{timeout:5000});
    const z=(await snap(page)).cards.find(c=>c.id==='blue-4');
    assert.deepEqual([z.name,z.maxHp,z.atk,z.speed,z.controller],['Zeneerian',999,100,7,'bot'],'números da carta impressa');
-   // Presença: na vez do Zeneerian (bot), o golpe atinge os 4 oponentes de uma vez.
+   // Presença (v0.99.3): a cada turno corrido, sem esperar a vez dele, o pulso atinge os 4 oponentes de uma vez.
    assert(await passUntil(page,()=>window.CHAMADAS.some(c=>c.tag==='zeneerian.presenca')),'Zeneerian usa a Presença');
    const pres=(await calls(page,'zeneerian.presenca'))[0];
    assert.equal(pres.id,'blue-4');assert.deepEqual([...pres.alvos].sort(),['red-0','red-1','red-2','red-3'],'todos os oponentes vivos');
-   await page.waitForFunction(()=>GoghosBattle.snapshot().events.some(e=>/Zeneerian · Presença →/.test(e.text)),null,{timeout:20000});
+   await page.waitForFunction(()=>GoghosBattle.snapshot().events.some(e=>/Zeneerian · Presença \(turno corrido(, crítico)?\) →/.test(e.text)),null,{timeout:20000});
    if(shots)await page.screenshot({path:shots+'/deuses-presenca.png'});
    assert.deepEqual(errors,[],'sem erros no console (Zeneerian)');
    await page.close();

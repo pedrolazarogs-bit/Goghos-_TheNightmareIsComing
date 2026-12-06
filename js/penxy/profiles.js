@@ -4,7 +4,7 @@
 const rows=[
  ['Mike','Retaguarda','Destroyer','rearguard','Anula o dano dos ataques de Assassin.'],
  ['Unicorn','Estrela Celeste','Suporte','celestial','Uma vez por rodada, fortalece outro aliado até o fim da rodada: +90 PV atuais e máximos, +35 de dano e +1 VEL, até 9.'],
- ['Zeneerian',"I'm God",'Assassin','immune','Deus primordial: só entra na batalha quando um jogador junta os 3 Fragmentos Primordiais. Presença: o ataque atinge todos os oponentes de uma vez, sem esquiva e sem Parry. Ignora os efeitos das habilidades de outros personagens.'],
+ ['Zeneerian',"I'm God",'Assassin','immune','Deus primordial: só entra na batalha quando um jogador junta os 3 Fragmentos Primordiais. Presença: o ataque é a própria habilidade e não depende da vez dele. A cada turno corrido, todos os oponentes sofrem 100 de dano, sem esquiva e sem Parry. Tributos: Parry (escudo 5.5: de 1 a 5 no d6, bloqueia o ataque), esquiva de Assassin e ataque crítico (1 ou 2 no d6: +15 em cada oponente). Ignora os efeitos das habilidades de outros personagens.'],
  ['Sheriff · roxo','Na Mira','Destroyer','aim','Entra em campo camuflado. Só atacantes com velocidade igual ou menor que a dele conseguem mirá-lo. Zeneerian ignora a camuflagem.','Striker'],
  ['Vaglar · preto','Escrita Mortal','Mago','book','Ao entrar em campo, marca um rival aleatório. Na sua vez, executa o alvo marcado e marca outro para a próxima vez. Se receber dois ataques consecutivos, o livro elimina Vaglar.','Vaglar'],
  ['Linx','Afiação 5','Fighter','sharpen','As garras causam 45% da vida máxima do alvo.','Linix'],

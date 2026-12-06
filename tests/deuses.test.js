@@ -59,22 +59,33 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
  assert(s.draws.slice(before).every(d=>d.type==='apoio'));
  assert.equal(s.fragments.blue+s.fragments.red+s.fragments.void,0);
  // 3) Presença: 100 (ataque impresso) em todos os oponentes, sem esquiva, sem Parry, sem redução de dano, sem proteção nem Retaguarda.
+ // v0.99.3: pela regra do autor, a Presença não depende da vez do Zeneerian: atinge a cada turno corrido, e na vez dele não há
+ // ataque (a vez passa sozinha). Com 1 ou 2 no d6, o ataque crítico soma +15 em cada oponente.
  for(const c of s.cards)if(c.team==='red'){c.maxHp=c.hp=2000;c.status=[];}
  by(s,'red-0').link=null;
  assert(until(s,()=>M.current(s).id==='blue-4'),'vez do Zeneerian');
+ assert(M.automaticTurn(s),'a vez dele passa sozinha');
+ assert.equal(M.attack(s,'blue-4','red-2',clock++,'bot'),null,'sem ataque na vez dele');
  const hp=Object.fromEntries(s.cards.filter(c=>c.team==='red').map(c=>[c.id,c.hp]));
- const res=M.resolveHits(s,()=>M.attack(s,'blue-4','red-2',clock++,'bot'));
- assert(res.result.presence,'ataque em área');
+ const random=Math.random;Math.random=()=>0.55;   // d6 = 4: sem crítico
+ let res;try{res=M.resolveHits(s,()=>M.pass(s,clock++));}finally{Math.random=random;}
+ assert(res.result,'a vez passa');assert.equal(res.presence.length,1,'um pulso');
  for(const id of Object.keys(hp))assert.equal(by(s,id).hp,hp[id]-100,'100 em '+by(s,id).name);
  assert.equal(res.defenses.length,0,'sem esquiva nem Parry');
  assert(res.hits.every(h=>h.presence));
- assert(s.events.some(e=>/Zeneerian · Presença →/.test(e.text)));
+ assert(s.events.some(e=>/Zeneerian · Presença \(turno corrido\) →/.test(e.text)));
+ // O pulso vem em qualquer vez, não só na dele.
+ assert.notEqual(M.current(s).id,'blue-4');
+ const hp2=Object.fromEntries(s.cards.filter(c=>c.team==='red').map(c=>[c.id,c.hp]));
+ Math.random=()=>0.01;   // d6 = 1: ataque crítico
+ try{res=M.resolveHits(s,()=>M.pass(s,clock++));}finally{Math.random=random;}
+ assert.equal(res.presence.length,1);assert.deepEqual(res.presence[0].critical,{dado:1,bonus:15});
+ for(const id of Object.keys(hp2))assert.equal(by(s,id).hp,hp2[id]-115,'115 no crítico em '+by(s,id).name);
  // 4) O deus continua na equipe na rodada seguinte, restaurado.
  for(const c of s.cards)if(c.team==='red')c.hp=1;
  by(s,'blue-4').hp=500;
- assert(until(s,()=>M.current(s).id==='blue-4'));
- M.attack(s,'blue-4','red-0',clock++,'bot');
- assert.equal(s.phase,'round-end');assert.equal(s.roundWinner,'blue');
+ pass(s);
+ assert.equal(s.phase,'round-end','o pulso seguinte encerra a rodada');assert.equal(s.roundWinner,'blue');
  M.continueRound(s,clock++);
  assert.equal(by(s,'blue-4').hp,999,'deus restaurado na rodada nova');
  // 5) Se o deus cair, os 3 fragmentos voltam ao monte e ele sai da equipe na rodada seguinte.
@@ -132,7 +143,7 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
 {
  const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
  const html=fs.readFileSync(path.join(root,'arena-batalha.html'),'utf8');
- for(const f of ['zeneerian-efeitos.js?v=0.88.0','zedia-efeitos.js?v=0.88.0','js/penxy/battle.js?v=0.99.2','interface.js?v=0.99.2','penxy-hud.css?v=0.99.2','arena-perspectiva.css?v=0.88.0'])assert(html.includes(f),f);
+ for(const f of ['zeneerian-efeitos.js?v=0.88.0','zedia-efeitos.js?v=0.88.0','js/penxy/battle.js?v=0.99.3','interface.js?v=0.99.3','penxy-hud.css?v=0.99.3','arena-perspectiva.css?v=0.88.0'])assert(html.includes(f),f);
  assert(html.indexOf('zedia-efeitos.js')<html.indexOf('interface.js'),'efeitos antes da interface');
  const css=fs.readFileSync(path.join(root,'css/arena-perspectiva.css'),'utf8');
  for(const t of ['blue','red'])assert(css.includes('.team.'+t+' .combat-card[data-depth="4"]'),'5ª posição da fila '+t);

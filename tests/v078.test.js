@@ -34,5 +34,6 @@ const art=vm.runInNewContext('ArenaArt',context);
 {const s=battle(['Linix','Elish','Rayvilin','Zuri'],['Petra','Cavaleiro','DD-X','Barn']);
  assert.match(art.card(by(s,'Linix'),true),/class="printed-attack">45%</);assert.match(art.card(by(s,'Elish'),true),/class="printed-attack">100</);assert.match(art.card(by(s,'Rayvilin'),true),/class="printed-attack">110</);}
 assert.match(deck('Linix').description,/45%/);assert.match(deck('Rayvilin').description,/Oxtail \(110\)/);assert.match(deck('Fonior').description,/\+5 ATQ por alma/);
-assert(fs.readFileSync(path.join(__dirname,'../js/penxy/interface.js'),'utf8').includes("'Tributo · Fúria: ao atacar, rola um d6; com '"));
+// v0.99.3: a caixa de descrição da carta (onde ficava "Tributo · Fúria") saiu do jogo; o aviso do golpe continua mostrando a Fúria.
+assert(fs.readFileSync(path.join(__dirname,'../js/penxy/interface.js'),'utf8').includes("(result.fury?.bonus?'Fúria (+'+result.fury.bonus+') · ':'')"));
 console.log('PASS v0.78.0: Tributo dos Destroyers (+15 com 1 ou 2, ~1/3 dos ataques), Linix 45%, Elish 100 (ataque e cura), Fonior +5 por alma, Rayvilin 110, cartas e textos atualizados.');

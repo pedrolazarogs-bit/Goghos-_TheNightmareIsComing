@@ -1,3 +1,52 @@
+# v0.99.3
+
+- `node tests/desafio.test.js` (atualizado):
+  - **Presença a cada turno corrido:** em 12 passagens de vez seguidas, de azuis e de Zeneerian, cada uma traz exatamente um pulso. Os cinco azuis perdem 100 com 4 no d6 e 115 com 1 ou 2 (ataque crítico), e Zeneerian não perde nada. O registro mostra "ataque crítico, +15 em cada oponente".
+  - **A vez dele passa sozinha:** `automaticTurn` vale na vez de Zeneerian, `attack` recusa o ataque dele, a passagem traz o pulso de 100, a fila segue, o registro diz "Zeneerian não precisa da vez" e a IA escolhe passar.
+  - **Parry (escudo 5.5):** Chama, que é Maga e ignora esquiva, é bloqueada com 5 no d6 e acerta com 6.
+  - **Esquiva:** Sam (VEL 3) é esquivado com 4 no d6. Com 5 e 6, não há esquiva nem Parry, e o golpe acerta.
+  - **Destroyer:** Petra (VEL 7) não é esquivada nem bloqueada e tira pelo menos 300.
+  - **Fora do desafio:** com Zeneerian invocado no 4 contra 4, os quatro rivais perdem 100 na passagem de vez seguinte.
+  - **Textos:** a descrição da carta, a carta do chefe na seleção e a onda da Presença na arena a cada pulso.
+  - Os azuis entram com 5000 PV na série com a IA, para todos chegarem à própria vez.
+- `node tests/deuses.test.js` (atualizado): com Zeneerian invocado, a vez dele passa sozinha e não tem ataque. O pulso de 100 vem na vez de qualquer um, o de 115 sai com 1 no d6 (`critical` igual a `{dado:1,bonus:15}`), e o pulso seguinte encerra a rodada.
+- `node tests/sheriff.test.js` (atualizado): o Duelista do Sheriff não reage à Presença; o pulso faz 100 ou 115.
+- `node tests/arena_opening_passives.test.js` (atualizado): Zeneerian só entra ali para as marcas de entrada pularem o deus. Agora ele fica atordoado, para os pulsos não se misturarem com as marcas medidas.
+- `node tests/sem_caixa_carta.test.js` (novo, na cadeia do `npm test`):
+  - a página, o JS da arena e os dois CSS não têm mais `#card-info`, `#close-info`, `drawInfo`, `inform(`, `closeInfo` nem `inspectedId`;
+  - o painel do jogador não tem mais o botão Detalhes;
+  - o clique na carta continua selecionando e mirando;
+  - o menu de habilidade não abre sem ações, e o CardTouch não abre a janela de detalhes dele;
+  - os estilos dos outros painéis (apoio, dicas e janelas de aviso) continuam.
+- **Atualizados** porque liam os textos da caixa: `tributo_suporte`, `v078` e `apoios_ativos`.
+- Chaves e título v0.99.3 em `deuses`, `v081`, `monte`, `v082`, `estatisticas`, `modos`, `v086`, `selecao_tela`, `apoios_ativos`, `painel_jogador` e `eletric`.
+- **Navegador:**
+  - `check-desafio`, parte nova: na batalha, quem joga ataca com o azul da vez. O registro mostra "Presença (turno corrido", os cinco azuis perdem o mesmo valor (100 ou 115), a mensagem "Presença · turno corrido" aparece com a onda e não há caixa ao clicar. Depois, a vez de Zeneerian passa sozinha, e há pelo menos dois pulsos a mais.
+  - `check-penxy`, `check-eletric` e `check-apoios-ativos` conferem que a caixa não existe mais. O Eletric continua carregando a ficha ilustrada, e o selo do apoio continua na carta.
+  - `check-deuses` agora procura o registro novo, "Zeneerian · Presença (turno corrido) →".
+  - `check-penxy`:
+    - o golpe do Penxy no alvo da mente agora é conferido pelo registro (vida máxima menos o golpe). O 520 fixo era de quando outro personagem ocupava red-0 na partida fixa;
+    - a espera por `busy` passou a 60 s, porque Zeneerian entra nas partidas fixas e o pulso se soma aos turnos dos bots.
+- **Testes de unidade:** 41 dos 46 da cadeia passam. Falham só os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
+- **Balanço com a regra nova:** o desafio ficou praticamente impossível.
+  - Com a IA nos dois lados, Zeneerian venceu as 20 séries (na v0.99.2, os azuis venciam 14).
+  - Com equipes escolhidas, também 0 de 6 para cada uma: Petra, P.ULLYS, Mike, Unicorn e Elish; Z-Zus, Eletric, Petra, Fonior e Cavaleiro; Penxy, Nully, Petra, Eletric e Zuri.
+  - O máximo de dano em Zeneerian antes de os cinco caírem foi 300 de 999, entre 4 e 11 turnos.
+  - O equilíbrio fica para o autor decidir.
+- **Bateria do navegador no repositório** (começou antes das correções de `check-deuses` e `check-penxy` e da retirada do botão Detalhes):
+  - passaram `check-desafio`, `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-modos` (com a correção das setas da v0.99.2), `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-apoios-ativos` e `check-eletric`;
+  - `check-deuses` falhou só porque procurava o texto antigo do registro. Corrigido;
+  - `check-penxy` falhou no 520 fixo. Corrigido;
+  - `check-dois-jogadores` falhou nas linhas 84 e 31, a mesma oscilação da v0.99.1 e da v0.99.2: o menu de toque não apareceu, e o botão de passar fica escondido na arena compacta.
+- **Pacote `downloads/arena-original-v0.99.3.zip`**, extraído e servido como `batalha.html`:
+  - passaram 14 das 15: `check-desafio`, `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-modos`, `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-dois-jogadores`, `check-deuses`, `check-apoios-ativos` e `check-eletric`;
+  - `check-penxy` passou do ponto corrigido e esgotou os 30 s de espera depois do golpe do Nully. Com 60 s, voltou a parar antes, no menu de toque (`.tc-ability`) depois do clique na carta. É a falha registrada desde versões anteriores, que oscila: nas duas baterias ele tinha passado desse ponto. No mesmo cenário, a v0.99.2 também fica uns 18 s ocupada esperando os bots, e a v0.99.3 fica entre 18 e 32 s, sem travar.
+- **Conferido no navegador:**
+  - a onda da Presença cobre os cinco azuis com "Presença · turno corrido · −100 em cada oponente";
+  - o clique num inimigo mostra só a mira, e o clique num aliado não abre nada;
+  - o painel do jogador ficou sem o botão Detalhes;
+  - não houve erros no console.
+
 # v0.99.2
 
 - `node tests/desafio.test.js` (novo, na cadeia do `npm test`):
@@ -35,9 +84,10 @@
   - Chaves e título v0.99.2 em `deuses`, `v081`, `monte`, `v082`, `estatisticas`, `modos`, `v086`, `selecao_tela`, `apoios_ativos`, `painel_jogador` e `eletric`.
 - **Testes de unidade:** todos da cadeia passam, menos os 5 que já falhavam antes: `battle_lab`, `live_card_values`, `penxy_arena`, `profile_skills` e `supports`.
 - **Balanço com a IA nos dois lados:** em 20 séries, os cinco azuis venceram 14 e Zeneerian, 6.
-- **No repositório,** a bateria do navegador está em andamento:
-  - passaram `check-desafio`, `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-painel-jogador` e `check-estatisticas`;
-  - `check-modos` falhou: com o botão novo, as setas também passavam pelo desafio e a volta não ficava nos três painéis. Corrigido: esquerda e direita ficam nos painéis, e a seta para baixo vai ao desafio.
+- **No repositório,** na bateria do navegador:
+  - passaram `check-desafio`, `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-deuses` e `check-apoios-ativos`;
+  - `check-modos` falhou: com o botão novo, as setas também passavam pelo desafio e a volta não ficava nos três painéis. Corrigido no mesmo commit: esquerda e direita ficam nos painéis, e a seta para baixo vai ao desafio (a bateria tinha começado antes da correção; o resultado com ela está na v0.99.3, onde passou);
+  - `check-dois-jogadores` falhou na batalha, nas linhas 84 e 31 do teste: o botão ATACAR saiu da página no clique. É a mesma oscilação registrada na v0.99.1, fora do desafio.
 
 # v0.99.1
 
