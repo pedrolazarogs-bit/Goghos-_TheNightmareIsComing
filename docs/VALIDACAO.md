@@ -1,3 +1,24 @@
+# v0.99.4
+
+- `node tests/desafio.test.js` (atualizado):
+  - **Regra da série:** `CHALLENGES.zeneerian.wins` vale `{blue:1,red:3}` na batalha e na seleção. `winsNeeded` dá 1 para os azuis e 3 para Zeneerian no desafio, e 3 para cada lado fora dele (sem `challengeBoss`). O registro começa com "Série iniciada: os azuis vencem com 1 vitória e Zeneerian precisa de 3. Zeneerian não recupera vida entre as rodadas."
+  - **Derrota dos azuis:** com Zeneerian em 640 PV, os cinco caem com a Presença e ele pontua sem fechar a série. Na rodada 2, ele continua com 640/999, os cinco voltam com vida cheia, e o registro avisa isso. Ele faz 2 a 0 com 410 PV, guardados de novo, e fecha a série na 3ª vitória (3 a 0).
+  - **Vitória dos azuis:** depois de uma derrota, Zeneerian começa a rodada com 30 PV, e um golpe da Petra fecha a série em 1 a 1, a favor dos azuis.
+  - **Empate:** ninguém pontua, e Zeneerian volta com 1 PV.
+  - **Série inteira com a IA:** em toda troca de rodada, Zeneerian volta com a vida que tinha. A série acaba com 1 vitória azul ou 3 vermelhas.
+  - **Textos:** os marcadores por equipe, "VOCÊ: 1 / ZENEERIAN: 3" no placar, o aviso da troca de rodada, o fim da série, a linha da carta do chefe na seleção, a dica do carregamento e o CSS do placar e da carta.
+- `node scripts/check-desafio-browser.js` (atualizado):
+  - **1 vitória basta:** 1 marcador azul e 3 vermelhos, o placar com "VOCÊ: 1 / ZENEERIAN: 3", e a série acaba na 1ª rodada com 1 a 0 e VITÓRIA;
+  - **parte nova:** os cinco entram com 1 PV e Zeneerian com 700. Ele pontua sem fechar a série, a troca de rodada diz "Os cinco voltam com vida cheia; Zeneerian continua com 700 PV. Zeneerian: 1 de 3 vitórias.", e na rodada 2 ele está com 700/999 (a carta mostra 700), os cinco com vida cheia e 1 marcador vermelho aceso.
+- Chaves v0.99.4 de `battle.js`, `interface.js`, `tela.js`, `modelo.js`, `recarregamento.js`, `penxy-hud.css` e `selecao.css`, e título v0.99.4, nos testes que as conferem.
+- **Testes de unidade:** 40 dos 46 passam.
+  - Falham os 5 que já falhavam antes.
+  - Falhou também `dois_jogadores`: a série inteira entre bots no 4 contra 4 às vezes não acaba dentro do limite do teste. É uma oscilação antiga, sem relação com o desafio. Em 12 execuções, falhou 2 vezes nesta versão, 2 na v0.99.3 e 1 na v0.99.2.
+- **Pacote `downloads/arena-original-v0.99.4.zip`**, servido como `batalha.html`:
+  - passaram 14 das 15: `check-desafio`, `check-selecao-tela`, `check-selecao`, `check-ordem-selecao`, `check-sem-banimentos`, `check-modos`, `check-painel-jogador`, `check-estatisticas`, `check-rodadas`, `check-monte`, `check-dois-jogadores`, `check-deuses`, `check-apoios-ativos` e `check-eletric`;
+  - `check-penxy` parou no menu de toque (linha 59), a falha antiga registrada na v0.99.3.
+- **Balanço com a regra nova (IA nos dois lados, 20 séries):** Zeneerian venceu todas por 3 a 0. A vida final dele foi de 249 a 999, em média uns 720.
+
 # v0.99.3
 
 - `node tests/desafio.test.js` (atualizado):

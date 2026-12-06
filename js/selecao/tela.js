@@ -245,12 +245,14 @@ function open(options){
  const row=team=>'<div class="sel-row '+team+'" role="group" aria-label="'+(team==='red'?'Equipe vermelha':'Equipe azul')+'">'+rowSeats(team).map((id,i)=>slot(id,false,V_POS[team][i],i+1)).join('')+'</div>';
  // Carta de Zeneerian no lado vermelho durante o desafio, com os números da carta (os mesmos da batalha).
  const bossCard=()=>{
-  const name=S.CHALLENGES.zeneerian.boss,c=deck.find(x=>x.name===name);
+  const name=S.CHALLENGES.zeneerian.boss,wins=S.CHALLENGES.zeneerian.wins,c=deck.find(x=>x.name===name);
   if(!c)return '';
-  return '<div class="sel-chefe" aria-label="'+esc(name+', chefe do desafio: '+c.maxHp+' PV, ataque '+attackText(c)+' em todos os oponentes a cada turno corrido, velocidade '+c.speed+'; tributos de Parry, esquiva e ataque crítico')+'">'+
+  return '<div class="sel-chefe" aria-label="'+esc(name+', chefe do desafio: '+c.maxHp+' PV, ataque '+attackText(c)+' em todos os oponentes a cada turno corrido, velocidade '+c.speed+'; tributos de Parry, esquiva e ataque crítico. Vença '+wins.blue+' rodada e o desafio acaba; '+name+' precisa de '+wins.red+' e não recupera vida entre as rodadas')+'">'+
    '<span class="sel-chefe-aura" aria-hidden="true"></span><img class="sel-chefe-carta" src="'+esc(c.image||c.portrait||c.face)+'" alt="" draggable="false">'+
    '<span class="sel-chefe-tag">CHEFE</span><p class="sel-chefe-texto"><b>'+esc((c.attackName||'Presence')+' · '+attackText(c)+' em todos a cada turno')+'</b>'+
-   'Não precisa da vez: a cada turno corrido, atinge os 5, sem esquiva e sem Parry. Tributos: Parry, esquiva e ataque crítico.</p></div>';
+   'Não precisa da vez: a cada turno corrido, atinge os 5, sem esquiva e sem Parry. Tributos: Parry, esquiva e ataque crítico.'+
+   // v0.99.4: a regra da série no desafio.
+   '<span class="sel-chefe-regra">Vença '+wins.blue+' rodada e o desafio acaba. Ele precisa de '+wins.red+' e não recupera vida.</span></p></div>';
  };
  const bubble=team=>'<div class="sel-bubble '+team+'" aria-hidden="true"><b class="sel-speaker"></b><p></p></div>';
  screen.innerHTML='<div class="sel-fundo" aria-hidden="true"><img class="sel-ceu" src="assets/cenarios-v066/ceu.webp" alt="" draggable="false">'+

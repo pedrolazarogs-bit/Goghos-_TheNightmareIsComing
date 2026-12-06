@@ -227,7 +227,9 @@ function swapForm(c){
  if(incoming){for(const k of FORM_KEYS){if(incoming[k]===undefined)delete c[k];else c[k]=incoming[k];}c.reserveForm=leaving;}
  c.secondForm=!c.secondForm;
 }
-function setupRound(s,now){
+function setupRound(s,now,nextRound=false){
+ // v0.99.4: no desafio, a vida do chefe passa de uma rodada para a outra (pelo menos 1 PV, se ele caiu num empate).
+ const kept=nextRound&&CHALLENGES[s.desafio]?.keepBossHp?challengeBoss(s)?.hp:undefined;
  s.classTributeTurns=0;
  s.celestialUsed=[];
  s.zuriUsed=[];
@@ -235,6 +237,7 @@ function setupRound(s,now){
  s.cards=['blue','red'].flatMap(team=>s.lineups[team].map((art,i)=>makeCard(s,team,i,art)));
  // O deus invocado continua na equipe nas rodadas seguintes (restaurado como os outros) até cair.
  if(s.god)s.cards.push(makeCard(s,s.god.team,4,s.god.art));
+ if(kept!==undefined){const boss=challengeBoss(s);if(boss)boss.hp=Math.max(1,Math.min(boss.maxHp,kept));}
  s.openingMarks=s.cards.filter(c=>['hunt','stone','book'].includes(c.skill)).map(c=>assignMark(s,c,now)).filter(Boolean);
  sortQueue(s);s.lastStrike=[];s.blockedTurn='';s.draw=false;
  s.speedActed=[];s.speedCycle=1;s.turnNumber++;s.cursor=0;s.last=null;s.roundWinner=null;s.phase='active';s.paused=false;s.revision++;
@@ -283,7 +286,12 @@ function startingSupports(s,apoios,now){
 // v0.99.2 · Desafio Zeneerian (modo temporário): quem joga escolhe 5 personagens e controla os 5 na equipe azul; a equipe
 // vermelha é só Zeneerian, com os valores da carta do autor (999 PV, Presence 100 em todos os oponentes, VEL 7). Sem
 // Fragmentos Primordiais no monte: nenhum deus é invocado durante o desafio.
-const CHALLENGES=Object.freeze({zeneerian:Object.freeze({boss:GODS.zeneerian,size:5})});
+// v0.99.4 · Regra do autor para o desafio: quem joga fecha a série com 1 vitória sobre Zeneerian, e ele precisa de 3.
+// Zeneerian não recupera vida na troca de rodada: volta com a vida com que terminou a rodada anterior.
+const CHALLENGES=Object.freeze({zeneerian:Object.freeze({boss:GODS.zeneerian,size:5,wins:Object.freeze({blue:1,red:3}),keepBossHp:true})});
+const SERIES_WINS=3;
+function winsNeeded(s,team){return CHALLENGES[s?.desafio]?.wins?.[team]??SERIES_WINS;}
+function challengeBoss(s){const c=CHALLENGES[s?.desafio];return c?s.cards.find(x=>x.team==='red'&&x.art===c.boss)||null:null;}
 function challengeLineups(choice){
  const c=CHALLENGES[choice.desafio];
  if(!c||!(c.boss>=0))return null;
@@ -327,7 +335,7 @@ function start(s,now,choice){
  else s.humans=s.playerId?[s.playerId]:[];
  s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);beginTurn(s,now);
  if(s.draft?.bans?.length)record(s,'seleção','Banidos: '+s.draft.bans.map(b=>b.name).join(', ')+'.',now);
- record(s,'início','Série iniciada: vence quem alcançar 3 pontos.'+(challenge?' Desafio: '+s.lineups.blue.map(i=>deck[i].name).join(', ')+' contra '+deck[lineups.red[0]].name+'.':s.humans.length>1?' Dois jogadores: '+s.humans.map((id,i)=>'Jogador '+(i+1)+' com '+byId(s,id).name).join(' e ')+'.':''),now);
+ record(s,'início',(challenge?'Série iniciada: os azuis vencem com '+winsNeeded(s,'blue')+' vitória e '+deck[lineups.red[0]].name+' precisa de '+winsNeeded(s,'red')+'. '+deck[lineups.red[0]].name+' não recupera vida entre as rodadas.':'Série iniciada: vence quem alcançar '+SERIES_WINS+' pontos.')+(challenge?' Desafio: '+s.lineups.blue.map(i=>deck[i].name).join(', ')+' contra '+deck[lineups.red[0]].name+'.':s.humans.length>1?' Dois jogadores: '+s.humans.map((id,i)=>'Jogador '+(i+1)+' com '+byId(s,id).name).join(' e ')+'.':''),now);
  if(drafted)startingSupports(s,choice.apoios,now);
  return true;
 }
@@ -430,7 +438,7 @@ function settleRound(s,now){
  if(s.haunt)leaveHaunt(s,now);
  if(s.draw){record(s,'empate','Rodada empatada.',now);return true;}
  const team=s.roundWinner;s.score[team]++;record(s,'ponto','Ponto para '+team+'.',now);
- if(s.score[team]===3){s.winner=team;s.endedAt=now;s.phase='finished';record(s,'fim','Série encerrada.',now);}
+ if(s.score[team]>=winsNeeded(s,team)){s.winner=team;s.endedAt=now;s.phase='finished';record(s,'fim','Série encerrada.',now);}
  return true;
 }
 function survivesFatal(s,c){
@@ -890,10 +898,16 @@ function activateSupport(s,i,id,now){
  }
  return result;
 }
-function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s,now);beginTurn(s,now);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
+function continueRound(s,now){
+ if(s.phase!=='round-end')return false;
+ s.round++;setupRound(s,now,true);beginTurn(s,now);
+ const boss=challengeBoss(s);
+ record(s,'rodada','Rodada '+s.round+' iniciada. '+(boss?'Os azuis voltam restaurados; '+boss.name+' continua com '+boss.hp+'/'+boss.maxHp+' PV (não recupera vida entre as rodadas).':'Equipes restauradas.'),now);
+ return true;
+}
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,GODS,FRAGMENTS,CHALLENGES,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,winsNeeded,challengeBoss,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportReason,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

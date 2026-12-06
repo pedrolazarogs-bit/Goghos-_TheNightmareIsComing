@@ -14,6 +14,9 @@ const TIPS=[
  ['Mike é ótimo counter de ASSASSIN.','Mike'],
  ['Cavaleiro bloqueia 70% do dano dos ataques.','Cavaleiro'],
  ['Zeneerian ignora as habilidades dos outros personagens.','Zeneerian'],
+ // v0.99.4: Zeneerian só entra na lista de nomes no desafio, então esta dica aparece só lá.
+ ['No desafio, vença Zeneerian 1 vez e acabou; ele precisa de 3 e não recupera vida entre as rodadas.','Zeneerian'],
+ ['A cada turno corrido, a Presença de Zeneerian tira 100 de cada um dos cinco.','Zeneerian'],
  ['Sarck elimina quem o atacar sem conseguir derrubá-lo.','Sarck'],
  ['Z-Zus recebe o dano no lugar do aliado que ele protege.','Z-Zus'],
  ['Eletric eletrocuta todos os oponentes em um só golpe: 200 de dano em cada um.','Eletric'],

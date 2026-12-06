@@ -1,10 +1,12 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v0.99.3 — Zeneerian pela carta: Presença a cada turno corrido e os 3 tributos**
+**v0.99.4 — Desafio: uma vitória basta contra Zeneerian**
+
+**Desafio: uma vitória basta.** No desafio contra Zeneerian, vencer uma rodada já encerra a série a seu favor; Zeneerian precisa vencer 3. E ele não recupera vida na troca de rodada: começa a rodada seguinte com a vida com que terminou a anterior, enquanto os seus cinco voltam com vida cheia. O placar mostra "VOCÊ: 1 / ZENEERIAN: 3", com um marcador azul e três vermelhos.
 
 **Zeneerian pela carta.** A Presença de Zeneerian é o próprio ataque e não espera a vez dele: a cada turno corrido (cada vez que a vez passa de um personagem para outro), todos os oponentes vivos sofrem 100 de dano, sem esquiva e sem Parry. A vez dele passa sozinha. Os três tributos da carta agora funcionam: ataque crítico (1 ou 2 no d6: +15 em cada oponente), Parry (o escudo 5.5: de 1 a 5 no d6, bloqueia o ataque, menos de Destroyer) e esquiva de Assassin contra quem é mais lento. A caixa com a ficha que abria ao clicar numa carta saiu do jogo, junto com o botão Detalhes do painel; clicar continua escolhendo o alvo.
 
-**Desafio: Zeneerian (modo temporário).** Na tela de modos, embaixo dos três painéis, clique em **Desafio: Zeneerian**. Escolha 5 personagens, um de cada vez, e enfrente Zeneerian sozinho do outro lado. Você controla os cinco, e o painel passa para cada um na vez dele. Zeneerian entra com os valores da carta do autor: 999 PV, Presence 100 (a cada turno corrido, atinge os cinco) e VEL 7, com Parry, esquiva e ataque crítico. No desafio não há banimentos, bots, apoio inicial nem Fragmentos Primordiais. Quem vencer 3 rodadas primeiro leva a série. Também dá para abrir direto com `?desafio=zeneerian` no endereço.
+**Desafio: Zeneerian (modo temporário).** Na tela de modos, embaixo dos três painéis, clique em **Desafio: Zeneerian**. Escolha 5 personagens, um de cada vez, e enfrente Zeneerian sozinho do outro lado. Você controla os cinco, e o painel passa para cada um na vez dele. Zeneerian entra com os valores da carta do autor: 999 PV, Presence 100 (a cada turno corrido, atinge os cinco) e VEL 7, com Parry, esquiva e ataque crítico. No desafio não há banimentos, bots, apoio inicial nem Fragmentos Primordiais. Uma vitória sobre Zeneerian encerra a série; ele precisa de 3 e não recupera vida entre as rodadas. Também dá para abrir direto com `?desafio=zeneerian` no endereço.
 
 **Personagens de perto nas vagas.** As vagas e os Líderes agora mostram as artes inteiras de perto, como num retrato: a cabeça e os ombros grandes, com o resto da arte passando da moldura. Antes a figura toda cabia na vaga e ficava pequena, principalmente em quem foi desenhado de corpo inteiro, como Vaglar, Stally, Rayyb e Endrik. Todas as cabeças têm o mesmo tamanho. Onde a arte foi cortada reta, ela some aos poucos em vez de mostrar a linha.
 
@@ -112,7 +114,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. Na sua vez, clique na estrela **Assombração** e escolha um rival. Os dois alternam ataques dentro da mente até a eliminação de um deles ou até Penxy usar **Sair da mente**. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.99.3.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.99.4.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

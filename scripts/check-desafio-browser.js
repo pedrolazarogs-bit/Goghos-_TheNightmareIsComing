@@ -6,7 +6,7 @@ const {executablePath,acelerarSelecao,concluirSelecao}=require('./lib/selecao');
 const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
 const shots=process.env.SHOT||'';
 const snap=page=>page.evaluate(()=>GoghosBattle.snapshot());
-// Na série do teste, Zeneerian começa cada rodada com 1 PV e os cinco azuis resistem: um golpe fecha a rodada.
+// Na série do teste, Zeneerian começa com 1 PV e os cinco azuis resistem: um golpe fecha a rodada (e, desde a v0.99.4, a série).
 const CURTO=`;(()=>{const m=window.GoghosBattleLab;const ajusta=s=>{if(!s.desafio)return;for(const c of s.cards){if(c.team==='red')c.hp=1;else c.maxHp=c.hp=5000;}};
  window.GoghosBattleLab={...m,start(s,now,choice){const r=m.start(s,now,choice);if(r)ajusta(s);return r;},continueRound(s,now){const r=m.continueRound(s,now);ajusta(s);return r;}};})();`;
 const TIME=['Mike','Sam','Petra','Chama','Endrik'];
@@ -97,8 +97,11 @@ async function newPage(browser,curto=false){
    assert(zen.width>230,'Zeneerian maior que a carta da frente comum: '+zen.width);assert(frente.width>0);
    assert.match(await page.locator('#fragment-tray b').first().textContent(),/^Linha inferior · 0\/5/);
    if(shots)await page.screenshot({path:shots+'/desafio-batalha.png'});
+   // v0.99.4: um marcador azul (basta 1 vitória) e três vermelhos (Zeneerian precisa de 3), e a regra no placar.
+   assert.deepEqual([await page.locator('#pips-blue i').count(),await page.locator('#pips-red i').count()],[1,3]);
+   assert.equal(await page.locator('.championship .clock small').innerText(),'VOCÊ: 1\nZENEERIAN: 3');
    const quem=new Set();
-   for(let rodada=0;rodada<3;rodada++){
+   for(let rodada=0;rodada<1;rodada++){
     const vez=await page.waitForFunction(()=>{const s=GoghosBattle.snapshot();if(s.phase!=='active'||s.busy||s.paused||s.blockedTurn)return false;
      const c=s.cards.find(c=>c.id===s.order[s.cursor]);return c&&c.controller==='player'?{id:c.id,name:c.name,player:s.playerId}:false;},null,{timeout:60000,polling:100}).then(h=>h.jsonValue());
     assert.equal(vez.player,vez.id,'o painel acompanha o personagem da vez');quem.add(vez.id);
@@ -112,12 +115,44 @@ async function newPage(browser,curto=false){
    }
    await page.locator('section.est[role="dialog"]').waitFor({timeout:60000});
    s=await snap(page);
-   assert.equal(s.phase,'finished');assert.equal(s.winner,'blue');assert.deepEqual(s.score,{blue:3,red:0});
+   assert.equal(s.phase,'finished');assert.equal(s.winner,'blue');assert.deepEqual(s.score,{blue:1,red:0},'1 vitória fecha o desafio');assert.equal(s.round,1);
    assert(s.events.some(e=>/Desafio: Mike, Sam, Petra, Chama, Endrik contra Zeneerian/.test(e.text)));
    assert.equal(await page.locator('.est-titulo').textContent(),'VITÓRIA');
    if(shots)await page.screenshot({path:shots+'/desafio-fim.png'});
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   5 escolhas sem apoio inicial; batalha 5 contra Zeneerian com o painel na carta da vez, até a vitória');
+   console.log('ok   5 escolhas sem apoio inicial; batalha 5 contra Zeneerian com o painel na carta da vez; 1 vitória fecha o desafio');
+  }
+  // 5) v0.99.4: Zeneerian vence a rodada (os cinco entram com 1 PV e ele com 700) e volta com os mesmos 700 PV; os azuis
+  //    voltam com vida cheia, o aviso da troca de rodada diz isso, e o 1º dos 3 marcadores vermelhos acende.
+  {
+   const VIRADA=`;(()=>{const m=window.GoghosBattleLab;
+    window.GoghosBattleLab={...m,start(s,now,choice){const r=m.start(s,now,choice);if(r&&s.desafio)for(const c of s.cards){if(c.team==='red')c.hp=700;else c.hp=1;}return r;}};})();`;
+   const page=await browser.newPage({viewport:{width:1600,height:900}});
+   await page.route(/\/js\/penxy\/battle\.js(\?|$)/,async route=>{const r=await route.fetch();await route.fulfill({response:r,body:(await r.text())+VIRADA});});
+   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+   page.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load resource'))errors.push(m.text());});
+   await acelerarSelecao(page);
+   await page.goto(arena);
+   await concluirSelecao(page,{modo:'zeneerian',personagem:TIME,iniciar:false});
+   await page.getByRole('button',{name:'Enfrentar Zeneerian',exact:true}).click();
+   await page.waitForFunction(()=>window.GoghosBattle?.snapshot().phase==='active'&&!document.querySelector('#recarga.visivel'),null,{timeout:30000});
+   // O 1º pulso derruba os cinco (1 PV): ponto para Zeneerian, sem fechar a série.
+   await page.waitForFunction(()=>GoghosBattle.snapshot().score.red===1,null,{timeout:60000,polling:100});
+   let s=await snap(page);assert.notEqual(s.phase,'finished','1 vitória de Zeneerian não fecha a série');assert.equal(s.winner,null);
+   await page.locator('#round-transition .rt-note').waitFor({timeout:20000});
+   assert.equal(await page.locator('#round-transition .rt-note').textContent(),'Os cinco voltam com vida cheia; Zeneerian continua com 700 PV. Zeneerian: 1 de 3 vitórias.');
+   if(shots)await page.screenshot({path:shots+'/desafio-troca-rodada.png'});
+   await page.waitForFunction(()=>{const s=GoghosBattle.snapshot();return s.round===2&&s.phase==='active';},null,{timeout:30000,polling:100});
+   s=await snap(page);
+   const zen=s.cards.find(c=>c.team==='red');
+   assert.deepEqual([zen.hp,zen.maxHp],[700,999],'Zeneerian não recupera vida na troca de rodada');
+   assert(s.cards.filter(c=>c.team==='blue').every(c=>c.hp===c.maxHp),'os cinco voltam com vida cheia');
+   assert(s.events.some(e=>e.text==='Rodada 2 iniciada. Os azuis voltam restaurados; Zeneerian continua com 700/999 PV (não recupera vida entre as rodadas).'));
+   assert.equal(await page.locator('#pips-red i.filled').count(),1);assert.equal(await page.locator('#pips-blue i.filled').count(),0);
+   assert.equal(await page.locator('[data-battle-card="red-0"] .card-health text').first().textContent(),'700','a carta mostra os 700 PV');
+   if(shots){await page.waitForTimeout(600);await page.screenshot({path:shots+'/desafio-rodada2.png'});}
+   assert.deepEqual(errors,[]);await page.close();
+   console.log('ok   Zeneerian vence a rodada e volta com a mesma vida (700/999); os cinco voltam cheios; 1 dos 3 marcadores vermelhos');
   }
   // 4) v0.99.3: a Presença atinge a cada turno corrido. Os azuis resistem (5000 PV) e Zeneerian fica com os 999 da carta:
   //    passar a vez de um azul já dispara o pulso, com a onda de nanquim na tela, e a vez de Zeneerian passa sozinha.
@@ -167,6 +202,6 @@ async function newPage(browser,curto=false){
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   ?desafio=zeneerian abre direto a seleção do desafio');
   }
-  console.log('PASS desafio Zeneerian: botão temporário, 5 escolhas, carta do chefe, batalha 5 contra 1 e Presença a cada turno corrido.');
+  console.log('PASS desafio Zeneerian: botão temporário, 5 escolhas, carta do chefe, batalha 5 contra 1, Presença a cada turno corrido, 1 vitória contra 3 e a vida de Zeneerian guardada entre as rodadas.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

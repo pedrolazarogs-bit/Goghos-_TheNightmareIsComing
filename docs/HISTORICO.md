@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## v0.99.4 — Desafio: uma vitória basta contra Zeneerian
+
+- **Série de 1 contra 3.** No desafio, quem joga fecha a série vencendo **uma** rodada contra Zeneerian. Zeneerian precisa vencer **3**. Os outros modos continuam com 3 vitórias para cada lado.
+- **Zeneerian não recupera vida na troca de rodada.** Ele começa a rodada seguinte com a vida com que terminou a anterior, enquanto os cinco voltam com vida cheia. Os efeitos (queimadura, atordoamento etc.) não passam de uma rodada para a outra, só a vida. Se os dois lados caírem juntos (empate), ele volta com 1 PV.
+- **Na arena:**
+  - o placar mostra "VOCÊ: 1 / ZENEERIAN: 3" no lugar de "PRIMEIRO A 3 VITÓRIAS";
+  - há um marcador azul e três vermelhos;
+  - a troca de rodada avisa "Os cinco voltam com vida cheia; Zeneerian continua com N PV. Zeneerian: X de 3 vitórias.";
+  - o registro da batalha mostra a regra no começo e a vida dele a cada rodada nova.
+- **Na seleção:** a carta do chefe ganhou a linha "Vença 1 rodada e o desafio acaba. Ele precisa de 3 e não recupera vida." A tela de carregamento do desafio tem duas dicas novas: a da regra da série e a da Presença.
+
 ## v0.99.3 — Zeneerian pela carta: Presença a cada turno corrido e os 3 tributos; sem a caixa de descrição ao clicar nas cartas
 
 - **Presença a cada turno corrido.** O ataque de Zeneerian é a própria habilidade e não espera a vez dele. A cada turno corrido, isto é, cada vez que a vez passa de um personagem para outro, de qualquer lado, todos os oponentes vivos sofrem **100 de dano**, sem esquiva e sem Parry.

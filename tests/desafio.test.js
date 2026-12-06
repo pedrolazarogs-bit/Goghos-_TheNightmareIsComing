@@ -106,10 +106,50 @@ const strikeOn=(name,faces)=>{const s=fresh(),a=s.cards.find(c=>c.name===name);l
 // Série inteira com a IA nos dois lados: termina sem erro, sem deus invocado.
 {const s=M.create();assert(M.start(s,0,choice()));let now=1,guard=0;
  while(s.phase!=='finished'&&guard++<4000){now+=1000;
-  if(s.phase==='round-end'){M.continueRound(s,now);assert.equal(s.cards.length,6,'5 contra 1 em toda rodada');continue;}
+  if(s.phase==='round-end'){const kept=M.challengeBoss(s).hp;M.continueRound(s,now);assert.equal(s.cards.length,6,'5 contra 1 em toda rodada');
+   assert.equal(M.challengeBoss(s).hp,Math.max(1,kept),'Zeneerian não recupera vida na troca de rodada');continue;}
   const a=M.current(s);if(!a||M.automaticTurn(s)||s.blockedTurn){M.pass(s,now);continue;}
   const d=IA.decide(M,s,{now,samples:2,depth:3,controller:a.controller});if(!IA.apply(M,s,a.id,d,now,a.controller).result)M.pass(s,now);}
- assert.equal(s.phase,'finished');assert(['blue','red'].includes(s.winner));assert.equal(s.god,null);assert.equal(s.godChoice,null);}
+ assert.equal(s.phase,'finished');assert(['blue','red'].includes(s.winner));assert.equal(s.god,null);assert.equal(s.godChoice,null);
+ assert.deepEqual(s.winner==='blue'?[s.score.blue,s.score.red<3]:[s.score.red,s.score.blue],s.winner==='blue'?[1,true]:[3,0],'série de 1 contra 3');}
+// v0.99.4 · Regra do autor: quem joga vence o desafio com 1 vitória; Zeneerian precisa de 3 e não recupera vida entre as rodadas.
+assert.deepEqual(M.CHALLENGES.zeneerian.wins,{blue:1,red:3});assert.deepEqual(S.CHALLENGES.zeneerian.wins,{blue:1,red:3},'seleção e batalha com a mesma regra');
+{const s=fresh();assert.deepEqual([M.winsNeeded(s,'blue'),M.winsNeeded(s,'red')],[1,3]);
+ assert(s.events.some(e=>e.text==='Série iniciada: os azuis vencem com 1 vitória e Zeneerian precisa de 3. Zeneerian não recupera vida entre as rodadas. Desafio: Mike, Sam, Petra, Chama, Endrik contra Zeneerian.'));
+ const n=M.create(false);assert(M.start(n,0,{blue:['Mike','Sam','Petra','Chama'].map(idx),red:['Elish','Zuri','Unicorn','Nully'].map(idx)}));
+ assert.deepEqual([M.winsNeeded(n,'blue'),M.winsNeeded(n,'red'),M.challengeBoss(n)],[3,3,null],'fora do desafio, 3 vitórias para os dois');}
+// Os cinco caem: ponto para Zeneerian, que volta com a vida que tinha; os azuis voltam com vida cheia.
+const loseRound=(s,now,bossHp)=>{M.challengeBoss(s).hp=bossHp;for(const c of s.cards)if(c.team==='blue'){c.hp=1;c.maxHp=Math.max(c.maxHp,1);}
+ let g=0;while(s.phase==='active'&&g++<30)withDie([4],()=>M.pass(s,now+g));assert.notEqual(s.phase,'active','a Presença derruba os cinco');};
+{const s=fresh();
+ loseRound(s,100,640);assert.deepEqual([s.phase,s.roundWinner,s.score.red,s.winner],['round-end','red',1,null],'1 vitória de Zeneerian não fecha a série');
+ assert(M.continueRound(s,200));assert.equal(M.challengeBoss(s).hp,640,'não recupera vida');assert.equal(M.challengeBoss(s).maxHp,999);
+ for(const c of s.cards.filter(c=>c.team==='blue'))assert.equal(c.hp,c.maxHp,c.name+' volta com vida cheia');
+ assert(s.events.some(e=>e.text==='Rodada 2 iniciada. Os azuis voltam restaurados; Zeneerian continua com 640/999 PV (não recupera vida entre as rodadas).'));
+ loseRound(s,300,410);assert.deepEqual([s.phase,s.score.red],['round-end',2]);assert(M.continueRound(s,400));assert.equal(M.challengeBoss(s).hp,410);
+ loseRound(s,500,410);assert.deepEqual([s.phase,s.winner,s.score.red,s.score.blue],['finished','red',3,0],'Zeneerian fecha a série na 3ª vitória');}
+// Uma vitória dos azuis basta: na rodada seguinte à derrota, Zeneerian começa com 30 PV e cai no primeiro golpe.
+{const s=fresh();loseRound(s,100,30);M.continueRound(s,200);
+ for(const c of s.cards){c.status=[];if(c.team==='blue')c.maxHp=c.hp=5000;}
+ let g=0;while(M.current(s).name!=='Petra'&&g++<20)withDie([4],()=>M.pass(s,300+g));
+ assert.equal(M.challengeBoss(s).hp,30,'os pulsos não curam nem gastam a vida dele');
+ const r=withDie([6,6,6],()=>M.attack(s,M.current(s).id,'red-0',400,'player'));
+ assert(r?.defeated,'Petra derruba Zeneerian');assert.deepEqual([s.phase,s.winner,s.score.blue,s.score.red],['finished','blue',1,1],'1 vitória fecha o desafio');
+ assert(s.events.some(e=>e.text==='Série encerrada.'));}
+// Empate (os dois lados caem juntos): ninguém pontua e Zeneerian volta com pelo menos 1 PV.
+{const s=fresh();const z=M.challengeBoss(s);for(const c of s.cards)if(c.team==='blue')c.hp=0;z.hp=0;
+ withDie([4],()=>M.pass(s,10));assert.deepEqual([s.phase,s.draw,s.score.blue,s.score.red],['round-end',true,0,0]);
+ M.continueRound(s,20);assert.equal(M.challengeBoss(s).hp,1);}
+// A arena e a seleção mostram a regra: marcadores por equipe, placar "VOCÊ: 1 / ZENEERIAN: 3", aviso da troca de rodada e a dica.
+{const arena=read('js/penxy/interface.js'),tela=read('js/selecao/tela.js'),dicas=read('js/ui/recarregamento.js'),hud=read('css/penxy-hud.css'),sel=read('css/selecao.css');
+ assert(/Array\.from\(\{length:M\.winsNeeded\(state,team\)\}/.test(arena),'um marcador por vitória necessária (1 azul, 3 vermelhos)');
+ assert(/'VOCÊ: '\+blue\+'<br>'\+boss\.toUpperCase\(\)\+': '\+red/.test(arena)&&/'PRIMEIRO A '\+M\.SERIES_WINS\+' VITÓRIAS'/.test(arena),'regra da série no placar');
+ assert(/'Os cinco voltam com vida cheia; '\+boss\.name\+' continua com '\+Math\.max\(1,boss\.hp\)\+' PV\. '/.test(arena),'aviso da troca de rodada');
+ assert(/Uma vitória sobre /.test(arena)&&/ conquistou '\+M\.winsNeeded\(state,'red'\)\+' vitórias\./.test(arena),'fim da série');
+ assert(/sel-chefe-regra">Vença '\+wins\.blue\+' rodada e o desafio acaba\. Ele precisa de '\+wins\.red\+' e não recupera vida\./.test(tela),'carta do chefe na seleção');
+ assert(/No desafio, vença Zeneerian 1 vez e acabou; ele precisa de 3 e não recupera vida entre as rodadas\.','Zeneerian'/.test(dicas),'dica do carregamento');
+ assert(/\[data-desafio=zeneerian\] \.clock small\{max-width:none;white-space:nowrap\}/.test(hud)&&/\.sel-chefe-regra\{/.test(sel));}
+
 
 // Tela de modos: botão do desafio à parte dos três painéis, com nome acessível e a arte de Zeneerian.
 {const ctx={};ctx.window=ctx;ctx.globalThis=ctx;vm.runInNewContext(read('js/selecao/modos.js'),ctx);
@@ -140,4 +180,4 @@ const strikeOn=(name,faces)=>{const s=fresh(),a=s.cards.find(c=>c.name===name);l
  assert(/em todos a cada turno/.test(tela)&&/Tributos: Parry, esquiva e ataque crítico/.test(tela),'carta do chefe na seleção');
  assert(/for\(const pulse of move\.presence\|\|\[\]\)/.test(arena)&&/Efeitos\.zeneerian\.presenca\(source,foes\.map\(f=>f\.el\)/.test(arena),'onda da Presença a cada pulso');
  assert(/move\?\.presence\?\.length/.test(arena),'o pulso conta como efeito do lance');}
-console.log('PASS desafio Zeneerian: botão temporário, 5 escolhas sem bots, Presença de 100 em todos a cada turno corrido (crítico +15), Parry 5.5 e esquiva, e série completa.');
+console.log('PASS desafio Zeneerian: botão temporário, 5 escolhas sem bots, Presença de 100 em todos a cada turno corrido (crítico +15), Parry 5.5 e esquiva, série de 1 vitória contra 3 e a vida de Zeneerian guardada entre as rodadas.');

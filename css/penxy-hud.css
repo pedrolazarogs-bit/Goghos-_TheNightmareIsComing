@@ -237,3 +237,5 @@ body.reduced .sb-gem,body.reduced .support-badge.entra,body.reduced .support-bad
 /* v0.99.2 · Desafio: Zeneerian (modo temporário): sozinho na equipe vermelha, Zeneerian fica maior que a carta da frente
    comum (mesma base no chão e o mesmo centro). */
 body.single-player-arena[data-desafio=zeneerian] .team.red .combat-card[data-depth="0"]{left:204.5px;top:-91.6px;width:240px;height:400px}
+/* v0.99.4: no desafio, o placar mostra "VOCÊ: 1 / ZENEERIAN: 3" em duas linhas. */
+body.single-player-arena[data-desafio=zeneerian] .clock small{max-width:none;white-space:nowrap}

@@ -413,6 +413,8 @@ body.reduced .sel *,body.reduced .sel *:before,body.reduced .sel *:after{animati
 .sel-chefe-texto{position:absolute;left:-36px;right:-36px;top:472px;margin:0;padding:6px 14px 5px;border:3px solid var(--sel-ink);border-radius:14px;background:#14080fe6;color:#ffe3ea;
  font-size:13px;line-height:1.2;text-align:center;box-shadow:0 4px 0 #0006}
 .sel-chefe-texto b{display:block;font-size:18px;font-weight:400;color:#fff;-webkit-text-stroke:2px #5e000e;paint-order:stroke fill;margin-bottom:2px}
+/* v0.99.4: a regra da série no desafio, em destaque embaixo do texto do chefe. */
+.sel-chefe-regra{display:block;margin-top:3px;color:#ffd84d;-webkit-text-stroke:1.5px #3a0010;paint-order:stroke fill}
 .sel.sel-entra.sel-desafio .sel-chefe{animation:sel-chefe-entra .7s var(--mola) .45s backwards}
 .sel.sel-espera .sel-chefe{opacity:0}
 .sel.sel-desafio.sel-ready .sel-chefe-carta{animation:sel-chefe-flutua 1.2s ease-in-out infinite alternate}

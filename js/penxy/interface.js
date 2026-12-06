@@ -912,9 +912,20 @@ function renderQueue(){
   face.animate([{opacity:0,transform:'translateY(-7px)'},{opacity:1,transform:'none'}],timing);
  });
 }
+// v0.99.4: a regra da série no placar. No desafio, os azuis vencem com 1 vitória e Zeneerian precisa de 3.
+const seriesRuleLabel=document.querySelector('.championship .clock small');
+function seriesRule(){
+ if(!seriesRuleLabel)return;
+ const boss=state.desafio?M.deck[M.CHALLENGES[state.desafio].boss].name:null,blue=M.winsNeeded(state,'blue'),red=M.winsNeeded(state,'red');
+ const html=boss?'VOCÊ: '+blue+'<br>'+boss.toUpperCase()+': '+red:'PRIMEIRO A '+M.SERIES_WINS+' VITÓRIAS';
+ if(seriesRuleLabel.dataset.rule===html)return;
+ seriesRuleLabel.dataset.rule=html;seriesRuleLabel.innerHTML=html;
+ seriesRuleLabel.setAttribute('aria-label',boss?'Os azuis vencem a série com '+blue+' vitória; '+boss+' precisa de '+red+'.':'Vence a primeira equipe com '+M.SERIES_WINS+' vitórias.');
+}
 function render(){hideTip();queueMicrotask(syncSwitchAura);
  document.body.dataset.phase=state.phase;document.body.dataset.desafio=state.desafio||"";
- for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:3},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
+ for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:M.winsNeeded(state,team)},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
+ seriesRule();
  renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
  syncTurnClock();
  $('red-alive').textContent=alive('red').length+'/'+state.cards.filter(c=>c.team==='red').length;$('blue-alive').textContent=alive('blue').length+'/'+state.cards.filter(c=>c.team==='blue').length;
@@ -1588,12 +1599,18 @@ function startRoundTransition(){
  if(roundTransition&&state.phase==='round-end')return;
  stopRoundTransition();dialog.close();dialogKind='';
  const winner=state.roundWinner,next=state.round+1,layer=document.createElement('div');
+ // v0.99.4: no desafio, só os azuis voltam com vida cheia; Zeneerian continua com a vida que tinha.
+ function roundNote(){
+  const boss=M.challengeBoss(state);
+  if(!boss)return state.draw?'As equipes voltam com vida cheia.':'As duas equipes voltam com vida cheia. O cronômetro continua.';
+  return 'Os cinco voltam com vida cheia; '+boss.name+' continua com '+Math.max(1,boss.hp)+' PV. '+boss.name+': '+state.score.red+' de '+M.winsNeeded(state,'red')+' vitórias.';
+ }
  layer.id='round-transition';layer.className='round-transition';layer.dataset.team=state.draw?'draw':winner;
  layer.setAttribute('role','status');layer.setAttribute('aria-live','assertive');
  const title=state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner);
  layer.innerHTML='<div class="rt-shade"></div><div class="rt-panel"><img class="rt-trophy" src="assets/menu-v036/trophy.webp" alt="">'+
   '<p class="rt-title">'+escape(title)+'</p><div class="rt-score" aria-label="Placar: azul '+state.score.blue+', vermelho '+state.score.red+'"><b class="blue">'+state.score.blue+'</b><span>×</span><b class="red">'+state.score.red+'</b></div>'+
-  '<p class="rt-next">Rodada '+next+'</p><strong class="rt-count"></strong><small class="rt-note">'+(state.draw?'As equipes voltam com vida cheia.':'As duas equipes voltam com vida cheia. O cronômetro continua.')+'</small></div>';
+  '<p class="rt-next">Rodada '+next+'</p><strong class="rt-count"></strong><small class="rt-note">'+escape(roundNote())+'</small></div>';
  stage.append(layer);
  const count=layer.querySelector('.rt-count');
  let index=-1,left=0,last=performance.now(),raf=0,done=false;
@@ -1649,7 +1666,7 @@ function showResult(){const finished=state.phase==='finished',winner=state.round
   if(celebration){location.replace(celebration);return;}
  }
  if(!finished){startRoundTransition();return;}
- openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?'Três vitórias conquistadas. Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}beginNextRound();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
+ openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?(state.desafio?(winner==='blue'?'Uma vitória sobre '+M.deck[M.CHALLENGES[state.desafio].boss].name+' fecha o desafio.':M.deck[M.CHALLENGES[state.desafio].boss].name+' conquistou '+M.winsNeeded(state,'red')+' vitórias.'):'Três vitórias conquistadas.')+' Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':state.desafio?'Os cinco voltam com vida cheia na próxima rodada; '+M.deck[M.CHALLENGES[state.desafio].boss].name+' continua com a vida que tinha.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}beginNextRound();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
 function exportState(){const data={version:'0.63.0',mode:'single-player',elapsedMs:M.elapsed(state,now()),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='goghos-batalha-0.63.0.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function restart(){
  if(!recarga){resetSeries();return;}

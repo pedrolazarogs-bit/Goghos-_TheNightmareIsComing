@@ -64,7 +64,8 @@ function seatsFor(mode='solo'){
 }
 // v0.99.2 · Desafio Zeneerian (modo temporário): sem banimentos e sem bots. Quem joga escolhe os 5 personagens da equipe
 // azul (blue-0 a blue-4, nessa ordem) e enfrenta Zeneerian sozinho (red-0). Zédia continua fora da seleção.
-const CHALLENGES=Object.freeze({zeneerian:Object.freeze({boss:'Zeneerian',size:5,title:'Desafio: Zeneerian'})});
+// v0.99.4: no desafio, quem joga vence a série com 1 vitória e Zeneerian precisa de 3 (as mesmas regras de battle.js).
+const CHALLENGES=Object.freeze({zeneerian:Object.freeze({boss:'Zeneerian',size:5,title:'Desafio: Zeneerian',wins:Object.freeze({blue:1,red:3})})});
 const isMode=mode=>Object.prototype.hasOwnProperty.call(MODES,mode)||Object.prototype.hasOwnProperty.call(CHALLENGES,mode);
 const challengeOf=s=>CHALLENGES[s?.desafio]||null;
 function challengeSeats(key){
