@@ -1,5 +1,21 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.0.0 — Conta, Loja, DECK, Casual e Ranked, bots com conta própria e tributos de combate sincronizados**
+
+**Recomeço.** Ao abrir a v1.0.0 pela primeira vez, a progressão volta ao zero uma única vez: 0 moedas, 0 troféus, os personagens **Mike, Stally e Elish** e as cartas de apoio **Bandeide e Na Moleira**. Som, movimento e apelido continuam como estavam. O reset não se repete ao recarregar nem nas próximas atualizações.
+
+**Loja (menu principal).** O botão Loja do menu abre quatro abas: **Personagens** (compra direta pela raridade: Comum 700, Raro 1.500, Épico 3.500, Mítico 6.500, Lendário 12.500 e Secreto 30.000 moedas), **Boosters de personagens** (Basic 1.000, Premium 4.500 e Ultimate 10.000, com as chances de cada raridade na vitrine), **Boosters de apoio** (Booster de Apoio 150, o primeiro grátis, e Brilhante 400) e **Cosméticos** (títulos e molduras do perfil). Os Boosters de personagem abrem com o mesmo ritual dos Boosters de apoio e só trazem personagens que você ainda não tem. Cada compra confere o saldo e nunca cobra duas vezes, mesmo com clique duplo ou duas abas. O atalho da Loja saiu da tela de modos.
+
+**DECK.** O botão Deck do menu mostra a coleção inteira em quatro abas: **Personagens** (liberados e bloqueados, com raridade, classe, vida, ataque, velocidade, habilidade e tributos, filtros e ordem), **Cartas de apoio** (o apoio inicial preferido e quais cartas entram no monte da partida, no mínimo 2), **Cosméticos** (equipar e desequipar) e **Inventário** (moedas, XP, troféus, partidas, requisitos do Ranked, Boosters esperando e o histórico da conta).
+
+**Casual e Ranked.** Na tela de modos, **Casual** vale sempre e não tem banimentos. **Ranked** fica à vista com cadeado e o progresso até você ter **mais de 1.750 troféus e 7 personagens**. No Ranked, só os dois Líderes banem, 2 cada, sem repetir. Os Líderes bots banem pensando nas coleções e nas classes dos rivais. A regra também é conferida ao começar a partida. Na seleção, os personagens que você não tem aparecem com cadeado e não podem ser escolhidos; só as suas cartas de apoio liberadas entram no jogo.
+
+**Moedas e troféus.** As partidas dão menos moedas que antes (vitória Casual com desempenho 50: +75 moedas; antes +105). O Casual perde poucos troféus na derrota e leva no máximo até 1.751; acima disso, só o Ranked mexe nos troféus. O Ranked dá 25% a mais de moedas e tem ganho e perda parecidos.
+
+**Bots com conta própria.** Os 20 bots do Ranking têm conta salva, como a sua: moedas, troféus, vitórias, derrotas, personagens e apoios. Começam do zero, jogam, ganham moedas e compram personagens e Boosters como uma pessoa faria. Um bot experiente escolhe, bane e joga melhor; a vida, o dano e os dados são os mesmos para todos.
+
+**Esquiva e Parry no golpe.** A esquiva do Assassin voltou com a animação dela, no instante em que o golpe chega, e o Parry do Fighter também. O golpe esquivado ou defendido não faz a carta tremer nem mostra dano. Em ataques com vários golpes, cada golpe tem a própria esquiva ou Parry. O Destroyer continua ignorando o Parry, e a vez só passa quando a animação termina.
+
 **v0.99.13 — Ranking e Loja de Boosters refeitos no estilo do jogo; revisão da atualização v0.99.12**
 
 **Ranking.** O botão Ranking da tela de modos abre um pódio com os três primeiros (coroa no 1º, troféus contando), a lista completa com Tier, troféus, vitórias, derrotas e aproveitamento, e o seu painel: posição, Tier, a barra até o próximo Tier e o **apelido**, editável no lápis (até 16 letras). Sem apelido, você aparece como "Jogador" ("Jogador 1" e "Jogador 2" com duas pessoas). Os 20 bots têm apelido, um personagem favorito e um retrospecto próprio; nas vagas de bot da seleção, cada série sorteia quais deles jogam, e as plaquinhas mostram os troféus de cada um. Cada série solo conta uma vez só no placar.
@@ -126,7 +142,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. No começo da vez dele, a arena pede o rival da **Assombração** (os bots escolhem o de menor vida). A fila de velocidade continua normalmente, mas os dois só podem atacar um ao outro, e ninguém de fora alcança os dois. O duelo termina com a queda de um dos dois; se Penxy vencer, escolhe outro alvo. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v0.99.13.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.0.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

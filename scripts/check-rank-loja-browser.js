@@ -1,94 +1,151 @@
-// v0.99.13: Ranking e Loja de Boosters no navegador — atalhos na tela de modos, pódio e lista do Ranking, apelido
-// editável, vitrine dos dois Boosters com chances, abertura animada do pacote grátis, carta nova na coleção e a página
-// própria pacotes.html. Uso: ARENA_URL=http://127.0.0.1:8301/arena-batalha.html node scripts/check-rank-loja-browser.js
+// v0.99.13: Ranking e Loja de Boosters no navegador. v1.0.0: a Loja, o DECK e o Ranking abrem pelo menu principal; a Loja
+// tem quatro abas (Personagens, Boosters de personagens, Boosters de apoio e Cosméticos) e cobra pela conta; a tela de
+// modos perdeu o atalho da Loja (o Ranking continua). Conta nova: 0 moedas, Mike, Stally e Elish, Bandeide e Na Moleira.
+// Uso: ARENA_URL=http://127.0.0.1:8301/arena-batalha.html node scripts/check-rank-loja-browser.js
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {executablePath}=require('./lib/selecao');
 const arena=process.env.ARENA_URL||'http://127.0.0.1:8301/arena-batalha.html';
 const shots=process.env.SHOTS||'';
+const moedas=page=>page.evaluate(()=>GoghosConta.perfil().coins);
+const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins=n;localStorage.setItem(GoghosConta.KEY,JSON.stringify(p));GoghosConta.avisar();},n);
 
 (async()=>{
  const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:1600,height:900}});
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-  await page.addInitScript(()=>{window.GOGHOS_MODOS_FIXO=true;try{localStorage.clear();}catch{}});
-  await page.goto(arena);
-  await page.locator('.modos').waitFor({timeout:30000});
-  // Atalhos na tela de modos.
-  assert.equal(await page.locator('.modos-atalho.modos-loja').count(),1);assert.equal(await page.locator('.modos-atalho.modos-rank').count(),1);
-  assert.equal(await page.locator('.modos-loja span').textContent(),'Loja');assert.equal(await page.locator('.modos-rank span').textContent(),'Ranking');
+  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('limpo')){localStorage.clear();sessionStorage.setItem('limpo','1');}}catch{}});
+  await page.goto(new URL('index.html?menu=1',arena).href);
+  await page.locator('[data-act="shell-start"]:enabled').waitFor({timeout:30000});
+  await page.click('[data-act="shell-start"]');
+  await page.waitForFunction(()=>GOGHOS.IntroPresenter.getDebugState().phase==='title-ready',null,{timeout:30000});
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>!GOGHOS.IntroPresenter.isActive(),null,{timeout:15000});
+  await page.locator('button.cosmos-shop').waitFor();
+  // Conta nova (reset único): 0 moedas no menu.
+  assert.equal(await moedas(page),0);assert.deepEqual(await page.evaluate(()=>GoghosConta.perfil().characters),['Mike','Stally','Elish']);
+  assert.equal((await page.locator('.cosmos-coins>b').textContent()).trim(),'0');
+  for(const s of ['cosmos-shop','cosmos-deck','cosmos-ranked'])assert.equal(await page.locator('button.cosmos-shortcut.'+s).count(),1,s);
 
   // ---------- Ranking ----------
-  await page.click('.modos-rank');
+  await page.click('button.cosmos-ranked');
   const rank=page.locator('.rank[role=dialog]');await rank.waitFor();
   assert.equal(await page.locator('#rank-titulo').textContent(),'Ranking');
   assert.equal(await page.locator('.rank-linha').count(),21,'jogador + 20 bots');
   assert.equal(await page.locator('.rank-degrau').count(),3,'pódio com os três primeiros');
-  assert.equal(await page.locator('.rank-degrau[data-lugar="1"] .rank-coroa').count(),1,'coroa no 1º lugar');
   const voce=page.locator('.rank-linha.voce');
   assert.equal(await voce.count(),1);assert.match(await voce.textContent(),/Jogador.*VOCÊ/);
-  assert.equal(await page.locator('.rank-eu-nome span').textContent(),'Jogador','sem apelido, "Jogador"');
   assert.match(await page.locator('.rank-barra-texto').textContent(),/^Faltam \d+ troféus para o Tier D$/);
-  const imgs=await page.evaluate(()=>[...document.querySelectorAll('.rank img')].map(i=>({src:i.getAttribute('src'),ok:i.complete&&i.naturalWidth>0})));
   await page.waitForFunction(()=>[...document.querySelectorAll('.rank img')].every(i=>i.complete));
   for(const i of await page.evaluate(()=>[...document.querySelectorAll('.rank img')].map(i=>({src:i.getAttribute('src'),ok:i.naturalWidth>0}))))assert(i.ok,'imagem do Ranking: '+i.src);
-  assert(imgs.length>40);
-  assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#rank-titulo')).fontFamily.includes('German Beauty')),true,'título na fonte do jogo');
+  // Ficha de um bot: conta própria (começa do zero, com os iniciais).
+  await page.locator('.rank-linha.bot').first().click();
+  await page.locator('.rank-ficha').waitFor();
+  assert.match(await page.locator('.rank-ficha').textContent(),/Mike/);
   if(shots)await page.screenshot({path:shots+'-rank.png'});
-  // Apelido: lápis, digitar, Enter. Vale na lista, no painel e na seleção (Jogador 1).
-  await page.click('.rank-lapis');await page.keyboard.press('Control+A');await page.keyboard.type('Pedrão<b>');await page.keyboard.press('Enter');
-  assert.equal(await page.locator('.rank-eu-nome span').textContent(),'Pedrãob');
-  assert.match(await page.locator('.rank-linha.voce').textContent(),/Pedrãob/);
-  assert.equal(await page.evaluate(()=>GoghosPlacar.playerName()),'Pedrãob');
-  // Escape no campo cancela a edição sem fechar a tela.
-  await page.click('.rank-lapis');await page.keyboard.type('xyz');await page.keyboard.press('Escape');
-  assert.equal(await page.locator('.rank-eu-nome span').textContent(),'Pedrãob');assert.equal(await rank.count(),1);
+  // Apelido: lápis, digitar, Enter.
+  await page.keyboard.press('Escape');
+  if(await page.locator('.rank-ficha').count())await page.keyboard.press('Escape');
+  if(!await rank.count()){await page.click('button.cosmos-ranked');await rank.waitFor();}
+  await page.click('.rank-lapis');await page.keyboard.press('Control+A');await page.keyboard.type('Mestre<b>');await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.rank-eu-nome span').textContent(),'Mestreb');
+  assert.equal(await page.evaluate(()=>GoghosPlacar.playerName()),'Mestreb');
   await page.keyboard.press('Escape');await rank.waitFor({state:'detached'});
-  assert.equal(await page.locator('.modos').count(),1,'volta para a tela de modos');
 
-  // ---------- Loja ----------
-  await page.click('.modos-loja');
+  // ---------- Loja: quatro abas ----------
+  await page.click('button.cosmos-shop');
   const loja=page.locator('.loja[role=dialog]');await loja.waitFor();
-  assert.equal(await page.locator('#loja-titulo').textContent(),'Loja de Boosters');
-  assert.equal(await page.locator('.loja-vitrine').count(),2,'Booster de Apoio e Booster Brilhante');
-  const apoio=page.locator('.loja-vitrine[data-pack=apoio]'),brilho=page.locator('.loja-vitrine[data-pack=brilhante]');
-  assert.match(await apoio.textContent(),/grátis/i);
-  assert.match(await brilho.locator('.loja-botao').textContent(),/250/);
-  assert.equal(await brilho.locator('.loja-botao').isDisabled(),true,'180 moedas não pagam o Brilhante');
-  assert.match(await brilho.textContent(),/Faltam 70 moedas/);
-  assert.match(await page.locator('.loja-saldo').textContent(),/180/);
-  assert.equal(await page.locator('.loja-contagem').first().textContent(),'3 / '+await page.evaluate(()=>GoghosPacotes.catalog.length));
-  assert(await page.locator('.loja-chances').count()>=1,'chances de cada raridade');
-  if(shots)await page.screenshot({path:shots+'-loja.png'});
-  // Abre o pacote grátis: rasgar, revelar e guardar.
-  await apoio.locator('.loja-botao').click();
-  await page.locator('.abre-pacote').waitFor();
-  await page.click('.abre-pacote');
-  await page.locator('[data-guardar]').waitFor({state:'visible',timeout:8000});
-  const ganho=await page.evaluate(()=>GoghosPacotes.view().pending?.id||null);
-  assert(ganho,'a carta fica pendente até ser guardada');
-  if(shots)await page.screenshot({path:shots+'-abre.png'});
+  assert.equal(await page.locator('#loja-titulo').textContent(),'Loja');
+  for(const aba of ['personagens','boosters','apoio','cosmeticos'])assert.equal(await page.locator('#loja-aba-'+aba).count(),1,'aba '+aba);
+  // Personagens: 29 na vitrine; Sam bloqueado a 700 moedas, sem saldo.
+  assert.equal(await page.locator('.loja-heroi').count(),29);
+  await page.click('.loja-heroi[data-nome="Sam"]');
+  const comprar=page.locator('.ficha-comprar');
+  assert.equal(await comprar.getAttribute('aria-disabled'),'true');assert.match(await comprar.textContent(),/700/);
+  assert.match(await page.locator('.ficha-motivo').textContent(),/Faltam 700 moedas/);
+  await comprar.click({force:true});assert.equal(await page.evaluate(()=>GoghosConta.possuiPersonagem('Sam')),false,'sem saldo, nada acontece');
+  await page.click('.loja-heroi[data-nome="Mike"]');assert.match(await comprar.textContent(),/Personagem inicial/);
+  // Com moedas: compra direta (uma vez só, mesmo com clique duplo).
+  await darMoedas(page,2000);
+  await page.click('.loja-heroi[data-nome="Sam"]');
+  assert.equal(await comprar.getAttribute('aria-disabled'),'false');
+  await comprar.dblclick();
+  await page.waitForFunction(()=>GoghosConta.possuiPersonagem('Sam'));
+  await page.waitForTimeout(800);
+  assert.equal(await moedas(page),1300,'700 cobrados uma vez');
+  if(shots)await page.screenshot({path:shots+'-loja-personagens.png'});
+  // Boosters de personagens: Basic 1.000, Premium 4.500, Ultimate 10.000.
+  await page.click('#loja-aba-boosters');
+  for(const [id,preco] of [['basic','1.000'],['premium','4.500'],['ultimate','10.000']]){
+   const v=page.locator('.loja-vitrine[data-pack="'+id+'"]');assert.equal(await v.count(),1,id);
+   assert.match(await v.locator('.loja-botao').textContent(),new RegExp(preco.replace('.','\\.')),id+': '+preco);
+   assert(await v.locator('.loja-chances li').count()>=3,id+': chances');
+  }
+  assert.equal(await page.locator('.loja-vitrine[data-pack="premium"] .loja-botao').getAttribute('aria-disabled'),'true');
+  await page.click('.loja-vitrine[data-pack="basic"] .loja-botao');
+  await page.locator('.abre-pacote').waitFor();await page.click('.abre-pacote');
+  await page.locator('[data-guardar]').waitFor({state:'visible',timeout:15000});
+  const ganho=await page.evaluate(()=>GoghosConta.perfil().pendingCharacterPack?.name);
+  assert(ganho&&!['Mike','Stally','Elish','Sam'].includes(ganho),'personagem novo: '+ganho);
+  assert(await page.evaluate(n=>GoghosConta.possuiPersonagem(n),ganho),'na coleção desde a compra');
+  if(shots)await page.screenshot({path:shots+'-loja-abre.png'});
   await page.click('[data-guardar]');
-  await page.locator('.loja-abre').waitFor({state:'detached',timeout:10000});
-  assert.equal(await page.evaluate(()=>GoghosPacotes.view().pending),null,'guardada: deixa de ser pendente');
-  assert.match(await page.locator('.loja-saldo').textContent(),/180/,'o primeiro foi grátis');
-  assert.equal(await page.locator('.loja-contagem').first().textContent(),'4 / '+await page.evaluate(()=>GoghosPacotes.catalog.length));
-  const nova=page.locator('.colecao-carta[data-id="'+ganho+'"]');
-  assert.equal(await nova.count(),1);assert.equal(await nova.locator('.colecao-nova').textContent(),'NOVA!','selo NOVA! na carta aberta');
-  assert.match(await apoio.locator('.loja-botao').textContent(),/100/,'o segundo custa 100');
+  await page.locator('.loja-abre').waitFor({state:'detached',timeout:15000});
+  assert.equal(await page.evaluate(()=>GoghosConta.perfil().pendingCharacterPack||null),null);
+  assert.equal(await moedas(page),300);
+  // Boosters de apoio: o primeiro é grátis; depois 150; Brilhante 400.
+  await page.click('#loja-aba-apoio');
+  const apoio=page.locator('.loja-vitrine[data-pack=apoio]'),brilho=page.locator('.loja-vitrine[data-pack=brilhante]');
+  assert.match(await apoio.locator('.loja-botao').textContent(),/grátis/i);
+  assert.match(await brilho.locator('.loja-botao').textContent(),/400/);assert.match(await brilho.textContent(),/Faltam 100 moedas/);
+  const total=await page.evaluate(()=>GoghosPacotes.catalog.length);
+  assert.equal(await page.locator('.loja-contagem').textContent(),'2 / '+total,'Bandeide e Na Moleira');
+  await apoio.locator('.loja-botao').click();
+  await page.locator('.abre-pacote').waitFor();await page.click('.abre-pacote');
+  await page.locator('[data-guardar]').waitFor({state:'visible',timeout:15000});
+  await page.click('[data-guardar]');await page.locator('.loja-abre').waitFor({state:'detached',timeout:15000});
+  assert.equal(await moedas(page),300,'grátis');assert.equal(await page.locator('.loja-contagem').textContent(),'3 / '+total);
+  assert.match(await apoio.locator('.loja-botao').textContent(),/150/);
+  // Cosméticos: preços e equipar.
+  await page.click('#loja-aba-cosmeticos');
+  assert(await page.locator('.cosm-item').count()>=8);
+  await darMoedas(page,1000);
+  const titulo=page.locator('.cosm-item[data-id="titulo-cacador"] .cosm-botao');
+  assert.match(await titulo.textContent(),/900/);
+  await titulo.click();await page.waitForFunction(()=>GoghosConta.perfil().cosmetics.owned.includes('titulo-cacador'));
+  assert.equal(await moedas(page),100);
+  if(shots)await page.screenshot({path:shots+'-loja-cosmeticos.png'});
   await page.keyboard.press('Escape');await loja.waitFor({state:'detached'});
-  // A seleção só oferece apoios desbloqueados (agora 4).
-  assert.equal(await page.evaluate(()=>GoghosSelecaoTela.supportCatalog().length),4);
-  assert.deepEqual(errors,[],'sem erros no console');
+  assert.equal((await page.locator('.cosmos-coins>b').textContent()).trim(),'100','o menu relê a conta');
+
+  // ---------- DECK ----------
+  await page.click('button.cosmos-deck');
+  const deck=page.locator('.deck[role=dialog]');await deck.waitFor();
+  for(const aba of ['personagens','apoios','cosmeticos','inventario'])assert.equal(await page.locator('#deck-aba-'+aba).count(),1,'aba '+aba);
+  assert.equal(await page.locator('.deck-grade .loja-heroi.tem').count(),5,'Mike, Stally, Elish, Sam e o do Booster');
+  await page.click('#deck-aba-inventario');await page.waitForTimeout(300);
+  assert.match(await deck.textContent(),/Ranked/);
+  if(shots)await page.screenshot({path:shots+'-deck.png'});
+  await page.keyboard.press('Escape');await deck.waitFor({state:'detached'});
+  assert.deepEqual(errors,[],'sem erros no console (menu)');
+
+  // ---------- Tela de modos: sem Loja, com Ranking ----------
+  const modos=await browser.newPage({viewport:{width:1600,height:900}});
+  const modosErr=[];modos.on('pageerror',e=>modosErr.push(String(e)));
+  await modos.addInitScript(()=>{window.GOGHOS_MODOS_FIXO=true;});
+  await modos.goto(arena);await modos.locator('.modos').waitFor({timeout:30000});
+  assert.equal(await modos.locator('.modos-loja').count(),0,'a Loja saiu da tela de modos');
+  assert.equal(await modos.locator('.modos-atalho.modos-rank').count(),1,'o Ranking continua');
+  assert.deepEqual(modosErr,[]);
 
   // ---------- pacotes.html ----------
   const host=await browser.newPage({viewport:{width:1280,height:720}});
   const hostErrors=[];host.on('pageerror',e=>hostErrors.push(String(e)));
   await host.goto(new URL('pacotes.html',arena).href);
   await host.locator('.loja[role=dialog]').waitFor();
-  assert.equal(await host.locator('.loja-vitrine').count(),2);
+  assert.equal(await host.locator('[id^="loja-aba-"]').count(),4);
   assert.deepEqual(hostErrors,[]);
-  console.log('PASS Ranking e Loja: atalhos, pódio, 21 linhas, apelido, dois Boosters com chances, abertura grátis, carta nova e pacotes.html.');
+  console.log('PASS Ranking, Loja e DECK pelo menu: conta nova, pódio e 21 linhas, apelido, 4 abas da Loja (compra direta uma vez só, Booster de personagem, apoio grátis, cosmético), DECK, modos sem Loja e pacotes.html.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

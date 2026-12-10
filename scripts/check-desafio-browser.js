@@ -2,7 +2,7 @@
 // banimentos, sem bots e sem apoio inicial), carta de Zeneerian no lado vermelho e batalha 5 contra 1 até o fim da série.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {executablePath,acelerarSelecao,concluirSelecao}=require('./lib/selecao');
+const {executablePath,acelerarSelecao,concluirSelecao,contaCompleta}=require('./lib/selecao');
 const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
 const shots=process.env.SHOT||'';
 const snap=page=>page.evaluate(()=>GoghosBattle.snapshot());
@@ -12,6 +12,7 @@ const CURTO=`;(()=>{const m=window.GoghosBattleLab;const ajusta=s=>{if(!s.desafi
 const TIME=['Mike','Sam','Petra','Chama','Endrik'];
 async function newPage(browser,curto=false){
  const page=await browser.newPage({viewport:{width:1600,height:900}});
+ await contaCompleta(page);   // v1.0.0: o time do teste (Sam, Petra, Chama, Endrik) precisa estar na coleção
  if(curto)await page.route(/\/js\/penxy\/battle\.js(\?|$)/,async route=>{const r=await route.fetch();await route.fulfill({response:r,body:(await r.text())+CURTO});});
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));

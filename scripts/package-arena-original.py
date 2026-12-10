@@ -40,6 +40,8 @@ for folder in ['characters-v047','turn-order-v050']:
     files += [p.relative_to(root).as_posix() for p in sorted((root/'assets'/folder).glob('*.png'))]
 # v0.99.13: Ranking local (apelido, bots e Tiers) e Loja de Boosters (coleção de apoios), com a página própria da loja.
 files += ['js/ui/placar.js','js/ui/pacotes-modelo.js','js/ui/rank.js','js/ui/loja.js','css/rank.css','css/loja.css','assets/menu-v036/shop.webp']
+# v1.0.0: economia central, conta (reset único, coleção e compras) e catálogo de personagens da Loja; moldura dos cosméticos.
+files += ['js/ui/economia.js','js/ui/conta.js','js/ui/catalogo.js','assets/menu-v036/frame.webp']
 files = list(dict.fromkeys(files))
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out,'w',ZIP_DEFLATED) as z:
@@ -48,7 +50,13 @@ with ZipFile(out,'w',ZIP_DEFLATED) as z:
     z.writestr('pacotes.html',(root/'pacotes.html').read_text().replace('href="arena-batalha.html"','href="batalha.html"').replace("'arena-batalha.html'","'batalha.html'"))
     z.writestr('vitoria.html',(root/'vitoria.html').read_text().replace("'arena-batalha.html'","'batalha.html'").replace('index.html?menu=1','batalha.html'))
     for name in files:z.write(root/name,name)
-    z.writestr('LEIA-ME.txt','GOGHOS v'+version+'\nExtraia a pasta inteira e abra batalha.html. Na seleção, bana um personagem, escolha o seu e clique em Iniciar batalha.\n')
+    z.writestr('LEIA-ME.txt','GOGHOS v'+version+'\nExtraia a pasta inteira e abra batalha.html. Escolha Casual (sem banimentos) ou Ranked (troféus acima de 1.750 e 7 personagens; só os Líderes banem), escolha o seu personagem e clique em Iniciar batalha.\nA Loja (personagens, Boosters e cosméticos) fica em pacotes.html.\n')
+    # Confere se tudo o que as páginas carregam está no pacote.
+    names=set(z.namelist())
+    for page in ('batalha.html','pacotes.html'):
+        for ref in re.findall(r'(?:src|href)="([^"#?]+)',z.read(page).decode()):
+            if not re.match(r'(https?:|data:|mailto:)',ref) and ref.endswith(('.js','.css','.webp','.png','.jpg','.mp3','.ttf')):
+                assert ref in names, page+': falta '+ref
 print(out)
 
 # Standalone download for testing Chama's original controls without the full arena.

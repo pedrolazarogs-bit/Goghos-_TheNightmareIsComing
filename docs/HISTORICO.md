@@ -1,5 +1,45 @@
 # Histórico de versões
 
+## v1.0.0 — Conta, Loja, DECK, Casual e Ranked, bots com conta própria e tributos sincronizados
+
+- **Conta central** (`js/ui/conta.js`) e **economia central** (`js/ui/economia.js`, só leitura):
+  - perfil `goghos.sanctuary.v1` com versão dos dados (`dataVersion: 1`, `reset: 'v1.0.0'`): moedas, XP, troféus, partidas, vitórias, derrotas, personagens, cartas de apoio, cosméticos (comprados e equipados), monte de apoios, Boosters pendentes, histórico e pedidos já processados;
+  - **reset único**: perfil sem a versão nova recomeça uma vez com 0 moedas, 0 troféus, Mike, Stally e Elish, Bandeide e Na Moleira (o Escudo Volátil deixou de ser inicial). Preferências (som, movimento, apelido) ficam em outras chaves e não são apagadas. Recarregar, abrir de novo e jogar não repetem o reset;
+  - compras dentro de uma trava (`navigator.locks` quando existe), com saldo conferido antes de cobrar, nada cobrado se a gravação falhar e número de pedido: o mesmo pedido nunca cobra duas vezes;
+  - as regras são funções sobre uma conta qualquer; as contas dos bots usam as mesmas.
+- **Economia (antes → agora)**, tudo em `js/ui/economia.js`:
+  - personagens (novo, tabela do autor): Comum 700, Raro 1.500, Épico 3.500, Mítico 6.500, Lendário 12.500, Secreto 30.000;
+  - Boosters de personagem (novo, tabela do autor): Basic 1.000 (Comum 65 %, Raro 30 %, Épico 5 %), Premium 4.500 (Raro 40 %, Épico 35 %, Mítico 20 %, Lendário 5 %), Ultimate 10.000 (Épico 45 %, Mítico 30 %, Lendário 22 %, Secreto 3 %). Só sorteiam personagens bloqueados; as chances se redistribuem entre as raridades que ainda têm personagem;
+  - Boosters de apoio: Apoio 100 → 150 (o primeiro continua grátis); Brilhante 250 → 400;
+  - cosméticos: não existiam à venda; o catálogo novo vai de 900 a 7.500 (Vigilante e a Moldura Clássica são grátis e iniciais);
+  - recompensa por partida (D = desempenho de 0 a 100):
+    - até a v0.99.13: vitória 60 + 0,9·D moedas, 25 + 0,45·D XP, +(20 + D/5) troféus; derrota 20 + 0,5·D moedas, 5 + 0,2·D XP, −(45 − D/3) troféus;
+    - Casual: vitória 45 + 0,6·D moedas, +(30 + D/4) troféus; derrota 15 + 0,35·D moedas, −max(2, 12 − D/10) troféus; teto de 1.751 troféus no Casual;
+    - Ranked: moedas do Casual × 1,25; vitória +(20 + D/5); derrota −(34 − D/5);
+    - XP igual nas duas filas. Com D = 50: vitória Casual +75 moedas (antes +105), derrota Casual +33 (antes +45).
+- **Loja no menu principal** (`js/ui/loja.js`, `css/loja.css`, `js/ui/catalogo.js`): abas Personagens (filtros por raridade e situação, ficha com classe, habilidade e atributos da mesma ficha do combate, compra direta), Boosters de personagens (abertura animada; o personagem entra na coleção na compra e a revelação pendente volta sem cobrar), Boosters de apoio e Cosméticos (prévia, compra, equipar). O atalho Loja saiu da tela de modos; `pacotes.html` continua abrindo a Loja sozinha.
+- **DECK** (`js/ui/deck.js`, `css/deck.css`): Personagens (liberados e bloqueados, filtros por raridade, classe e situação, ordem por raridade ou A–Z), Cartas de apoio (favorita e monte da partida, no mínimo 2), Cosméticos e Inventário (moedas, XP, troféus, partidas, Ranked, Boosters esperando, histórico).
+- **Menu** (`js/ui/cosmos_menu.js`): Loja, Deck e Ranking abrem as telas da conta; o perfil mostra o título e a moldura equipados; moedas e contadores vêm da conta e atualizam a cada compra.
+- **Casual e Ranked** (`js/selecao/modos.js`, `js/selecao/modelo.js`, `js/selecao/tela.js`, `js/penxy/battle.js`):
+  - "Pular banimentos" deu lugar a CASUAL e RANKED. Casual vale sempre e não tem banimentos;
+  - Ranked exige mais de 1.750 troféus **e** 7 personagens; fica visível com cadeado e o progresso dos dois requisitos. É conferido na tela de modos, na seleção e de novo no início da batalha (`M.start` recusa uma série Ranked sem os requisitos);
+  - Ranked só em 1 Jogador e 2 Jogadores Coop; o VS local e o desafio são sempre Casual;
+  - banimentos só no Ranked e só dos Líderes: 2 cada, alternando (a equipe que bane por último escolhe primeiro), sem repetir; um banimento só vale se todo lugar continuar com pelo menos 2 personagens da coleção (ou a coleção inteira, se for menor);
+  - os Líderes bots banem pela ameaça (força, quantos rivais têm o personagem, respostas às classes da própria equipe, e evitando banir o que só os aliados têm);
+  - cada lugar escolhe só da própria coleção; na grade, os personagens que quem joga não tem levam cadeado. Repetição vale só quando a coleção não tem outra opção (primeiro da equipe adversária); a Penxy nunca se repete;
+  - só as cartas de apoio do monte de quem joga entram no apoio inicial e na mão; o favorito do DECK vira a sugestão.
+- **Bots com conta própria** (`js/ui/placar.js`, `goghos.bots.v1` com a versão dos dados): 20 contas persistentes que começam do zero, recebem a recompensa da partida que jogaram, jogam uma série de fundo quando não estavam na partida e gastam as moedas como uma pessoa (primeiro até 7 personagens, depois apoios e raridades altas, com compra direta ou Booster). A experiência (0,2 a 1, por partidas e troféus) define só a qualidade das decisões na seleção e na batalha (`js/penxy/ia.js`: menos simulações, menos turnos à frente e às vezes a segunda melhor opção); atributos e dados não mudam. No Ranked, os bots que cumprem os requisitos são sorteados primeiro.
+- **Tributos de combate** (`js/penxy/interface.js`, `js/penxy/assassino-esquiva.js`, `js/penxy/fighter-parry.js`):
+  - a animação da Esquiva voltou ao combate e começa no instante do contato do golpe (sem repetir o avanço do atacante); o Parry também toca no contato;
+  - a carta que esquivou ou deu Parry não sofre tremor, recuo nem clarão de dano: os estilos que o efeito do atacante tentaria aplicar ficam retidos e são devolvidos ao estado certo quando a defesa e o ataque terminam;
+  - golpes em série: cada golpe tem a própria esquiva ou Parry, com animação curta no ritmo do golpe; uma nova defesa encerra a anterior na mesma carta;
+  - a vez só passa quando a animação do ataque e da defesa terminam;
+  - os efeitos de Daztirry, Fonior, Zuri, Linix e Sam mostram o dano real devolvido pelo motor: num golpe esquivado ou defendido, nenhum número aparece (antes aparecia "−150");
+  - regras mantidas: Destroyer ignora o Parry; Mago não sofre esquiva; o Sheriff usa o Duelista.
+- **Estatísticas** (`js/ui/estatisticas.js`): recompensas pela fila, soma na conta uma vez por série; o Casual mostra os troféus já com o teto.
+- **Versão** 1.0.0 em `package.json`, `js/config.js`, na arena e nas chaves `?v=1.0.0`.
+- **Pendências do autor**: a raridade de cada personagem (a lista em `js/ui/economia.js` é provisória) e a regra de compensação de personagem repetido nos Boosters (por enquanto o Booster só traz personagens bloqueados).
+
 ## v0.99.13 — Ranking e Loja de Boosters no estilo do jogo; revisão da v0.99.12
 
 Esta versão parte da atualização v0.99.12 (feita fora do repositório, com o Jonh), revisa tudo o que ela mudou e refaz as telas de Ranking e de Boosters.

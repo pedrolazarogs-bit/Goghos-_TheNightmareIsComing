@@ -15,11 +15,13 @@
 // Os cliques usam element.click() porque o clique do Playwright rola o palco (overflow hidden) até o elemento.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {executablePath,acelerarSelecao,nomesDosBots}=require('./lib/selecao');
+const {executablePath,acelerarSelecao,nomesDosBots,TODOS}=require('./lib/selecao');
+// v1.0.0: Casual (padrão) só tem escolhas; os banimentos (só dos Líderes, 2 cada) ficam no Ranked, que pede a conta elegível.
+const ELEGIVEL={dataVersion:1,reset:'v1.0.0',trophies:1800,characters:TODOS};
 const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
 const shots=process.env.SHOT||'';
 const V={red:[[232,296],[316,410],[400,524]],blue:[[987,296],[903,410],[819,524]]};
-async function open(browser,ritmo,{reduced=false,perfil=null}={}){
+async function open(browser,ritmo,{reduced=false,perfil=null,fila=''}={}){
  const page=await browser.newPage({viewport:{width:1600,height:900},reducedMotion:reduced?'reduce':'no-preference'});
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
@@ -27,7 +29,7 @@ async function open(browser,ritmo,{reduced=false,perfil=null}={}){
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
  await acelerarSelecao(page,ritmo);
  if(perfil)await page.addInitScript(p=>{try{localStorage.setItem('goghos.sanctuary.v1',JSON.stringify(p));}catch{}},perfil);
- await page.goto(arena);
+ await page.goto(fila?arena+(arena.includes('?')?'&':'?')+'fila='+fila:arena);
  await page.locator('#selecao').waitFor();
  await page.locator('#recarga').waitFor({state:'detached',timeout:20000});
  return {page,errors};
@@ -47,7 +49,7 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
  try{
   // 1) Montagem, prévia do banimento do bot e banido piscando na vaga.
   {
-   const {page,errors}=await open(browser,{pensar:6000,ordem:'classica'});
+   const {page,errors}=await open(browser,{pensar:6000,ordem:'classica'},{perfil:ELEGIVEL,fila:'ranked'});
    await page.waitForTimeout(2800);   // fim da entrada (logo, Líderes, vagas, VS e grade)
    for(const team of ['red','blue']){
     const boxes=await stage(page,'.sel-row.'+team+' .sel-slot');
@@ -70,7 +72,7 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert.match(await page.locator('.sel-pick[data-status="god"] .sel-owner').first().evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/arena\/fragmento\.webp/,'Fragmento Primordial nos deuses');
    // v0.99.12: as oito plaquinhas mostram os troféus do placar (bots com retrospecto próprio; o jogador começa em 0).
    assert.equal(await page.locator('.sel-seat-name[data-trofeus]').count(),8,'troféus do placar em todas as vagas');
-   assert.equal(await page.locator('.sel-slot.is-player .sel-seat-name').getAttribute('data-trofeus'),'0','sem perfil salvo, o jogador tem 0');
+   assert.equal(await page.locator('.sel-slot.is-player .sel-seat-name').getAttribute('data-trofeus'),'1800','troféus da conta (a conta elegível ao Ranked do teste)');
    // Fonte original do jogo nos nomes das faixas, nas placas e nos textos da tela.
    assert.equal(await page.evaluate(()=>document.fonts.check('24px "German Beauty"')),true,'German Beauty carregada');
    const fontes=await page.evaluate(()=>['.sel-pick .sel-name','#sel-title','#sel-phase','.sel-ordem','.sel-leader-tag','.sel-seat-name','.sel-vazio','#sel-confirm','.lab-back']
@@ -99,7 +101,7 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    // A vez do Bot1 (Líder vermelho, banindo): título, relógio de 30 s na vaga dele e prévia do alvo com BANIR?.
    const bots=await nomesDosBots(page); // v0.99.12: apelidos sorteados do placar
    assert.equal(await page.locator('#sel-title').textContent(),'VEZ DE '+bots['red-0'].toUpperCase());
-   assert.match(await page.locator('#sel-phase').textContent(),/^BANIMENTO 1\/8/);
+   assert.match(await page.locator('#sel-phase').textContent(),/^RANKED · BANIMENTO DO LÍDER 1\/4/);
    assert.equal(await page.locator('#sel-timer').evaluate(e=>e.closest('.sel-slot')?.dataset.seat),'red-0','relógio na vaga da vez');
    assert.match(await page.locator('#sel-time').textContent(),/^(2\d|30)s$/);
    const current=page.locator('.sel-slot.is-current');
@@ -126,23 +128,15 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
   }
   // 2) Vez do jogador: prévia na vaga dele, banimento, escolha travando com o nome e equipes prontas.
   {
-   const {page,errors}=await open(browser,{pensar:40,ordem:'classica'},{perfil:{coins:420,xp:300,trophies:137,matches:6}});
+   const {page,errors}=await open(browser,{pensar:40,ordem:'classica'},{perfil:{dataVersion:1,reset:'v1.0.0',coins:420,xp:300,trophies:137,matches:6,characters:TODOS}});
    await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.turn?.seat.controller==='player',null,{timeout:30000});
    const tag=page.locator('.sel-slot[data-seat="blue-2"] .sel-seat-name');
    assert.equal(await tag.textContent(),'Jogador');assert.equal(await tag.getAttribute('data-trofeus'),'137','troféus do perfil na fita');
    assert.match(await tag.evaluate(e=>getComputedStyle(e,'::after').content),/137/);
    assert.equal(await page.locator('#sel-title').textContent(),'SUA VEZ!');
-   assert.match(await page.locator('#sel-phase').textContent(),/^BANIMENTO 6\/8 · clique em quem banir/);
-   const free=async()=>Number(await page.locator('.sel-pick[data-status=""]').first().getAttribute('data-index'));
-   let index=await free();
-   await click(page,'.sel-pick[data-index="'+index+'"]');
-   assert.equal(await page.locator('.sel-slot[data-seat="blue-2"].is-ban-preview').count(),1,'a vaga do jogador mostra o alvo');
-   assert.match(await page.locator('#sel-confirm').textContent(),/^Banir /);
-   await click(page,'#sel-confirm');
-   assert.equal(await page.locator('.sel-slot[data-seat="blue-2"].ban-flash').count(),1);
-   assert.equal(await page.locator('.sel-pick[data-index="'+index+'"]').getAttribute('data-status'),'ban');
-   await page.waitForFunction(()=>{const s=GoghosSelecaoTela.snapshot();return s?.turn?.seat.controller==='player'&&s.turn.type==='pick';},null,{timeout:30000});
-   assert.match(await page.locator('#sel-phase').textContent(),/ · clique em quem jogar$/);
+   // Casual: quem joga não é Líder e não bane; a vez dele já é de escolher.
+   assert.match(await page.locator('#sel-phase').textContent(),/^CASUAL · ESCOLHA \d\/8 · clique em quem jogar$/);
+   let index;
    // Escolhe alguém com recorte (painel do jogador / tela de modos) para ver o salto.
    index=Number(await page.evaluate(names=>[...document.querySelectorAll('.sel-pick[data-status=""]')].find(b=>names.some(n=>b.getAttribute('aria-label').startsWith(n+', ')))?.dataset.index??-1,SALTAM));
    assert(index>=0,'há um personagem com recorte livre');
@@ -154,7 +148,8 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert.equal(await slot.evaluate(e=>e.classList.contains('filled')&&e.classList.contains('just-filled')),true,'a vaga trava com o efeito');
    assert.equal(await slot.locator('.sel-nome').textContent(),name);
    // Pode haver outro salto (um bot que acabou de escolher); o do jogador fica sobre a vaga dele.
-   const [sl]=await stage(page,'.sel-slot[data-seat="blue-2"]');
+   // Posição de layout da vaga (sem o pulo do "just-filled", que mexe no retângulo visível enquanto anima).
+   const sl=await page.locator('.sel-slot[data-seat="blue-2"]').evaluate(e=>{let x=0,y=0;for(let n=e;n&&n.id!=='selecao';n=n.offsetParent){x+=n.offsetLeft;y+=n.offsetTop;}return {x,y,w:e.offsetWidth,h:e.offsetHeight};});
    const saltos=await page.locator('.sel-fx .sel-salto').evaluateAll(list=>list.map(e=>({src:e.getAttribute('src'),team:e.dataset.team,left:parseFloat(e.style.left),top:parseFloat(e.style.top),h:parseFloat(e.style.height)})));
    const meu=saltos.find(e=>e.team==='blue'&&e.left>sl.x&&e.left<sl.x+sl.w&&Math.abs(e.top+e.h-(sl.y+sl.h))<4);
    assert(meu,'o recorte salta da vaga do jogador: '+JSON.stringify(saltos));
@@ -182,7 +177,8 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert.match(await panel.locator('h3').textContent(),new RegExp('^Apoio inicial de '+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'));
    const cartas=await panel.locator('.sel-apoio').evaluateAll(list=>list.map(b=>({id:b.dataset.apoio,hint:b.classList.contains('is-hint'),bg:getComputedStyle(b.querySelector('.sel-apoio-carta')).backgroundImage})));
    // v0.99.12: só os apoios desbloqueados na coleção; perfil novo tem os três iniciais (o Papakill sai de um Booster).
-   assert.deepEqual(cartas.map(c=>c.id),['bandeide','na-moleira','escudo-volatil'],'os três apoios iniciais da coleção');
+   // v1.0.0: conta nova com os dois apoios iniciais (Bandeide e Na Moleira).
+   assert.deepEqual(cartas.map(c=>c.id),['bandeide','na-moleira'],'os dois apoios iniciais da coleção');
    assert.equal(cartas.filter(c=>c.hint).length,1,'um apoio sugerido pelo Líder');
    for(const c of cartas)assert.match(c.bg,/supports-v051\/.+-card\.(png|webp)/,'carta '+c.id);
    const sugerido=cartas.find(c=>c.hint).id;
@@ -226,7 +222,9 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    for(const g of gems){assert.match(g.src,/^assets\/supports-v051\/[a-z-]+-icon\.png$/);assert(g.ok,'ícone carregado: '+g.src);}
    const apoios=(await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoios;
    assert.equal(Object.keys(apoios).length,8,'um apoio por vaga: '+JSON.stringify(apoios));
-   for(const [seat,id] of Object.entries(apoios))if(seat!=='blue-2')assert(['na-moleira','escudo-volatil'].includes(id),'bot com Na Moleira ou Escudo Volátil: '+seat+' '+id);
+   // v1.0.0: cada bot leva um apoio da coleção da conta dele.
+   const colecoes=await page.evaluate(()=>Object.fromEntries(GoghosSelecaoTela.snapshot().seats.filter(x=>x.botId).map(x=>[x.id,GoghosPlacar.collectionOf(x.botId).supports])));
+   for(const [seat,id] of Object.entries(apoios))if(seat!=='blue-2')assert(colecoes[seat].includes(id),'bot com apoio da própria coleção: '+seat+' '+id);
    assert.equal(gems.find(g=>g.seat==='blue-2').src,'assets/supports-v051/'+escolhido+'-icon.png');
    await page.waitForFunction(()=>!document.querySelector('.sel-fx .sel-salto'),null,{timeout:3000});   // cada salto some sozinho (1,7 s)
    assert.equal(await page.locator('#sel-confirm').textContent(),'Iniciar batalha');
@@ -246,11 +244,11 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert.equal(await page.locator('.lab-back').innerText(),'← Nova sessão');
    assert.equal(await page.locator('.lab-back .rotulo-voltar').count(),1);
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   jogador: troféus do perfil na fita, prévia na vaga, banimento com BANNED, escolha trava com o nome, partículas e a arte inteira saltando e aparecendo de perto na vaga (os outros com o rosto); apoio inicial (4 cartas, sugestão, marcar e levar, ícone voando para a gema); gemas dos bots; equipes prontas; apoio na mão e dos bots armados na batalha');
+   console.log('ok   jogador (Casual): troféus da conta na fita, prévia na vaga, escolha trava com o nome, partículas e a arte inteira saltando e aparecendo de perto na vaga (os outros com o rosto); apoio inicial (2 cartas iniciais, sugestão, marcar e levar, ícone voando para a gema); gemas dos bots (apoios da coleção de cada um); equipes prontas; apoio na mão e dos bots armados na batalha');
   }
   // 3) Movimento reduzido: nada animando na seleção e o banido não pisca na vaga.
   {
-   const {page,errors}=await open(browser,{pensar:400,ordem:'classica'},{reduced:true});
+   const {page,errors}=await open(browser,{pensar:400,ordem:'classica'},{reduced:true,perfil:ELEGIVEL,fila:'ranked'});
    await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.bans.length>=1,null,{timeout:10000});
    await page.waitForTimeout(150);
    const running=await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect?.target?.closest?.('#selecao')).length);
@@ -269,7 +267,7 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
     if(s.apoio)break;
     const t=s.turn;
     if(t?.seat.controller==='player'){
-     const free=page.locator('.sel-pick[data-status=""]').first();
+     const free=page.locator('.sel-pick.is-selectable').first();   // v1.0.0: só os da coleção (os outros têm cadeado)
      await free.evaluate(e=>e.click());await free.evaluate(e=>e.click());
      if(t.type==='ban')await click(page,'#sel-confirm');
     }
@@ -277,7 +275,7 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    }
    const ap=(await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoio;
    assert(ap&&ap.seat==='blue-2','o apoio abre depois da escolha do jogador');
-   const marcado=['bandeide','na-moleira','escudo-volatil'].find(id=>id!==ap.hint);
+   const marcado=['bandeide','na-moleira'].find(id=>id!==ap.hint);
    await page.evaluate(()=>{window.__falas=[];new MutationObserver(()=>window.__falas.push(document.querySelector('#sel-say').textContent)).observe(document.querySelector('#sel-say'),{childList:true,characterData:true,subtree:true});});
    await click(page,'.sel-apoio[data-apoio="'+marcado+'"]');
    await page.waitForFunction(()=>!GoghosSelecaoTela.snapshot()?.apoio,null,{timeout:4000});

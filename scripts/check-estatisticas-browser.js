@@ -60,7 +60,7 @@ const leitura=page=>page.evaluate(()=>{const t=document.querySelector('.est');re
    assert.deepEqual(v.botoes,['Continuar']);assert.equal(v.foco,'Continuar','o foco vai para o botão no fim da entrada');
    for(const n of ['entrada','vitoria','linha','moeda','xp','trofeu','tier'])assert(v.estado.sons.includes(n),'som '+n);
    const perfil=await page.evaluate(()=>JSON.parse(localStorage.getItem('goghos.sanctuary.v1')));
-   assert.deepEqual([perfil.coins,perfil.xp,perfil.trophies,perfil.matches],[180+esperado.moedas,esperado.xp,esperado.trofeus,1],'recompensas no perfil');
+   assert.deepEqual([perfil.coins,perfil.xp,perfil.trophies,perfil.matches],[esperado.moedas,esperado.xp,esperado.trofeus,1],'recompensas no perfil (v1.0.0: a conta nova começa com 0 moedas)');
    // Arte presa ao canto de baixo à direita da janela; nada do texto sai da tela.
    const caixa=await page.evaluate(()=>{const a=document.querySelector('.est-arte img').getBoundingClientRect();const t=[...document.querySelectorAll('.est-linha,.est-premio,.est-tier,.est-botao,.est-titulo')].map(e=>e.getBoundingClientRect());
     return {right:a.right,bottom:a.bottom,dentro:t.every(r=>r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)};});
@@ -73,7 +73,7 @@ const leitura=page=>page.evaluate(()=>{const t=document.querySelector('.est');re
   }
   // 2) Derrota: Jogar de novo e Menu; troféus negativos; perfil acumula; Jogar de novo volta à seleção.
   {
-   const {page,errors}=await abrir(browser,'derrota',{perfil:JSON.stringify({coins:500,matches:4,owned:[],xp:40,trophies:10})});
+   const {page,errors}=await abrir(browser,'derrota',{perfil:JSON.stringify({dataVersion:1,reset:"v1.0.0",coins:500,matches:4,owned:[],xp:40,trophies:10})});
    await esperarTela(page);
    const v=await leitura(page),s=await page.evaluate(()=>GoghosBattle.snapshot());
    assert.equal(s.winner,'red');assert.equal(v.titulo,'DERROTA');

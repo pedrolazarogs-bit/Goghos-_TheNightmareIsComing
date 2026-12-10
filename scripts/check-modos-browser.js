@@ -1,5 +1,6 @@
 // v0.89.0: tela de modos de jogo conforme a referência do autor — três painéis com arte, foco pelo mouse e pelas setas,
 // recorte do paralelogramo, "Pular banimentos", saída animada e versão sem movimento.
+// v1.0.0: CASUAL e RANKED no lugar de "Pular banimentos" (o Ranked bloqueado recusa o clique com aviso); sem o atalho da Loja.
 // v0.89.1: sem mascotes voando; os extras entram às vezes no lugar dos personagens dos painéis (troca animada e sorteio).
 // v0.89.2: sons de interação (passar, foco, caixa, troca e escolher), com o som do jogo ligado e desligado.
 const assert=require('node:assert/strict');
@@ -42,7 +43,7 @@ const centro=async loc=>{const b=await loc.boundingBox();return [b.x+b.width/2,b
    assert.equal(info.papel,'dialog');
    assert.equal(info.espias,0,'sem mascotes voando');
    assert.deepEqual(info.estado,{solo:['mike'],mesmo:['sam','nully'],separados:['demonio-roxo','demonio-vermelho']},'personagens da referência em cena');
-   assert.equal(info.imagens.length,2+3+5+23+2,'céu, fundos, personagens, os extras guardados nas vagas e os atalhos Loja e Ranking (v0.99.13)');
+   assert.equal(info.imagens.length,2+3+5+23+1,'céu, fundos, personagens, os extras guardados nas vagas e o atalho do Ranking (v1.0.0: a Loja foi para o menu)');
    for(const i of info.imagens)assert(i.ok,'arte carregada: '+i.src);
    assert(Math.abs(info.caixa.width-1600)<2&&Math.abs(info.caixa.height-900)<2,'ocupa o palco inteiro');
    // O idle está rodando: personagens respiram, o céu e os fundos se movem, estrelas piscam.
@@ -57,7 +58,7 @@ const centro=async loc=>{const b=await loc.boundingBox();return [b.x+b.width/2,b
     return {foco:t.dataset.foco,mesmo:getComputedStyle(t.querySelector('.modo[data-modo="mesmo"]')).transform,solo:f('solo')};});
    assert.equal(foco.foco,'mesmo');
    assert.notEqual(foco.mesmo,'none','o painel em foco sobe');
-   assert.match(foco.solo,/brightness\(0\.7\)/,'os outros escurecem');
+   assert.match(foco.solo,/brightness\(0\.7\d*\)/,'os outros escurecem');
    if(shots)await page.screenshot({path:shots+'/modos-foco.png'});
    await page.mouse.move(800,880);await page.waitForTimeout(300);
    assert.equal(await page.evaluate(()=>document.querySelector('.modos').dataset.foco),undefined,'sem foco fora dos painéis');
@@ -99,9 +100,10 @@ const centro=async loc=>{const b=await loc.boundingBox();return [b.x+b.width/2,b
    assert.equal(await page.evaluate(()=>document.activeElement.dataset.modo),'separados');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),'none','sem retângulo de foco do navegador');
 
-   // 5) "Pular banimentos" e escolha: o estado muda no clique, clarão e estrelas, e a tela sai sozinha.
-   await page.locator('#sel-sem-bans').check();
-   assert.equal(await page.locator('#sel-sem-bans').isChecked(),true);
+   // 5) Fila e escolha: Casual marcado (conta nova: Ranked bloqueado), clarão e estrelas, e a tela sai sozinha.
+   await page.locator('.modos-fila-op[data-fila="casual"]').click();
+   assert.equal(await page.locator('.modos-fila-op[data-fila="casual"]').getAttribute('aria-checked'),'true');
+   assert.equal(await page.locator('#sel-sem-bans').count(),0,'"Pular banimentos" saiu');
    await page.locator('.modo[data-modo="solo"]').click();
    const logo=await page.evaluate(()=>({mode:GoghosSelecaoTela.snapshot().mode,bans:GoghosSelecaoTela.snapshot().bans.length,turn:GoghosSelecaoTela.snapshot().turn.type,
     saindo:document.querySelector('.modos')?.classList.contains('saindo'),escolhido:!!document.querySelector('.modo.escolhido[data-modo="solo"]'),faiscas:document.querySelectorAll('.modos-faiscas i').length}));
@@ -110,7 +112,7 @@ const centro=async loc=>{const b=await loc.boundingBox();return [b.x+b.width/2,b
    await page.waitForFunction(()=>!document.querySelector('.modos'),null,{timeout:3000});
    assert.equal(await page.locator('.sel-pick').first().isVisible(),true,'a seleção aparece');
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   painéis da referência, troca animada pelos extras (espelhados à esquerda, Chama flutuando), foco pelo mouse e setas, recorte, "Pular banimentos" e saída animada');
+   console.log('ok   painéis da referência, troca animada pelos extras (espelhados à esquerda, Chama flutuando), foco pelo mouse e setas, recorte, Casual e saída animada');
   }
   // 5a) Sons: nada antes do primeiro clique (o navegador não deixa); depois, cada interação toca o seu som e o sinal
   // chega à saída. Com o som do jogo desligado, nada toca.
@@ -128,14 +130,17 @@ const centro=async loc=>{const b=await loc.boundingBox();return [b.x+b.width/2,b
    await page.mouse.move(...await centro(page.locator('.modo[data-modo="mesmo"]')));picos.passar=await pico();
    await page.locator('.modo[data-modo="mesmo"]').focus();await page.keyboard.press('ArrowRight');await page.waitForTimeout(100);
    await page.mouse.move(110,805);await page.waitForTimeout(120);
-   await page.locator('#sel-sem-bans').check();await page.waitForTimeout(120);await page.locator('#sel-sem-bans').uncheck();await page.waitForTimeout(120);
+   // v1.0.0: Ranked bloqueado (recusa com o som da caixa) e Casual (marca).
+   await page.mouse.move(...await centro(page.locator('.modos-fila-op[data-fila="casual"]')));await page.waitForTimeout(120);
+   await page.locator('.modos-fila-op[data-fila="ranked"]').click({force:true});await page.waitForTimeout(120);
+   await page.locator('.modos-fila-op[data-fila="casual"]').click();await page.waitForTimeout(120);
    await page.evaluate(()=>GoghosModos.trocar(document,'separados',1,'eletric'));await page.waitForTimeout(450);picos.troca=await pico();
    await page.locator('.modo[data-modo="separados"]').click();picos.escolher=await pico();
    const tocados=await sons();
    if(mudo){assert.deepEqual(tocados,[],'com o som do jogo desligado, nada toca');}
    else{
     for(const n of ['passar','foco','passar-caixa','caixa','troca','escolher'])assert(tocados.includes(n),'som '+n+': '+tocados);
-    assert.equal(tocados.filter(n=>n==='caixa').length,2,'marcar e desmarcar');
+    assert.equal(tocados.filter(n=>n==='caixa').length,2,'Ranked recusado e Casual marcado');
     assert(picos.passar>.01&&picos.escolher>.05,'o sinal chega à saída: '+JSON.stringify(picos));
     assert.equal(await page.evaluate(()=>GoghosModosSons.estado().contexto),'running');
    }

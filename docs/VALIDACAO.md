@@ -1,3 +1,31 @@
+# v1.0.0
+
+- **Testes de unidade: 52 de 52 passam** (`npm test` agora inclui `conta_ranked` e `golpes_multiplos`).
+- `node tests/conta_ranked.test.js` (novo):
+  - **Economia:** a tabela central (`js/ui/economia.js`) tem os preços do autor: personagens Comum 700, Raro 1.500, Épico 3.500, Mítico 6.500, Lendário 12.500 e Secreto 30.000. Boosters Basic 1.000 (65/30/5), Premium 4.500 (40/35/20/5) e Ultimate 10.000 (45/30/22/3). Toda raridade cobre os personagens, menos Zeneerian e Zédia. Cosméticos mais caros.
+  - **Recomeço único:** perfis antigos voltam a zero uma vez (`dataVersion:1`, `reset:'v1.0.0'`) e guardam só as preferências. O recomeço não se repete. Conta nova, perfil corrompido e armazenamento bloqueado funcionam.
+  - **Compras:** compra direta com número de pedido (o mesmo pedido não cobra duas vezes). Booster Basic a 1.000, carta pendente retomada, chances somando 100%, coleção completa. Um sorteio de 4000 pacotes Basic fica perto da chance anunciada. Cosméticos: compra a 900, equipar e tirar. Monte de apoios com no mínimo 2 e favorito.
+  - **Recompensas (mais baixas que antes):** vitória Casual com desempenho 50 = 75 moedas, 48 XP, +43 troféus; derrota Casual = 33, 15, −7. No Ranked a vitória dá 94, 48, +30 e a derrota 41, 15, −24. O Casual para de dar troféus em 1751.
+  - **Ranked:** só abre com mais de 1750 troféus e 7 personagens. A conta sem os requisitos é recusada no modelo e na batalha. Em 60 seleções Ranked com coleções, só os Líderes banem, 2 cada, sem repetir. Os bans ficam a pelo menos 85% do melhor `banScore`, e ninguém fica com menos de 2 opções. A habilidade do bot não muda os atributos das cartas.
+- `node tests/golpes_multiplos.test.js` (novo): o Draktar (2 golpes) contra o Sam (Parry de 1 a 5) rola o Parry em cada golpe; o golpe defendido não causa dano, e o outro causa. O DD-X contra a Penxy rola a esquiva em cada golpe. Cada defesa traz o `strikeIndex` do golpe. A marca da Caça-clisma fica fora do Sam, porque com ela o ataque vira um golpe único.
+- **Testes reescritos:**
+  - `placar_loja`: os 20 bots começam com conta nova (0 troféus, 0 moedas, Mike, Stally e Elish, Bandeide e Na Moleira). Em 60 partidas simuladas, nenhum fica com moedas negativas nem cartas repetidas, e pelo menos 15 compram algo. Os dados antigos dos bots recomeçam uma vez. O Booster de Apoio custa 150 e 400, o primeiro é grátis, e o pedido repetido devolve `repetido`. A Loja saiu da tela de modos e está no menu com o DECK e o Ranking.
+  - `selecao`, `sem_banimentos`, `selecao_tela`: o Casual tem só as 8 escolhas. O Ranked tem 12 passos (4 bans dos Líderes antes). Com 1750 troféus, o Ranked vira Casual. A conta nova só leva Bandeide e Na Moleira.
+- **Checagens de navegador** (projeto em 8301):
+  - **novas ou reescritas, passaram:**
+    - `check-defesas` (novo): a esquiva do Daztirry e as duas esquivas rápidas do DD-X contra o Nully, e os dois Parry do Sam contra o Draktar. A defesa acontece no contato, uma por golpe. A carta continua com 3000 PV e sem estilos presos, e a vez só passa depois da animação.
+    - `check-sem-banimentos` (agora Casual e Ranked): na conta nova, o Ranked aparece bloqueado com "Troféus: 0/1.751" e "Personagens desbloqueados: 3/7", e o clique forçado mostra o aviso. A grade tem 26 cadeados, e o Sam aparece BLOQUEADO. Com os requisitos, o Ranked abre com "BANIMENTO DO LÍDER 1/4" e termina com 4 bans, 2 de cada Líder.
+    - `check-rank-loja` (agora pelo menu): a conta nova tem 0 moedas. O Ranking tem 21 linhas. A Loja tem 4 abas e 29 personagens. Com 2000 moedas, o duplo clique no Sam compra uma vez só (sobram 1300). O Booster Basic abre (sobram 300). O primeiro pacote de apoio é grátis e o seguinte custa 150. O título cosmético custa 900. O DECK tem 4 abas. A tela de modos não tem mais a Loja.
+  - **atualizadas, passaram:** `selecao` (Casual: o jogador só escolhe, o cadeado recusa o clique, e no tempo esgotado a escolha sai da coleção), `selecao-tela`, `ordem-selecao` (o jogador por último agora é no Ranked, com 4 bans dos Líderes), `modos`, `estatisticas` (a conta nova começa com 0 moedas), `desafio`.
+  - **passaram sem mudança:** `apoios-ativos`, `painel-jogador`, `barn`, `cenario`, `chama-v3`, `perspectiva`, `rodadas`, `sheriff-dashow`, `deuses`, `dois-jogadores`, `eletric`, `endrik`, `ia`, `v077`, `monte`, `nully`, `scoreboard`, `laboratorio`.
+  - **falham igual na v0.99.13** (rodei as mesmas checagens no commit `4901aba`):
+    - `battle`, `player-panel`, `supports`, `opponent`: páginas antigas, na mesma linha.
+    - `rayvilin` (linha 29), `v080` ("Quatro peixes 3 !== 4") e `zzus`: o `zzus` para na linha 53 e, às vezes, antes, na 42, quando o alvo esquiva.
+    - `penxy`: na v1.0.0 vai mais longe (para na linha 85; na v0.99.13, na 58).
+    - `sobreposicao` estoura o tempo. `menu-only` precisa do módulo `pngjs`, que não está instalado.
+  - Seis checagens antigas apontam para `/usr/bin/chromium`. Rodei cópias com o Chromium do Playwright.
+- **Pacote `downloads/arena-original-v1.0.0.zip`** (347 arquivos): entram `economia.js`, `conta.js`, `catalogo.js` e a moldura do menu. O empacotador agora confere se todo `src`/`href` de `batalha.html` e `pacotes.html` está no ZIP. As 3 músicas antigas (`assets/music-v0361/`) continuam de fora, como antes. Extraído numa pasta nova e servido em 8302, como `batalha.html`: `check-defesas` e `check-sem-banimentos` passaram.
+
 # v0.99.13
 
 - `node tests/placar_loja.test.js` (novo, na cadeia do `npm test` e em `npm run test:rank-loja`):

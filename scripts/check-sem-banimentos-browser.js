@@ -1,11 +1,15 @@
-// v0.84.0 (modo temporário): seleção sem banimentos pela interface — opção na pergunta do modo e ?banimentos=0.
+// v0.84.0: seleção sem banimentos. v1.0.0: Casual (padrão, sem banimentos) e Ranked (só os Líderes banem, 2 cada), pela
+// interface: a escolha na tela de modos, o Ranked bloqueado com o progresso dos requisitos, o cadeado dos personagens
+// fora da coleção, ?banimentos=0 e ?fila=ranked conferidos na lógica.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {executablePath,acelerarSelecao,concluirSelecao}=require('./lib/selecao');
+const {executablePath,acelerarSelecao,concluirSelecao,contaCompleta}=require('./lib/selecao');
 const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
 const shots=process.env.SHOT||'';
+const com=q=>arena+(arena.includes('?')?'&':'?')+q;
 async function newPage(browser){
  const page=await browser.newPage({viewport:{width:1600,height:900}});
+ await page.addInitScript(()=>{window.GOGHOS_MODOS_FIXO=true;});   // painéis parados (os cliques não esperam a flutuação)
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  page.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load resource'))errors.push(m.text());});
@@ -14,54 +18,90 @@ async function newPage(browser){
 (async()=>{
  const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
-  // 1) Pergunta do modo: marcar "Pular banimentos" e escolher 1 Jogador → a seleção começa nas escolhas.
+  // 1) Conta nova: Casual marcado; Ranked visível, com cadeado e o progresso (0/1.751 troféus, 3/7 personagens).
   {
    const {page,errors}=await newPage(browser);
    await page.goto(arena);
    await page.locator('.sel-modo').waitFor();
-   const box=page.locator('#sel-sem-bans');
-   assert.equal(await box.isChecked(),false,'por padrão, com banimentos');
-   await box.check();
-   if(shots)await page.screenshot({path:shots+'/sem-bans-modo.png'});
+   assert.equal(await page.locator('#sel-sem-bans').count(),0,'"Pular banimentos" deu lugar a Casual e Ranked');
+   const casual=page.locator('.modos-fila-op[data-fila="casual"]'),ranked=page.locator('.modos-fila-op[data-fila="ranked"]');
+   assert.equal(await casual.getAttribute('aria-checked'),'true','Casual por padrão');
+   assert.equal(await ranked.getAttribute('aria-disabled'),'true','Ranked bloqueado');
+   assert(await ranked.isVisible(),'Ranked visível');
+   const req=await ranked.locator('.modos-fila-req').textContent();
+   assert.match(req,/Troféus: 0\/1\.?751/);assert.match(req,/Personagens desbloqueados: 3\/7/);
+   await ranked.click({force:true});   // aria-disabled: o Playwright não clica sem force
+   assert.equal(await ranked.getAttribute('aria-checked'),'false','não dá para marcar o Ranked bloqueado');
+   assert.match(await page.locator('.modos-fila-aviso').textContent(),/^Ranked bloqueado: falta/);
+   if(shots)await page.screenshot({path:shots+'/fila-bloqueada.png'});
    await page.locator('.sel-modo [data-modo="solo"]').click();
    const s=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
-   assert.equal(s.turn.type,'pick');assert.equal(s.bans.length,0);
-   // v0.88.0: os deuses ficam fora da seleção (selo DEUS) e ninguém é banido automaticamente.
+   assert.equal(s.fila,'casual');assert.equal(s.turn.type,'pick');assert.equal(s.bans.length,0);
+   assert.match(await page.locator('#sel-phase').textContent(),/^CASUAL · ESCOLHA 1\/8/);
    for(const name of ['Zeneerian','Zédia'])assert.equal(await page.locator('.sel-pick[aria-label^="'+name+', deus"]').count(),1,name+' marcado como deus');
-   assert.equal(await page.locator('.sel-pick[aria-label*=", banido"]').count(),0,'sem banidos automáticos');
-   assert(await page.locator('#selecao.sel-sem-bans').count(),'áreas de banidos ocultas');
-   // v0.95.0: sem áreas de banidos nos cantos; a fase já abre como ESCOLHA 1/8 e nenhuma faixa leva BANNED.
-   assert.match(await page.locator('#sel-phase').textContent(),/^ESCOLHA 1\/8/);
+   // Personagens fora da coleção: visíveis, com cadeado, sem poder escolher.
+   assert.equal(await page.locator('.sel-pick.is-locked').count(),26,'29 da coleção menos os 3 iniciais');
+   const sam=page.locator('.sel-pick[aria-label^="Sam, bloqueado"]');
+   assert.equal(await sam.count(),1);assert.equal(await sam.locator('.sel-stamp').textContent(),'BLOQUEADO');
+   assert.equal(await page.locator('.sel-pick.is-locked.is-selectable').count(),0,'bloqueado nunca é escolhível');
    assert.equal(await page.locator('.sel-pick[data-status="ban"]').count(),0);
-   if(shots){await page.waitForTimeout(600);await page.screenshot({path:shots+'/sem-bans-escolha.png'});}
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   pergunta do modo: "Pular banimentos" começa nas escolhas, sem banidos e com Zeneerian e Zédia como deuses');
+   console.log('ok   conta nova: Casual padrão; Ranked visível com cadeado e progresso; 26 personagens com cadeado; escolhas sem banimentos');
   }
-  // 2) Pelo endereço, até a batalha: oito escolhas, nenhum banido.
+  // 2) Casual pelo endereço, até a batalha: oito escolhas, nenhum banido, só personagens da coleção.
   {
    const {page,errors}=await newPage(browser);
    await acelerarSelecao(page);
-   await page.goto(arena+(arena.includes('?')?'&':'?')+'jogadores=1&banimentos=0');
-   const r=await concluirSelecao(page,{personagem:['Chama','Sam','Linix','Elish']});
-   assert.deepEqual(r.bans,[],'sem banidos');
+   await page.goto(com('jogadores=1&banimentos=0'));
+   const r=await concluirSelecao(page,{personagem:['Mike','Stally','Elish']});
+   assert.deepEqual(r.bans,[],'sem banidos');assert.equal(r.fila,'casual');
    const b=await page.evaluate(()=>GoghosBattle.snapshot());
-   assert.equal(b.cards.length,8);assert.equal(new Set(b.cards.map(c=>c.name)).size,8);
+   assert.equal(b.cards.length,8);assert.equal(b.fila,'casual');
    const escolha=r.history.find(h=>h.seat==='blue-2').name;
+   assert(['Mike','Stally','Elish'].includes(escolha),'quem joga só escolhe da coleção');
    assert.equal(b.cards.find(c=>c.id==='blue-2').name,escolha,'o jogador joga com o que escolheu');
    assert(!b.cards.some(c=>['Zeneerian','Zédia'].includes(c.name)),'Zeneerian e Zédia fora da partida');
    assert(!b.events.some(e=>/^Banidos:/.test(e.text)),'nenhum banido no registro');
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   ?banimentos=0: oito escolhas e batalha sem Zeneerian e Zédia');
+   console.log('ok   ?banimentos=0: oito escolhas da coleção e batalha sem banidos');
   }
-  // 3) Sem a opção, os banimentos continuam.
+  // 3) ?fila=ranked sem os requisitos: a seleção é Casual (conferido na lógica, não só na tela).
   {
    const {page}=await newPage(browser);
    await acelerarSelecao(page);
-   await page.goto(arena+(arena.includes('?')?'&':'?')+'jogadores=1');
+   await page.goto(com('jogadores=1&fila=ranked'));
    await page.locator('#selecao').waitFor();
-   assert.equal(await page.evaluate(()=>GoghosSelecaoTela.snapshot().turn.type),'ban');
+   const s=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
+   assert.equal(s.fila,'casual');assert.equal(s.turn.type,'pick');
    await page.close();
+   console.log('ok   ?fila=ranked sem os requisitos: Casual');
   }
-  console.log('PASS sem banimentos: opção na pergunta do modo (sem banidos; Zeneerian e Zédia são deuses), ?banimentos=0 e padrão com banimentos.');
+  // 4) Conta elegível (1.800 troféus, coleção completa): Ranked liberado; só os Líderes banem, 2 cada, sem repetir.
+  {
+   const {page,errors}=await newPage(browser);
+   await contaCompleta(page,{ranked:true});
+   await page.goto(arena);
+   await page.locator('.sel-modo').waitFor();
+   const ranked=page.locator('.modos-fila-op[data-fila="ranked"]');
+   assert.equal(await ranked.getAttribute('aria-disabled'),null,'Ranked liberado');
+   await ranked.click();assert.equal(await ranked.getAttribute('aria-checked'),'true');
+   if(shots)await page.screenshot({path:shots+'/fila-ranked.png'});
+   await page.locator('.sel-modo [data-modo="solo"]').click();
+   const s=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
+   assert.equal(s.fila,'ranked');assert.equal(s.turn.type,'ban');assert(s.turn.seat.leader,'o Líder bane');
+   assert.match(await page.locator('#sel-phase').textContent(),/^RANKED · BANIMENTO DO LÍDER 1\/4/);
+   await page.evaluate(()=>{window.GOGHOS_SELECAO_TESTE={pensar:40};});
+   const r=await concluirSelecao(page,{personagem:['Chama','Sam','Linix','Elish']});
+   assert.equal(r.bans.length,4,'4 banimentos');
+   assert.deepEqual(r.bans.map(b=>b.seat).sort(),['blue-0','blue-0','red-0','red-0'],'2 por Líder');
+   assert.equal(new Set(r.bans.map(b=>b.index)).size,4,'sem repetir');
+   const b=await page.evaluate(()=>GoghosBattle.snapshot());
+   assert.equal(b.fila,'ranked');assert(b.events.some(e=>/^Banidos:/.test(e.text)),'banidos no registro');
+   const banidos=r.bans.map(x=>x.index);
+   assert(!b.cards.some(c=>banidos.includes(c.art)),'banido não entra');
+   assert.deepEqual(errors,[]);await page.close();
+   console.log('ok   Ranked: liberado com os requisitos, 4 banimentos só dos Líderes (2 cada), sem repetir, até a batalha');
+  }
+  console.log('PASS Casual e Ranked: Casual sem banimentos por padrão, Ranked bloqueado com progresso e liberado com os requisitos (só os Líderes banem, 2 cada), cadeado na grade.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

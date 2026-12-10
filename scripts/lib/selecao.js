@@ -27,16 +27,17 @@ async function escolherApoio(page,turn,apoio){
 async function concluirSelecao(page,{personagem=null,iniciar=true,modo='solo',apoio=null}={}){
  await page.locator('#selecao').waitFor();
  const pergunta=page.locator('.sel-modo [data-modo="'+modo+'"]');
- if(await pergunta.count())await pergunta.click();
+ if(await pergunta.count()&&await pergunta.isVisible())await pergunta.click();
  else if(modo!=='solo')await page.evaluate(m=>window.GoghosSelecaoTela.escolherModo?.(m),modo);
  for(;;){
   const turn=await vezDoJogador(page);
   if(turn.done)break;
   if(turn.type==='apoio'){await escolherApoio(page,turn,apoio);continue;}
-  const free=page.locator('.sel-pick[data-status=""]');
+  // v1.0.0: só os personagens que o lugar pode escolher agora (os bloqueados da coleção levam cadeado).
+  const free=page.locator('.sel-pick.is-selectable');
   // personagem pode ser uma lista (2 jogadores): cada escolha usa o primeiro nome da lista ainda livre.
   let target=null;
-  for(const name of turn.type==='pick'&&personagem?[].concat(personagem):[]){const t=page.locator('.sel-pick[data-status=""][aria-label^="'+name+', "]');if(await t.count()){target=t;break;}}
+  for(const name of turn.type==='pick'&&personagem?[].concat(personagem):[]){const t=page.locator('.sel-pick.is-selectable[aria-label^="'+name+', "]');if(await t.count()){target=t;break;}}
   if(!target||!await target.count()){
    const labels=await free.evaluateAll(list=>list.map(b=>b.getAttribute('aria-label')));
    const index=labels.findIndex(label=>!personagem||![].concat(personagem).some(name=>label.startsWith(name+', ')));
@@ -54,8 +55,15 @@ async function concluirSelecao(page,{personagem=null,iniciar=true,modo='solo',ap
  }
  return result;
 }
+// v1.0.0: conta com todos os personagens (e, com ranked, os requisitos do Ranked), para os testes que escolhem
+// personagens fora dos três iniciais. Só grava se a página ainda não tiver conta (recarregar mantém o que o teste fez).
+const TODOS=['Unicorn','Sam','Sarck','Nully','Mike','Penxy','Striker','Vaglar','Linix','Draktar','Elish','Daztirry','Zuri','Rayvilin','Fonior','Rayyb','Dashow Only','Z-Zus','P.ULLYS','Eletric','Endrik','Jonh','Barn','Chama','Stally','Petra','DD-X','Cavaleiro','Sheriff'];
+async function contaCompleta(page,{ranked=false,extra={}}={}){
+ await page.addInitScript(perfil=>{try{if(!localStorage.getItem('goghos.sanctuary.v1'))localStorage.setItem('goghos.sanctuary.v1',JSON.stringify(perfil));}catch{}},
+  {dataVersion:1,reset:'v1.0.0',characters:TODOS,trophies:ranked?1800:0,...extra});
+}
 // Os testes de efeitos montam as equipes por conta própria e usam a lista antiga.
 function lista(url){const address=new URL(url);address.searchParams.set('selecao','lista');return address.href;}
 // v0.99.12: os bots recebem apelidos sorteados do placar (LuaTorta, CapuzRosa...). Mapa vaga → nome mostrado.
 async function nomesDosBots(page){return page.evaluate(()=>Object.fromEntries(GoghosSelecaoTela.snapshot().seats.map(s=>[s.id,s.name])));}
-module.exports={executablePath,acelerarSelecao,concluirSelecao,lista,nomesDosBots};
+module.exports={executablePath,acelerarSelecao,concluirSelecao,lista,nomesDosBots,contaCompleta,TODOS};

@@ -1,4 +1,4 @@
-// Seleção antes da batalha: banimentos, escolhas, bots, tempo esgotado e entrada na arena.
+// Seleção antes da batalha: banimentos, escolhas, bots, tempo esgotado e entrada na arena. v1.0.0: Casual, coleção da conta.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {executablePath,acelerarSelecao,concluirSelecao,nomesDosBots}=require('./lib/selecao');
@@ -50,34 +50,23 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   assert.equal(await page.evaluate(()=>GoghosSelecaoTela.snapshot().selected),null);
   assert.match(await page.locator('#sel-info strong').textContent(),/\S/);
   await page.evaluate(()=>{window.GOGHOS_SELECAO_TESTE.pensar=150;});
-  // Banimento do jogador: selecionar, conferir o botão e confirmar.
+  // v1.0.0 · Casual (padrão): quem joga não é Líder e não bane; na vez dele, escolhe. Personagem com cadeado (fora da
+  // coleção da conta nova: só Mike, Stally e Elish) não é escolhido.
   await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.turn?.seat.controller==='player');
+  assert.equal(await page.evaluate(()=>GoghosSelecaoTela.snapshot().turn.type),'pick');
   assert.equal(await page.locator('#sel-title').textContent(),'SUA VEZ!');
   assert(await page.locator('#sel-confirm').isHidden());
-  assert(await page.locator('#sel-say').textContent().then(x=>x.includes('Sua vez: escolha quem banir. '+nomes['blue-0']+' sugere ')));
+  assert.match(await page.locator('#sel-say').textContent(),/Sua vez: escolha seu personagem\. .+ sugere /);
   const hinted=await page.evaluate(()=>GoghosSelecaoTela.snapshot().hint);
   assert.equal(await page.locator('.sel-pick.is-hint').getAttribute('data-index'),String(hinted));
   assert.equal(await page.locator('.sel-pick.is-eyed').count(),0);
-  assert(['red-0','red-1','red-2','red-3'].map(id=>nomes[id]).includes(await page.locator('.sel-bubble.red .sel-speaker').textContent()));
-  assert.match(await page.locator('.sel-bubble.blue p').textContent(),/^Sua vez! Sugiro banir /);
-  const banIndex=Number(await page.locator('.sel-pick[data-status=""]').nth(3).getAttribute('data-index'));
-  const banTarget=page.locator('.sel-pick[data-index="'+banIndex+'"]');
-  const banName=(await banTarget.getAttribute('aria-label')).split(',')[0];
-  await banTarget.click();
-  assert.equal(await page.locator('#sel-confirm').textContent(),'Banir '+banName);
-  await page.locator('#sel-confirm').click();
-  let snap=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
-  assert.equal(snap.bans.find(b=>b.seat==='blue-2').index,banIndex);
-  assert.equal(await banTarget.getAttribute('data-status'),'ban');
-  assert.equal(await banTarget.locator('.sel-stamp').textContent(),'BANNED');
-  assert.equal(await banTarget.locator('.sel-owner').textContent(),'Jogador');
-  assert.equal(await page.locator('.sel-slot[data-seat="blue-2"] .sel-carimbo').textContent(),'BANNED','o lugar mostra o banido');
-  // Escolha do jogador: personagem banido não pode ser escolhido; dois cliques confirmam.
-  await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.turn?.seat.controller==='player');
-  assert.match(await page.locator('#sel-say').textContent(),/Sua vez: escolha seu personagem\./);
-  await banTarget.click();
-  assert.equal(await page.evaluate(()=>GoghosSelecaoTela.snapshot().selected),null);
-  const pickIndex=Number(await page.locator('.sel-pick[data-status=""]').first().getAttribute('data-index'));
+  assert(['Mike','Stally','Elish'].includes(await page.evaluate(i=>GoghosSelecaoTela.snapshot().names[i],hinted)),'a sugestão é da coleção');
+  const locked=page.locator('.sel-pick.is-locked').first();
+  await locked.click();
+  assert.equal(await page.evaluate(()=>GoghosSelecaoTela.snapshot().selected),null,'bloqueado não é selecionado');
+  assert.match(await page.locator('#sel-say').textContent(),/está bloqueado na sua coleção/);
+  assert.equal(await page.locator('.sel-pick.is-selectable').evaluateAll(l=>l.every(b=>!b.classList.contains('is-locked'))),true);
+  const pickIndex=Number(await page.locator('.sel-pick.is-selectable').first().getAttribute('data-index'));
   const pickTarget=page.locator('.sel-pick[data-index="'+pickIndex+'"]');
   await pickTarget.click();await pickTarget.click();
   snap=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
@@ -101,7 +90,7 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   assert.equal(await page.locator('.sel-bubble.blue p').textContent(),'Equipes prontas! Boa sorte!');
   assert.equal(await page.locator('.sel-slot.filled').count(),8);
   snap=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
-  assert.equal(snap.history.filter(h=>h.how==='jogador').length,2);
+  assert.equal(snap.history.filter(h=>h.how==='jogador').length,1,'só a escolha (Casual)');assert.deepEqual(snap.bans,[]);
   await page.getByRole('button',{name:'Iniciar batalha',exact:true}).click();
   await page.locator('#recarga.visivel').waitFor();
   const names=Object.values(snap.picks).map(i=>snap.names[i]);
@@ -116,13 +105,13 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   assert.equal(battle.cards.find(c=>c.controller==='player').art,pickIndex);
   for(const [seat,art] of Object.entries(snap.picks))assert.equal(battle.cards.find(c=>c.id===seat).art,art,seat);
   for(const ban of snap.bans)assert(!battle.cards.some(c=>c.art===ban.index),'Banido fora da arena');
-  assert(battle.events.some(e=>e.type==='seleção'));
+  assert(!battle.events.some(e=>e.type==='seleção'),'Casual: nenhum banido no registro');assert.equal(battle.fila,'casual');
   assert.deepEqual(battle.supports.blue.map(x=>x&&x.id),['bandeide',null,null],'Bandeide escolhida na seleção já está na mão');
   assert.equal(await page.locator('[data-controller=player]').count(),1);
   assert.equal(await page.locator('[data-controller=bot]').count(),7);
   assert.equal(await page.locator('#owned-name').textContent(),battle.cards.find(c=>c.controller==='player').name);
   await page.waitForFunction(()=>/Gambit/.test(GOGHOS.Soundtrack.getDebugState().activeTrack||''));
-  console.log('PASS banir, escolher e iniciar a batalha com as equipes da seleção.');
+  console.log('PASS Casual: escolher (sem banimentos, cadeado nos personagens fora da coleção) e iniciar a batalha com as equipes da seleção.');
 
   // Reiniciar a série abre uma nova seleção, que só começa depois do fade.
   await page.evaluate(()=>{window.GOGHOS_SELECAO_TESTE.pensar=4000;});
@@ -138,7 +127,7 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   assert.deepEqual(battle.lineups,{blue:['blue-0','blue-1','blue-2','blue-3'].map(id=>second.picks[id]),red:['red-0','red-1','red-2','red-3'].map(id=>second.picks[id])});
   console.log('PASS reiniciar abre uma nova seleção.');
 
-  // Tempo esgotado: o jogador recebe banimento e escolha automáticos, e a batalha começa sozinha.
+  // Tempo esgotado: no Casual o jogador recebe a escolha automática (da coleção) e a batalha começa sozinha.
   const idle=await browser.newPage({viewport:{width:1280,height:720}});
   idle.on('pageerror',e=>failures.push(String(e)));
   await acelerarSelecao(idle,{pensar:20,turno:500});
@@ -146,8 +135,10 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   await idle.waitForFunction(()=>GoghosBattle.snapshot().phase==='active',null,{timeout:30000});
   const log=await idle.evaluate(()=>GoghosBattle.snapshot());
   assert.equal(await idle.locator('#selecao').count(),0);
-  assert.equal(log.cards.find(c=>c.controller==='player').id,'blue-2');
-  console.log('PASS tempo esgotado sorteia o banimento e a escolha do jogador e inicia a batalha.');
+  const meu=log.cards.find(c=>c.controller==='player');
+  assert.equal(meu.id,'blue-2');
+  assert(['Mike','Stally','Elish'].includes(meu.name),'A escolha automática sai da coleção: '+meu.name);
+  console.log('PASS tempo esgotado escolhe pelo jogador, da coleção, e inicia a batalha.');
   await idle.close();
 
   // Celular deitado: a seleção acompanha a escala do palco e aceita toque.
@@ -159,7 +150,7 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   const box=await phone.locator('#selecao').boundingBox();
   assert(box.x>=-1&&box.y>=-1&&box.x+box.width<=845&&box.y+box.height<=391,'A seleção cabe na tela');
   await phone.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.turn?.seat.controller==='player');
-  const tap=phone.locator('.sel-pick[data-index="'+await phone.locator('.sel-pick[data-status=""]').first().getAttribute('data-index')+'"]');
+  const tap=phone.locator('.sel-pick[data-index="'+await phone.locator('.sel-pick.is-selectable').first().getAttribute('data-index')+'"]');
   await tap.tap();
   assert.notEqual(await phone.evaluate(()=>GoghosSelecaoTela.snapshot().selected),null);
   await phone.locator('#sel-confirm').tap();

@@ -10,6 +10,8 @@ function duel(attacker,defender){
  for(const c of s.cards){c.status=[];if(c.skill==='protect')c.link=null;}
  const a=s.cards.find(c=>c.team==='blue'&&c.name===attacker),d=s.cards.find(c=>c.team==='red'&&c.name===defender);
  s.cursor=s.order.indexOf(a.id);s.blockedTurn='';
+ // A marca do Draktar é sorteada no início; com ela no defensor, o ataque vira o golpe único da Caça-clisma.
+ if(a.skill==='hunt')a.link=s.cards.find(c=>c.team==='red'&&c!==d&&c.hp).id;
  return {s,a,d};
 }
 // Dados em sequência: cada chamada de Math.random devolve o próximo valor (o d6 é floor(r·6)+1).
