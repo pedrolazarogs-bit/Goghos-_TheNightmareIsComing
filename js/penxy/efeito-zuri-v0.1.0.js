@@ -124,7 +124,7 @@
         on = true; ip = T; kb = 20 * esc; tremor = 14; cam = 10; fl = 1; dmg = { t0: t }; cracks = racha(T.x, T.y, Math.min(W, H) * 0.35, 9); crT = t;
         for (let i = 0; i < 36; i++) { const a = rnd(0, 6.3), v = rnd(120, 520) * esc; sp(P, t, esc, T.x, T.y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, gr: 500 * esc, life: rnd(600, 1100), s: rnd(5, 10) * esc }); }
         for (let i = 0; i < 12; i++) sp(P, t, esc, T.x + rnd(-0.4, 0.4) * rt.width, T.y, { k: 'p', c: PEN[i % 3], vx: rnd(-90, 90) * esc, vy: -rnd(100, 260) * esc, gr: 140 * esc, life: rnd(1200, 1800), s: rnd(8, 14) * esc, vr: rnd(-2, 2) });
-        try { if (op.onImpacto) op.onImpacto({ dano: dano }); } catch (e) { console.error(e); }
+        try { if (op.onImpacto) { const r = op.onImpacto({ dano: dano }); if (Number.isFinite(r)) dmg.valor = r; } } catch (e) { console.error(e); }   // arena: dano real (0 = esquiva ou Parry, sem número)
       }
       const up = t < tHit ? ease(cl(t / tPlunge)) : 1 - ease(cl((t - tHit) / 500)), ub = t - tHit;
       cam = Math.max(0, cam - dt * 30); tremor = Math.max(0, tremor - dt * 30); kb *= Math.exp(-dt * 7);
@@ -153,8 +153,8 @@
       if (dmg) {
         const u = (t - dmg.t0) / 1500;
         if (u <= 1) {
-          const s = '-' + dano, tam = Math.min(52 * esc, (W - 16) / (s.length * 0.75)), x = Math.max(tam * s.length * 0.375 + 8, Math.min(W - tam * s.length * 0.375 - 8, T.x)), y = T.y - rt.height * 0.1 - 40 * esc * ease(cl(u * 3));
-          g.globalAlpha = u > 0.75 ? 1 - (u - 0.75) / 0.25 : 1; texto(g, s, x, y, tam * Math.max(0.3, pop(cl(u * 5))), 0, '#fff6d6', '#3a1f5a'); texto(g, 'ESPADA PRIMORDIAL', x, y + tam * 0.8, 11 * esc, 0, '#ffe9a8', '#3a1f5a'); g.globalAlpha = 1;
+          const v = dmg.valor != null ? dmg.valor : dano, s = '-' + v, tam = Math.min(52 * esc, (W - 16) / (s.length * 0.75)), x = Math.max(tam * s.length * 0.375 + 8, Math.min(W - tam * s.length * 0.375 - 8, T.x)), y = T.y - rt.height * 0.1 - 40 * esc * ease(cl(u * 3));
+          g.globalAlpha = u > 0.75 ? 1 - (u - 0.75) / 0.25 : 1; if (v > 0) texto(g, s, x, y, tam * Math.max(0.3, pop(cl(u * 5))), 0, '#fff6d6', '#3a1f5a'); texto(g, 'ESPADA PRIMORDIAL', x, y + tam * 0.8, 11 * esc, 0, '#ffe9a8', '#3a1f5a'); g.globalAlpha = 1;
         }
       }
       if (fl > 0) { g.fillStyle = 'rgba(255,248,220,' + Math.min(1, fl) * 0.55 + ')'; g.fillRect(0, 0, W, H); fl = Math.max(0, fl - dt * 6); }

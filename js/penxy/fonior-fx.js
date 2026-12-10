@@ -79,9 +79,11 @@
         for (let k = 0, n = ult3 ? 26 : 10; k < n; k++) { const a = rnd(0, 6.3), v = rnd(100, ult3 ? 520 : 320) * esc; ps.push({ x: T.x, y: T.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 200, v: rnd(0.3, 0.7), m: 0.7, c: ['#7ffcff', '#fff7cf', '#ffffff'][k % 3] }); }
         flash = Math.max(flash, ult3 ? 1 : 0.5); tremor = Math.max(tremor, calmo ? 0 : (ult3 ? 9 : 4)); kb = Math.max(kb, (ult3 ? 12 : 5) * esc);
         if (ult3) {
-          dreno = 1; if (op.dano) dmg = { t0: t, txt: '-' + op.dano };
+          dreno = 1;
           try { const d = -8 * esc; origem.animate([{ translate: '0px 0px' }, { translate: ux * d + 'px ' + uy * d + 'px', offset: 0.25 }, { translate: '0px 0px' }], { duration: 260, easing: 'ease-out' }); } catch (e) { /* sem suporte */ }
-          if (op.onImpacto) { try { op.onImpacto(); } catch (x) { console.error(x); } }
+          // arena (v1.0.0): onImpacto devolve o dano real; com 0 (esquiva, Parry, golpe anulado) não há número de dano
+          let real = op.dano; if (op.onImpacto) { try { const r = op.onImpacto(); if (Number.isFinite(r)) real = r; } catch (x) { console.error(x); } }
+          if (real > 0) dmg = { t0: t, txt: '-' + real };
         }
       }
       function quadro(agora) {

@@ -269,14 +269,71 @@ function clearBookMarks(){
  bookMarks.clear();
 }
 const isContactDefense=defense=>defense.kind==='parry'||defense.kind==='dodge';
-function showContactDefense(defense,signal,{label=true,rapido=false}={}){
+// Olho do personagem na arte (0,5 × 0,33 da moldura), convertido para a caixa do botão da carta: o brilho da Esquiva sai dali.
+function eyeOf(card){
+ const b=window.GoghosCardShape?.layoutBox(card),W=card.offsetWidth||1,H=card.offsetHeight||1;
+ return b?[(b.left+b.width*.5)/W,(b.top+b.height*.33)/H]:[.5,.33];
+}
+// Defesa por contato (v1.0.0): enquanto o Parry ou a Esquiva tocam, a carta defendida não sofre o tremor, o recuo nem o clarão
+// de dano que o efeito do atacante aplicaria — o golpe não entrou. As animações de dano já marcadas na carta são canceladas e
+// as novas ficam vazias; os efeitos de defesa escrevem por setProperty e pelo Element.prototype.animate. No golpe único a
+// proteção dura até o fim da animação do atacante; no fim, a carta fica como o efeito do atacante a deixaria (a limpeza
+// dele), ou como estava antes do golpe.
+const SHIELDED=['translate','rotate','scale','transform','filter'],shields=new Map(),dodgeRuns=new Map();
+function shieldCard(card){
+ let entry=shields.get(card);
+ if(!entry){
+  const st=card.style;
+  // Sem transição durante a defesa: a carta tem transição de transform/filter e ela atrasaria cada quadro do efeito.
+  entry={count:0,pending:{},base:SHIELDED.map(p=>[p,st.getPropertyValue(p),st.getPropertyPriority(p)]),transition:[st.getPropertyValue('transition'),st.getPropertyPriority('transition')]};
+  st.setProperty('transition','none','important');
+  for(const a of card.getAnimations?.()||[]){
+   if(!(window.CSSAnimation&&a instanceof CSSAnimation)&&!(window.CSSTransition&&a instanceof CSSTransition))a.cancel();
+  }
+  for(const p of SHIELDED)Object.defineProperty(st,p,{configurable:true,get:()=>st.getPropertyValue(p),set:v=>{entry.pending[p]=String(v??'');}});
+  Object.defineProperty(card,'animate',{configurable:true,writable:true,value:(frames,options)=>Element.prototype.animate.call(card,[],options)});
+  shields.set(card,entry);
+ }
+ entry.count++;
+ let released=false;
+ return ()=>{
+  if(released)return;
+  released=true;
+  if(--entry.count>0)return;
+  shields.delete(card);
+  const st=card.style;
+  for(const [p,value,priority] of entry.base){
+   delete st[p];
+   if(p in entry.pending)st.setProperty(p,entry.pending[p]);else st.setProperty(p,value,priority);
+  }
+  st.setProperty('transition',...entry.transition);
+  delete card.animate;
+ };
+}
+// Parry e Esquiva tocam no instante em que o golpe chega (contato): o Fighter deflete; o Assassin some na sombra, a imagem
+// que ficou é cortada ao meio e ele volta. Em golpes em sequência (rapido), cada golpe defendido tem a sua versão curta; se o
+// golpe seguinte chega com a esquiva anterior ainda no ar, ela termina na hora e a nova começa no contato.
+// until: a animação do ataque (golpe único); a proteção da carta só sai quando ela e a defesa terminam.
+function showContactDefense(defense,signal,{label=true,rapido=false,until=null}={}){
  if(!fullEffects()||signal.aborted)return;
  const card=cardElement(defense.target),source=cardElement(defense.source);
  if(!card)return;
+ let run;
  if(defense.kind==='parry'&&Efeitos.parry){
-  return Efeitos.parry(card,source,{...effectOptions(signal),contato:true,rapido,rotulo:label?'ANULADO':false});
+  const release=shieldCard(card);
+  run=Promise.resolve(Efeitos.parry(card,source,{...effectOptions(signal),contato:true,rapido,rotulo:label?'ANULADO':false}));
+  Promise.allSettled([run,until]).then(release);
+  return run;
  }
- if(defense.kind==='dodge')Efeitos.esquiva?.somNoImpacto?.(ArenaCardEffects.sound());
+ if(defense.kind==='dodge'&&Efeitos.esquiva){
+  dodgeRuns.get(card)?.parar?.();
+  const controle={},release=shieldCard(card);
+  dodgeRuns.set(card,controle);
+  run=Promise.resolve(Efeitos.esquiva(card,source,{...effectOptions(signal),contato:true,rapido,olho:eyeOf(card),rotulo:label?'ERROU':false,controle}))
+   .finally(()=>{if(dodgeRuns.get(card)===controle)dodgeRuns.delete(card);});
+  Promise.allSettled([run,until]).then(release);
+  return run;
+ }
  return FX.defense(card,source,defense.kind,{label});
 }
 function showSeriesDefense(series,index,actor,signal,label=true){
@@ -314,7 +371,7 @@ async function presentJohnDamage(move,signal){
 async function presentMove(move,signal){
  const contact=move.defenses.filter(d=>isContactDefense(d)&&
   !(move.contactTiming==='series'&&d.strikeIndex!==undefined)&&move.contactTiming!=='targets');
- const characterEffects=Promise.all([...contact.map(d=>showContactDefense(d,signal)),presentZzus(move,signal),presentUnicorn(move,signal),presentGuitars(move)]);
+ const characterEffects=Promise.all([...contact.map(d=>showContactDefense(d,signal,{until:move.visualDone})),presentZzus(move,signal),presentUnicorn(move,signal),presentGuitars(move)]);
  try{
   for(const defense of move.defenses){
    if(isContactDefense(defense)||defense.kind==='duel')continue;
@@ -1272,6 +1329,9 @@ function perform(targetId,controller='player',mana){
  const ownNumber=(johnFx&&actor.skill==='guitar')||['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal','katana','shark'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
  let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null,nullyExecution=false,contactTiming;
  const contactEffects=[];
+ // Fim da animação do ataque: a carta que defendeu um golpe único fica protegida da reação de dano até aqui.
+ let visualDone;
+ const attackVisual=new Promise(resolve=>{visualDone=resolve;});
  target.classList.remove('tc-hit');
  function impact(){
   if(result||signal.aborted)return;
@@ -1279,6 +1339,7 @@ function perform(targetId,controller='player',mana){
   const move=finalMove=resolveMove(()=>plan?plan.replay(strike):strike());
   move.deferSharks=true;   // v0.99.6: o Devorador do Endrik entra depois da animação do golpe (resolveAttack)
   move.contactTiming=contactTiming;
+  move.visualDone=attackVisual;
   if(ownNumber)move.ownDamageNumberTarget=targetId;
   result=move.result;
   if(!result)return;
@@ -1301,7 +1362,7 @@ function perform(targetId,controller='player',mana){
  function showTargetContact(id){
   impact();
   for(const defense of finalMove?.defenses||[]){
-   if(defense.aimedAt===id&&isContactDefense(defense))contactEffects.push(showContactDefense(defense,signal,{rapido:true}));
+   if(defense.aimedAt===id&&isContactDefense(defense))contactEffects.push(showContactDefense(defense,signal,{rapido:true,until:attackVisual}));
   }
   const hit=finalMove?.hits.find(h=>h.target===id&&h.source===actor.id&&!h.burn);
   return hit?.recipient===id?hit.damage:0;
@@ -1478,6 +1539,7 @@ function perform(targetId,controller='player',mana){
     impact();
    }
   }catch(error){console.warn('Animação de ataque',error);}
+  finally{visualDone();}
   try{
    if(!result&&await whenPlaying(signal)){contactTiming=undefined;impact();}
    if(!result||signal.aborted)return;

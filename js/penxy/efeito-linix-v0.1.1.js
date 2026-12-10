@@ -92,7 +92,7 @@
         [900, 600].forEach(v => rings.push({ x: T.x, y: T.y, r: 6 * esc, vr: v * esc * F, a: 1 }));
         tremor = 12 + 10 * F; kb = 30 * esc * F; cam = 6 + 6 * F; fl = BIG ? 1.2 : 0.8; dmg = { t0: t };
         if (BIG) { cracks = racha(T.x, T.y, Math.min(W, H) * 0.5, 9); crT = t; jorra(T.x, T.y, 30, 700 * esc, ['#c8bfd0', '#fdf8e8', '#2a1330', '#f3a7c0'], 1300, 1400 * esc, 11 * esc); }
-        try { if (op.onImpacto) { const real=op.onImpacto({ dano, pct }); dmg=Number.isFinite(real)?{t0:t,value:real}:null; } } catch (e) { console.error(e); }
+        try { if (op.onImpacto) { const real=op.onImpacto({ dano, pct }); dmg=Number.isFinite(real)&&real>0?{t0:t,value:real}:null; } } catch (e) { console.error(e); }
       };
 
       function finish(){

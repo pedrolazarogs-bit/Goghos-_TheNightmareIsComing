@@ -363,7 +363,7 @@
         if (!rapido) { P.hit(150); P.lento(460, 0.25, 150); P.impacto([['pos', 38], ['neg', 38], ['inv', 34]], K.x, K.y, extra); }
         if (contato && !calmo) {
           const passo = (rapido ? 14 : 30) * esc;
-          recuo = def.animate?.([{ translate: '0px 0px' }, {
+          recuo = (global.Element?.prototype.animate || def.animate)?.call(def, [{ translate: '0px 0px' }, {   // direto no protótipo: a arena bloqueia as animações de dano na carta defendida
             translate: (ux * passo) + 'px ' + (uy * passo) + 'px', offset: 0.18
           }, { translate: '0px 0px' }], { duration: rapido ? 160 : 300, easing: 'ease-out', composite: 'add' });
         }

@@ -194,7 +194,7 @@
             jorra(p.x, p.y, 40, 800 * esc, ['#c8bfd0', '#fdf8e8', '#2a1330', '#f3a7c0'], 1400, 1500 * esc, 12 * esc);   // estilhaços da carta
             tits.push({ t0: t, life: 1600, txt: 'BRUTAL!!', x: W / 2, y: Math.max(90 * esc, (S.y + T.y) / 2 - rt.height * 0.62), tam: Math.min(92, W / 6.2 / esc), rot: -0.12, fill: '#fff', stroke: '#c0152f' });
           }
-          if (op.onImpacto) { try { const real=op.onImpacto({ acertos: hits, dano: total }); if(Number.isFinite(real)) dmg.txt='-'+real; else dmg=null; } catch (x) { console.error(x); } }
+          if (op.onImpacto) { try { const real=op.onImpacto({ acertos: hits, dano: total }); if(Number.isFinite(real)&&real>0) dmg.txt='-'+real; else dmg=null; } catch (x) { console.error(x); } }
         }
       }
 

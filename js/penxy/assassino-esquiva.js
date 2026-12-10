@@ -224,25 +224,29 @@
     }
     g.restore();
   }
-  function rodar(FIM, evs, desenhar, limpar, calmo, op) {   // op: opções da arena (signal, encerrar, pausado)
+  function rodar(FIM, evs, desenhar, limpar, calmo, op, inicio = 0, ritmo = 1) {   // op: opções da arena (signal, encerrar, pausado); inicio/ritmo: modo contato
     op = op || {};   // linha do tempo + hit-stop + câmera lenta + quadros de impacto
     return new Promise(function (resolve) {
       const W = global.innerWidth, H = global.innerHeight, dpr = Math.min(global.devicePixelRatio || 1, 2);
       const cv = document.createElement('canvas'); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       Object.assign(cv.style, { position: 'fixed', left: '0', top: '0', width: W + 'px', height: H + 'px', pointerEvents: 'none', zIndex: 99999 });
       document.body.appendChild(cv);
-      const g = cv.getContext('2d'), P = { g: g, cv: cv, W: W, H: H, t: 0, r: 0, dt: 0, hs: 0, tremor: 0, sx: 0, sy: 0, imps: [], calmo: calmo, l0: 0, l1: 0, lf: 1 };
+      const g = cv.getContext('2d'), P = { g: g, cv: cv, W: W, H: H, t: inicio, r: 0, dt: 0, hs: 0, tremor: 0, sx: 0, sy: 0, imps: [], calmo: calmo, l0: 0, l1: 0, lf: 1 };
       P.hit = function (ms) { if (!calmo) P.hs = Math.max(P.hs, ms); };
       P.lento = function (ms, f, atraso) { if (!calmo) { P.l0 = P.r + (atraso || 0); P.l1 = P.l0 + ms; P.lf = f; } };   // câmera lenta que volta ao normal suavemente
       P.impacto = function (seq, fx, fy, extra) { let a = P.r; seq.forEach(function (s) { P.imps.push({ tipo: s[0], r0: a, r1: a + s[1], fx: fx, fy: fy, extra: extra, seed: (Math.random() * 1e6) | 0 }); a += s[1]; }); };
       evs.sort(function (a, b) { return a.t - b.t; });
-      let pi = 0, ult = performance.now(), mb = 'normal';
+      let pi = 0, ult = performance.now(), mb = 'normal', parado = false;
+      const parar = function () { if (parado) return; parado = true; try { limpar(P); } catch (e) { console.error(e); } cv.remove(); resolve(); };
+      if (op.controle) op.controle.parar = parar;   // arena: outro golpe na mesma carta encerra esta esquiva na hora, já limpa
+      while (pi < evs.length && evs[pi].t < inicio) pi++;   // contato: o golpe já chegou, a leitura do golpe fica para trás
       function quadro(agora) {
-        if (op.signal?.aborted || op.encerrar?.()) { try { limpar(P); } catch (e) { console.error(e); } cv.remove(); resolve(); return; }   // arena: ação cancelada ou efeitos desligados
+        if (parado) return;
+        if (op.signal?.aborted || op.encerrar?.()) { parar(); return; }   // arena: ação cancelada ou efeitos desligados
         if (op.pausado?.()) { ult = agora; global.requestAnimationFrame(quadro); return; }   // arena: pausa, janela aberta ou aba oculta
         const real = Math.min(0.05, Math.max(0, (agora - ult) / 1000)); ult = agora; P.r += real * 1000;
         let dt = real; if (P.hs > 0) { P.hs -= real * 1000; dt = 0; } else if (P.r >= P.l0 && P.r < P.l1) dt = real * lerp(P.lf, 1, ease((P.r - P.l0) / (P.l1 - P.l0)));
-        P.dt = dt; P.t += dt * 1000;
+        P.dt = dt * ritmo; P.t += P.dt * 1000;
         try { while (pi < evs.length && P.t >= evs[pi].t) evs[pi++].fn(P); } catch (e) { console.error(e); }
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
         P.tremor = Math.max(0, P.tremor - real * 36); P.sx = calmo ? 0 : rnd(-P.tremor, P.tremor); P.sy = calmo ? 0 : rnd(-P.tremor, P.tremor);
@@ -253,9 +257,10 @@
         } catch (e) { console.error(e); }
         if (m !== mb) { cv.style.mixBlendMode = m; mb = m; }
         if (P.t < FIM) global.requestAnimationFrame(quadro);
-        else { try { limpar(P); } catch (e) { console.error(e); } cv.remove(); resolve(); }
+        else parar();
       }
-      global.requestAnimationFrame(quadro);
+      if (inicio) quadro(ult);   // contato: some já no primeiro quadro, sem esperar o próximo
+      else global.requestAnimationFrame(quadro);
     });
   }
   function clonar(el, r, filtro) {   // cópia da carta para os rastros (imagens-fantasma)
@@ -293,6 +298,8 @@
     op = Object.assign({ som: true, volume: 0.8, titulo: true, sub: 'TRIBUTO DO ASSASSINO', rotulo: 'ERROU', cor: '170,110,255', corAtaque: '255,70,90', olho: [0.5, 0.33] }, op);
     if (!def) return Promise.resolve(null);
     const calmo = op.calmo != null ? !!op.calmo : calmoSistema, snd = sonoriza(op), nP = calmo ? 0.5 : 1, aoEsquivar = op.onEsquiva || op.onImpacto;
+    // contato: o ataque do personagem já está chegando (arena) — só o sumiço, a imagem cortada e a volta; rapido: golpes em sequência
+    const contato = !!op.contato, rapido = contato && !!op.rapido, mexeA = !!atq && !contato;
     const C = rgbDe(op.cor), EN = rgbDe(op.corAtaque), cAc = C.map(Math.round).join(','), cEn = EN.map(Math.round).join(','), cCl = clarear(C, 0.6).map(Math.round).join(','), hexEn = rgbS(EN, 1);
     const cSom = C.map(v => Math.round(v * 0.16)).join(','), fumo = 'rgba(' + cSom + ',A)';   // sombra: a cor do assassino quase preta
     const rd = def.getBoundingClientRect(), W = global.innerWidth, H = global.innerHeight, D = { x: rd.left + rd.width / 2, y: rd.top + rd.height / 2 };
@@ -327,7 +334,7 @@
     const dEsq = Math.max(quer * 0.5, Math.min(quer, alcance(V)));
     const N = { x: D.x + V.x * dEsq, y: D.y + V.y * dEsq };   // onde ele reaparece enquanto o golpe passa
 
-    const T_GOLPE = 360, T_OLHO = 430, T_SOME = 540, T_CHEGA = 620, T_IMP = 650, T_VOLTA = T_IMP + 400, T_PRONTO = T_VOLTA + 110, T_BRILHO = T_PRONTO + 130, FIM = T_PRONTO + 900;
+    const T_GOLPE = 360, T_OLHO = 430, T_SOME = 540, T_CHEGA = 620, T_IMP = 650, T_VOLTA = T_IMP + 400, T_PRONTO = T_VOLTA + 110, T_BRILHO = T_PRONTO + 130, FIM = T_PRONTO + (rapido ? 420 : 900), T_INI = contato ? T_SOME - 20 : 0;
     const gap = dist - extA - extD * 0.6, reach = clamp(gap * 0.7, 10 * esc, 120 * esc), rec = 22 * esc;
     const forma = (tau, a, b) => tau < 0 ? 0 : (1 - Math.exp(-tau / a)) * Math.exp(-tau / b);   // sobe rápido e decai
     const offA = t => {   // carta inimiga ao longo de u: recua, avança, passa do ponto (acertou o vazio) e volta
@@ -345,9 +352,10 @@
     const sombra = t => t < T_SOME - 10 ? 0 : t < T_SOME + 30 ? ease((t - T_SOME + 10) / 40) : t < T_IMP ? 1 : t < T_IMP + 220 ? 1 - ease((t - T_IMP) / 220) : t < T_VOLTA - 30 ? 0 : t < T_VOLTA ? 0.8 * ease((t - T_VOLTA + 30) / 30) : t < T_PRONTO ? 0.8 : 0.8 * (1 - ease(clamp((t - T_PRONTO) / 160)));
 
     const bfD = filtroBase(def), fD0 = def.style.filter, posD0 = def.style.position, zD0 = def.style.zIndex;
+    const estD = (prop, v) => def.style.setProperty(prop, v);   // por setProperty: a arena protege a carta defendida do tremor de dano do golpe
     const bfA = atq ? filtroBase(atq) : '', fA0 = atq ? atq.style.filter : '', posA0 = atq ? atq.style.position : '', zA0 = atq ? atq.style.zIndex : '';
     if (global.getComputedStyle(def).position === 'static') def.style.position = 'relative'; def.style.zIndex = 99997;
-    if (atq) { if (global.getComputedStyle(atq).position === 'static') atq.style.position = 'relative'; atq.style.zIndex = 99997; }
+    if (mexeA) { if (global.getComputedStyle(atq).position === 'static') atq.style.position = 'relative'; atq.style.zIndex = 99997; }
     const fFant = bfD + 'saturate(.45) brightness(1.15) drop-shadow(0 0 10px rgba(' + cAc + ',.9))', fRastro = 'brightness(.12) saturate(0) drop-shadow(0 0 6px rgba(' + cAc + ',.95))';
 
     let L = [], LF = [], aneis = [], pops = [], rastros = [], fantA = [], metades = [], fantasma = null, gTa = -999, gTd = -999, flash = 0, banner = false, tImp = null, cur = { x: D.x, y: D.y };
@@ -373,7 +381,7 @@
       } },
       { t: T_CHEGA, fn: () => puff(N.x, N.y, 7, 90, 22) },
       { t: T_IMP, fn: P => {
-        snd('passa'); P.hit(70); P.lento(440, 0.35, 70); P.impacto([['neg', 50], ['inv', 26]], D.x, D.y, extra); P.tremor = 6; tImp = P.t;
+        snd('passa'); if (!rapido) { P.hit(70); P.lento(440, 0.35, 70); P.impacto([['neg', 50], ['inv', 26]], D.x, D.y, extra); } P.tremor = rapido ? 3 : 6; tImp = P.t;
         if (fantasma) {   // o golpe atravessa a imagem que ficou: ela se parte ao meio e vira fumaça
           metades = [1, -1].map(function (s) { const el = clonar(def, rd, fFant); if (el) { const cp = meiaCarta(rd.width, rd.height, ux, uy, s); el.style.clipPath = cp; el.style.webkitClipPath = cp; el.style.opacity = '0.85'; } return el ? { el: el, s: s } : null; }).filter(Boolean);
           fantasma.remove(); fantasma = null;
@@ -393,19 +401,19 @@
     function desenhar(P) {
       const g = P.g, t = P.t, dt = P.dt, tau = t - T_IMP;
       // — posições —
-      const oa = atq ? offA(t) : 0, k = offD(t), Ap = { x: A.x + ux * oa, y: A.y + uy * oa };
+      const oa = mexeA ? offA(t) : 0, k = offD(t), Ap = { x: A.x + ux * oa, y: A.y + uy * oa };
       const jt = (t > 250 && t < T_SOME && !calmo) ? 0.3 + 1.2 * ease(clamp((t - 250) / 300)) : 0, jx = rnd(-jt, jt) * esc, jy = rnd(-jt, jt) * esc;
       cur = { x: D.x + V.x * dEsq * k + jx, y: D.y + V.y * dEsq * k + jy };
       flash = Math.max(0, flash - dt * 4);
       const sh = sombra(t), fl = calmo ? 0.35 : 1, fim = 1 - ease(clamp((t - (FIM - 450)) / 450));
       const gl = (t < T_SOME ? 0.6 * ease(clamp((t - 200) / 340)) : Math.max(0.2, Math.exp(-Math.max(0, t - T_PRONTO) / 600))) * fim;
       const vis = t >= T_SOME && t < T_CHEGA ? lerp(0.45, 1, (t - T_SOME) / (T_CHEGA - T_SOME)) : t >= T_VOLTA && t < T_PRONTO ? 0.6 : 1;
-      def.style.translate = (cur.x - D.x) + 'px ' + (cur.y - D.y) + 'px';
-      def.style.scale = String(1 - 0.05 * sh + (t < T_SOME ? 0.03 * ease(clamp((t - 250) / 290)) : 0));
-      def.style.rotate = (lado * (-6 * forma(t - T_CHEGA, 20, 200) + 4 * forma(t - T_PRONTO, 25, 220))).toFixed(2) + 'deg';
+      estD('translate', (cur.x - D.x) + 'px ' + (cur.y - D.y) + 'px');
+      estD('scale', String(1 - 0.05 * sh + (t < T_SOME ? 0.03 * ease(clamp((t - 250) / 290)) : 0)));
+      estD('rotate', (lado * (-6 * forma(t - T_CHEGA, 20, 200) + 4 * forma(t - T_PRONTO, 25, 220))).toFixed(2) + 'deg');
       const ff = (sh > 0.01 ? 'brightness(' + lerp(1, 0.13, sh).toFixed(3) + ') saturate(' + (1 - sh).toFixed(3) + ') ' : '') + (vis < 0.99 ? 'opacity(' + vis.toFixed(3) + ') ' : '') + (flash > 0.02 ? 'brightness(' + (1 + flash * fl).toFixed(2) + ') ' : '');
-      def.style.filter = (gl > 0.02 || ff) ? bfD + ff + 'drop-shadow(0 0 ' + (5 + 12 * Math.max(gl, sh)).toFixed(1) + 'px rgba(' + cAc + ',' + (0.3 + 0.6 * Math.max(gl, sh)).toFixed(2) + '))' : fD0;
-      if (atq) {   // o inimigo ataca com tudo e golpeia o vazio
+      estD('filter', (gl > 0.02 || ff) ? bfD + ff + 'drop-shadow(0 0 ' + (5 + 12 * Math.max(gl, sh)).toFixed(1) + 'px rgba(' + cAc + ',' + (0.3 + 0.6 * Math.max(gl, sh)).toFixed(2) + '))' : fD0);
+      if (mexeA) {   // o inimigo ataca com tudo e golpeia o vazio
         const ga = (t < T_IMP ? ease(clamp((t - 200) / 400)) * 0.9 : Math.exp(-tau / 220) * 0.9);
         atq.style.translate = (ux * oa) + 'px ' + (uy * oa) + 'px';
         atq.style.rotate = (lado * 8 * forma(tau, 70, 420)).toFixed(2) + 'deg';
@@ -413,15 +421,17 @@
       }
 
       // — penumbra com holofotes —
-      const esq = ease(clamp(t / 380)) * (t < T_IMP ? 1 : 1 - ease(clamp((tau - 200) / 800))) * 0.58;
+      const esq = ease(clamp(t / 380)) * (t < T_IMP ? 1 : 1 - ease(clamp((tau - 200) / 800))) * 0.58 * (contato ? ease(clamp((t - T_INI) / 110)) : 1);
       const buracos = [{ x: cur.x, y: cur.y, rx: rd.width * 0.85, ry: rd.height * 0.8 }];
       if (atq) buracos.push({ x: Ap.x, y: Ap.y, rx: ra.width * 0.85, ry: ra.height * 0.8 });
       if (t >= T_SOME && t < T_IMP + 500) buracos.push({ x: D.x, y: D.y, rx: rd.width * 0.8, ry: rd.height * 0.75 });
-      escurecer(g, W, H, esq, buracos);
-      vinheta(g, W, H, (A.x + D.x) / 2, (A.y + D.y) / 2, Math.max(dist, 200) * 0.7, Math.hypot(W, H) * 0.62, cAc, 0.3 * (t < T_IMP ? ease(clamp(t / 380)) : 1 - ease(clamp(tau / 700))));
+      if (!rapido) {
+        escurecer(g, W, H, esq, buracos);
+        vinheta(g, W, H, (A.x + D.x) / 2, (A.y + D.y) / 2, Math.max(dist, 200) * 0.7, Math.hypot(W, H) * 0.62, cAc, 0.3 * (t < T_IMP ? ease(clamp(t / 380)) : 1 - ease(clamp(tau / 700))) * (contato ? ease(clamp((t - T_INI) / 110)) : 1));
+      } else P.cv.style.opacity = String(clamp((FIM - t) / 160));
 
       // — o golpe vindo (e passando direto) —
-      if (t >= T_GOLPE && t < T_IMP + 170) {
+      if (!contato && t >= T_GOLPE && t < T_IMP + 170) {   // no contato, o golpe é o do próprio personagem
         const x0 = A.x + ux * extA * 0.2, y0 = A.y + uy * extA * 0.2, Dd = Math.hypot(D.x - x0, D.y - y0), s = (t - T_GOLPE) / (T_IMP - T_GOLPE);
         const kk = s < 1 ? s * s : 1 + 2 * (s - 1), hx = x0 + ux * Dd * kk, hy = y0 + uy * Dd * kk, L0 = Math.min(Math.hypot(hx - x0, hy - y0) + 70 * esc, 340 * esc);
         const al = s < 1 ? 0.35 + 0.65 * s : 1 - clamp(tau / 170);
@@ -472,7 +482,7 @@
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - ease(clamp((u - 0.4) / 0.6)); faisca(g, bx, by, 26 * esc * pop(clamp(u * 4)), '#fff'); faisca(g, bx, by, 12 * esc * pop(clamp(u * 4)), 'rgb(' + cCl + ')'); g.restore();
       }
       // — fantasmas do inimigo no avanço —
-      if (atq && t >= T_GOLPE && t < T_IMP + 20 && t - gTa > 26) { gTa = t; const el = clonar(atq, ra, 'sepia(1) saturate(5) hue-rotate(-35deg) brightness(.95)'); if (el) fantA.push({ el: el, t0: t, x: ux * oa, y: uy * oa }); }
+      if (mexeA && t >= T_GOLPE && t < T_IMP + 20 && t - gTa > 26) { gTa = t; const el = clonar(atq, ra, 'sepia(1) saturate(5) hue-rotate(-35deg) brightness(.95)'); if (el) fantA.push({ el: el, t0: t, x: ux * oa, y: uy * oa }); }
       for (let i = fantA.length - 1; i >= 0; i--) { const f = fantA[i], u = (t - f.t0) / 260; if (u >= 1) { f.el.remove(); fantA.splice(i, 1); } else { f.el.style.translate = f.x + 'px ' + f.y + 'px'; f.el.style.opacity = (0.45 * (1 - u)).toFixed(2); } }
 
       passoPt(L, dt); desenharPt(g, L);
@@ -483,16 +493,16 @@
       }
       if (op.titulo !== false && banner) {   // "ESQUIVA!"
         const u0 = t - (T_IMP + 90), bw = clamp(dist * 0.9 + 200, 320, W * 0.92) * eb, bh = 58 * eb;
-        faixa(g, clamp((A.x + D.x) / 2, bw / 2, W - bw / 2), Math.max(bh * 0.8, Math.min(ra.top, rd.top) - 28 * eb), Math.min(bw, W * 0.94), bh, typeof op.titulo === 'string' ? op.titulo : 'ESQUIVA!', op.sub || '', u0 / 260, (u0 - 950) / 240);
+        faixa(g, clamp((A.x + D.x) / 2, bw / 2, W - bw / 2), Math.max(bh * 0.8, Math.min(ra.top, rd.top) - 28 * eb), Math.min(bw, W * 0.94), bh, typeof op.titulo === 'string' ? op.titulo : 'ESQUIVA!', op.sub || '', u0 / 260, (u0 - (rapido ? 420 : 950)) / 240);
       }
     }
     function limpar() {
       rastros.concat(fantA, metades).forEach(f => f.el.remove()); if (fantasma) fantasma.remove();
-      def.style.translate = ''; def.style.scale = ''; def.style.rotate = ''; def.style.filter = fD0; def.style.zIndex = zD0; def.style.position = posD0;
-      if (atq) { atq.style.translate = ''; atq.style.rotate = ''; atq.style.filter = fA0; atq.style.zIndex = zA0; atq.style.position = posA0; }
+      estD('translate', ''); estD('scale', ''); estD('rotate', ''); estD('filter', fD0); def.style.zIndex = zD0; def.style.position = posD0;
+      if (mexeA) { atq.style.translate = ''; atq.style.rotate = ''; atq.style.filter = fA0; atq.style.zIndex = zA0; atq.style.position = posA0; }
       if (op.onFim) { try { op.onFim(); } catch (x) { console.error(x); } }
     }
-    return rodar(FIM, ev, desenhar, limpar, calmo, op).then(() => ({ esquivou: true, lado: lado }));
+    return rodar(FIM, ev, desenhar, limpar, calmo, op, T_INI, rapido ? 1.65 : 1).then(() => ({ esquivou: true, lado: lado }));
   }
   Efeitos.esquiva = esquiva;
   Efeitos.esquiva.somNoImpacto = op => sonoriza(op)('some');

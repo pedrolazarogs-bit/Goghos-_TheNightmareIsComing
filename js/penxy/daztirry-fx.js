@@ -620,8 +620,9 @@
       } },
       { t: T_IMP + 1, fn: () => snd('lento') },
       { t: T_DMG, fn: () => {
-        snd('dano'); pops.push({ t0: T_DMG, x: clamp(T.x + ux * rt.width * 0.2, 60 * esc, W - 60 * esc), y: T.y + rt.height * 0.16, txt: '-' + dano, tam: 58 * esc, rot: 0, fill: '#fff', stroke: '#c0152f', life: 1300, rise: 46 * esc });
-        if (op.onImpacto) { try { op.onImpacto({ dano: dano }); } catch (x) { console.error(x); } }
+        // arena (v1.0.0): onImpacto devolve o dano real; com 0 (esquiva, Parry, golpe anulado) não há número de dano
+        let real = dano; if (op.onImpacto) { try { const r = op.onImpacto({ dano: dano }); if (Number.isFinite(r)) real = r; } catch (x) { console.error(x); } }
+        if (real > 0) { snd('dano'); pops.push({ t0: T_DMG, x: clamp(T.x + ux * rt.width * 0.2, 60 * esc, W - 60 * esc), y: T.y + rt.height * 0.16, txt: '-' + real, tam: 58 * esc, rot: 0, fill: '#fff', stroke: '#c0152f', life: 1300, rise: 46 * esc }); }
       } },
       { t: T_PUXA, fn: P => { snd('puxa'); P.tremor = 8; kb = -16 * esc; tilt = -3; pops.push({ t0: T_PUXA, x: E.x - qx * 50 * esc, y: E.y - qy * 50 * esc, txt: 'SHUUK', tam: 34 * esc, rot: 0.2, fill: '#fff2cf', stroke: '#3a3342', life: 520, rise: 0, sk: 0.15 }); } },
       { t: T_PUXA + 150, fn: P => { kb = 40 * esc; tilt = 6; flash = 0.8; P.tremor = 10; anel(aneis, E.x, E.y, 420 * esc, corG, 5 * esc, 0.8); for (let i = 0; i < 10; i++) pt(LF, { f: 'fumaca', add: false, cor: 'rgba(44,14,66,A)', x: E.x, y: E.y, vx: rnd(-90, 90) * esc, vy: rnd(-90, 20) * esc, atr: 1.5, s: rnd(8, 18) * esc, fim: 2, life: rnd(500, 900) }); } },
