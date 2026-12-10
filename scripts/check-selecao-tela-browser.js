@@ -181,7 +181,8 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert.match(await page.locator('#sel-phase').textContent(),/^APOIO INICIAL · clique em uma carta/);
    assert.match(await panel.locator('h3').textContent(),new RegExp('^Apoio inicial de '+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'));
    const cartas=await panel.locator('.sel-apoio').evaluateAll(list=>list.map(b=>({id:b.dataset.apoio,hint:b.classList.contains('is-hint'),bg:getComputedStyle(b.querySelector('.sel-apoio-carta')).backgroundImage})));
-   assert.deepEqual(cartas.map(c=>c.id),['bandeide','na-moleira','escudo-volatil','papakill'],'os quatro apoios que funcionam na batalha');
+   // v0.99.12: só os apoios desbloqueados na coleção; perfil novo tem os três iniciais (o Papakill sai de um Booster).
+   assert.deepEqual(cartas.map(c=>c.id),['bandeide','na-moleira','escudo-volatil'],'os três apoios iniciais da coleção');
    assert.equal(cartas.filter(c=>c.hint).length,1,'um apoio sugerido pelo Líder');
    for(const c of cartas)assert.match(c.bg,/supports-v051\/.+-card\.(png|webp)/,'carta '+c.id);
    const sugerido=cartas.find(c=>c.hint).id;
@@ -276,7 +277,7 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    }
    const ap=(await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoio;
    assert(ap&&ap.seat==='blue-2','o apoio abre depois da escolha do jogador');
-   const marcado=['bandeide','papakill','escudo-volatil'].find(id=>id!==ap.hint);
+   const marcado=['bandeide','na-moleira','escudo-volatil'].find(id=>id!==ap.hint);
    await page.evaluate(()=>{window.__falas=[];new MutationObserver(()=>window.__falas.push(document.querySelector('#sel-say').textContent)).observe(document.querySelector('#sel-say'),{childList:true,characterData:true,subtree:true});});
    await click(page,'.sel-apoio[data-apoio="'+marcado+'"]');
    await page.waitForFunction(()=>!GoghosSelecaoTela.snapshot()?.apoio,null,{timeout:4000});

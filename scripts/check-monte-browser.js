@@ -69,9 +69,11 @@ async function passUntil(page,cond,limit=180000){
    const before=(await snap(page)).supports.blue.map(x=>x.id);
    assert(await passUntil(page,()=>GoghosBattle.snapshot().draws.length>=1),'reset com a mão cheia');
    const s=await snap(page);
-   assert.equal(s.draws[0].placed,false,'a carta não entrou');
+   // v0.99.12: cada equipe compra no reset; aqui vale a compra da equipe azul (a de quem joga).
+   const azul=s.draws.find(d=>d.team==='blue');
+   assert.equal(azul.placed,false,'a carta não entrou');
    assert.deepEqual(s.supports.blue.map(x=>x.id),before,'mão igual');
-   assert.equal(s.supportRewards.length,0);
+   assert.equal(s.supportRewards.filter(r=>r.team==='blue').length,0);
    assert(s.events.some(e=>/mão de apoios cheia \(3\/3\); a carta não entra e continua no monte/.test(e.text)));
    assert.equal(await page.evaluate(()=>document.getElementById('discard-support').hidden),true,'sem botão de descartar');
    assert.deepEqual(await page.evaluate(()=>[document.getElementById('support-offer').hidden,[...document.querySelectorAll('#support-hand button')].some(b=>/^Trocar/.test(b.getAttribute('aria-label')))]),[true,false],'sem aviso nem troca');
@@ -86,7 +88,7 @@ async function passUntil(page,cond,limit=180000){
    const r=await row(page);
    assert.deepEqual([r.label,r.on],['Fragmentos 1/3 · 1/5',['fragmento']]);
    const s=await snap(page);
-   assert.equal(s.fragments.void,2);assert.equal(s.supportRewards.length,0,'o fragmento vem sozinho');
+   assert.equal(s.fragments.void,2);assert.equal(s.supportRewards.filter(r=>r.team==='blue').length,0,'o fragmento vem sozinho');
    if(shots)await page.screenshot({path:shots+'-fragmento.png'});
    assert.deepEqual(errors,[],'sem erros (fragmento)');
    await page.close();
