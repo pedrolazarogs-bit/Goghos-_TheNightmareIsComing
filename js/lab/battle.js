@@ -42,7 +42,7 @@ function advance(s,now){
    if(s.cycleRewards&&aliveTeam<=3)record(s,'apoio','Sem carta de apoio'+label+': a equipe tem só '+aliveTeam+' personagens em campo.',now);
    else if(s.cycleRewards&&!freeSlot)record(s,'apoio','Mão cheia'+label+': nenhuma carta de apoio nova até abrir uma vaga.',now);
    else if(s.cycleRewards){
-    const pool=supportCards.filter(c=>c.effect&&c.card);s.rewardSeed=(Math.imul(1664525,s.rewardSeed)+1013904223)>>>0;
+    const pool=supportCards.filter(c=>['heal','boost','guard','execute'].includes(c.effect)&&c.card);s.rewardSeed=(Math.imul(1664525,s.rewardSeed)+1013904223)>>>0;
     const c=pool[Math.floor(s.rewardSeed/4294967296*pool.length)],reward={uid:++s.rewardSequence,id:c.id,team,round:s.round,cycle:s.speedCycle-1,seen:false,claimed:false,discarded:false};
     s.supportRewards.push(reward);record(s,'apoio recebido',c.name+label+': carta recebida no reset da hierarquia de velocidade.',now);
     // An offered card is not a fourth card in hand. Resolve it before another turn.
@@ -71,8 +71,8 @@ function settle(s,team,target,now,result,advanceTurn){
 function armedSupport(s,effect,targetId){return [...Object.values(s.supports).flat(),...s.supportEffects].find(slot=>slot?.status==='armed'&&slot.targetId===targetId&&supportCards.find(c=>c.id===slot.id)?.effect===effect);}
 // Shared by combat and live card values; the bonus applies once to the total attack.
 function attackPower(s,c){return c.atk===null?null:c.atk+(armedSupport(s,'boost',c.id)?50:0);}
-function resolveDamage(s,actor,target){
- const boost=armedSupport(s,'boost',actor.id),guard=armedSupport(s,'guard',target.id),total=attackPower(s,actor),blocked=guard?Math.min(80,total):0;
+function resolveDamage(s,actor,target,multiplier=1){
+ const boost=armedSupport(s,'boost',actor.id),guard=armedSupport(s,'guard',target.id),total=Math.round(attackPower(s,actor)*multiplier),blocked=guard?Math.min(80,total):0;
  const damage=Math.min(Math.max(0,total-blocked),target.hp);
  if(boost)boost.status='spent';if(guard)guard.status='spent';s.supportEffects=s.supportEffects.filter(effect=>effect.status==='armed');
  return {damage,bonus:boost?50:0,blocked};
@@ -115,15 +115,15 @@ function discardSupportReward(s,uid,now){
  reward.discarded=reward.seen=true;s.revision++;record(s,'apoio descartado',supportCards.find(c=>c.id===reward.id).name+': nova carta descartada; mão preservada.',now);return true;
 }
 function seeSupportReward(s,uid){const reward=s.supportRewards.find(r=>r.uid===uid);if(!reward||reward.seen)return false;reward.seen=true;return true;}
-function supportTargets(s,index){
- const slot=hand(s)[index],definition=slot&&supportCards.find(c=>c.id===slot.id),owned=player(s);if(!definition?.effect||!owned)return [];
+function supportTargets(s,index,owned=player(s)){
+ const slot=s.supports[owned?.team??handTeam(s)][index],definition=slot&&supportCards.find(c=>c.id===slot.id);if(!['heal','boost','guard','execute'].includes(definition?.effect)||!owned)return [];
  if(definition.effect==='heal')return s.cards.filter(c=>c.team===owned.team&&c.hp>0&&c.hp<c.maxHp);
  if(definition.effect==='execute')return s.cards.filter(c=>c.team!==owned.team&&c.hp>0&&c.hp<40);
  return owned.hp>0&&(definition.effect!=='boost'||owned.atk!==null)?[owned]:[];
 }
-function supportReason(s,index,targetId,turnReason){
+function supportReason(s,index,targetId,turnReason,targets=supportTargets,owned=player(s)){
  if(!Number.isInteger(index)||index<0||index>2)return 'Espaço de apoio inválido.';
- const slot=hand(s)[index],definition=slot&&supportCards.find(c=>c.id===slot.id);
+ const slot=s.supports[owned?.team??handTeam(s)][index],definition=slot&&supportCards.find(c=>c.id===slot.id);
  if(!definition)return 'Nenhum apoio equipado.';
  if(!definition.effect)return definition.pending;
  if(slot.status!=='ready')return 'Este apoio já foi ativado nesta série.';
@@ -135,12 +135,12 @@ function supportReason(s,index,targetId,turnReason){
   !player(s)?.hp?'Seu personagem foi eliminado nesta rodada.':
   !isPlayerTurn(s)?'Aguarde a vez do seu personagem.':'';
  if(reason)return reason;
- if(!supportTargets(s,index).some(c=>c.id===targetId))return definition.effect==='execute'?'Escolha um oponente vivo com menos de 40 PV.':definition.effect==='heal'?'Escolha um aliado vivo com vida abaixo do máximo.':'Este apoio precisa do seu personagem vivo e de um ataque definido quando houver bônus de dano.';
+ if(!targets(s,index,owned).some(c=>c.id===targetId))return definition.effect==='execute'?'Escolha um oponente vivo com menos de 40 PV.':definition.effect==='heal'?'Escolha um aliado vivo com vida abaixo do máximo.':'Este apoio precisa do seu personagem vivo e de um ataque definido quando houver bônus de dano.';
  return '';
 }
-function activateSupport(s,index,targetId,now,resolveExecution,turnReason){
- if(!Number.isFinite(now)||supportReason(s,index,targetId,turnReason))return null;
- const slot=hand(s)[index],definition=supportCards.find(c=>c.id===slot.id),target=s.cards.find(c=>c.id===targetId),owned=player(s);
+function activateSupport(s,index,targetId,now,resolveExecution,turnReason,targets,applyExtra,owned=player(s)){
+ if(!Number.isFinite(now)||supportReason(s,index,targetId,turnReason,targets,owned))return null;
+ const slot=s.supports[owned.team][index],definition=supportCards.find(c=>c.id===slot.id),target=s.cards.find(c=>c.id===targetId);
  const result={supportId:slot.id,actor:owned.id,target:target.id,damage:0,healed:0,defeated:false,roundWinner:null,winner:null};
  slot.targetId=target.id;slot.status=['boost','guard'].includes(definition.effect)?'armed':'spent';slot.activatedRound=s.round;s.revision++;
  let detail='';
@@ -150,8 +150,9 @@ function activateSupport(s,index,targetId,now,resolveExecution,turnReason){
  if(definition.effect==='execute'){
   if(resolveExecution)resolveExecution(target,owned,result);
   else{result.damage=target.hp;target.hp=0;result.defeated=true;}
-  detail=target.name+(result.defeated?' eliminado com menos de 40 PV':' sobreviveu');
+  detail=target.name+(result.defeated?' eliminado com menos de 40 PV':result.damage?' sobreviveu e perdeu '+result.damage+' PV':' sobreviveu');
  }
+ if(!detail&&applyExtra)detail=applyExtra(definition.effect,target,owned,result);
  result.text=definition.name+' · '+detail;record(s,'apoio',result.text,now);
  if(result.defeated&&!resolveExecution)settle(s,owned.team,target,now,result,false);
  return result;

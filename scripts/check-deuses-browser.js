@@ -103,8 +103,9 @@ async function summon(page,name){
   }
   // 2) Zédia: com os 3 fragmentos, a escolha abre já na vez do jogador; aliados (exceto Sarck) ganham a auréola e o VIVA! segura 1 PV.
   {
-   const {page,errors}=await open(browser,{blue:['Elish','Zuri','Sarck','Unicorn'],red:['Z-Zus','Endrik','Sam','Nully']},
+   const {page,errors}=await open(browser,{blue:['Elish','Zuri','Sarck','Unicorn'],red:['Z-Zus','Endrik','Eletric','Nully']},
     // Aliados com 1 PV: o primeiro golpe dos bots vermelhos já seria fatal (ninguém age antes da escolha do deus).
+    // v0.99.13: a IA da v0.99.12 mira primeiro a Zédia (imortal); o Eletric atinge todos e garante o golpe fatal num aliado.
     "s.fragments={void:0,blue:3,red:0,last:null};s.godChoice={team:'blue'};for(const c of s.cards){if(c.team==='red'){c.maxHp=c.hp=Math.max(c.hp,900);}else if(c.skill!=='scare'){c.hp=1;}}");
    assert.equal(await trayLabel(page),'Fragmentos 3/3 · 3/5');
    await summon(page,'Zédia');

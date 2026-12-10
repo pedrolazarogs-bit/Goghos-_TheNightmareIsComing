@@ -24,8 +24,9 @@ const PATCH=`;(()=>{const m=window.GoghosBattleLab,ix=n=>m.roster.indexOf(n),cen
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('console',m=>{if(m.type()==='error'&&!m.text().startsWith('Failed to load resource'))errors.push(m.text());});
   await page.route(/\/js\/penxy\/battle\.js(\?|$)/,async route=>{const r=await route.fetch();let body=await r.text();
-   const roll='const face=roll(s,victim,now),devoured=face<=2;';assert(body.includes(roll),'regra do Devorador no motor');
-   body=body.replace(roll,'const face=roll(s,victim,now,window.__SHARK||undefined),devoured=face<=2;');
+   // v0.99.12: com 1 ou 2 o tubarão tenta devorar (attempt); o Tank resiste e só perde 30% da vida máxima.
+   const roll='const face=roll(s,victim,now),attempt=face<=2;';assert(body.includes(roll),'regra do Devorador no motor');
+   body=body.replace(roll,'const face=roll(s,victim,now,window.__SHARK||undefined),attempt=face<=2;');
    await route.fulfill({response:r,body:body+PATCH});});
   async function abre(personagem,cena,shark){
    const url=new URL(lista(arena));url.searchParams.set('personagem',personagem);url.searchParams.set('cena',cena);

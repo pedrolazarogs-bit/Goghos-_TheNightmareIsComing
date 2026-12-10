@@ -31,40 +31,47 @@ assert.deepEqual(rarity,{bandeide:'comum','na-moleira':'comum','escudo-volatil':
 {
  const s=battle(),m=M.monte(s);
  assert.deepEqual([...new Set(m.map(c=>c.type))].sort(),['apoio','fragmento'],'sem cartas provisórias de item ou habilidade');
- assert.deepEqual(m.filter(c=>c.type==='apoio').map(c=>c.id),['bandeide','na-moleira','escudo-volatil','papakill']);
+ // v0.99.12: os cinco apoios novos também funcionam e entram no monte.
+ assert.deepEqual(m.filter(c=>c.type==='apoio').map(c=>c.id),['bandeide','na-moleira','escudo-volatil','papakill','brisa','sortudo','uma-maozinha','ultima-chance','recruta']);
  assert.equal(m.filter(c=>c.type==='fragmento').length,3,'só existem 3 fragmentos');
  const ch=M.monteChances(s),by=id=>ch.find(c=>c.id===id).chance;
  assert(Math.abs(ch.reduce((n,c)=>n+c.chance,0)-1)<1e-9);
  const frag=ch.filter(c=>c.type==='fragmento');
  for(const f of frag)for(const c of ch.filter(c=>c.type!=='fragmento'))assert(f.chance<c.chance,'um fragmento é mais raro que '+c.name);
- assert(frag.reduce((n,c)=>n+c.chance,0)<by('papakill'),'mesmo somando os 3, o fragmento sai menos que a carta Lendária');
+ // v0.99.12: cada raridade tem um peso total dividido entre as suas cartas (como as chances da loja).
+ const tier=r=>ch.filter(c=>c.rarity===r).reduce((n,c)=>n+c.chance,0);
+ assert(tier('comum')>tier('raro')&&tier('raro')>tier('epico')&&tier('epico')>tier('lendario'),'a raridade mais alta sai menos');
+ assert(frag.reduce((n,c)=>n+c.chance,0)<tier('lendario'),'mesmo somando os 3, o fragmento sai menos que as cartas Lendárias');
  assert(by('bandeide')>by('escudo-volatil')&&by('escudo-volatil')>by('papakill'));
  // Sorteio de verdade (muitas vezes): a ordem das frequências segue a raridade.
  const count={};
  for(let k=0;k<20000;k++){const c=M.drawCard(s);count[c.id]=(count[c.id]||0)+1;}
  const f=id=>count[id]/20000;
- assert(f('bandeide')>f('escudo-volatil')&&f('na-moleira')>f('escudo-volatil')&&f('escudo-volatil')>f('papakill')&&f('papakill')>f('fragmento'));
+ const fl=['papakill','uma-maozinha','ultima-chance','recruta'].reduce((n,id)=>n+(f(id)||0),0);
+ assert(f('bandeide')>f('escudo-volatil')&&f('na-moleira')>f('escudo-volatil')&&f('escudo-volatil')>f('papakill')&&fl>f('fragmento'));
  for(const c of ch.filter(c=>c.type==='apoio'))assert(Math.abs(f(c.id)-c.chance)<0.015,c.id+' perto da chance');
  assert(Math.abs(f('fragmento')-frag.reduce((n,c)=>n+c.chance,0))<0.01,'fragmento perto da chance');
 }
 
-// Uma carta por reset, para a equipe com jogador (os bots não ganham cartas).
+// Uma carta por reset para cada equipe (v0.99.12: os bots também compram do monte).
 {
  const s=battle();s.montePesos={primordial:0};
+ const blueDraw=()=>s.draws.filter(x=>x.team==='blue').at(-1);
  assert.equal(s.cycleRewards,false,'a arena não usa mais o sorteio de apoios do laboratório');
  for(let r=1;r<=3;r++){
   reset(s);
-  assert.equal(s.draws.length,r,'uma carta por reset');
-  const d=s.draws.at(-1);
+  assert.equal(s.draws.length,2*r,'uma carta por reset para cada equipe');
+  assert.deepEqual(s.draws.slice(-2).map(x=>x.team).sort(),['blue','red']);
+  const d=blueDraw();
   assert.equal(d.team,'blue');assert.equal(d.type,'apoio');assert(d.placed);
   assert.equal(s.supports.blue.filter(Boolean).length,r,'a carta entra na mão de apoios');
   assert(s.events.some(e=>/carta do monte recebida no reset da contagem de velocidade/.test(e.text)));
  }
- assert.equal(s.supports.red.filter(Boolean).length,0);
+ assert(s.supports.red.filter(Boolean).length<=3,'a mão dos bots também tem 3 vagas');
  // Mão de apoios cheia (3/3): a carta sorteada não entra, sem pergunta nem troca, e a mão fica igual.
  const hand=JSON.stringify(s.supports.blue),rewards=s.supportRewards.length;
  reset(s);
- const d=s.draws.at(-1);
+ const d=blueDraw();
  assert.equal(d.type,'apoio');assert.equal(d.placed,false);
  assert.equal(JSON.stringify(s.supports.blue),hand,'mão preservada');
  assert.equal(s.supportRewards.length,rewards,'nenhuma carta oferecida');
@@ -72,10 +79,10 @@ assert.deepEqual(rarity,{bandeide:'comum','na-moleira':'comum','escudo-volatil':
  assert(s.events.some(e=>/mão de apoios cheia \(3\/3\); a carta não entra e continua no monte/.test(e.text)));
  // Com um apoio gasto, a vaga volta a valer.
  s.supports.blue[1].status='spent';
- reset(s);assert(s.draws.at(-1).placed);assert.equal(s.supports.blue[1].status,'ready');
+ reset(s);assert(blueDraw().placed);assert.equal(s.supports.blue[1].status,'ready');
  // A regra antiga (só com os 4 personagens em campo) saiu: o monte entrega mesmo com um aliado caído.
  s.supports.blue=[null,null,null];s.cards.find(c=>c.id==='blue-1').hp=0;
- reset(s);assert(s.draws.at(-1).placed,'carta mesmo com 3 personagens em campo');
+ reset(s);assert(blueDraw().placed,'carta mesmo com 3 personagens em campo');
 }
 
 // Fragmentos: vão para a linha inferior; com os 3, a escolha do deus. Sem vaga na linha (5/5), não entram.
@@ -137,9 +144,9 @@ assert.deepEqual(rarity,{bandeide:'comum','na-moleira':'comum','escudo-volatil':
 const ui=read('js/penxy/interface.js'),css=read('css/penxy-hud.css');
 assert(ui.includes('Array.from({length:M.ROW_LIMIT}'),'5 espaços na linha inferior');
 assert(ui.includes(".fragment-slot.on[data-type=\"fragmento\"]"),'só os fragmentos voam para a invocação');
-assert(ui.includes("'Fragmentos '+n+'/'+M.FRAGMENTS)+' · '+row.length+'/'+M.ROW_LIMIT"));
+assert(ui.includes("'Fragmentos '+n+'/'+M.FRAGMENTS:'Invocações esgotadas')+' · '+row.length+'/'+M.ROW_LIMIT"),'v0.99.12: depois dos dois deuses, invocações esgotadas');
 assert(!/voltam ao vazio/.test(ui)&&!/junto com as cartas de apoio/.test(ui));
 assert(css.includes('#fragment-tray[data-count="2"] .fragment-slot{width:45px;height:71px}'));
 const arena=read('arena-batalha.html');
-for(const f of ['js/penxy/battle.js?v=0.99.6','js/penxy/interface.js?v=0.99.6','js/penxy/profiles.js?v=0.99.5','js/lab/supports.js?v=0.91.0','css/penxy-hud.css?v=0.99.4'])assert(arena.includes(f),f);
+for(const f of ['js/penxy/battle.js?v=0.99.13','js/penxy/interface.js?v=0.99.13','js/penxy/profiles.js?v=0.99.13','js/lab/supports.js?v=0.99.13','css/penxy-hud.css?v=0.99.4'])assert(arena.includes(f),f);
 console.log('ok monte: raridades (Fragmento a mais rara), uma carta por reset, mão de apoios 3 e linha inferior 5 sem troca, fragmentos e deus, 2 jogadores e Elish cura só aliados');

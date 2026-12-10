@@ -1,4 +1,5 @@
-// v0.87.0: Hipnose do Barn na arena — hipnotizar (cut-in e espirais), dano fixo de 120 a cada vez do Barn e fim da hipnose.
+// v0.87.0: Hipnose do Barn na arena — hipnotizar (cut-in e espirais), dano fixo a cada vez do Barn e fim da hipnose.
+// v0.99.12: o Barn passou a 240 PV, 160 de ataque e VEL 4; a hipnose causa os 160 do ataque impresso.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {executablePath,lista}=require('./lib/selecao');
@@ -62,15 +63,15 @@ async function ability(page,id,name){await page.locator('[data-battle-card="'+id
   if(shots){await page.waitForTimeout(800);const r=await page.locator('[data-battle-card="red-0"]').boundingBox();await page.screenshot({path:shots+'/barn-hipnotizado.png',clip:{x:r.x-60,y:r.y-90,width:r.width+120,height:r.height+130}});}
   const hp0=card(await snap(page),'red-0').hp;
   console.log('ok   Hipnose: Endrik hipnotizado com o efeito preso à arte da carta');
-  // 2) Na próxima vez do Barn: 120 de dano fixo no hipnotizado, com o efeito de dano.
+  // 2) Na próxima vez do Barn: 160 de dano fixo no hipnotizado, com o efeito de dano.
   await page.waitForFunction(()=>window.CHAMADAS.some(c=>c.tag==='dano'),null,{timeout:180000,polling:200});
   await page.waitForTimeout(500);
   if(shots)await page.screenshot({path:shots+'/barn-dano.png'});
   await barnTurn(page);
-  const d=(await calls(page)).find(c=>c.tag==='dano');assert.equal(d.o.dano,120,'o efeito mostra 120');
-  assert(card(await snap(page),'red-0').hp<=hp0-120,'a vida cai pelo menos os 120 fixos (aliados também atacam)');
-  assert((await snap(page)).events.some(e=>/Barn · Endrik hipnotizado sofre 120 de dano/.test(e.text)));
-  console.log('ok   Vez do Barn: −120 no hipnotizado com o efeito de dano');
+  const d=(await calls(page)).find(c=>c.tag==='dano');assert.equal(d.o.dano,160,'o efeito mostra 160');
+  assert(card(await snap(page),'red-0').hp<=hp0-160,'a vida cai pelo menos os 160 fixos (aliados também atacam)');
+  assert((await snap(page)).events.some(e=>/Barn · Endrik hipnotizado sofre 160 de dano/.test(e.text)));
+  console.log('ok   Vez do Barn: −160 no hipnotizado com o efeito de dano');
   // 3) Desfazer: o alvo acorda e os estados somem.
   await ability(page,'blue-0',/Encerrar/);
   await page.waitForFunction(()=>window.CHAMADAS.some(c=>c.tag==='libertar'),null,{timeout:10000});
@@ -79,6 +80,6 @@ async function ability(page,id,name){await page.locator('[data-battle-card="'+id
   assert.equal((await calls(page)).find(c=>c.tag==='libertar').o.barn,true);
   assert.deepEqual(errors,[]);await page.close();
   console.log('ok   Fim da hipnose: Endrik acorda e os estados somem');
-  console.log('PASS Barn na arena: Hipnose, dano fixo de 120 a cada vez do Barn e fim da hipnose, sem erros.');
+  console.log('PASS Barn na arena: Hipnose, dano fixo de 160 a cada vez do Barn e fim da hipnose, sem erros.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

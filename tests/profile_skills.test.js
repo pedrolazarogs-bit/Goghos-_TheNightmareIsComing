@@ -2,8 +2,8 @@ const assert=require('node:assert/strict');
 const M=require('../js/penxy/battle');
 const id=name=>M.roster.indexOf(name);
 const defs=M.deck.filter(p=>p.skill);
-assert.equal(defs.length,27);
-assert.deepEqual(defs.filter(p=>!p.image).map(p=>p.name).sort(),['Dashow Only','Zédia']);
+assert.equal(defs.length,30);
+assert.deepEqual(defs.filter(p=>!p.image).map(p=>p.name).sort(),['Dashow Only']);
 function fixture(blue,red){
  const team=names=>[...new Set([...names,'Unicorn','Mike','DD-X','Elish'])].slice(0,4).map(id);
  const s=M.create(false);assert(M.start(s,0,{blue:team(blue),red:team(red)}));
@@ -27,29 +27,34 @@ function dice(n,run){const rand=Math.random;try{Math.random=()=>((n-.5)/6);run()
   assert.deepEqual([c.maxHp,c.baseAtk,c.speed,c.breath],[hp,atk,speed,breath],name);
  }
  const armor=fixture(['Mike'],['Cavaleiro']);
- const armored=M.resolveHits(armor.s,()=>attack(armor.s,armor.a,armor.t));
- assert.equal(armored.result.damage,51);assert.equal(armored.hits[0].armorBlocked,119);
+ // Mike 270 (d6 = 6: sem o tributo de Destroyer); a armadura do Cavaleiro corta 70%.
+ let armored;dice(6,()=>{armored=M.resolveHits(armor.s,()=>attack(armor.s,armor.a,armor.t));});
+ assert.equal(armored.result.damage,81);assert.equal(armored.hits[0].armorBlocked,189);
  armor.t.hp=100;
- assert.equal(attack(armor.s,armor.a,armor.t).damage,51,'Armor applies before damage is limited to remaining life.');
- const {s,a,t}=fixture(['Rawlin'],['Zeneerian']);turn(s,a);
+ let capped;dice(6,()=>{capped=attack(armor.s,armor.a,armor.t);});
+ assert.equal(capped.damage,81,'Armor applies before damage is limited to remaining life.');
+ const {s,a,t}=fixture(['Rayvilin'],['Zeneerian']);turn(s,a);
  assert(!M.options(s,a).some(o=>o.target===t.id));
  const aim=fixture(['Nully'],['Striker']);turn(aim.s,aim.a);
  assert(!M.attackTarget(aim.s,aim.a.id,aim.t.id));
  aim.a.speed=aim.t.speed;assert(M.attackTarget(aim.s,aim.a.id,aim.t.id));
 }
 {
- let setup;dice(1,()=>{setup=fixture(['Vaglar'],['Mike']);});const {s,a,t}=setup;assert(t.status.some(e=>e.type==='book'&&e.source===a.id));
+ let setup;dice(1,()=>{setup=fixture(['Vaglar'],['Mike']);});const {s,a}=setup;
+ // v0.99.12/13: o Vaglar mira a maior vida que a execução derruba (DD-X, aqui).
+ const t=s.cards.find(c=>c.status.some(e=>e.type==='book'&&e.source===a.id));assert(t&&t.team!==a.team);assert.equal(t.name,'DD-X');
  waitUntil(s,()=>!t.hp);
- const cursed=fixture(['Mike'],['Vaglar']);attack(cursed.s,cursed.a,cursed.t);attack(cursed.s,cursed.a,cursed.t);assert.equal(cursed.t.hp,0);
+ const cursed=fixture(['Mike'],['Vaglar']);attack(cursed.s,cursed.a,cursed.t);assert.equal(cursed.t.hp,0,'Mike (270) derruba o Vaglar (230) num golpe');
 }
 {
- const {s,a,t}=fixture(['Linix'],['P.ULLYS']);assert.equal(attack(s,a,t).damage,Math.round(t.maxHp*.35));
+ const {s,a,t}=fixture(['Linix'],['P.ULLYS']);assert.equal(attack(s,a,t).damage,Math.round(t.maxHp*.45));
  let hunt;dice(1,()=>{hunt=fixture(['Draktar'],['Nully']);});assert.equal(hunt.a.link,hunt.t.id);
  assert(hunt.s.order.indexOf(hunt.a.id)<hunt.s.order.indexOf(hunt.t.id));
- assert.equal(attack(hunt.s,hunt.a,hunt.t).damage,240);
+ assert.equal(attack(hunt.s,hunt.a,hunt.t).damage,Math.min(240,hunt.t.maxHp));   // Nully 230 PV (v0.99.12): o golpe de 240 para na vida
 }
 {
- const {s,a,t}=fixture(['Elish'],['Daztirry']);t.hp=t.maxHp-17;
+ // A Elish cura aliados (v0.91.0), então o Daztirry fica na mesma equipe.
+ const {s,a}=fixture(['Elish','Daztirry'],['Unicorn']),t=s.cards[1];t.hp=t.maxHp-17;
  const healing=M.resolveHits(s,()=>use(s,a,'heal',t));
  assert.equal(t.hp,t.maxHp);assert.deepEqual(healing.heals,[{target:t.id,value:17,source:a.id}]);
  const oni=fixture(['Daztirry','Mike'],['Unicorn']),daz=oni.a,ally=oni.s.cards[1];
@@ -96,17 +101,17 @@ function dice(n,run){const rand=Math.random;try{Math.random=()=>((n-.5)/6);run()
  // v0.74.0: a troca põe o WOHS em campo com a vida da própria carta (160); o Dashow descansa e recupera 15 por turno.
  const {s,a}=fixture(['Dashow Only'],['Mike']);a.hp=100;use(s,a,'switch',a);assert.equal(a.name,'WOHS');assert.equal(a.hp,160);assert.equal(a.reserveHp,115);use(s,a,'switch',a);assert.equal(a.name,'Dashow Only');assert.equal(a.hp,115);
  const guard=fixture(['Z-Zus','Unicorn'],['Mike']);const ally=guard.s.cards[1];
- use(guard.s,guard.a,'protect',ally);attack(guard.s,guard.t,ally);
+ use(guard.s,guard.a,'protect',ally);dice(6,()=>attack(guard.s,guard.t,ally));   // d6 = 6: sem tributo de Destroyer
  assert.equal(ally.hp,ally.maxHp);assert.equal(guard.a.hp,guard.a.maxHp-Math.round(guard.t.atk*0.8));
 }
 {
- const {s,a}=fixture(['P.ULLYS'],['Z-Zus','Unicorn','Mike','DD-X']);attack(s,a,s.cards[5]);
+ const {s,a}=fixture(['P.ULLYS'],['Z-Zus','Unicorn','Mike','DD-X']);dice(6,()=>attack(s,a,s.cards[5]));
  assert.deepEqual(s.cards.slice(4).map(c=>c.maxHp-c.hp),[48,300,60,0]);
- const all=fixture(['Eletric'],['Nully']);attack(all.s,all.a,all.t);
+ const all=fixture(['Eletric'],['Nully']);dice(6,()=>attack(all.s,all.a,all.t));   // sem esquiva da Nully (Assassin)
  assert(all.s.cards.slice(4).every(c=>c.maxHp-c.hp===Math.min(c.maxHp,200)));   // v0.90.1: 3000w com 200 de ataque
 }
 {
- const {s,a,t}=fixture(['Sam'],['Nully']);
+ const {s,a,t}=fixture(['Sam'],['Elish']);
  dice(1,()=>assert.equal(attack(s,a,t).damage,40));
  const faces=[1,2,3,4,5,6,1],original=Math.random;
  try{
@@ -118,30 +123,31 @@ function dice(n,run){const rand=Math.random;try{Math.random=()=>((n-.5)/6);run()
  const shark=fixture(['Mike'],['Endrik']);shark.t.hp=20;dice(2,()=>attack(shark.s,shark.a,shark.t));assert.equal(shark.a.hp,0);
 }
 {
- const {s,a,t}=fixture(['Jonh'],['Nully']);use(s,a,'guitar',t);assert.equal(t.maxHp-t.hp,40);
- turn(s,a);assert(!M.attackTarget(s,a.id,t.id));use(s,a,'release',a);assert(!t.status.some(e=>e.type==='guitar'));
+ const {s,a,t}=fixture(['Jonh'],['Nully']);use(s,a,'guitar',t);assert.equal(t.maxHp-t.hp,30);   // v0.99.12: a guitarra causa 30
+ turn(s,a);assert(M.attackTarget(s,a.id,t.id),'v0.99.12: Jonh pode recuperar e atacar na mesma ação');use(s,a,'release',a);assert(!t.status.some(e=>e.type==='guitar'));
  const barn=fixture(['Barn'],['Mike']);use(barn.s,barn.a,'hypnosis',barn.t);turn(barn.s,barn.a);assert(!M.attackTarget(barn.s,barn.a.id,barn.t.id));use(barn.s,barn.a,'release',barn.a);assert(!barn.t.status.length);
 }
 {
- const {s,a,t}=fixture(['Nully'],['Nully']);dice(1,()=>assert.equal(attack(s,a,t).damage,45));dice(6,()=>assert(attack(s,a,t).defeated));
- const fire=fixture(['Chama'],['Nully']);attack(fire.s,fire.a,fire.t);assert.equal(fire.t.maxHp-fire.t.hp,0);
+ const {s,a,t}=fixture(['Nully'],['Nully']);dice(1,()=>assert.equal(attack(s,a,t).damage,50));dice(6,()=>assert(attack(s,a,t).defeated));   // v0.99.12: 50 por face
+ const fire=fixture(['Chama'],['Linix']);dice(3,()=>attack(fire.s,fire.a,fire.t));assert.equal(fire.t.maxHp-fire.t.hp,0);   // Linix (570 PV) aguenta os 6 pulsos de 50
  for(let i=0;i<6;i++)M.pass(fire.s,i);assert.equal(fire.t.maxHp-fire.t.hp,300);assert(!fire.t.status.some(e=>e.type==='burn'));
- const counter=fixture(['Unicorn'],['Chama']);attack(counter.s,counter.a,counter.t);
+ // Sem Suporte na equipe de quem ataca: o tributo de cura do Suporte mascararia a queimadura (3 × 35).
+ const counter=fixture(['DD-X','Mike','Petra','Linix'],['Chama']);dice(3,()=>attack(counter.s,counter.a,counter.t));
  for(let i=0;i<3;i++)M.pass(counter.s,i);assert.equal(counter.a.maxHp-counter.a.hp,105);
- const kick=fixture(['Stally'],['Nully']);dice(1,()=>use(kick.s,kick.a,'kick',kick.t));
+ const kick=fixture(['Stally'],['Elish']);dice(1,()=>use(kick.s,kick.a,'kick',kick.t));   // a Nully (VEL 9) esquivaria automático
  assert(kick.t.status.some(e=>e.type==='stun'));assert.equal(kick.t.maxHp-kick.t.hp,kick.a.atk+40);
 }
 {
  const {s,a,t}=fixture(['Unicorn'],['Petra']);assert.equal(t.speed,7);attack(s,a,t);assert.equal(t.atk,190);assert.equal(t.speed,4);
  assert.equal(M.wearLevel(100),2);t.hp=149;attack(s,a,t);assert.equal(t.atk,70);assert.equal(t.speed,2);
- const fish=fixture(['DD-X'],['Nully']);use(fish.s,fish.a,'fish',fish.t);assert.equal(fish.t.maxHp-fish.t.hp,90);
+ const fish=fixture(['DD-X'],['Elish']);dice(3,()=>use(fish.s,fish.a,'fish',fish.t));assert.equal(fish.t.maxHp-fish.t.hp,280);   // v0.99.12: 4 peixes de 70
 }
-console.log('PASS 27 perfis: alvos, área, reações, marcas, cura, imunidade, controle, prioridades e dados.');
+console.log('PASS 30 perfis: alvos, área, reações, marcas, cura, imunidade, controle, prioridades e dados.');
 
 // A single die controls both the katana animation and damage at impact.
 for(const controller of ['bot','player']){
  for(let face=1;face<=6;face++){
-  const {s,a,t}=fixture(['Nully'],['Mike']);
+  const {s,a,t}=fixture(['Nully'],['Unicorn']);   // o Mike anularia o corte com a Retaguarda (Nully é Assassin)
   turn(s,a);s.singlePlayer=true;a.controller=controller;
   t.hp=face===2?10:300;
   let plan;
@@ -153,24 +159,26 @@ for(const controller of ['bot','player']){
   assert.equal(before-t.hp,face===6?before:Math.min(before,50*face));   // v0.99.5: 50 × o dado
  }
 }
+// Execução do 6: o golpe brutal só aparece quando derruba de verdade. A Zédia segura o aliado com 1 PV; o Daztirry ao lado
+// não protege ninguém; o Z-Zus recebe no lugar do aliado e, como Tank, perde só 30% da vida máxima.
 for(const guard of ['Zédia','Daztirry','Z-Zus']){
- const {s,a,t}=fixture(['Nully'],['Mike',guard]);
+ const {s,a,t}=fixture(['Nully'],['Unicorn',guard]);
  const protector=s.cards[5];if(guard==='Z-Zus')use(s,protector,'protect',t);
  turn(s,a);
  dice(6,()=>{
   const plan=M.prepareKatana(s,a,t);
-  assert.equal(plan.brutal,guard==='Z-Zus');
+  assert.equal(plan.brutal,guard==='Daztirry',guard);
   assert.equal(plan.recipient,guard==='Z-Zus'?protector.id:t.id);
   M.attack(s,a.id,t.id,3,'player',plan);
-  if(guard==='Z-Zus'){assert.equal(t.hp,t.maxHp);assert.equal(protector.hp,0);}
-  else assert.equal(t.hp,1);
+  if(guard==='Z-Zus'){assert.equal(t.hp,t.maxHp);assert.equal(protector.maxHp-protector.hp,Math.round(protector.maxHp*0.30));}
+  else assert.equal(t.hp,guard==='Zédia'?1:0);
  });
 }
 {
  const {s,a,t}=fixture(['Nully'],['Zeneerian']);
  assert.equal(M.prepareKatana(s,a,t),null);
  dice(6,()=>assert.equal(attack(s,a,t).damage,a.baseAtk));
- assert(!s.events.some(e=>e.type==='dado'));
+ assert(!s.events.some(e=>e.type==='dado'&&e.text.startsWith('Nully')),'sem dado da katana (os do Zeneerian são da defesa dele)');
 }
 {
  let setup;dice(6,()=>{setup=fixture(['Rayvilin'],['Striker']);});const {s,a,t}=setup;turn(s,a);
@@ -186,15 +194,18 @@ for(const guard of ['Zédia','Daztirry','Z-Zus']){
  use(guard.s,guard.s.cards[5],'protect',guard.t);
  attack(guard.s,guard.a,guard.t);attack(guard.s,guard.a,guard.t);
  assert.equal(guard.t.hp,guard.t.maxHp);
- const missed=fixture(['Mike','Sam'],['Vaglar']);
- attack(missed.s,missed.a,missed.t);
+ const missed=fixture(['Mike','Sam'],['Vaglar']);missed.t.hp=missed.t.maxHp=300;   // Mike (270) não derruba sozinho
+ dice(6,()=>attack(missed.s,missed.a,missed.t));
  dice(1,()=>attack(missed.s,missed.s.cards[1],missed.t));
  assert.equal(missed.t.hp,0);
 }
 {
- const {s,a,t}=fixture(['Jonh','Mike'],['Nully']);use(s,a,'guitar',t);
- assert.equal(attack(s,s.cards[1],t).damage,s.cards[1].atk);
- assert.equal(t.maxHp-t.hp,80+s.cards[1].atk);
+ // v0.99.12: a guitarra crava 30 e pulsa mais 30 a cada turno corrido; o aliado bate cheio (d6 = 6: sem tributo).
+ // Daztirry: sem esquiva (como a Nully) e sem o tributo de cura do Suporte (como a Elish).
+ const {s,a,t}=fixture(['Jonh','Mike'],['Daztirry']);use(s,a,'guitar',t);
+ let hit;dice(6,()=>{hit=attack(s,s.cards[1],t);});
+ assert.equal(hit.damage,s.cards[1].atk);
+ assert.equal(t.maxHp-t.hp,30+30+s.cards[1].atk);
 }
 {
  const {s,a,t}=fixture(['Barn'],['Mike','Sam']);use(s,a,'hypnosis',t);
@@ -206,9 +217,9 @@ for(const guard of ['Zédia','Daztirry','Z-Zus']){
  const base=a.maxHp;
  for(const victim of s.cards.filter(c=>c!==a&&c.art!==id('Mike'))){
   const hitter=s.cards.find(c=>c.hp&&c!==a&&c.speed!==null&&c.team!==victim.team&&c.atk>0)||a;
-  victim.hp=1;attack(s,hitter,victim);
+  victim.hp=1;dice(6,()=>attack(s,hitter,victim));   // 6: sem Parry nem esquiva
  }
- assert.equal(a.souls,6);assert.equal(a.maxHp,base+240);assert.equal(a.atk,290);
+ assert.equal(a.souls,6);assert.equal(a.maxHp,base+240);assert.equal(a.atk,200+6*5);   // +5 ATQ por alma (carta atual)
 }
 console.log('PASS revisão: seis faces da katana para jogador e bot, proteções, alvo imune, mira, Cardume, Voadora, livro, Hipnose, guitarra e acúmulo de almas.');
 
@@ -223,15 +234,15 @@ for(const [name,action] of activeCases){
   const {s,a,t}=fixture([name],['Mike']);
   s.singlePlayer=true;s.playerId=controller==='player'?a.id:s.cards[1].id;
   for(const c of s.cards)c.controller=c.id===s.playerId?'player':'bot';
-  const target=action==='switch'?a:action==='protect'?s.cards[1]:t;
+  const target=action==='switch'?a:action==='protect'||action==='heal'?s.cards[1]:t;   // a Elish cura aliados (v0.91.0)
   if(action==='heal')target.hp-=100;
   turn(s,a);
   const wrong=controller==='bot'?'player':'bot',before=s.turnNumber;
   assert.deepEqual(M.options(s,a,wrong),[]);
   assert.equal(M.useSkill(s,a.id,action,target.id,1,wrong),false);
-  assert(M.options(s,a,controller).some(o=>o.action===action&&o.target===target.id));
+  assert(M.options(s,a,controller).some(o=>o.action===action&&o.target===target.id),name+' · '+controller+' · '+JSON.stringify(M.options(s,a,controller).map(o=>o.action+':'+o.target)));
   dice(2,()=>assert(M.useSkill(s,a.id,action,target.id,1,controller)));
-  assert.equal(s.turnNumber,before+1,name+' · '+controller);
+  assert.equal(s.turnNumber,before+(action==='protect'?0:1),name+' · '+controller);   // v0.99.12: o Z-Zus protege e ainda pode atacar
  }
 }
 console.log('PASS 11 ações das fichas em ambos os controles, autorização e consumo de um turno por uso.');
@@ -241,18 +252,18 @@ console.log('PASS 11 ações das fichas em ambos os controles, autorização e c
  const ally=s.cards[1],hp=ally.maxHp;turn(s,a);
  assert(!M.options(s,a).some(o=>o.target===s.cards[2].id||o.target===a.id));
  use(s,a,'celestial',ally);assert.equal(ally.hp,hp+90);assert.equal(ally.maxHp,hp+90);
- assert.equal(M.effectiveSpeed(ally),4);assert.equal(M.attackPower(s,ally),275);
+ assert.equal(M.effectiveSpeed(ally),4);assert.equal(M.attackPower(s,ally),40+35);
  dice(2,()=>assert.equal(attack(s,ally,t).damage,75));
  turn(s,a);assert(!M.useSkill(s,a.id,'celestial',s.cards[3].id,3));
  s.phase='round-end';M.continueRound(s,4);assert.equal(s.cards[1].maxHp,hp);assert.equal(M.effectiveSpeed(s.cards[1]),3);
  turn(s,s.cards[0]);assert(M.options(s,s.cards[0]).some(o=>o.action==='celestial'));
- const immune=fixture(['Sam'],['Zeneerian']);assert.equal(attack(immune.s,immune.a,immune.t).damage,40);
+ const immune=fixture(['Sam'],['Zeneerian']);let soco;dice(6,()=>{soco=attack(immune.s,immune.a,immune.t);});assert.equal(soco.damage,40);   // 6: sem Parry nem esquiva do Zeneerian
  const claws=fixture(['Linix'],['Mike']);claws.t.maxHp=501;claws.t.hp=320;
- assert.equal(attack(claws.s,claws.a,claws.t).damage,Math.round(claws.t.maxHp*.35));
+ assert.equal(attack(claws.s,claws.a,claws.t).damage,Math.round(claws.t.maxHp*.45));
 }
 console.log('PASS Mega Combo, Punch, Afiação 5 e Estrela Celeste com bônus, imunidade e reinício de rodada.');
 {
- const {s,a,t}=fixture(['Mike','Rawlin'],['Cavaleiro']);
+ const {s,a,t}=fixture(['Mike','Rayvilin'],['Cavaleiro']);
  s.playerId=a.id;
  const ally=s.cards[1];
  ally.hp-=100;

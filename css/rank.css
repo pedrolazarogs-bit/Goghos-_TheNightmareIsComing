@@ -1,0 +1,128 @@
+/* GOGHOS · Ranking da arena (v0.99.13). Palco de 1920 × 1080 escalado para a janela (--k), como a tela de estatísticas:
+   céu do menu com estrelas, pódio dos três primeiros, painel do jogador (apelido, Tier e progresso) e a lista completa em
+   placas inclinadas com contorno de tinta, no estilo das telas de modos e de seleção. */
+@font-face{font-family:'German Beauty';src:url('../assets/menu-v036/german_beauty.ttf') format('truetype');font-display:swap}
+.rank{position:fixed;inset:0;z-index:9000;overflow:hidden;color:#fff;font-family:'German Beauty',Georgia,serif;-webkit-user-select:none;user-select:none;
+ --k:1;--mola:cubic-bezier(.2,1.35,.4,1);--tinta:#120a1e;--ouro:#ffd84a;background:#1b0f33;animation:rank-entra .35s ease-out both}
+.rank *{box-sizing:border-box}
+.rank.saindo{animation:rank-sai .28s ease-in both}
+.rank-ceu{position:absolute;inset:-4%;background:linear-gradient(180deg,#2a124fd9,#1a0b33e6 55%,#0f0722f2),url('../assets/menu-v036/bg.jpg') 50% 40%/cover no-repeat;
+ animation:rank-ceu 40s ease-in-out infinite alternate}
+.rank-raios{position:absolute;left:50%;top:-30%;width:2400px;height:2400px;margin-left:-1200px;opacity:.16;pointer-events:none;
+ background:repeating-conic-gradient(from 0deg,#ffe9a8 0 5deg,transparent 5deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 62%);mask:radial-gradient(circle,#000 0,transparent 62%);
+ animation:rank-gira 90s linear infinite}
+.rank-pontos i{position:absolute;width:14px;height:14px;margin:-7px;background:#fff6c8;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+ filter:drop-shadow(0 0 6px #ffe58a);scale:var(--s);animation:rank-pisca var(--t) ease-in-out var(--a) infinite}
+.rank-palco{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--k));transform-origin:50% 50%}
+
+/* Cabeçalho */
+.rank-titulo{position:absolute;left:70px;top:34px;margin:0;font:400 128px/1 'German Beauty',Georgia,serif;color:var(--ouro);transform:rotate(-3deg);
+ text-shadow:0 7px 0 #c2541b,0 0 34px #ffc43c8c;-webkit-text-stroke:3px var(--tinta);paint-order:stroke fill;animation:rank-titulo .7s var(--mola) .08s both}
+.rank-sub{position:absolute;left:96px;top:170px;margin:0;font-size:30px;color:#f3dcff;text-shadow:0 3px 0 #0008;animation:rank-sobe .5s ease-out .3s both}
+.rank-voltar,.rank-lapis{font:inherit;cursor:pointer;color:#fff}
+.rank-voltar{position:absolute;right:56px;top:42px;display:flex;align-items:center;gap:12px;padding:12px 30px 8px;font-size:40px;line-height:1;border:5px solid var(--tinta);border-radius:14px;
+ background:linear-gradient(#a24cf0,#6a24b8);box-shadow:0 7px 0 var(--tinta),inset 0 3px 0 #ffffff55;transform:skewX(-8deg);transition:transform .18s var(--mola),filter .18s;animation:rank-sobe .45s ease-out .2s both}
+.rank-voltar:hover,.rank-voltar:focus-visible{transform:skewX(-8deg) translateY(-3px) scale(1.05);filter:brightness(1.15);outline:none}
+.rank-voltar:focus-visible{box-shadow:0 7px 0 var(--tinta),0 0 0 5px #fff}
+.rank-voltar span{display:inline-block;transform:skewX(8deg)}
+
+/* Pódio */
+.rank-podio{position:absolute;left:60px;top:262px;width:780px;height:490px}
+.rank-degrau{position:absolute;bottom:0;width:240px;display:flex;flex-direction:column;align-items:center;--atraso:0s;animation:rank-degrau .8s var(--mola) var(--atraso) both}
+.rank-degrau[data-lugar="1"]{left:270px;--alto:220px;--atraso:.75s;--cor1:#fff3a6;--cor2:#f0b43c;--brilho:#ffd84a}
+.rank-degrau[data-lugar="2"]{left:12px;--alto:160px;--atraso:.55s;--cor1:#f6fbff;--cor2:#a9bad3;--brilho:#d6e6ff}
+.rank-degrau[data-lugar="3"]{left:528px;--alto:115px;--atraso:.4s;--cor1:#ffd9b8;--cor2:#c07a4f;--brilho:#ffb07a}
+.rank-bloco{position:relative;width:236px;height:var(--alto);border:6px solid var(--tinta);border-radius:12px 12px 0 0;overflow:hidden;
+ background:linear-gradient(160deg,var(--cor1),var(--cor2));box-shadow:inset 0 6px 0 #ffffff80,inset 0 -14px 0 #0003;display:grid;place-items:center}
+.rank-bloco b{font-size:120px;line-height:1;font-weight:400;color:var(--tinta);opacity:.85;text-shadow:0 4px 0 #ffffff70;transform:translateY(8px)}
+.rank-bloco::after{content:'';position:absolute;inset:-20% auto -20% -60%;width:40%;background:linear-gradient(100deg,transparent,#fff9,transparent);transform:skewX(-18deg);
+ animation:rank-brilho 3.8s ease-in-out calc(var(--atraso) + 1.2s) infinite}
+.rank-avatar{position:relative;width:150px;height:150px;margin-bottom:-12px;z-index:1;border-radius:50%;border:6px solid var(--tinta);background:radial-gradient(circle at 50% 35%,#fff,var(--brilho));
+ box-shadow:0 0 0 5px var(--brilho),0 0 26px var(--brilho);overflow:hidden;animation:rank-pop .55s var(--mola) calc(var(--atraso) + .35s) both}
+.rank-degrau[data-lugar="1"] .rank-avatar{width:178px;height:178px}
+/* Rosto: a arte inteira da seleção com o dobro da altura do círculo, presa no alto e centralizada. */
+.rank-avatar img,.rank-eu-avatar img,.rank-quem i img{position:absolute;left:50%;top:0;width:auto;height:200%;max-width:none;transform:translateX(-50%)}
+.rank-coroa{position:absolute;left:50%;top:-70px;width:96px;margin-left:-48px;z-index:2;filter:drop-shadow(0 0 12px #ffd84a) drop-shadow(0 6px 0 #0006);
+ animation:rank-coroa .7s var(--mola) 1.35s both,rank-flutua 2.6s ease-in-out 2.1s infinite alternate}
+.rank-nome-podio{position:relative;z-index:2;margin:0 0 10px;padding:8px 18px 4px;max-width:250px;font-size:34px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ background:var(--tinta);border-radius:10px;transform:skewX(-8deg);box-shadow:0 5px 0 #0007}
+.rank-degrau.voce .rank-nome-podio{background:var(--ouro);color:var(--tinta)}
+.rank-trofeus-podio{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:40px;line-height:1;color:var(--ouro);text-shadow:0 4px 0 var(--tinta)}
+.rank-trofeus-podio img,.rank-linha .rank-trofeu img,.rank-eu-trofeus img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 3px 0 #0007)}
+.rank-faiscas{position:absolute;inset:0;pointer-events:none}
+.rank-faiscas i{position:absolute;left:var(--x);top:var(--y);width:var(--t);height:var(--t);margin:calc(var(--t) / -2);background:var(--c,#ffe58a);
+ clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 6px var(--c,#ffe58a));animation:rank-faisca .9s cubic-bezier(.15,.7,.3,1) var(--a,0s) both}
+
+/* Painel do jogador */
+.rank-eu{position:absolute;left:60px;top:778px;width:780px;height:262px;padding:24px 30px;border:6px solid var(--tinta);border-radius:22px;
+ background:linear-gradient(135deg,#ffe27a,#f2a33a);color:var(--tinta);box-shadow:0 10px 0 var(--tinta),0 0 40px #ffc43c55;transform:rotate(-1deg);animation:rank-sobe .6s var(--mola) .95s both}
+.rank-eu-topo{display:flex;align-items:center;gap:20px}
+.rank-eu-avatar{position:relative;width:104px;height:104px;flex:none;border-radius:50%;border:5px solid var(--tinta);background:#fff;overflow:hidden}
+.rank-eu-quem{flex:1;min-width:0}
+.rank-eu-quem small{display:block;font-size:26px;line-height:1;opacity:.75}
+.rank-eu-nome{display:flex;align-items:center;gap:10px;margin:4px 0 0;font-size:56px;line-height:1.05;font-weight:400}
+.rank-eu-nome span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rank-lapis{flex:none;width:52px;height:52px;padding:0;border:4px solid var(--tinta);border-radius:12px;background:#fff8dc;color:var(--tinta);font-size:30px;line-height:1;
+ box-shadow:0 4px 0 var(--tinta);transition:transform .15s var(--mola)}
+.rank-lapis:hover,.rank-lapis:focus-visible{transform:translateY(-2px) rotate(-8deg);outline:none;background:#fff}
+.rank-eu-campo{display:none;width:100%;max-width:420px;padding:4px 12px;font:400 46px/1.1 'German Beauty',Georgia,serif;color:var(--tinta);background:#fff;border:4px solid var(--tinta);border-radius:12px;outline:none}
+.rank-eu.editando .rank-eu-campo{display:block}
+.rank-eu.editando .rank-eu-nome{display:none}
+.rank-eu-tier{flex:none;width:124px;height:124px;object-fit:contain;filter:drop-shadow(0 6px 0 #0005);animation:rank-pop .6s var(--mola) 1.3s both}
+.rank-eu-lugar{flex:none;text-align:center;font-size:30px;line-height:1}
+.rank-eu-lugar b{display:block;font-size:76px;font-weight:400;line-height:.95}
+.rank-eu-baixo{display:flex;align-items:center;gap:24px;margin-top:18px;font-size:30px;line-height:1}
+.rank-eu-trofeus{display:flex;align-items:center;gap:8px;font-size:44px}
+.rank-barra{flex:1;position:relative;height:30px;border:4px solid var(--tinta);border-radius:16px;background:#7a3b10;overflow:hidden}
+.rank-barra i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#fff2a8,#fff);transition:width 1.2s cubic-bezier(.2,.8,.3,1) 1.4s}
+.rank-barra-texto{margin:8px 0 0;font-size:26px;line-height:1;text-align:right;opacity:.85}
+
+/* Lista completa */
+.rank-lista-caixa{position:absolute;left:900px;top:150px;width:964px;height:862px;padding:16px 10px 16px 22px;border:6px solid var(--tinta);border-radius:24px;
+ background:linear-gradient(180deg,#3a1d63ee,#22113ff0);box-shadow:0 12px 0 var(--tinta),0 0 50px #8d4dff33;animation:rank-lista .7s var(--mola) .25s both}
+.rank-cabeca{display:grid;grid-template-columns:84px 1fr 84px 150px 58px 58px 88px;align-items:center;gap:6px;padding:0 26px 10px 8px;font-size:26px;color:#e6c8ff;text-align:center}
+.rank-cabeca span:nth-child(2){text-align:left;padding-left:80px}
+.rank-lista{height:calc(100% - 44px);margin:0;padding:6px 14px 10px 6px;list-style:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b07ae8 transparent;scroll-behavior:smooth}
+.rank-linha{position:relative;display:grid;grid-template-columns:84px 1fr 84px 150px 58px 58px 88px;align-items:center;gap:6px;height:76px;margin:0 0 10px;padding:0 12px 0 8px;
+ border:4px solid var(--tinta);border-radius:14px;background:linear-gradient(90deg,#4b2a7a,#3a1f61);box-shadow:0 5px 0 #0b0614;transform:skewX(-8deg);
+ font-size:32px;line-height:1;text-align:center;animation:rank-linha .5s var(--mola) calc(.35s + var(--i) * .045s) both;transition:filter .15s,transform .2s var(--mola)}
+.rank-linha:nth-child(even){background:linear-gradient(90deg,#432570,#341b58)}
+.rank-linha:hover{filter:brightness(1.18);transform:skewX(-8deg) translateX(-6px)}
+.rank-linha>*{transform:skewX(8deg)}
+.rank-pos{display:grid;place-items:center;width:58px;height:58px;margin:auto;font-size:34px;color:#fff;background:#24123f;border:4px solid var(--tinta);border-radius:12px;rotate:45deg}
+.rank-pos span{rotate:-45deg}
+.rank-linha[data-lugar="1"] .rank-pos{background:linear-gradient(#fff3a6,#f0b43c);color:var(--tinta)}
+.rank-linha[data-lugar="2"] .rank-pos{background:linear-gradient(#f6fbff,#a9bad3);color:var(--tinta)}
+.rank-linha[data-lugar="3"] .rank-pos{background:linear-gradient(#ffd9b8,#c07a4f);color:var(--tinta)}
+.rank-quem{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
+.rank-quem i{position:relative;width:58px;height:58px;flex:none;border-radius:50%;border:4px solid var(--tinta);background:#e9dcff;overflow:hidden}
+.rank-quem span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rank-quem em{flex:none;padding:4px 7px 1px;font-style:normal;font-size:18px;color:var(--tinta);background:#fff;border-radius:8px}
+.rank-tier img{width:62px;height:62px;object-fit:contain;filter:drop-shadow(0 3px 0 #0008)}
+.rank-trofeu{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ouro);font-size:36px}
+.rank-linha .rank-trofeu img{width:34px;height:34px}
+.rank-v{color:#9df29b}.rank-d{color:#ff9aa6}.rank-pct{color:#e6c8ff}
+.rank-linha.voce{background:linear-gradient(90deg,#ffe27a,#f2a33a);color:var(--tinta);box-shadow:0 5px 0 #0b0614,0 0 0 4px #fff,0 0 26px #ffd84a;animation:rank-linha .5s var(--mola) calc(.35s + var(--i) * .045s) both,rank-pulsa 1.6s ease-in-out 1.6s infinite}
+.rank-linha.voce .rank-trofeu,.rank-linha.voce .rank-v,.rank-linha.voce .rank-d,.rank-linha.voce .rank-pct{color:var(--tinta)}
+.rank-linha.voce .rank-quem em{background:var(--tinta);color:var(--ouro)}
+.rank-dica{position:absolute;left:900px;top:1034px;width:964px;margin:0;font-size:22px;line-height:1.1;white-space:nowrap;color:#dcc5f3;text-align:center;opacity:.9}
+
+.rank.calmo,.rank.calmo *{animation:none!important;transition:none!important}
+.rank.calmo .rank-barra i{transition:none!important}
+
+@keyframes rank-entra{from{opacity:0}}
+@keyframes rank-sai{to{opacity:0;transform:scale(1.03)}}
+@keyframes rank-ceu{to{transform:scale(1.06) translate(-1%,1%)}}
+@keyframes rank-gira{to{transform:rotate(360deg)}}
+@keyframes rank-pisca{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+@keyframes rank-titulo{from{opacity:0;transform:rotate(-12deg) translateY(-120px) scale(1.4)}}
+@keyframes rank-sobe{from{opacity:0;transform:translateY(40px)}}
+@keyframes rank-degrau{from{opacity:0;transform:translateY(340px)}}
+@keyframes rank-pop{from{opacity:0;transform:scale(.2)}}
+@keyframes rank-coroa{from{opacity:0;transform:translateY(-160px) rotate(-30deg) scale(1.6)}}
+@keyframes rank-flutua{to{transform:translateY(-10px) rotate(4deg)}}
+@keyframes rank-brilho{0%,60%{left:-60%}85%,100%{left:130%}}
+@keyframes rank-faisca{from{opacity:1;transform:translate(0,0) scale(.3)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1) rotate(160deg)}}
+@keyframes rank-lista{from{opacity:0;transform:translateX(120px) rotate(2deg)}}
+@keyframes rank-linha{from{opacity:0;transform:skewX(-8deg) translateX(90px)}}
+@keyframes rank-pulsa{0%,100%{box-shadow:0 5px 0 #0b0614,0 0 0 4px #fff,0 0 16px #ffd84a}50%{box-shadow:0 5px 0 #0b0614,0 0 0 4px #fff,0 0 38px #ffd84a}}

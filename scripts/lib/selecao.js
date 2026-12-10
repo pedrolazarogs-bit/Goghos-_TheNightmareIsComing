@@ -56,4 +56,6 @@ async function concluirSelecao(page,{personagem=null,iniciar=true,modo='solo',ap
 }
 // Os testes de efeitos montam as equipes por conta própria e usam a lista antiga.
 function lista(url){const address=new URL(url);address.searchParams.set('selecao','lista');return address.href;}
-module.exports={executablePath,acelerarSelecao,concluirSelecao,lista};
+// v0.99.12: os bots recebem apelidos sorteados do placar (LuaTorta, CapuzRosa...). Mapa vaga → nome mostrado.
+async function nomesDosBots(page){return page.evaluate(()=>Object.fromEntries(GoghosSelecaoTela.snapshot().seats.map(s=>[s.id,s.name])));}
+module.exports={executablePath,acelerarSelecao,concluirSelecao,lista,nomesDosBots};

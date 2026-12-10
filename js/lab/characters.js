@@ -70,14 +70,14 @@ const cards=[
     "id": "kit-Base63_20261022170442",
     "name": "Jonh",
     "image": "assets/characters-v047/Original-Base63_20261022170442.png",
-    "maxHp": 270,
-    "baseAtk": 80,
+    "maxHp": 580,
+    "baseAtk": 120,
     "hits": 1,
     "attackName": "Sharp Guitar",
     "portrait": null,
-    "breath": 3,
+    "breath": 4,
     "queueArt": "assets/turn-order-v050/jonh.png",
-    "speed": 2
+    "speed": 3
   },
   {
     "id": "kit-Base65_20261023032340",

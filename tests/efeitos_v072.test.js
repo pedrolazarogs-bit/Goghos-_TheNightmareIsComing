@@ -20,7 +20,7 @@ assert(ds.includes('GoghosCardShape.POLY')&&ds.includes('GoghosCardShape.behind(
 // A interface ensaia o ataque e passa o resultado real aos efeitos.
 for(const needle of ['function rehearse(run)','Efeitos.magnum(source,target','eliminado:!!planned.magnum?.eliminou','Efeitos.duelista(target,source',
  'eliminado:!!planned?.attackerDefeated','Efeitos.heartAttack(source,target','fatal:!!planned?.defeated','Efeitos.trocaDisponivel(card',
- "const form=c.secondForm?'wohs':'dashow'","button.dataset.personagem=form","entra:toSecond?'wohs':'dashow'","else if(defense.kind==='duel')continue",'stopSwitchAura()'])
+ "const form=c.secondForm?'wohs':'dashow'","button.dataset.personagem=form","entra:toSecond?'wohs':'dashow'","||defense.kind==='duel')continue",'stopSwitchAura()'])
  assert(ui.includes(needle),'interface: '+needle);
 // Chute e Cardume contra o Sheriff também mostram o Duelista antes do golpe.
 assert(ui.includes("['kick','fish'].includes(choice.action)")&&ui.includes('M.useSkill(copy,actor.id,choice.action,choice.target,now(),actor.controller,undefined,duel)'));

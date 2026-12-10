@@ -429,3 +429,7 @@ body.reduced .sel-chefe-carta,body.reduced .sel-chefe-aura{animation:none}
 /* As vagas de cima ficam por cima das de baixo: o número da ordem não some atrás da vaga seguinte. */
 .sel.sel-desafio .sel-row.blue .sel-slot{z-index:calc(10 - var(--o,1))}
 .sel.sel-desafio .sel-row.blue .sel-slot.is-current{z-index:12}
+
+/* A coleção de apoios pode preencher os nove espaços da seleção inicial. */
+.sel-apoios:has(.sel-apoio:nth-child(6)){width:1350px}
+.sel-apoios:has(.sel-apoio:nth-child(8)) .sel-apoios-cartas{gap:25px}

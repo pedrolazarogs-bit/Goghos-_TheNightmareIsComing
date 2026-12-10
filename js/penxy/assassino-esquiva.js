@@ -495,4 +495,5 @@
     return rodar(FIM, ev, desenhar, limpar, calmo, op).then(() => ({ esquivou: true, lado: lado }));
   }
   Efeitos.esquiva = esquiva;
+  Efeitos.esquiva.somNoImpacto = op => sonoriza(op)('some');
 })(typeof window !== 'undefined' ? window : this);

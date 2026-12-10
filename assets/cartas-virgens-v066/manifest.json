@@ -105,8 +105,8 @@
   {
    "character": "endrik",
    "file": "endrik.webp",
-   "sourceFile": "c64a2db7",
-   "sourceSha256": "e663f54ee689b38a11614380a06a5e96552746e0825a6a6d6e476c13d9dd3108",
+   "sourceFile": "1000164676.png",
+   "sourceSha256": "52000052989820574301cb821482b564db1af2b7631f9e9e6e0ae593a87ebd54",
    "sourceSize": [
     1536,
     2048
@@ -252,6 +252,36 @@
     2000
    ],
    "note": "Carta impressa do WOHS (segunda forma do Dashow Only). Velocidade, ataque, vida e os rótulos Atk/Life foram apagados para o jogo escrever os valores da partida; nome, “I Heart Attack” e o fôlego 10 continuam impressos."
+  },
+  {
+   "character": "barn",
+   "file": "barn.webp",
+   "sourceFile": "1000164218.png",
+   "sourceSha256": "0e5b9db5df15124dfff346f8cc3ec9438156895fd0b7ef9bdd27454c150b2949",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "nully",
+   "file": "nully.webp",
+   "sourceFile": "1000164718.png",
+   "sourceSha256": "d9d93f69792faa49a37f5da5f16a0beab0dca3f17bbf77ae1135ba04586a11ab",
+   "sourceSize": [
+    1536,
+    2048
+   ]
+  },
+  {
+   "character": "jonh",
+   "file": "jonh.webp",
+   "sourceFile": "1000164750.png",
+   "sourceSha256": "9dfba94d46c41763eeb080a3b86cdcc0e2856099f5bd652ac85200992e925ebc",
+   "sourceSize": [
+    1536,
+    2048
+   ]
   }
  ]
 }

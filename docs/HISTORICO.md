@@ -1,5 +1,48 @@
 # Histórico de versões
 
+## v0.99.13 — Ranking e Loja de Boosters no estilo do jogo; revisão da v0.99.12
+
+Esta versão parte da atualização v0.99.12 (feita fora do repositório, com o Jonh), revisa tudo o que ela mudou e refaz as telas de Ranking e de Boosters.
+
+- **Ranking refeito** (`js/ui/rank.js`, `css/rank.css`), no lugar do painel simples da v0.99.12:
+  - céu e raios da tela de modos, estrelas piscando e o título na German Beauty;
+  - **pódio** com os três primeiros: avatares recortados das artes inteiras, degraus subindo um a um, coroa e faíscas no 1º, troféus contando;
+  - **lista** com posição, avatar, Tier (ícones da tela de estatísticas), troféus, vitórias, derrotas e aproveitamento; a sua linha fica destacada e a lista rola até ela;
+  - **seu painel**: posição, Tier, a barra até o próximo Tier ("Faltam N troféus para o Tier X") e o **apelido**, editável no lápis (Enter salva, Esc cancela);
+  - Esc fecha, o foco fica preso na tela e volta ao botão ao fechar; com movimento reduzido, nada anima.
+- **Placar** (`js/ui/placar.js`):
+  - o apelido do jogador deixou de ser fixo no código (a v0.99.12 trazia um nome pessoal escrito à mão). Sem apelido, "Jogador", ou "Jogador 1" e "Jogador 2" com duas pessoas;
+  - os 20 bots começam a temporada com um retrospecto próprio (sempre o mesmo para cada bot) e um personagem favorito, em vez de 21 linhas zeradas;
+  - Tiers do ranking: F (0), D (120), C (300), B (520), A (800), S (1150), SS (1550) e SSS (2000);
+  - cada série solo soma uma vez só (a mesma série não conta duas vezes, mesmo com duas abas).
+- **Loja de Boosters refeita** (`js/ui/loja.js`, `css/loja.css`, `js/ui/pacotes-modelo.js`), no lugar de `pacotes.js`/`pacotes.css`:
+  - dois pacotes: **Booster de Apoio** (100 moedas, qualquer raridade; o primeiro é grátis) e **Booster Brilhante** (250 moedas, só Épicas ou Lendárias);
+  - cada vitrine mostra as chances de cada raridade (só das que ainda têm carta bloqueada), o preço da vez e o motivo quando não dá para comprar ("Faltam 70 moedas...", "Coleção completa");
+  - **abertura**: o pacote treme; você rasga com um clique ou arrastando a aba; a carta sobe, carrega o brilho nas Épicas e Lendárias, gira e se revela com faíscas da cor da raridade, tremor de tela e confete na Lendária; o saldo desce contando;
+  - a carta voa até o lugar dela na **coleção**, que mostra as bloqueadas como "???" e as novas com o selo NOVA! até serem vistas; clicar abre o detalhe da carta;
+  - a carta aberta fica salva como pendente até ser guardada: se a página fechar no meio, ela é revelada na próxima visita, sem cobrar de novo;
+  - atalhos **Loja** e **Ranking** na tela de modos (com a sua posição no botão do Ranking e um aviso de carta nova na Loja); a loja também abre sozinha em `pacotes.html`.
+- **Bugs da v0.99.12 corrigidos:**
+  - o bot do **Vaglar** marcava com a Escrita Mortal quem ela não elimina (Tanks resistem com 30% da vida, o Oni e Zédia não caem). Agora o bot marca quem a execução de fato derruba;
+  - `katanaDamage` usava o índice do `map` como ataque base quando chamado por `map(katanaDamage)`; agora só aceita um ataque válido;
+  - os golpes em série devolviam o resultado sem `fury`, `magnum` e `rayvilin`;
+  - o registro do início com duas pessoas dizia "Jogador" em vez de "Jogador 1";
+  - "VEZ DE JOGADOR" na seleção e na arena virou "VEZ DO JOGADOR" (com bots, "VEZ DE LUATORTA");
+  - **os bots aliados gastavam os apoios da mão de quem joga**. Agora só os bots de uma equipe sem pessoa usam a mão de apoios dessa equipe;
+  - `pacotes.html` apontava para `batalha.html`, que só existe no ZIP; no projeto aponta para `arena-batalha.html` (o ZIP reescreve);
+  - a versão em `js/config.js` continuava antiga;
+  - o botão "Guardar na coleção" só passava a ouvir o clique 0,9 s depois de aparecer; agora o primeiro clique vale.
+- **Mantido da v0.99.12, por ser regra nova e coerente:**
+  - Penxy: a fila de velocidade continua durante a Assombração; os dois só atacam um ao outro, e quem está fora não alcança os dois. Quem joga escolhe o alvo no começo da vez do Penxy;
+  - marcas do Rayvilin e do Vaglar escolhidas por quem joga (os bots escolhem sozinhos);
+  - deuses duram só a rodada e cada um só pode ser invocado uma vez por série;
+  - cada reset da fila entrega uma carta do monte para cada equipe, inclusive a dos bots; a mão cheia continua deixando a carta no monte;
+  - o peso de cada raridade é dividido entre as cartas dela (os Fragmentos continuam mais raros que toda a faixa Lendária);
+  - cinco apoios novos: Brisa, Sortudo, Uma mãozinha, Última chance e Recruta. Só os apoios desbloqueados na coleção entram na escolha do apoio inicial;
+  - Jonh (580 PV, 120 de ataque, VEL 3): a guitarra causa 30 na hora e 30 por turno, e ele pode recuperá-la e atacar na mesma ação;
+  - atributos novos: Nully 230/50, Draktar 220 e VEL 9, Dashow 720/150, Barn 240/160 e VEL 4, DD-X 530/75, Endrik VEL 6.
+- **Arquivos:** `js/ui/pacotes.js` e `css/pacotes.css` saíram. Chaves `?v=0.99.13` em todos os arquivos que mudaram.
+
 ## v0.99.6 — Endrik: Metal Shark, Devorador e a barbatana, com os efeitos do autor
 
 - **Efeitos do Endrik** (`js/penxy/endrik-efeitos.js`, enviado pelo autor). Antes ele usava o ataque comum da arena e caía como qualquer carta:

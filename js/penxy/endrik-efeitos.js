@@ -1174,7 +1174,7 @@
     }
     function limpar() {
       devolve(sE); end.style.opacity = op.restaurar ? op0E : '0';
-      if (tem) { devolve(sT); alvo.style.opacity = devora && !op.restaurar ? '0' : op0T; }
+      if (tem) { devolve(sT); alvo.style.opacity = devora && !op.restaurar && !op.manterAlvo ? '0' : op0T; }
     }
     return rodar(FIM, ev, desenhar, limpar, calmo, op).then(function () { return { resultado: valor, devorou: devora }; });   // Patch da arena
   }

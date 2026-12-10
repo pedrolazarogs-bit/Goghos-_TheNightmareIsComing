@@ -20,6 +20,8 @@
  *   contra       false          true | número: o Fighter responde com um corte (o número aparece como dano)
  *   lado         1 | -1         para que lado o golpe é desviado (padrão: aleatório)
  *   onImpacto({anulado}) no instante exato do CLANG (aplique aqui a regra do jogo)    onContra({dano})    onFim()
+ *   contato      false          começa na deflexão de um ataque já em curso
+ *   rapido       false          encurta a deflexão para golpes em sequência ou simultâneos
  *   som true · volume 0.8 · calmo (segue prefers-reduced-motion: sem hit-stop, sem quadros piscando, sem tremor, menos partículas)
  *
  * Use com <script src="fighter-parry.js"></script> (ou cole no seu código). Compartilha o namespace `Efeitos` com os outros scripts.
@@ -248,24 +250,25 @@
     }
     g.restore();
   }
-  function rodar(FIM, evs, desenhar, limpar, calmo, op) {   // linha do tempo + hit-stop + câmera lenta + quadros de impacto
+  function rodar(FIM, evs, desenhar, limpar, calmo, op, inicio = 0, ritmo = 1) {   // linha do tempo + hit-stop + câmera lenta
     return new Promise(function (resolve) {
       const W = global.innerWidth, H = global.innerHeight, dpr = Math.min(global.devicePixelRatio || 1, 2);
       const cv = document.createElement('canvas'); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       Object.assign(cv.style, { position: 'fixed', left: '0', top: '0', width: W + 'px', height: H + 'px', pointerEvents: 'none', zIndex: 99999 });
       document.body.appendChild(cv);
-      const g = cv.getContext('2d'), P = { g: g, cv: cv, W: W, H: H, t: 0, r: 0, dt: 0, hs: 0, tremor: 0, sx: 0, sy: 0, imps: [], calmo: calmo, l0: 0, l1: 0, lf: 1 };
+      const g = cv.getContext('2d'), P = { g: g, cv: cv, W: W, H: H, t: inicio, r: 0, dt: 0, hs: 0, tremor: 0, sx: 0, sy: 0, imps: [], calmo: calmo, l0: 0, l1: 0, lf: 1 };
       P.hit = function (ms) { if (!calmo) P.hs = Math.max(P.hs, ms); };
       P.lento = function (ms, f, atraso) { if (!calmo) { P.l0 = P.r + (atraso || 0); P.l1 = P.l0 + ms; P.lf = f; } };   // câmera lenta que volta ao normal suavemente
       P.impacto = function (seq, fx, fy, extra) { let a = P.r; seq.forEach(function (s) { P.imps.push({ tipo: s[0], r0: a, r1: a + s[1], fx: fx, fy: fy, extra: extra, seed: (Math.random() * 1e6) | 0 }); a += s[1]; }); };
       evs.sort(function (a, b) { return a.t - b.t; });
       let pi = 0, ult = performance.now(), mb = 'normal';
+      while (pi < evs.length && evs[pi].t < inicio) pi++;
       function quadro(agora) {
         if(op.signal?.aborted||op.encerrar?.()){limpar(P);cv.remove();resolve();return;}
         if(op.pausado?.()){ult=agora;global.requestAnimationFrame(quadro);return;}
         const real = Math.min(0.05, Math.max(0, (agora - ult) / 1000)); ult = agora; P.r += real * 1000;
         let dt = real; if (P.hs > 0) { P.hs -= real * 1000; dt = 0; } else if (P.r >= P.l0 && P.r < P.l1) dt = real * lerp(P.lf, 1, ease((P.r - P.l0) / (P.l1 - P.l0)));
-        P.dt = dt; P.t += dt * 1000;
+        P.dt = dt * ritmo; P.t += P.dt * 1000;
         try { while (pi < evs.length && P.t >= evs[pi].t) evs[pi++].fn(P); } catch (e) { console.error(e); }
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
         P.tremor = Math.max(0, P.tremor - real * 36); P.sx = calmo ? 0 : rnd(-P.tremor, P.tremor); P.sy = calmo ? 0 : rnd(-P.tremor, P.tremor);
@@ -278,7 +281,8 @@
         if (P.t < FIM) global.requestAnimationFrame(quadro);
         else { try { limpar(P); } catch (e) { console.error(e); } cv.remove(); resolve(); }
       }
-      global.requestAnimationFrame(quadro);
+      if (inicio) quadro(ult);
+      else global.requestAnimationFrame(quadro);
     });
   }
   function clonar(el, r, filtro) {   // cópia da carta para os rastros (imagens-fantasma)
@@ -297,7 +301,8 @@
     if (!def) return Promise.resolve(null);
     const calmo = op.calmo != null ? !!op.calmo : calmoSistema, snd = sonoriza(op), nP = calmo ? 0.5 : 1;
     const C = rgbDe(op.cor), EN = rgbDe(op.corAtaque), cAc = C.map(Math.round).join(','), cEn = EN.map(Math.round).join(','), cCl = clarear(C, 0.6).map(Math.round).join(','), hexEn = rgbS(EN, 1), ouro = '#ffd35a';
-    const contra = !!op.contra, dCont = typeof op.contra === 'number' ? op.contra : null;
+    const contato = !!op.contato, rapido = contato && !!op.rapido;
+    const contra = !contato && !!op.contra, dCont = typeof op.contra === 'number' ? op.contra : null;
     const rd = def.getBoundingClientRect(), W = global.innerWidth, H = global.innerHeight, D = { x: rd.left + rd.width / 2, y: rd.top + rd.height / 2 };
     let ra, A;
     if (atq) { ra = atq.getBoundingClientRect(); A = { x: ra.left + ra.width / 2, y: ra.top + ra.height / 2 }; }
@@ -314,7 +319,8 @@
     const lado = op.lado === -1 || op.lado === 1 ? op.lado : (Math.random() < 0.5 ? -1 : 1);
     const gap = dist - extA - extD * 0.6, reach = clamp(gap * 0.7, 10 * esc, 120 * esc), rec = 22 * esc, knock = 58 * esc;
     const rx = -ux * 0.35 + px * lado, ry = -uy * 0.35 + py * lado, rl = Math.hypot(rx, ry) || 1, R = { x: rx / rl, y: ry / rl };   // direção em que o golpe é desviado
-    const T_GOLPE = 380, T_SW = 490, T_SIL = 535, T_IMP = 605, T_C0 = T_IMP + 560, T_C1 = T_IMP + 700, T_CI = T_C1 + 90, FIM = contra ? T_CI + 1000 : T_IMP + 1350;
+    const T_GOLPE = 380, T_SW = 490, T_SIL = 535, T_IMP = 605, T_C0 = T_IMP + 560, T_C1 = T_IMP + 700, T_CI = T_C1 + 90;
+    const FIM = contra ? T_CI + 1000 : T_IMP + (rapido ? 850 : 1350);
     const dashC = clamp(dist - extA - extD + 46 * esc, 30 * esc, 220 * esc), angS = angU + lado * 0.8 + Math.PI, Q = { x: A.x, y: A.y };
 
     const offA = t => {   // carta inimiga ao longo de u: recua, avança, é rebatida e volta
@@ -329,10 +335,13 @@
 
     const bfD = filtroBase(def), fD0 = def.style.filter, posD0 = def.style.position, zD0 = def.style.zIndex;
     const bfA = atq ? filtroBase(atq) : '', fA0 = atq ? atq.style.filter : '', posA0 = atq ? atq.style.position : '', zA0 = atq ? atq.style.zIndex : '';
-    if (global.getComputedStyle(def).position === 'static') def.style.position = 'relative'; def.style.zIndex = 99997;
-    if (atq) { if (global.getComputedStyle(atq).position === 'static') atq.style.position = 'relative'; atq.style.zIndex = 99997; }
+    if (!contato) {
+      if (global.getComputedStyle(def).position === 'static') def.style.position = 'relative'; def.style.zIndex = 99997;
+      if (atq) { if (global.getComputedStyle(atq).position === 'static') atq.style.position = 'relative'; atq.style.zIndex = 99997; }
+    }
 
     let L = [], aneis = [], pops = [], fantD = [], fantA = [], gTa = -999, gTd = -999, flash = 0, flashA = 0, brilho = 0, tImp = null, cut = null, pronto = null, banner = false;
+    let recuo;
 
     const extra = function (g, tipo) {   // o que aparece dentro dos quadros de impacto
       const pos = tipo === 'pos', cc = pos ? '#05070c' : '#fff', ce = pos ? rgbS(C, 0.85) : '#fff';
@@ -350,7 +359,14 @@
       { t: T_SW, fn: () => snd('corta') },
       { t: T_SIL, fn: () => snd('silencio') },
       { t: T_IMP, fn: P => {
-        snd('clangor'); P.hit(150); P.lento(460, 0.25, 150); P.impacto([['pos', 38], ['neg', 38], ['inv', 34]], K.x, K.y, extra);
+        snd('clangor');
+        if (!rapido) { P.hit(150); P.lento(460, 0.25, 150); P.impacto([['pos', 38], ['neg', 38], ['inv', 34]], K.x, K.y, extra); }
+        if (contato && !calmo) {
+          const passo = (rapido ? 14 : 30) * esc;
+          recuo = def.animate?.([{ translate: '0px 0px' }, {
+            translate: (ux * passo) + 'px ' + (uy * passo) + 'px', offset: 0.18
+          }, { translate: '0px 0px' }], { duration: rapido ? 160 : 300, easing: 'ease-out', composite: 'add' });
+        }
         P.tremor = 14; flash = 1; brilho = 1; tImp = P.t;
         anel(aneis, K.x, K.y, 1000 * esc, '#fff', 8 * esc, 1); anel(aneis, K.x, K.y, 620 * esc, 'rgb(' + cCl + ')', 6 * esc, 0.9, 4); anel(aneis, K.x, K.y, 380 * esc, ouro, 4 * esc, 0.8, 4);
         const faiscas = ['#fff', '#ffe08a', 'rgb(' + cCl + ')'];
@@ -387,7 +403,7 @@
     function desenhar(P) {
       const g = P.g, t = P.t, dt = P.dt, tau = t - T_IMP;
       // — posições das cartas —
-      const oa = atq ? offA(t) : 0, kbd = 40 * esc * forma(tau, 35, 420), dd = kbd + (contra ? offDash(t) : 0);
+      const oa = atq && !contato ? offA(t) : 0, kbd = 40 * esc * forma(tau, 35, 420), dd = kbd + (contra ? offDash(t) : 0);
       const jt = (t > 250 && t < T_IMP && !calmo) ? 0.4 + 1.6 * ease(clamp((t - 250) / 350)) : 0, jx = rnd(-jt, jt) * esc, jy = rnd(-jt, jt) * esc;
       const Dp = { x: D.x + ux * dd, y: D.y + uy * dd }, Ap = { x: A.x + ux * oa, y: A.y + uy * oa };
       flash = Math.max(0, flash - dt * 4.5); flashA = Math.max(0, flashA - dt * 4.5); brilho = Math.max(0, brilho - dt * 1.6);
@@ -397,12 +413,14 @@
       let gl = t < T_IMP ? 0.6 * ease(clamp((t - 200) / 400)) : Math.max(0.25, Math.exp(-tau / 700));
       if (pronto != null && t >= pronto && t < T_CI) gl = 0.7 + 0.3 * Math.sin((t - pronto) / 45);
       gl *= fim;
-      def.style.translate = (ux * dd + jx) + 'px ' + (uy * dd + jy) + 'px';
-      def.style.rotate = (lado * 4 * forma(tau, 30, 350)).toFixed(2) + 'deg';
-      def.style.scale = String(1 + (t < T_IMP ? 0.05 * tens : 0.05 * Math.exp(-tau / 320)));
-      def.style.filter = (gl > 0.02 || flash > 0.02) ? bfD + 'drop-shadow(0 0 ' + (4 + 16 * gl).toFixed(1) + 'px rgba(' + cAc + ',' + (0.3 + 0.6 * gl).toFixed(2) + '))' + (flash > 0.02 ? ' brightness(' + (1 + flash * 1.2 * fl).toFixed(2) + ')' : '') : fD0;
+      if (!contato) {
+        def.style.translate = (ux * dd + jx) + 'px ' + (uy * dd + jy) + 'px';
+        def.style.rotate = (lado * 4 * forma(tau, 30, 350)).toFixed(2) + 'deg';
+        def.style.scale = String(1 + (t < T_IMP ? 0.05 * tens : 0.05 * Math.exp(-tau / 320)));
+        def.style.filter = (gl > 0.02 || flash > 0.02) ? bfD + 'drop-shadow(0 0 ' + (4 + 16 * gl).toFixed(1) + 'px rgba(' + cAc + ',' + (0.3 + 0.6 * gl).toFixed(2) + '))' + (flash > 0.02 ? ' brightness(' + (1 + flash * 1.2 * fl).toFixed(2) + ')' : '') : fD0;
+      }
       // inimigo: junta força, ataca, é rebatido
-      if (atq) {
+      if (atq && !contato) {
         const ga = (t < T_IMP ? ease(clamp((t - 200) / 400)) * 0.9 : Math.exp(-tau / 200) * 0.9) * (1 - clamp(flashA));
         atq.style.translate = (ux * oa) + 'px ' + (uy * oa) + 'px';
         atq.style.rotate = (-lado * 9 * forma(tau, 40, 500) + (cut != null ? lado * 7 * forma(t - T_CI, 30, 350) : 0)).toFixed(2) + 'deg';
@@ -412,8 +430,10 @@
       // — penumbra com holofotes e borda da cor da classe —
       const esq = ease(clamp(t / 420)) * (t < T_IMP ? 1 : 1 - ease(clamp((tau - 120) / 800))) * 0.55;
       const buracos = [{ x: Dp.x, y: Dp.y, rx: rd.width * 0.85, ry: rd.height * 0.8 }]; if (atq) buracos.push({ x: Ap.x, y: Ap.y, rx: ra.width * 0.85, ry: ra.height * 0.8 });
-      escurecer(g, W, H, esq, buracos);
-      vinheta(g, W, H, (A.x + D.x) / 2, (A.y + D.y) / 2, Math.max(dist, 200) * 0.7, Math.hypot(W, H) * 0.62, cAc, (0.12 + 0.2 * tens) * (t < T_IMP ? ease(clamp(t / 420)) : 1 - ease(clamp(tau / 700))));
+      if (!rapido) {
+        escurecer(g, W, H, esq, buracos);
+        vinheta(g, W, H, (A.x + D.x) / 2, (A.y + D.y) / 2, Math.max(dist, 200) * 0.7, Math.hypot(W, H) * 0.62, cAc, (0.12 + 0.2 * tens) * (t < T_IMP ? ease(clamp(t / 420)) : 1 - ease(clamp(tau / 700))));
+      } else P.cv.style.opacity = String(clamp((FIM - t) / 160));
 
       // — anel de tempo: fecha exatamente no instante do parry —
       if (t < T_IMP + 70) {
@@ -433,7 +453,7 @@
         for (let i = 3; i >= 0; i--) crescente(g, K.x + ux * R0 * 0.15, K.y + uy * R0 * 0.15, ang0 - lado * i * 0.28, 1.05, R0, R0 * 0.52, al * (i ? 0.2 / i : 1), cCl);
       }
       // — fantasmas (rastros) —
-      if (atq && t >= T_GOLPE && t < T_IMP + 20 && t - gTa > 26) { gTa = t; const el = clonar(atq, ra, 'sepia(1) saturate(5) hue-rotate(-35deg) brightness(.95)'); if (el) fantA.push({ el: el, t0: t, x: ux * oa, y: uy * oa }); }
+      if (atq && !contato && t >= T_GOLPE && t < T_IMP + 20 && t - gTa > 26) { gTa = t; const el = clonar(atq, ra, 'sepia(1) saturate(5) hue-rotate(-35deg) brightness(.95)'); if (el) fantA.push({ el: el, t0: t, x: ux * oa, y: uy * oa }); }
       if (t >= T_IMP && t < T_IMP + 180 && t - gTd > 30) { gTd = t; const el = clonar(def, rd, 'brightness(1.6) saturate(.3) drop-shadow(0 0 10px rgba(' + cAc + ',.9))'); if (el) fantD.push({ el: el, t0: t, x: ux * dd, y: uy * dd }); }
       if (contra && t >= T_C1 && t < T_CI + 20 && t - gTd > 22) { gTd = t; const el = clonar(def, rd, 'brightness(1.5) saturate(.3) drop-shadow(0 0 10px rgba(' + cAc + ',.9))'); if (el) fantD.push({ el: el, t0: t, x: ux * dd, y: uy * dd }); }
       [fantA, fantD].forEach(function (lst) { for (let i = lst.length - 1; i >= 0; i--) { const f = lst[i], u = (t - f.t0) / 260; if (u >= 1) { f.el.remove(); lst.splice(i, 1); } else { f.el.style.translate = f.x + 'px ' + f.y + 'px'; f.el.style.opacity = (0.5 * (1 - u)).toFixed(2); } } });
@@ -469,16 +489,19 @@
       }
       if (op.titulo !== false && banner) {   // "PARRY!"
         const u0 = t - (T_IMP + 70), bw = clamp(dist * 0.9 + 200, 320, W * 0.92) * eb, bh = 58 * eb;
-        faixa(g, clamp((A.x + D.x) / 2, bw / 2, W - bw / 2), Math.max(bh * 0.8, Math.min(ra.top, rd.top) - 28 * eb), Math.min(bw, W * 0.94), bh, 'PARRY!', op.sub || '', u0 / 260, (u0 - 900) / 240);
+        faixa(g, clamp((A.x + D.x) / 2, bw / 2, W - bw / 2), Math.max(bh * 0.8, Math.min(ra.top, rd.top) - 28 * eb), Math.min(bw, W * 0.94), bh, 'PARRY!', op.sub || '', u0 / 260, (u0 - (rapido ? 420 : 900)) / 240);
       }
     }
     function limpar() {
       fantA.concat(fantD).forEach(f => f.el.remove());
-      def.style.translate = ''; def.style.scale = ''; def.style.rotate = ''; def.style.filter = fD0; def.style.zIndex = zD0; def.style.position = posD0;
-      if (atq) { atq.style.translate = ''; atq.style.rotate = ''; atq.style.filter = fA0; atq.style.zIndex = zA0; atq.style.position = posA0; }
+      if (contato) recuo?.cancel();
+      else {
+        def.style.translate = ''; def.style.scale = ''; def.style.rotate = ''; def.style.filter = fD0; def.style.zIndex = zD0; def.style.position = posD0;
+        if (atq) { atq.style.translate = ''; atq.style.rotate = ''; atq.style.filter = fA0; atq.style.zIndex = zA0; atq.style.position = posA0; }
+      }
       if (op.onFim) { try { op.onFim(); } catch (x) { console.error(x); } }
     }
-    return rodar(FIM, ev, desenhar, limpar, calmo, op).then(() => ({ anulado: true, contra: contra }));
+    return rodar(FIM, ev, desenhar, limpar, calmo, op, contato ? T_IMP : 0, rapido ? 1.65 : 1).then(() => ({ anulado: true, contra: contra }));
   }
   Efeitos.parry = parry;
 })(typeof window !== 'undefined' ? window : this);

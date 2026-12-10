@@ -904,6 +904,7 @@
       if(o.beforeImpact && !await o.beforeImpact())return;
       const dealt=o.onImpact ? o.onImpact(i) : o.damage;
       if(o.onImpact && dealt==null)break;
+      if(dealt===0){await wait(i < hits - 1 ? 190 : 0);continue;}
       SFX.slashHit(0.7);
       shake(R.el, 7, 240);
       hitFlash(R.el, C.gold, 240);

@@ -31,7 +31,7 @@ const turnOf=(s,c)=>{s.cursor=s.order.indexOf(c.id);s.blockedTurn='';};
  // Volta ao Dashow: vida e atributos da primeira forma, com o que recuperou na reserva.
  turnOf(s,d);const reserve=d.reserveHp;
  assert(M.useSkill(s,d.id,'switch',d.id,30,'bot'));
- assert.deepEqual([d.name,d.role,d.maxHp,d.atk,d.speed,d.hp,!!d.secondForm],['Dashow Only','Tank',420,140,2,reserve,false]);
+ assert.deepEqual([d.name,d.role,d.maxHp,d.atk,d.speed,d.hp,!!d.secondForm],['Dashow Only','Tank',720,150,2,reserve,false]);
  assert.equal(M.profile(d).damageReduction,0.05);
 }
 // A reserva nunca passa da vida máxima da carta da forma que descansa.
@@ -39,7 +39,7 @@ const turnOf=(s,c)=>{s.cursor=s.order.indexOf(c.id);s.blockedTurn='';};
  const s=battle(),d=s.cards.find(c=>c.name==='Dashow Only');turnOf(s,d);
  assert(M.useSkill(s,d.id,'switch',d.id,10,'bot'));
  for(let i=0;i<40;i++){const c=M.current(s);if(!c)break;M.pass(s,20+i);}
- assert(d.reserveHp<=420);
+ assert(d.reserveHp<=720);
 }
 // O dano do Heart Attack é o ataque do WOHS (130).
 {

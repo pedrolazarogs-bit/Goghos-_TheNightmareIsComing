@@ -995,13 +995,15 @@
   };
   Efeitos.estatua.rolar = function () { const d = 1 + Math.floor(Math.random() * 6); return { dado: d, petrificado: d <= 3 }; };
   Efeitos.estatua.petrificado = alvo => { const E = mapa.get(alvo); return !!E && E.estado === 'pedra'; };
-  Efeitos.estatua.quebrar = function (alvo, op) {   // um aliado quebra a maldição: rachaduras douradas, o mármore voa e a carta volta
+  Efeitos.estatua.quebrar = async function (alvo, op) {   // um aliado quebra a maldição: rachaduras douradas, o mármore voa e a carta volta
     op = Object.assign({ som: true, volume: 0.8 }, op);
     const E = mapa.get(alvo);
-    if (!E || E.estado !== 'pedra') return Promise.resolve(false);
+    if (!E || E.estado !== 'pedra') return false;
     E.calmo = op.calmo != null ? !!op.calmo : calmoSistema; E.estado = 'quebrando'; E.t0 = performance.now(); E.pecas = null; iniciar(E);
-    const pedra = new Promise(r => { E.fim = () => r(true); });
-    return Promise.all([pedra, luzLibertacao(alvo, op)]).then(function () { if (op.onFim) { try { op.onFim(); } catch (x) { console.error(x); } } return true; });
+    try { await luzLibertacao(alvo, op); }
+    finally { if (mapa.get(alvo) === E) Efeitos.estatua.remover(alvo); }
+    if (op.onFim) { try { op.onFim(); } catch (x) { console.error(x); } }
+    return true;
   };
   Efeitos.estatua.executar = function (origem, alvo, op) {   // a maldição não foi desfeita: o açoite inevitável despedaça a estátua
     op = Object.assign({ som: true, volume: 0.8, titulo: true, ponto: ARTE.rabo, mira: { x: 0.5, y: 0.45 }, restaurar: false }, op);

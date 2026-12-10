@@ -1,7 +1,7 @@
 // Seleção antes da batalha: banimentos, escolhas, bots, tempo esgotado e entrada na arena.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {executablePath,acelerarSelecao,concluirSelecao}=require('./lib/selecao');
+const {executablePath,acelerarSelecao,concluirSelecao,nomesDosBots}=require('./lib/selecao');
 const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
 (async()=>{
  const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
@@ -23,7 +23,9 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   await page.locator('#recarga').waitFor({state:'detached'});
   // Elementos da referência.
   // v0.95.0: a vez em maiúsculas ("VEZ DE BOT1"), 30 s por vez e sem as áreas de banidos nos cantos.
-  assert.match(await page.locator('#sel-title').textContent(),/^VEZ DE BOT[1-7]$/);
+  const nomes=await nomesDosBots(page),bots=Object.entries(nomes).filter(([id])=>id!=='blue-2').map(([,n])=>n);
+  assert.equal(new Set(bots).size,7,'sete apelidos diferentes');assert(bots.every(n=>!/^Bot\d$/.test(n)),'bots com apelido do placar');
+  assert(bots.map(n=>'VEZ DE '+n.toUpperCase()).includes(await page.locator('#sel-title').textContent()));
   assert.equal(await page.locator('#sel-time').textContent(),'30s');
   assert.equal(await page.locator('.sel-pick').count(),await page.evaluate(()=>GoghosBattleLab.deck.length));
   assert.equal(await page.locator('.sel-bans,.sel-ban-slot').count(),0,'os banidos ficam marcados na grade');
@@ -40,8 +42,8 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   const thinking=await page.evaluate(()=>GoghosSelecaoTela.snapshot().turn.seat.name);
   assert.equal(await page.locator('.sel-pick.is-eyed').count(),1);
   assert.equal(await page.locator('.sel-pick.is-eyed').getAttribute('data-eye'),thinking);
-  assert.equal(await page.locator('.sel-bubble.red .sel-speaker').textContent(),'Bot1');
-  assert.equal(await page.locator('.sel-bubble.blue .sel-speaker').textContent(),'Bot5');
+  assert.equal(await page.locator('.sel-bubble.red .sel-speaker').textContent(),nomes['red-0']);
+  assert.equal(await page.locator('.sel-bubble.blue .sel-speaker').textContent(),nomes['blue-0']);
   // Na vez de um bot, clicar só mostra os detalhes.
   const first=page.locator('.sel-pick').first();
   await first.click();
@@ -52,11 +54,11 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.turn?.seat.controller==='player');
   assert.equal(await page.locator('#sel-title').textContent(),'SUA VEZ!');
   assert(await page.locator('#sel-confirm').isHidden());
-  assert.match(await page.locator('#sel-say').textContent(),/Sua vez: escolha quem banir\. Bot5 sugere /);
+  assert(await page.locator('#sel-say').textContent().then(x=>x.includes('Sua vez: escolha quem banir. '+nomes['blue-0']+' sugere ')));
   const hinted=await page.evaluate(()=>GoghosSelecaoTela.snapshot().hint);
   assert.equal(await page.locator('.sel-pick.is-hint').getAttribute('data-index'),String(hinted));
   assert.equal(await page.locator('.sel-pick.is-eyed').count(),0);
-  assert.match(await page.locator('.sel-bubble.red .sel-speaker').textContent(),/^Bot[1-4]$/);
+  assert(['red-0','red-1','red-2','red-3'].map(id=>nomes[id]).includes(await page.locator('.sel-bubble.red .sel-speaker').textContent()));
   assert.match(await page.locator('.sel-bubble.blue p').textContent(),/^Sua vez! Sugiro banir /);
   const banIndex=Number(await page.locator('.sel-pick[data-status=""]').nth(3).getAttribute('data-index'));
   const banTarget=page.locator('.sel-pick[data-index="'+banIndex+'"]');
@@ -84,7 +86,7 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   // v0.97.0: travado o personagem, o jogador escolhe 1 apoio inicial (o Líder sugere um) antes de a seleção seguir.
   await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.apoio?.seat==='blue-2');
   const pickName=snap.names[pickIndex];
-  assert.match(await page.locator('#sel-say').textContent(),new RegExp('^Você escolheu .+\\. Escolha o apoio inicial; Bot5 sugere .+\\.$'));
+  assert.match(await page.locator('#sel-say').textContent(),new RegExp('^Você escolheu .+\\. Escolha o apoio inicial; '+nomes['blue-0']+' sugere .+\\.$'));
   assert(await page.locator('#sel-say').textContent().then(t=>t.includes(pickName)));
   assert.equal(await page.locator('#sel-confirm').isHidden(),true,'sem carta marcada, nada para levar');
   const apoioHint=(await page.evaluate(()=>GoghosSelecaoTela.snapshot().apoio)).hint;

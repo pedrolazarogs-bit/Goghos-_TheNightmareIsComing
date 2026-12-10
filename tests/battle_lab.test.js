@@ -2,9 +2,9 @@ const assert=require('node:assert/strict'),M=require('../js/lab/battle');
 const choose=name=>M.roster.indexOf(name);
 const step=(s,now)=>{const c=M.current(s);if(c.atk===null)return c.controller==='player'?M.playerPass(s,now):M.botPass(s,c.id,now);const target=s.cards.filter(x=>x.team!==c.team&&x.hp>0).sort((a,b)=>a.hp-b.hp||a.slot-b.slot)[0];return c.controller==='player'?M.playerAttack(s,target.id,now):M.botAttack(s,c.id,target.id,now);};
 assert.equal(M.characters.length,32);assert.equal(new Set(M.characters.map(c=>c.id)).size,32);
-assert.deepEqual(M.characters.map(c=>c.breath),[6,7,5,5,6,3,12,1,7,5,7,10,12,4,6,6,7,3,3,4,12,4,6,4,6,2,6,8,1,3,7,6]);
+assert.deepEqual(M.characters.map(c=>c.breath),[6,7,5,5,5,4,12,1,7,5,7,10,12,4,6,6,7,3,3,4,12,4,6,4,6,2,6,8,1,3,7,6]);
 assert.equal(M.characters.filter(c=>c.baseAtk===null).length,4);
-for(const [name,hp,base,hits] of [['Unicorn',390,60,1],['Sam',530,70,6],['Zeneerian',1700,700,1],['Chama',230,55,6],['DD-X',260,45,2],['Draktar',310,70,2],['Sarck',530,null,1],['P.ULLYS',150,300,1]]){const c=M.characters[choose(name)];assert.deepEqual([c.maxHp,c.baseAtk,c.hits],[hp,base,hits]);}
+for(const [name,hp,base,hits] of [['Unicorn',390,50,1],['Sam',500,40,1],['Zeneerian',1700,700,1],['Chama',190,50,6],['DD-X',260,45,2],['Draktar',310,70,2],['Sarck',260,null,1],['P.ULLYS',150,300,1]]){const c=M.characters[choose(name)];assert.deepEqual([c.maxHp,c.baseAtk,c.hits],[hp,base,hits]);}
 let total=0,deadPlayerObserved=false,allyBotObserved=false;
 for(let selected=0;selected<M.characters.length;selected++){
  const s=M.create({speedOrder:false});assert(M.start(s,0,selected));assert.equal(M.player(s).name,M.roster[selected]);assert.equal(s.cards.filter(c=>c.controller==='player').length,1);assert.equal(s.cards.filter(c=>c.controller==='bot').length,7);assert.equal(new Set(s.cards.map(c=>c.characterId)).size,8);
@@ -24,7 +24,7 @@ assert(deadPlayerObserved);assert(allyBotObserved);
 const s=M.create({speedOrder:false});for(const invalid of [-1,32,1.5,NaN,'1'])assert.equal(M.start(s,0,invalid),false);assert.equal(M.elapsed(s,1000),0);assert(M.start(s,0,1));
 M.pause(s,true,20);assert.equal(M.playerAttack(s,'red-1',30),null);assert.equal(M.elapsed(s,1000),1000);M.pause(s,false,1000);
 assert.equal(M.botAttack(s,s.playerId,'red-0',1100),null);assert.equal(M.playerAttack(s,'blue-1',1100),null);assert.equal(M.playerAttack(s,'missing',1100),null);assert.equal(M.playerPass(s,1100),false);
-const hit=M.playerAttack(s,'red-1',1200);assert.equal(hit.damage,420);assert.equal(s.cards.find(c=>c.id==='red-1').hp,1280);assert.equal(M.playerAttack(s,'red-1',1201),null);
+const hit=M.playerAttack(s,'red-1',1200);assert.equal(hit.damage,40);assert.equal(s.cards.find(c=>c.id==='red-1').hp,1660);assert.equal(M.playerAttack(s,'red-1',1201),null);
 const pending=M.create({speedOrder:false});M.start(pending,0,choose('Sarck'));assert.equal(M.player(pending).atk,null);assert.equal(M.playerAttack(pending,'red-0',10),null);assert(M.playerPass(pending,20));assert.equal(pending.last,null);assert.equal(M.current(pending).controller,'bot');assert.equal(M.playerPass(pending,21),false);
 // If a future rule leaves only pending attacks, stop without assigning a winner or point.
 const blocked=M.create({speedOrder:false});M.start(blocked,0,choose('Fomor'));blocked.cards.forEach(c=>{if(c.atk!==null)c.hp=0;});blocked.cursor=4;

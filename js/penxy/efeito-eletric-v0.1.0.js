@@ -115,7 +115,16 @@
         bolts.forEach(b => { const o = geo(b, t); traco(g, o.m, o.w || b.w, al * rnd(0.7, 1)); o.f.forEach(f => traco(g, f, b.w * 0.45, al * 0.8)); });
       }
       for (const it of itens) {
-        if (!it.on && t >= it.tHit) { it.on = true; faiscas(t, it.p.x, it.p.y, 24, 520 * esc); try { if (op.onImpacto) op.onImpacto(it.i, it.el, dano); } catch (e) { console.error(e); } }
+        if (!it.on && t >= it.tHit) {
+          it.on = true;
+          it.damage = dano;
+          try {
+            const resolved = op.onImpacto?.(it.i, it.el, dano);
+            if (Number.isFinite(resolved)) it.damage = resolved;
+          } catch (e) { console.error(e); }
+          if (it.damage > 0) faiscas(t, it.p.x, it.p.y, 24, 520 * esc);
+        }
+        if (!it.damage) continue;
         const ue = t - it.tHit;
         if (ue >= 0 && ue < 800) {   // eletrocutado: pisca em negativo (raio-X), treme e faíscas correm pela carta
           const e = 1 - ue / 800, est = Math.floor(ue / 55) % 3;
@@ -125,7 +134,7 @@
           if (!calmo) faiscas(t, it.p.x + rnd(-0.4, 0.4) * it.r.width, it.p.y + rnd(-0.4, 0.4) * it.r.height, 1, 260 * esc);
         } else if (ue >= 800 && ue < 830) { it.el.style.filter = it.base.trim() || ''; it.el.style.translate = ''; }
         if (ue >= 0 && ue < 1400) {
-          const u = ue / 1400, s = '-' + dano, tam = Math.min(46 * esc, (W - 16) / (s.length * 0.75)), x = Math.max(tam * s.length * 0.375 + 8, Math.min(W - tam * s.length * 0.375 - 8, it.p.x));
+          const u = ue / 1400, s = '-' + it.damage, tam = Math.min(46 * esc, (W - 16) / (s.length * 0.75)), x = Math.max(tam * s.length * 0.375 + 8, Math.min(W - tam * s.length * 0.375 - 8, it.p.x));
           g.globalAlpha = u > 0.7 ? 1 - (u - 0.7) / 0.3 : 1; texto(g, s, x, it.p.y - it.r.height * 0.05 - 45 * esc * ease(cl(u * 2.5)), tam * Math.max(0.3, pop(cl(u * 5))), 0, '#fff35c', '#0a3fbf'); g.globalAlpha = 1;
         }
       }

@@ -77,13 +77,35 @@ function desafio(){
   '<span class="modo-desafio-texto"><small class="modo-desafio-selo">'+esc(d.selo)+'</small><b class="modo-desafio-titulo">'+esc(d.titulo)+'</b>'+
   '<span class="modo-desafio-sub">'+esc(d.sub)+'</span></span><span class="modo-desafio-luz" aria-hidden="true"></span></span></button>';
 }
+// v0.99.13: atalhos para a Loja de Boosters e o Ranking (js/ui/loja.js e js/ui/rank.js), em placas no estilo da tela.
+// Substituem o botão "Pacotes de apoio" (página separada) e a tabela simples da v0.99.12.
+function atalhosMarkup(){
+ return '<div class="modos-atalhos">'+
+  '<button class="modos-atalho modos-loja" type="button" aria-haspopup="dialog"><img src="assets/menu-v036/shop.webp" alt=""><span>Loja</span><i class="modos-atalho-novo" hidden></i></button>'+
+  '<button class="modos-atalho modos-rank" type="button" aria-haspopup="dialog"><img src="assets/estatisticas-v090/trofeu.webp" alt=""><span>Ranking</span><b class="modos-atalho-lugar"></b></button>'+
+ '</div>';
+}
+function ligarAtalhos(tela){
+ const loja=tela.querySelector('.modos-loja'),rank=tela.querySelector('.modos-rank');
+ const atualiza=()=>{
+  const lugar=root.GoghosPlacar?.standings().find(r=>r.human)?.rank;
+  rank.querySelector('.modos-atalho-lugar').textContent=lugar?lugar+'º':'';
+  const P=root.GoghosPacotes,v=P?.view(),marca=loja.querySelector('.modos-atalho-novo');
+  // Selo na Loja quando há um Booster que dá para abrir agora (o grátis, uma revelação pendente ou moedas suficientes).
+  marca.hidden=!(v&&(v.pending||P.status('apoio',v).can||P.status('brilhante',v).can));
+ };
+ atualiza();
+ loja.addEventListener('click',()=>{som('escolher',{modo:'solo'});root.GoghosLoja?.abrir({aoFechar:atualiza});});
+ rank.addEventListener('click',()=>{som('escolher',{modo:'solo'});root.GoghosRank?.abrir({aoFechar:atualiza});});
+ for(const b of [loja,rank])b.addEventListener('pointerenter',()=>som('passar',{modo:'solo'}));
+}
 function markup(semBans){
  return '<div class="sel-modo modos" role="dialog" aria-modal="true" aria-labelledby="modos-titulo">'+
   '<div class="modos-fundo" aria-hidden="true"><img class="modos-ceu estrelas" alt="" src="'+A+'estrelas.webp"><img class="modos-ceu cristais" alt="" src="'+A+'cristais.webp">'+
    '<span class="modos-raios"></span><span class="modos-pontos">'+estrelas(34,7,[0,0,1600,900])+'</span></div>'+
   '<h2 class="modos-oculto" id="modos-titulo">Modo de jogo</h2>'+
   '<div class="modos-paineis" role="group" aria-label="Modos de jogo">'+PAINEIS.map(painel).join('')+'</div>'+
-  desafio()+
+  desafio()+atalhosMarkup()+
   '<label class="sel-sem-bans modos-bans"><input type="checkbox" id="sel-sem-bans"'+(semBans?' checked':'')+'><span class="modos-caixa" aria-hidden="true"></span><span>Pular banimentos</span></label>'+
   '<div class="modos-faiscas" aria-hidden="true"></div>'+
  '</div>';
@@ -169,6 +191,7 @@ function rodizio(tela){
 // Liga as interações. escolher(modo) é chamado logo no clique (o estado muda na hora); a tela sai com animação.
 function ligar(host,escolher){
  const tela=host.querySelector('.modos');if(!tela)return;
+ ligarAtalhos(tela);
  // Setas: esquerda e direita passam pelos três painéis (e dão a volta), como na referência; a seta para baixo desce até o
  // botão do desafio temporário e a seta para cima volta ao último painel.
  const botoes=[...tela.querySelectorAll('.modo,.modo-desafio')];

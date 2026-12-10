@@ -154,3 +154,21 @@ body .sel .modos .modo-desafio:focus,body .sel .modos .modo-desafio:focus-visibl
 .modos.saindo .modo-desafio.escolhido{transform:translateY(-10px) scale(1.08);transition-duration:.35s}
 @keyframes modo-desafio-pulsa{from{box-shadow:inset 0 0 0 3px #ff4d6b99,inset 0 0 22px #ff1f4a55}to{box-shadow:inset 0 0 0 3px #ff8aa0,inset 0 0 34px #ff1f4aaa}}
 @keyframes modo-desafio-flash{0%{filter:none}25%{filter:brightness(2.4) saturate(.6)}100%{filter:none}}
+
+/* v0.99.13: atalhos da Loja de Boosters e do Ranking no canto de cima, em placas inclinadas com contorno de tinta. */
+.sel .modos .modos-atalhos{position:absolute;top:30px;right:40px;z-index:3;display:flex;gap:18px;animation:modo-texto-entra .6s ease-out .7s backwards}
+.sel .modos .modos-atalho{position:relative;display:inline-flex;align-items:center;gap:10px;height:62px;padding:4px 24px 0 14px;font:400 32px/1 'German Beauty',Georgia,serif;color:#fff;cursor:pointer;
+ border:4px solid #120a1e;border-radius:12px;background:linear-gradient(#a24cf0,#6a24b8);box-shadow:0 6px 0 #120a1e,inset 0 3px 0 #ffffff55;transform:skewX(-8deg);
+ text-shadow:0 3px 0 #120a1e;transition:transform .25s var(--mola),filter .2s,box-shadow .2s}
+.sel .modos .modos-atalho>*{transform:skewX(8deg)}
+.sel .modos .modos-atalho img{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 3px 0 #120a1e);transition:transform .3s var(--mola)}
+.sel .modos .modos-rank{background:linear-gradient(#ffe27a,#f2a33a);color:#120a1e;text-shadow:none}
+.sel .modos .modos-atalho:hover,.sel .modos .modos-atalho:focus-visible{transform:skewX(-8deg) translateY(-4px) scale(1.05);filter:brightness(1.12);outline:none;box-shadow:0 9px 0 #120a1e,0 0 22px #ffe58a}
+.sel .modos .modos-atalho:focus-visible{box-shadow:0 9px 0 #120a1e,0 0 0 4px #fff}
+.sel .modos .modos-atalho:hover img,.sel .modos .modos-atalho:focus-visible img{transform:skewX(8deg) rotate(-10deg) scale(1.12)}
+.sel .modos .modos-atalho-lugar{min-width:46px;padding:5px 8px 1px;font-weight:400;font-size:24px;color:#ffd84a;background:#120a1e;border-radius:8px;text-shadow:none}
+.sel .modos .modos-atalho-lugar:empty{display:none}
+.sel .modos .modos-atalho-novo{position:absolute;right:-12px;top:-14px;width:30px;height:30px;border:4px solid #120a1e;border-radius:50%;background:#ff3a5c;box-shadow:0 0 12px #ff3a5c;animation:modos-atalho-pula 1s ease-in-out infinite alternate}
+.sel .modos .modos-atalho-novo::after{content:'!';position:absolute;inset:0;display:grid;place-items:center;font:400 20px/1 'German Beauty',Georgia,serif;color:#fff;font-style:normal}
+.sel .modos .modos-atalho-novo[hidden]{display:none}
+@keyframes modos-atalho-pula{to{transform:skewX(8deg) translateY(-5px) scale(1.12)}}

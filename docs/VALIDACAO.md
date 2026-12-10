@@ -1,3 +1,21 @@
+# v0.99.13
+
+- `node tests/placar_loja.test.js` (novo, na cadeia do `npm test` e em `npm run test:rank-loja`):
+  - **Placar:** 20 bots com avatar existente; sem apelido, "Jogador" ("Jogador 1"/"Jogador 2" com duas pessoas); o apelido limpa tags e controles e corta em 16 letras; retrospecto inicial fixo por bot; Tiers F a SSS com os ícones; sorteio de bots sem repetir e respeitando os já atribuídos; classificação 1..21 por troféus; a mesma série não conta duas vezes; troféus do jogador vindos do perfil da tela de estatísticas; armazenamento bloqueado não quebra.
+  - **Boosters:** três apoios iniciais; 180 moedas e o primeiro Booster de Apoio grátis; Brilhante a 250 e só Épica/Lendária; chances somam 100% e um sorteio de 4000 pacotes fica a menos de 3 pontos da chance anunciada; carta pendente retomada sem cobrar; selo de nova até ser vista; nunca repete carta; coleção completa não cobra; perfil corrompido não quebra.
+  - **Telas:** sem documento, `abrir()` devolve `null`; pódio, lista, painel, lápis, coroa, vitrine, chances, coleção e abertura; diálogo modal; German Beauty sem fonte de sistema; `.calmo` desliga as animações; atalhos na tela de modos; a arena carrega os seis arquivos novos; `pacotes.html` aponta para `arena-batalha.html`; `pacotes.js`/`pacotes.css` removidos.
+- `node scripts/check-rank-loja-browser.js` (novo): atalhos Loja e Ranking; pódio com coroa, 21 linhas, a sua linha marcada, barra "Faltam N troféus para o Tier D", imagens carregadas e título na fonte do jogo; apelido salvo com Enter (tags removidas) e cancelado com Esc; dois Boosters, o Brilhante bloqueado ("Faltam 70 moedas"), saldo 180, coleção 3/9; abertura do pacote grátis até "Guardar na coleção", carta deixa de ser pendente, saldo continua 180, coleção 4/9 com o selo NOVA!, o próximo custa 100; a seleção passa a oferecer 4 apoios; `pacotes.html` abre a loja. Sem erros no console. Passou no projeto (8301) e no ZIP extraído (8302).
+- **Testes atualizados para as regras da v0.99.12** (valores conferidos no motor):
+  - `penxy_arena`: a fila segue durante a Assombração; quem está fora não alcança os duelistas; o alvo da Assombração é pedido ao jogador antes de passar; a mão cheia deixa a carta no monte, e cada equipe compra por reset. O dado da esquiva do Penxy (1 VEL de vantagem) foi fixado. Passou 60 vezes seguidas.
+  - `ia`: com o Unicorn 390/50, a busca pode preferir ferir o Suporte; o teste confere que a Petra ao alcance vem antes do tanque cheio. Novo: o bot aliado não usa a mão de quem joga; o bot rival usa a dele.
+  - `selecao`, `selecao_tela`: bots com apelido do placar; troféus do placar nas oito plaquinhas; só apoios desbloqueados na escolha (sem o Papakill, o Assassin recebe Na Moleira).
+  - Também: `apoio_inicial`, `apoios_ativos`, `arena_opening_passives`, `barn`, `battle_lab`, `speed_cycles`, `cartas_virgens`, `wohs`, `profile_skills`, `dashow_queda`, `deuses`, `dois_jogadores`, `efeitos_v067`, `efeitos_v072`, `estatisticas`, `nully`, `v073`, `v080`, `v081`, `endrik`, `sheriff`, `supports`, `live_card_values` e `monte`.
+- **Testes de unidade: 50 de 50 passam** (incluindo os 5 que falhavam desde antes da v0.99.6).
+- **Checagens de navegador** (projeto em 8301):
+  - passaram: `selecao-tela`, `selecao`, `ordem-selecao`, `sem-banimentos`, `modos` (2 imagens a mais: os atalhos), `painel-jogador`, `estatisticas`, `rodadas`, `monte`, `dois-jogadores` ("VEZ DO JOGADOR 1"), `deuses` (o Eletric garante o golpe fatal que dispara o VIVA!), `apoios-ativos`, `desafio`, `eletric`, `nully`, `endrik` (o Devorador agora usa `attempt`), `barn` (Hipnose 160) e `rank-loja`;
+  - `check-penxy`: escolhe o alvo da Assombração no diálogo e ataca dentro da outra dimensão; para no último passo, a arena de toque, como já acontecia na v0.99.6.
+- **Pacote `downloads/arena-original-v0.99.13.zip`** (343 arquivos; os 12 novos são Ranking, Loja, `pacotes.html`, ícone da loja, cartas de Barn, Jonh e Nully e o efeito do Jonh). Todo `src`/`href` das páginas e todo asset citado em JS/CSS está no ZIP (menos as três músicas antigas do `soundtrack.js`, que já ficavam fora). `pacotes.html` no ZIP aponta para `batalha.html`.
+
 # v0.99.6
 
 - `node tests/endrik.test.js` (novo, na cadeia do `npm test`):

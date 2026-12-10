@@ -32,7 +32,7 @@ const generated=execFileSync('python3',[path.join(root,'scripts/perspectiva-fila
 for(const line of generated)assert(css.includes(line),'CSS em dia com scripts/perspectiva-filas.py: '+line.slice(0,60));
 // Rayvilin: API original, ganchos da arena, mira na moldura, estátua na arte real e promessas que terminam.
 const ray=read('js/penxy/efeito-rayvilin.js'),html=read('arena-batalha.html'),ui=read('js/penxy/interface.js');
-assert(html.includes('js/penxy/efeito-rayvilin.js?v=0.81.0'));
+assert(html.includes('js/penxy/efeito-rayvilin.js?v=0.99.13'));
 for(const api of ['Efeitos.oxtail = ','Efeitos.estatua = ','Efeitos.estatua.rolar = ','Efeitos.estatua.petrificado = ','Efeitos.estatua.quebrar = ','Efeitos.estatua.executar = ','Efeitos.estatua.remover = '])
  assert(ray.includes(api),'Rayvilin exporta '+api);
 assert(ray.includes('Górgona')&&ray.includes('escudoBronze'),'Versão nova (Górgona, escudo de Perseu)');
@@ -42,5 +42,5 @@ assert(ray.includes('function caixa(el)')&&ray.includes('const ro = caixa(origem
 assert(ray.includes('global.GoghosCardShape.POLY.forEach'),'Contorno real da moldura');
 assert(ray.includes('function arteDoSvg(alvo)')&&ray.includes("svg.original-card image.card-art"),'Estátua recortada na arte da carta em SVG');
 assert(ray.includes('if (!bateu) fim(false)')&&ray.includes('[E.fim, E.aoPetrificar].forEach'),'executar e remover não deixam promessa pendurada');
-assert(ui.includes("dano:planned?planned.damage:actor.baseAtk")&&/ownNumber=\[[^\]]*'stone'/.test(ui),'Oxtail mostra o dano real, uma vez só');
+assert(ui.includes("dano:planned?planned.damage:actor.baseAtk")&&/ownNumber=[^;]*\[[^\]]*'stone'/.test(ui),'Oxtail mostra o dano real, uma vez só');
 console.log('PASS v0.73.0: filas em linha reta, espelhadas e no mesmo chão; Rayvilin Górgona integrada com os ganchos da arena.');

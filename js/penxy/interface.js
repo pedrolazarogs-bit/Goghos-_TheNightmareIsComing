@@ -21,13 +21,42 @@ function clearCloaks(){
  cloaked.clear();
 }
 function syncCloak(card,character){
- const wanted=character.skill==='aim'&&character.hp>0&&state.phase==='active'&&fullEffects();
+ const wanted=M.isCloaked(state,character)&&state.phase==='active'&&fullEffects();
  if(wanted&&!cloaked.has(card)){
   cloaked.add(card);
   Efeitos.naMira.ativar(card).catch(error=>console.warn('Camuflagem do Striker',error));
  }else if(!wanted&&cloaked.delete(card))Efeitos.naMira.remover(card);
 }
 const huntMarks=new Map();
+const johnFx=window.JohnFX,guitars=new Map();
+function johnAudio(){
+ const {som,volume}=ArenaCardEffects.sound();johnFx.setVolume(volume);johnFx.mute(!som);
+}
+function clearGuitars(){guitars.clear();johnFx?.clear();}
+function syncGuitars(){
+ if(!johnFx||busy)return;
+ const visible=fullEffects()&&state.phase==='active';
+ for(const [id,mark] of guitars){
+  const owner=state.cards.find(c=>c.id===id),target=state.cards.find(c=>c.id===owner?.link);
+  if(visible&&owner?.hp&&target?.hp&&target.status.some(e=>e.type==='guitar'&&e.source===id)&&mark.active&&mark.target===cardElement(target.id)&&M.sameWorld(state,owner,target)&&M.sameWorld(state,M.current(state),target))continue;
+  mark.remove();guitars.delete(id);
+ }
+ if(!visible)return;
+ for(const owner of state.cards){
+  if(owner.skill!=='guitar'||!owner.hp||!owner.link||guitars.has(owner.id))continue;
+  const target=state.cards.find(c=>c.id===owner.link);
+  if(!target?.hp||!target.status.some(e=>e.type==='guitar'&&e.source===owner.id)||!M.sameWorld(state,owner,target)||!M.sameWorld(state,M.current(state),target))continue;
+  const from=cardElement(owner.id),to=cardElement(target.id);
+  if(from&&to)guitars.set(owner.id,johnFx.mark(from,to));
+ }
+}
+async function retrieveGuitar(id){
+ const mark=guitars.get(id);
+ if(!mark?.active)return false;
+ guitars.delete(id);
+ await mark.retrieve();
+ return true;
+}
 // Dashow Only: vida de cada forma quando ela foi para a reserva (para mostrar o que recuperou ao voltar).
 const dashowRest=new Map();
 // Arte da carta do WOHS (v0.74.0): a alma do Heart Attack e o fantasma da troca são recortados dela.
@@ -42,11 +71,6 @@ function reserveCard(card,c){
  const top=r.top-r.height*.92>8?r.top-r.height*.92:r.top+r.height*.92;
  Object.assign(copy.style,{position:'fixed',left:r.left+'px',top:top+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:'60',pointerEvents:'none',transform:'none',translate:'none',filter:'brightness(.85) saturate(.8)'});
  document.body.append(copy);return copy;
-}
-// Olho do personagem na arte (0,5 × 0,33 da moldura), convertido para a caixa do botão da carta.
-function eyeOf(card){
- const b=window.GoghosCardShape?.layoutBox(card),W=card.offsetWidth||1,H=card.offsetHeight||1;
- return b?[(b.left+b.width*.5)/W,(b.top+b.height*.33)/H]:[.5,.33];
 }
 // Ensaio (v0.72.0): simula o ataque numa cópia do estado guardando os sorteios do d6. O efeito mostra o resultado real
 // (Magnum, Duelista, Heart Attack) e o ataque de verdade reutiliza os mesmos sorteios no impacto.
@@ -84,10 +108,11 @@ if(!GoghosFx.sound)GoghosFx.sound={get enabled(){return ArenaCardEffects.sound()
 function ddxAudio(){
  const {som,volume}=ArenaCardEffects.sound();DdxFX.setVolume(volume);DdxFX.mute(!som);
 }
-// Dano de cada peixada do DD-X: o dano real dividido pelos golpes (o resto vai no último).
-function fishDamages(total,hits){
- if(!(total>0))return null;
- const each=Math.floor(total/hits);return Array.from({length:hits},(_,i)=>i===hits-1?total-each*(hits-1):each);
+function seriesDamages(series,id){
+ return series?.strikes.map(blow=>blow.recipient===id&&blow.damage>0?blow.damage:null);
+}
+function seriesLabel(series){
+ return series.strikes.map(blow=>blow.parried?'Parry':blow.dodged?'Esquiva':blow.damage+' PV').join(' / ');
 }
 function draktarAudio(){
  const {som,volume}=ArenaCardEffects.sound();DraktarFX.setVolume(volume);DraktarFX.mute(!som);
@@ -112,6 +137,7 @@ function syncHunts(){
 }
 function resolveMove(action){
  const hunters=state.cards.filter(c=>c.hp&&c.skill==='hunt');
+ const johns=state.cards.filter(c=>c.hp&&c.skill==='guitar');
  for(const mark of huntMarks.values()){
   const r=cardElement(mark.id)?.getBoundingClientRect();
   if(r?.width)mark.position={x:r.x,y:r.y,w:r.width,h:r.height};
@@ -120,6 +146,10 @@ function resolveMove(action){
  const unicorn=state.cards.find(c=>c.skill==='celestial'&&c.hp>0);
  const oldLink=hero?.link;
  const move=M.resolveHits(state,action);
+ move.johnDeaths=johns.filter(c=>!c.hp);
+ move.johnHits=move.hits.filter(h=>h.damage>0&&johns.some(c=>c.id===h.recipient));
+ move.guitarHits=move.hits.filter(h=>h.guitar);
+ if(johnFx&&fullEffects())for(const c of move.johnDeaths)cardElement(c.id)?.classList.add('falling');
  move.draktarDeaths=hunters.filter(c=>!c.hp);
  move.draktarHits=move.hits.filter(h=>h.damage>0&&hunters.some(c=>c.id===h.recipient));
  if(fullEffects())for(const c of move.draktarDeaths)cardElement(c.id)?.classList.add('falling');
@@ -211,6 +241,9 @@ async function presentSouls(move,signal){
 async function presentMarks(marks,signal){
  for(const mark of marks){
   if(mark.type==='hunt'||!fullEffects()||!await whenPlaying(signal))continue;
+  const actor=state.cards.find(c=>c.id===mark.source),victim=state.cards.find(c=>c.id===mark.target);
+  if(!actor?.hp||!victim?.hp)continue;
+  if(!(mark.dado>3)&&!victim.status.some(e=>e.type===mark.type&&e.source===actor.id))continue;
   const source=cardElement(mark.source),target=cardElement(mark.target);
   if(mark.type==='stone')await Efeitos.estatua(source,target,{...effectOptions(signal),dado:mark.dado});
   else{
@@ -221,7 +254,13 @@ async function presentMarks(marks,signal){
 }
 async function showOpening(){
  const signal=lockAction();render();
- try{await presentMarks(state.openingMarks,signal);}
+ try{
+  await presentMarks(state.openingMarks,signal);
+  if(state.haunt&&fullEffects()){
+   await FX.haunt.enter(cardElement(state.haunt.owner),cardElement(state.haunt.target),{signal});
+   FX.haunt.setVisible(M.inHaunt(state,M.current(state)));
+  }
+ }
  catch(error){console.warn('Efeitos de entrada',error);}
  finally{finishAction(signal);}
 }
@@ -229,19 +268,62 @@ function clearBookMarks(){
  for(const mark of bookMarks.values())mark.remove();
  bookMarks.clear();
 }
+const isContactDefense=defense=>defense.kind==='parry'||defense.kind==='dodge';
+function showContactDefense(defense,signal,{label=true,rapido=false}={}){
+ if(!fullEffects()||signal.aborted)return;
+ const card=cardElement(defense.target),source=cardElement(defense.source);
+ if(!card)return;
+ if(defense.kind==='parry'&&Efeitos.parry){
+  return Efeitos.parry(card,source,{...effectOptions(signal),contato:true,rapido,rotulo:label?'ANULADO':false});
+ }
+ if(defense.kind==='dodge')Efeitos.esquiva?.somNoImpacto?.(ArenaCardEffects.sound());
+ return FX.defense(card,source,defense.kind,{label});
+}
+function showSeriesDefense(series,index,actor,signal,label=true){
+ const blow=series?.strikes[index];
+ if(blow?.dodged||blow?.parried){
+  return showContactDefense({kind:blow.dodged?'dodge':'parry',source:actor.id,target:blow.recipient},signal,{label,rapido:true});
+ }
+}
+async function presentGuitars(move){
+ if(!johnFx||!fullEffects()||!(move.guitarWeakening.length||move.guitarHits.length))return;
+ johnAudio();
+ await Promise.all([
+  ...move.guitarWeakening.map(hit=>guitars.get(hit.source)?.weaken()),
+  ...move.guitarHits.map(hit=>guitars.get(hit.source)?.tick({damage:hit.damage,number:hit.target===hit.recipient}))
+ ]);
+}
+async function presentJohnDamage(move,signal){
+ if(!johnFx||!fullEffects()||!(move.johnHits.length||move.johnDeaths.length))return;
+ johnAudio();
+ for(const id of new Set([...move.johnHits.map(hit=>hit.recipient),...move.johnDeaths.map(c=>c.id)])){
+  const card=cardElement(id);
+  if(!card||!await whenPlaying(signal))return;
+  const damage=move.johnHits.filter(hit=>hit.recipient===id).reduce((sum,hit)=>sum+hit.damage,0);
+  if(damage)await johnFx.damage(card,damage,{number:id!==move.ownDamageNumberTarget});
+  if(move.johnDeaths.some(c=>c.id===id)&&await whenPlaying(signal)){
+   card.classList.add('falling');card.style.visibility='';
+   try{await johnFx.death(card,{hide:false});}
+   finally{
+    johnFx.restore(card);
+    if(!signal.aborted){card.style.visibility='hidden';card.classList.remove('falling');}
+   }
+  }
+ }
+}
 async function presentMove(move,signal){
- const characterEffects=Promise.all([presentZzus(move,signal),presentUnicorn(move,signal)]);
+ const contact=move.defenses.filter(d=>isContactDefense(d)&&
+  !(move.contactTiming==='series'&&d.strikeIndex!==undefined)&&move.contactTiming!=='targets');
+ const characterEffects=Promise.all([...contact.map(d=>showContactDefense(d,signal)),presentZzus(move,signal),presentUnicorn(move,signal),presentGuitars(move)]);
  try{
-  for(const defense of move.defenses||[]){
+  for(const defense of move.defenses){
+   if(isContactDefense(defense)||defense.kind==='duel')continue;
    if(!fullEffects()||!await whenPlaying(signal))break;
    const card=cardElement(defense.target),from=cardElement(defense.source);
-   if(defense.kind==='parry')await Efeitos.parry(card,from,effectOptions(signal));
-   else if(defense.kind==='dodge'){if(window.Efeitos?.esquiva)await Efeitos.esquiva(card,from,{...effectOptions(signal),olho:eyeOf(card)});}
-   else if(defense.kind==='duel')continue; // o Duelista do Sheriff é mostrado antes do golpe, em perform() e em cast()
-   else if(['viva','zediaImmune','ignored'].includes(defense.kind))await presentGodDefense(move,defense,signal);
+   if(['viva','zediaImmune','ignored'].includes(defense.kind))await presentGodDefense(move,defense,signal);
    else await mikeFx.block({card,from,damage:defense.damage,attackerClass:'Assassin'});
   }
-  // O deus caiu: Zeneerian se desfaz em tinta / o coração da Zédia se parte; os fragmentos voltam ao monte.
+  // Zeneerian se desfaz em tinta ou o coração da Zédia se parte.
   for(const fall of move.godFalls||[]){
    if(!fullEffects()||!await whenPlaying(signal))break;
    const card=cardElement(fall.id),fx=godFx(fall.id);
@@ -310,6 +392,16 @@ async function presentMove(move,signal){
    }
   }
  // Barn (v0.87.0): no começo da vez dele, o hipnotizado sofre o dano fixo.
+  for(const entry of move.haunts||[]){
+   if(!fullEffects()||!await whenPlaying(signal))break;
+   if(state.haunt?.target===entry.target){
+    const penxy=cardElement(entry.owner),target=cardElement(entry.target);
+    if(penxy&&target){
+     await FX.haunt.enter(penxy,target,{signal});
+     FX.haunt.setVisible(M.inHaunt(state,M.current(state)));
+    }
+   }
+  }
   for(const hit of move.hypnosisHits||[]){
    if(signal.aborted||!fullEffects()||!window.Efeitos?.hipnose||!await whenPlaying(signal))break;
    const barn=cardElement(hit.source),victim=cardElement(hit.recipient);
@@ -348,6 +440,7 @@ async function presentMove(move,signal){
     try{await DraktarFX.death(card,{hide:false});}finally{card.classList.remove('falling');}
    }
   }
+  await presentJohnDamage(move,signal);
   await presentSouls(move,signal);
   for(const [id,mark] of bookMarks){
    if(!state.cards.some(c=>c.hp&&c.status.some(e=>e.type==='book'&&e.source===id))){
@@ -394,6 +487,7 @@ const ROW_ART={fragmento:'assets/arena/fragmento.webp'};
 function renderFragments(){
  const f=state.fragments;if(!f){fragmentTray.hidden=true;return;}
  const teams=M.humanTeams(state),label=t=>teams.length>1?(t==='blue'?' · Azul':' · Vermelho'):'';
+ const invocationsLeft=M.remainingGods(state).length>0;
  fragmentTray.hidden=state.phase==='ready';
  if(fragmentTray.dataset.teams!==teams.join()){
   fragmentTray.dataset.teams=teams.join();fragmentTray.dataset.count=String(teams.length);
@@ -403,7 +497,7 @@ function renderFragments(){
  for(const group of fragmentTray.querySelectorAll('.fragment-group')){
   const t=group.dataset.team,row=M.bottomRow(state,t),n=f[t]||0,god=state.god?.team===t?state.cards.find(c=>c.id===state.god.id):null;
   // No desafio não há Fragmentos Primordiais no monte: a bandeja mostra só a linha inferior.
-  group.querySelector('b').textContent=(state.desafio?'Linha inferior':god?god.name+' em campo':'Fragmentos '+n+'/'+M.FRAGMENTS)+' · '+row.length+'/'+M.ROW_LIMIT+label(t);
+  group.querySelector('b').textContent=(state.desafio?'Linha inferior':god?god.name+' em campo':invocationsLeft?'Fragmentos '+n+'/'+M.FRAGMENTS:'Invocações esgotadas')+' · '+row.length+'/'+M.ROW_LIMIT+label(t);
   group.dataset.god=god?'1':'';
   group.setAttribute('aria-label','Linha inferior'+label(t)+': '+row.length+' de '+M.ROW_LIMIT+' cartas');
   group.querySelectorAll('.fragment-slot').forEach((slot,i)=>{
@@ -414,7 +508,7 @@ function renderFragments(){
   });
  }
  fragmentTray.title=state.desafio?'Linha inferior: até '+M.ROW_LIMIT+' cartas (itens e habilidades especiais). No desafio contra Zeneerian não há Fragmentos Primordiais no monte.':
-  'Linha inferior: até '+M.ROW_LIMIT+' cartas (itens, habilidades especiais e fragmentos). A cada reset da contagem de velocidade você ganha uma carta do monte; sem espaço, ela não entra. Há só 3 Fragmentos Primordiais na série, a carta mais rara do monte; com os 3, escolha qual deus invocar.'+(f.void?' No monte: '+f.void+'.':'');
+  'Linha inferior: até '+M.ROW_LIMIT+' cartas (itens, habilidades especiais e fragmentos). A cada reset da contagem de velocidade você ganha uma carta do monte; sem espaço, ela não entra. Os 3 Fragmentos Primordiais permitem invocar um deus. Cada deus pode ser invocado uma vez por série e fica em campo até cair ou terminar a rodada.'+(f.void?' No monte: '+f.void+'.':'');
  queueMicrotask(godFlow);
 }
 // Fragmento novo: o efeito toca na carta da bandeja; com os 3 juntos, abre a escolha do deus.
@@ -437,7 +531,7 @@ function askGod(){
  const two=M.humanTeams(state).length>1,options=M.godOptions(state);
  const card=o=>{const p=M.deck[o.art];return '<figure class="god-option"><img alt="" src="'+(p.image||p.face)+'"><figcaption><b>'+escape(o.name)+'</b><small>'+escape(p.title)+' · '+escape(p.description)+'</small></figcaption></figure>';};
  openDialog('god','Os 3 Fragmentos Primordiais',
-  '<p>'+(two?'A equipe '+teamName(team)+' juntou':'Você juntou')+' os 3 Fragmentos Primordiais. Escolha qual deus invocar: ele entra na batalha na equipe '+teamName(team)+'. Se ele cair, os fragmentos voltam ao monte.</p><div class="god-options">'+options.map(card).join('')+'</div>',
+  '<p>'+(two?'A equipe '+teamName(team)+' juntou':'Você juntou')+' os 3 Fragmentos Primordiais. O deus escolhido luta pela equipe '+teamName(team)+' nesta rodada e só pode ser invocado uma vez por série.</p><div class="god-options">'+options.map(card).join('')+'</div>',
   options.map((o,i)=>({label:'Invocar '+o.name,primary:i===0,run:()=>summon(o.key)})));
 }
 async function summon(key){
@@ -525,8 +619,8 @@ async function presentSharks(move,signal){
   if(!card)continue;
   const host=endrikAuras.get(shark.endrik);if(host){Efeitos.endrik.remover(host);endrikAuras.delete(shark.endrik);}
   const endrik=state.cards.find(c=>c.id===shark.endrik),foe=state.cards.find(c=>c.id===shark.killer);
-  say('Devorador · '+endrik.name+' tirou '+shark.face+(shark.devoured?' · o tubarão devorou '+foe.name+'!':' · '+foe.name+' escapou.'));
-  try{await Efeitos.endrik.devorador(card,killer,{...effectOptions(signal),resultado:shark.face,restaurar:false});shown.push(shark.endrik);}
+  say('Devorador · '+endrik.name+' tirou '+shark.face+(shark.devoured?' · o tubarão devorou '+foe.name+'!':shark.attempt?' · '+foe.name+' resistiu'+(shark.damage?' e perdeu '+shark.damage+' PV.':'.'):' · '+foe.name+' escapou.'));
+  try{await Efeitos.endrik.devorador(card,killer,{...effectOptions(signal),resultado:shark.face,restaurar:false,manterAlvo:!shark.devoured});shown.push(shark.endrik);}
   catch(error){console.warn('Devorador',error);}
   if(signal.aborted)break;
   card.style.visibility='hidden';card.classList.remove('falling');
@@ -614,7 +708,7 @@ const bookMarks=new Map();
 const player=()=>state.cards.find(c=>c.id===state.playerId);
 // Modo de 2 jogadores (v0.81.0): duas pessoas revezam na mesma tela, cada uma com o próprio personagem; os demais são bots.
 // v0.99.2 · Desafio: Zeneerian: uma pessoa joga com os 5 personagens azuis (sem aviso de vez nem marcas J1/J2).
-const twoPlayers=()=>!state.desafio&&(state.humans?.length||0)>1,seatOf=id=>twoPlayers()?M.seatNumber(state,id):0,seatLabel=id=>'Jogador '+seatOf(id);
+const twoPlayers=()=>!state.desafio&&(state.humans?.length||0)>1,seatOf=id=>twoPlayers()?M.seatNumber(state,id):0,seatLabel=id=>window.GoghosPlacar.playerName(seatOf(id),true);
 let shownSeat=0,seatTimer=null;
 // Quando a vez passa para a outra pessoa, um aviso grande mostra de quem é a vez (sem travar a partida).
 function announceSeat(){
@@ -625,7 +719,7 @@ function announceSeat(){
  let banner=$('seat-banner');
  if(!banner){banner=document.createElement('div');banner.id='seat-banner';banner.setAttribute('role','status');stage.append(banner);}
  banner.dataset.seat=seat;banner.dataset.team=c.team;
- banner.innerHTML='<b>VEZ DO JOGADOR '+seat+'</b><span>'+escape(c.name)+' · equipe '+teamName(c.team)+'</span>';
+ const quem=seatLabel(c.id);banner.innerHTML='<b>'+(/^jogador\b/i.test(quem)?'VEZ DO ':'VEZ DE ')+escape(quem.toUpperCase())+'</b><span>'+escape(c.name)+' · equipe '+teamName(c.team)+'</span>';
  banner.classList.remove('visible');void banner.offsetWidth;banner.classList.add('visible');
  clearTimeout(seatTimer);seatTimer=setTimeout(()=>banner.classList.remove('visible'),1700);
 }
@@ -637,17 +731,17 @@ function clearStoneEffects(){
  for(const card of stage.querySelectorAll('[data-battle-card]')) Efeitos.estatua.remover(card);
 }
 function clearOniAuras(){for(const item of oniAuras.values())item.aura.parar();oniAuras.clear();}
-function cancelTimers(){clearGods();clearEndrikAuras();window.DdxFX?.clear();stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
+function cancelTimers(){clearGuitars();clearGods();clearEndrikAuras();window.DdxFX?.clear();stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);clearTimeout(receiptTimer);receipts.blue=receipts.red=0;aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
 function say(text){
  const message=$('battle-message');if(message.textContent===text)return;
  message.textContent=text;
  // Presentation only: a short pop marks each new announcement.
  if(!reduced&&!matchMedia('(prefers-reduced-motion: reduce)').matches)message.animate([{opacity:.35,transform:'translateX(-50%) scale(.88)'},{opacity:1,transform:'translateX(-50%) scale(1)'}],{duration:280,easing:'cubic-bezier(.34,1.56,.64,1)'});
 }
-function closeDialog(){
+function closeDialog(reschedule=true){
  dialog.close();dialogKind='';
  if(compact&&dialogOwner?.isConnected)(dialogOwner.closest('#arena-menu')?.querySelector('summary')||dialogOwner).focus({preventScroll:true});
- dialogOwner=null;syncTurnClock();schedule();
+ dialogOwner=null;syncTurnClock();if(reschedule!==false)schedule();
 }
 function openDialog(kind,title,body,actions=[]){
  CardTouch.close();clearTimeout(aiTimer);aiTimer=null;
@@ -655,10 +749,10 @@ function openDialog(kind,title,body,actions=[]){
  dialogOwner=document.activeElement;
  dialog.dataset.kind=kind;
  dialogKind=kind;$('dialog-title').textContent=title;$('dialog-body').innerHTML=body;$('dialog-actions').replaceChildren();
- $('dialog-close').hidden=kind==='setup'||kind==='result'||kind==='god';
+ $('dialog-close').hidden=kind==='setup'||kind==='result'||kind==='god'||kind==='target';
  for(const action of actions){if(compact&&kind==='info'&&action.run===closeDialog)continue;const b=document.createElement('button');b.textContent=action.label;b.className=action.primary?'primary':'';b.addEventListener('click',action.run);$('dialog-actions').append(b);}
  if(!dialog.open){
-  if(compact && kind!=='setup' && kind!=='result' && kind!=='god')dialog.show();
+  if(compact && kind!=='setup' && kind!=='result' && kind!=='god' && kind!=='target')dialog.show();
   else dialog.showModal();
  }
  syncTurnClock();
@@ -669,6 +763,7 @@ function beginSeries(choice){
   window.GoghosMapas?.sortear();   // v0.82.1: cada série sorteia o mapa (Cristais ou Caverna do Trono)
   music.startArenaSeries();
   if(state.cards.some(c=>c.skill==='hunt')){draktarAudio();DraktarFX.unlock();}
+  if(johnFx&&state.cards.some(c=>c.skill==='guitar')){johnAudio();johnFx.unlock();}
   window.Efeitos?.prepararSom();FX.unlock();if(state.cards.some(c=>c.skill==='celestial')){unicornAudio();UnicornFX.unlock();}if(state.cards.some(c=>c.skill==='protect'))ZFX.unlock();
   selected=state.playerId;closeDialog();showOpening();
   return true;
@@ -712,10 +807,16 @@ function resetCardVisual(button){
  for(const k of ['filter','translate','rotate','scale','opacity','clipPath','zIndex','visibility'])button.style[k]='';
  button.classList.remove('falling');
 }
-// Animações de efeitos já terminadas que seguram o último quadro (ex.: a morte termina clara) não ficam nas cartas vivas.
+// O estado de queda só existe durante a ação que eliminou a carta.
 function settleCards(){
  for(const button of stage.querySelectorAll('[data-battle-card]')){
-  const c=state.cards.find(x=>x.id===button.dataset.battleCard);if(!c?.hp)continue;
+  const c=state.cards.find(x=>x.id===button.dataset.battleCard);
+  if(!c)continue;
+  if(!c.hp){
+   Efeitos.estatua.remover(button);
+   button.classList.remove('falling');
+   continue;
+  }
   for(const a of button.getAnimations({subtree:true}))if(a.playState==='finished'&&!(a instanceof CSSAnimation)&&!(a instanceof CSSTransition))a.cancel();
   if(/saturate\(0\)|brightness\(2\)/.test(button.style.filter)&&state.haunt?.target!==c.id)button.style.filter='';
  }
@@ -723,24 +824,28 @@ function settleCards(){
 function renderTeam(team){
  const row=$('team-'+team);
  const cards=state.cards.filter(c=>c.team===team);
- // Stable elements let a damage transition finish and a critical pulse continue across turns.
- if(row.children.length!==cards.length){
-  row.replaceChildren(...cards.map(c=>{
-   const button=document.createElement('button');
-   button.type='button';
-   button.className='combat-card a'+c.art;
-   button.dataset.battleCard=c.id;
-   button.dataset.controller=c.controller;
-   // A área de clique segue a moldura da carta: na perspectiva, as cartas se sobrepõem e a caixa retangular roubaria o clique da vizinha.
-   button.innerHTML=ArenaArt.card(c,true)+'<span class="card-hit" aria-hidden="true"></span>';
-   return button;
-  }));
+ // Reaproveita as cartas em campo quando chega um reforço. Um novo personagem no mesmo lugar precisa da própria arte.
+ if(row.children.length!==cards.length||cards.some((c,i)=>row.children[i].dataset.battleCard!==c.id||row.children[i].dataset.art!==String(c.art))){
+  const previous=new Map(Array.from(row.children,button=>[button.dataset.battleCard,button]));
+  cards.forEach((c,i)=>{
+   let button=previous.get(c.id);
+   if(button?.dataset.art!==String(c.art)){
+    button=document.createElement('button');
+    button.type='button';button.className='combat-card a'+c.art;
+    button.dataset.battleCard=c.id;button.dataset.art=c.art;button.dataset.controller=c.controller;
+    // A área de clique segue a moldura na perspectiva.
+    button.innerHTML=ArenaArt.card(c,true)+'<span class="card-hit" aria-hidden="true"></span>';
+   }
+   if(row.children[i]!==button)row.insertBefore(button,row.children[i]||null);
+  });
+  while(row.children.length>cards.length)row.lastElementChild.remove();
  }
  // Perspectiva (v0.70.0): a profundidade é a ordem entre as cartas ainda em campo; quando uma cai, as de trás avançam.
  let depth=0;
  cards.forEach((c,i)=>{
-  const button=row.children[i],active=state.phase==='active'&&M.current(state)?.id===c.id;
+  const button=row.children[i],active=c.hp>0&&state.phase==='active'&&M.current(state)?.id===c.id;
   if(c.hp>0&&button.classList.contains('dead'))resetCardVisual(button);   // voltou na rodada nova
+  if(c.hp>0||!busy)button.classList.remove('falling');
   // Carta caída sai da fila: sem profundidade, ela não divide o lugar com a carta que avançou.
   if(c.hp>0||button.classList.contains('falling'))button.dataset.depth=String(depth++);else delete button.dataset.depth;
   button.classList.toggle('is-current',active);
@@ -748,12 +853,12 @@ function renderTeam(team){
   button.classList.toggle('dead',c.hp===0);
   if(c.hp>0&&button.style.visibility==='hidden')FX.restore(button);
   button.classList.toggle('haunt-opponent',state.haunt?.target===c.id);
-  if(c.hp>0)button.classList.remove('falling');
-  const marks=c.hp&&state.phase==='active'?[...c.status.filter(e=>e.type==='stone'||e.type==='book').map(e=>e.name)]:[];
+  button.dataset.dimension=M.inHaunt(state,c)?'assombracao':'';
+  const marks=c.hp&&state.phase==='active'?[...c.status.filter(e=>e.type==='stone'||e.type==='book'||e.type==='guitar').map(e=>e.name)]:[];
   if(c.hp&&state.phase==='active'&&state.cards.some(h=>h.hp&&h.skill==='hunt'&&h.link===c.id))marks.push('Presa');
   button.dataset.passiveMark=!fullEffects()?marks.join(' · '):'';
   const actives=c.hp&&state.phase==='active'?M.activeSupports(state,c.id):[];
-  button.setAttribute('aria-label',c.name+(marks.length?', '+marks.join(', '):'')+(actives.length?', apoio ativo: '+actives.map(x=>x.name).join(' e '):'')+', equipe '+teamName(c.team)+', '+c.hp+' de '+c.maxHp+' PV'+(c.controller==='player'?(twoPlayers()?', '+seatLabel(c.id):', seu personagem'):', bot')+(active?', vez atual':''));
+  button.setAttribute('aria-label',c.name+(marks.length?', '+marks.join(', '):'')+(actives.length?', apoio ativo: '+actives.map(x=>x.name).join(' e '):'')+', equipe '+teamName(c.team)+', '+c.hp+' de '+c.maxHp+' PV'+(c.controller==='player'?(twoPlayers()?', '+seatLabel(c.id):', seu personagem'):c.botName?', bot '+c.botName:', bot')+(M.inHaunt(state,c)?', outra dimensão':'')+(active?', vez atual':''));
   button.disabled=!c.hp;
   // Marca J1/J2 nas cartas das duas pessoas.
   let tag=button.querySelector('.seat-tag');
@@ -774,7 +879,7 @@ function renderTeam(team){
   const wearSpeed=button.querySelector('.printed-speed');if(wearSpeed)wearSpeed.textContent=M.effectiveSpeed(c)??'—';
   const speedLabel=button.querySelector('.placeholder-speed');if(speedLabel)speedLabel.textContent=M.effectiveSpeed(c)+' VEL';
   const power=M.attackPower(state,c);
-  ArenaArt.setAttack(button,c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':power===null?'—':c.hits>1&&power===c.atk?c.baseAtk+'×'+c.hits:power);
+  ArenaArt.setAttack(button,c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':power===null?'—':c.hits>1&&power===c.atk?c.baseAtk+'×'+c.hits:ArenaArt.attackLabel(c,power));
  });
 }
 const supportById=id=>M.supportCards.find(card=>card.id===id);
@@ -829,7 +934,8 @@ function syncSupportBadges(host,c,side){
   el.style.setProperty('--i',String(i));
  });
 }
-let receiptUid=0,receiptTimer;
+const receipts={blue:0,red:0};
+let receiptTeam=null,receiptTimer;
 function finishOffer(){
  render();schedule();
 }
@@ -859,7 +965,7 @@ function openSupport(index){
  if(pending){if(M.claimSupportReward(state,pending.uid,now(),index))finishOffer();return;}
  if(busy||!checkTime())return;
  if(selectedSupport===index){selectSupport(null);return;}
- const slot=state.supports.blue[index],card=slot&&supportById(slot.id);
+ const slot=M.hand(state)[index],card=slot&&supportById(slot.id);
  const targets=supportTargets(index);
  if(targets.length===1){useSupport(index,targets[0].id);return;}
  if(targets.length>1){selectSupport(index);return;}
@@ -883,7 +989,8 @@ $('discard-support').onclick=()=>{
  if(reward&&M.discardSupportReward(state,reward.uid,now()))finishOffer();
 };
 function renderHand(){
- const hand=state.supports[M.handTeam(state)],offer=$('support-offer'),pending=M.pendingSupportReward(state);
+ const team=M.handTeam(state),hand=state.supports[team],offer=$('support-offer'),pending=M.pendingSupportReward(state);
+ if(receiptTeam!==team){receiptTeam=team;offer.hidden=true;clearTimeout(receiptTimer);}
  $('support-free').textContent=hand.filter(slot=>!slot||slot.status==='spent').length+'/'+M.SUPPORT_LIMIT;
  supportSlots.forEach((button,index)=>{
   const slot=hand[index],card=slot&&supportById(slot.id),src=card?.icon||'assets/arena/mao-vazia.png';
@@ -899,12 +1006,12 @@ function renderHand(){
  hint.hidden=selectedSupport===null;
  if(!hint.hidden)hint.textContent='Toque na carta destacada para usar '+supportById(hand[selectedSupport]?.id)?.name+'. Toque no apoio de novo para cancelar.';
  $('discard-support').hidden=!pending;
- const latest=state.supportRewards.at(-1);
- if(!latest){offer.hidden=true;receiptUid=0;clearTimeout(receiptTimer);return;}
+ const latest=state.supportRewards.findLast(r=>(r.team||'blue')===team);
+ if(!latest){offer.hidden=true;receipts[team]=0;clearTimeout(receiptTimer);return;}
  if(pending){
   offer.hidden=false;offer.firstElementChild.textContent=supportById(pending.id).name+' · Mão cheia. Clique no apoio que deseja trocar.';
- }else if(latest.claimed&&receiptUid!==latest.uid){
-  receiptUid=latest.uid;clearTimeout(receiptTimer);offer.hidden=false;
+ }else if(latest.claimed&&receipts[team]!==latest.uid){
+  receipts[team]=latest.uid;clearTimeout(receiptTimer);offer.hidden=false;
   offer.firstElementChild.textContent='+ '+supportById(latest.id).name+(latest.rarity?' · '+(M.RARITIES.find(r=>r.id===latest.rarity)?.name||''):'');
   receiptTimer=setTimeout(()=>{if(!M.pendingSupportReward(state))offer.hidden=true;},5000);
  }else if(latest.discarded)offer.hidden=true;
@@ -957,10 +1064,11 @@ function seriesRule(){
  seriesRuleLabel.setAttribute('aria-label',boss?'Os azuis vencem a série com '+blue+' vitória; '+boss+' precisa de '+red+'.':'Vence a primeira equipe com '+M.SERIES_WINS+' vitórias.');
 }
 function render(){hideTip();queueMicrotask(syncSwitchAura);
+ FX.haunt.setVisible(M.inHaunt(state,M.current(state)));
  document.body.dataset.phase=state.phase;document.body.dataset.desafio=state.desafio||"";
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:M.winsNeeded(state,team)},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
  seriesRule();
- renderHand();syncHunts();syncCelestialAuras();syncOniAuras();syncEndrikAuras();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
+ renderHand();syncHunts();syncGuitars();syncCelestialAuras();syncOniAuras();syncEndrikAuras();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
  syncTurnClock();
  $('red-alive').textContent=alive('red').length+'/'+state.cards.filter(c=>c.team==='red').length;$('blue-alive').textContent=alive('blue').length+'/'+state.cards.filter(c=>c.team==='blue').length;
  $('pass-turn').disabled=state.phase!=='active'||state.paused||busy||selectedSupport!==null||isAutomatic()||!!M.pendingSupportReward(state);
@@ -970,11 +1078,11 @@ function render(){hideTip();queueMicrotask(syncSwitchAura);
  const owner=player();
  $('owned-name').textContent=owner?.name||'—';
  const control=$('owned-name').parentElement;control.firstChild.textContent=twoPlayers()&&owner?seatLabel(owner.id).toUpperCase()+' ':'SEU PERSONAGEM ';control.dataset.seat=twoPlayers()&&owner?seatOf(owner.id):'';
- $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:M.automaticTurn(state)?M.deck[current.art].title+' · ação automática':isAutomatic()?'O computador está escolhendo o alvo.':current?.role==='Mago'&&!(current.mana>=1)&&current.controller==='player'?'Sem mana: o Mago precisa de 1 de mana para atacar. Use uma habilidade ou passe a vez (a mana volta a cada dois turnos).':current?.skill==='duel'?'I Magnum · clique no oponente: o Sheriff rola o d6 (1–3 elimina, 4–6 erra).':current?.atk===null?'Este personagem não tem ataque básico. Use uma habilidade disponível ou passe a vez.':'Clique no oponente para escolher o alvo.';
+ $('action-hint').textContent=state.phase==='finished'?'Série encerrada.':state.paused?'Ações pausadas. O relógio continua.':busy?'Resolvendo ataque…':state.blockedTurn?state.blockedTurn:M.automaticTurn(state)?M.deck[current.art].title+' · ação automática':isAutomatic()?'O computador está escolhendo o alvo.':current?.role==='Mago'&&!(current.mana>=1)&&current.controller==='player'?'Sem mana: o Mago precisa de 1 de mana para atacar. Use uma habilidade ou passe a vez (a mana volta a cada dois turnos).':current?.skill==='duel'?'I Magnum · clique no oponente: o Sheriff rola o d6 (1–3 elimina, 4–6 erra).':current?.atk===null?'Este personagem não tem ataque básico. Use uma habilidade disponível ou passe a vez.':current?.skill==='guitar'&&current.link?'Sharp Guitar · clique em um oponente para recuperar a guitarra e atacar.':'Clique no oponente para escolher o alvo.';
  updateInspector();CardTouch.refresh();
  $('battle-message').dataset.tone=state.phase==='active'&&current?(current.controller==='player'?'player':current.team):'';
  $('battle-message').dataset.seat=state.phase==='active'&&current?.controller==='player'&&twoPlayers()?seatOf(current.id):'';
- if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · bot da equipe '+teamName(current.team)+(botIntent?.id===current.id&&botIntent.revision===state.revision&&botIntent.reason?' · '+botIntent.reason:''):(twoPlayers()?seatLabel(current.id)+' · sua vez · ':'Sua vez · ')+current.name));
+ if(state.phase==='active')say(state.paused?'Ações pausadas.':state.blockedTurn?current.name+' · '+state.blockedTurn:busy?'Ataque em andamento…':(current.controller==='bot'?current.name+' · '+(current.botName||'bot da equipe '+teamName(current.team))+(botIntent?.id===current.id&&botIntent.revision===state.revision&&botIntent.reason?' · '+botIntent.reason:''):(twoPlayers()?seatLabel(current.id)+' · sua vez · ':'Sua vez · ')+current.name));
  announceSeat();
 }
 function abilityText(c){
@@ -1065,8 +1173,8 @@ function updateInspector(){
  }
  if(c.name==='Penxy'){
   const inside=state.haunt?.owner===c.id;
-  ability.querySelector('span').textContent=inside?'SAIR DA MENTE':'ASSOMBRAÇÃO';
-  ability.setAttribute('aria-label',inside?'Sair da mente':'Usar Assombração');
+  ability.querySelector('span').textContent='ASSOMBRAÇÃO';
+  ability.setAttribute('aria-label',inside?'Assombração ativa':'Usar Assombração');
  }
  const life=panel.querySelector('.stat-life');
  if(ArenaArt.setMeterState(life,c))life.style.setProperty('--missing-hp',(100*ArenaArt.missingFraction(c))+'%');
@@ -1077,7 +1185,7 @@ function updateInspector(){
  portrait.dataset.hp=c.hp;
  inspectorRoot.classList.toggle('is-critical',ArenaArt.isCritical(c));
  inspectorRoot.classList.toggle('is-down',c.hp<=0);
- panel.querySelector('.stat-detail b').textContent=c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':M.attackPower(state,c)??'—';
+ panel.querySelector('.stat-detail b').textContent=c.skill==='sharpen'?Math.round(M.sharpenFraction*100)+'%':ArenaArt.attackLabel(c,M.attackPower(state,c)??'—');
  // Gema de velocidade: a velocidade atual (com bônus e lentidão); some para quem não tem velocidade.
  const speed=M.effectiveSpeed(c),gem=panel.querySelector('.stat-speed');
  gem.hidden=speed===null||speed===undefined;gem.querySelector('b').textContent=speed??'';
@@ -1105,8 +1213,7 @@ function watchAction(action){
   if(state.paused||dialog.open||document.hidden)return;
   if((idle+=500)<ACTION_WATCHDOG_MS)return;
   clearInterval(timer);console.warn('Efeito sem fim: ação liberada pela proteção da arena.');
-  action.abort();FX.clear();window.DdxFX?.clear();
-  for(const c of state.cards){const card=cardElement(c.id);if(card&&!c.hp&&card.classList.contains('falling')){card.style.visibility='hidden';card.classList.remove('falling');}}
+  action.abort();FX.clear();window.DdxFX?.clear();clearGuitars();
   activeAction=null;busy=false;selected=state.playerId;settleCards();render();syncBond();
   if(state.phase==='round-end'||state.phase==='finished')showResult();else schedule();
  },500);
@@ -1122,20 +1229,11 @@ async function whenPlaying(signal){
 }
 async function changeHaunt(actor,target,controller){
  if(!checkTime()||busy||state.paused||dialog.open||state.phase!=='active'||actor!==M.current(state)||actor.controller!==controller)return;
- const entering=!state.haunt;
- if(entering){
-  if(!M.enterHaunt(state,actor.id,target?.id,controller,now()))return;
- }else{
-  if(state.haunt.owner!==actor.id)return;
-  M.leaveHaunt(state,now());
-  if(controller==='bot')actor.hauntUsedOnTurn=state.sequence;
- }
+ if(!M.enterHaunt(state,actor.id,target?.id,controller,now()))return;
  const signal=lockAction();
- render();say(entering?'Assombração · '+target.name+' entrou na mente de Penxy.':'Penxy saiu da mente.');
- try{
-  if(entering&&fullEffects())await FX.haunt.enter(cardElement(actor.id),cardElement(target.id),{signal});
-  if(!entering)await FX.haunt.exit();
- }finally{finishAction(signal);}
+ render();say('Assombração · '+target.name+' entrou em outra dimensão com Penxy.');
+ try{if(fullEffects())await FX.haunt.enter(cardElement(actor.id),cardElement(target.id),{signal});}
+ finally{finishAction(signal);}
 }
 function perform(targetId,controller='player',mana){
  if(!checkTime()||busy||state.paused||dialog.open||state.phase!=='active')return false;
@@ -1165,42 +1263,52 @@ function perform(targetId,controller='player',mana){
   });
   return true;
  }
- const katana=M.prepareKatana(state,actor,victim),combo=M.prepareCombo(actor,victim);
- const rayvilinRoll=actor.skill==='stone'&&victim.skill!=='immune'&&!victim.status.some(e=>e.type==='stone')?Efeitos.estatua.rolar().dado:null;
+ const katana=M.prepareKatana(state,actor,victim),combo=M.prepareCombo(actor,victim,state);
+ const rayvilinRoll=undefined;
  // Sheriff (v0.72.0): os dados do I Magnum e do Duelista saem antes da animação; o ensaio diz quem cai de fato.
- const magnum=M.prepareMagnum(actor),duel=M.prepareDuel(actor,victim),heart=actor.skill==='switch'&&!!actor.secondForm;
- const plan=magnum||duel||['switch','stone','fish','heal','katana','shark'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
+ const magnum=M.prepareMagnum(actor,state),duel=M.prepareDuel(actor,victim,state),heart=actor.skill==='switch'&&!!actor.secondForm;
+ const plan=magnum||duel||['switch','stone','fish','heal','katana','shark','combo','fire'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
  const planned=plan?.result||null,landed=!planned||planned.damage>0;
- const ownNumber=['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal','katana','shark'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
- let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null,nullyExecution=false;
+ const ownNumber=(johnFx&&actor.skill==='guitar')||['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal','katana','shark'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
+ let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null,nullyExecution=false,contactTiming;
+ const contactEffects=[];
  target.classList.remove('tc-hit');
  function impact(){
   if(result||signal.aborted)return;
   const strike=()=>M.attack(state,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel);
   const move=finalMove=resolveMove(()=>plan?plan.replay(strike):strike());
   move.deferSharks=true;   // v0.99.6: o Devorador do Endrik entra depois da animação do golpe (resolveAttack)
+  move.contactTiming=contactTiming;
+  if(ownNumber)move.ownDamageNumberTarget=targetId;
   result=move.result;
   if(!result)return;
-  if(state.haunt&&state.haunt.owner===actor.id)state.haunt.exchanged=true;
-  if(result.defeated)target.classList.add('falling');
+   if(result.defeated)target.classList.add('falling');
   render();
   const transferred=move.received?.find(h=>h.target===targetId&&h.recipient!==targetId);
   const special=transferred||victim.skill==='protect';
   const effects=[presentMove(move,signal)];
-  if(visuals&&!move.blocks.some(hit=>hit.recipient===targetId)&&!special&&!ownNumber&&!['celestial','hunt'].includes(victim.skill)&&result.damage>0&&actor.skill!=='protect'&&!move.reactions.some(hit=>hit.reaction==='revide'&&hit.recipient===targetId))effects.push(victim.skill==='book'?VaglarFX.damage(target,result.damage):FX.damage(target,result.damage,{sound:actor.name!=='Penxy'}));
+  if(visuals&&!move.blocks.some(hit=>hit.recipient===targetId)&&!special&&!ownNumber&&!['celestial','hunt'].includes(victim.skill)&&!(johnFx&&victim.skill==='guitar')&&result.damage>0&&actor.skill!=='protect'&&!move.reactions.some(hit=>hit.reaction==='revide'&&hit.recipient===targetId))effects.push(victim.skill==='book'?VaglarFX.damage(target,result.damage):FX.damage(target,result.damage,{sound:actor.name!=='Penxy'}));
   damageFx=Promise.all(effects);
   const formFall=move.formFalls?.[0];
-  say(result.presence?'Presença · '+result.presence.map(d=>state.cards.find(c=>c.id===d.id).name+' −'+d.damage).join(' · '):formFall?formFall.fallen+' caiu · '+formFall.entered+' assume o lugar e perde a troca.':result.duel?'Duelista · '+actor.name+' tirou '+result.duel.dado+(result.duel.eliminou?' e '+victim.name+' sacou primeiro: '+actor.name+' eliminado!':' · resistiu ao saque do '+victim.name+'.'):
-      move.defenses.some(d=>d.kind==='rearguard')?'Retaguarda · ataque anulado!':result.parried?'Parry · '+victim.name+' bloqueou o ataque!':result.dodged?victim.name+' esquivou!':
-      result.magnum?'I Magnum · '+actor.name+' tirou '+result.magnum.dado+(result.magnum.eliminou?' · '+victim.name+' eliminado!':result.magnum.dado>=4?' · o tiro passou raspando.':' · sem efeito.'):
+  say(result.presence?'Presença · '+result.presence.map(d=>state.cards.find(c=>c.id===d.id).name+' −'+d.damage).join(' · '):formFall?formFall.fallen+' caiu · '+formFall.entered+' assume o lugar e perde a troca.':result.duel?'Duelista · '+actor.name+' tirou '+result.duel.dado+(result.duel.eliminou?' e '+victim.name+' sacou primeiro: '+actor.name+' eliminado!':' · resistiu ao saque do '+victim.name+(result.duel.damage?' e perdeu '+result.duel.damage+' PV.':'.')):
+      result.series?victim.name+' · '+seriesLabel(result.series):move.defenses.some(d=>d.kind==='rearguard')?'Retaguarda · ataque anulado!':result.parried?'Parry · '+victim.name+' bloqueou o ataque!':result.dodged?victim.name+' esquivou!':
+      result.magnum?'I Magnum · '+actor.name+' tirou '+result.magnum.dado+(result.magnum.eliminou?' · '+victim.name+' eliminado!':result.magnum.dado>=4?' · o tiro passou raspando.':result.damage?' · '+victim.name+' perdeu '+result.damage+' PV.':' · sem efeito.'):
       result.rayvilin?'Oxtail · '+actor.name+' tirou '+result.rayvilin.dado+' no d6 · '+(result.rayvilin.petrificado?'alvo petrificado':'alvo resistiu'):
       transferred?'Meu Herói · Z-Zus recebeu '+transferred.damage+' de dano por '+victim.name:
       actor.skill==='fire'&&victim.skill!=='immune'?'Fire Ball · '+victim.name+' em chamas':(result.fury?.bonus?'Fúria (+'+result.fury.bonus+') · ':'')+(result.defeated?'Eliminado! ':'')+'−'+result.damage+' PV em '+victim.name);
   return special||victim.skill==='celestial'?undefined:result.damage;
  }
+ function showTargetContact(id){
+  impact();
+  for(const defense of finalMove?.defenses||[]){
+   if(defense.aimedAt===id&&isContactDefense(defense))contactEffects.push(showContactDefense(defense,signal,{rapido:true}));
+  }
+  const hit=finalMove?.hits.find(h=>h.target===id&&h.source===actor.id&&!h.burn);
+  return hit?.recipient===id?hit.damage:0;
+ }
  async function resolveAttack(){
   try{
-   if(victim.skill==='aim'){
+   if(M.isCloaked(state,victim)){
     await aimFeedback();
     if(!await whenPlaying(signal))return;
    }
@@ -1224,10 +1332,17 @@ function perform(targetId,controller='player',mana){
    }else if(visuals&&actor.skill==='hunt'){
     draktarAudio();
     const hunted=actor.link===targetId&&victim.skill!=='immune';
-    const options={damage:hunted?M.deck[actor.art].huntDamage:actor.baseAtk,beforeImpact:()=>whenPlaying(signal),onImpact:index=>{
+    if(!hunted)contactTiming='series';
+    const options={damage:hunted?M.deck[actor.art].huntDamage:actor.baseAtk,hits:actor.hits,beforeImpact:()=>whenPlaying(signal),onImpact:index=>{
      impact();
-     const hit=finalMove?.hits.filter(h=>h.source===actor.id&&h.target===targetId&&!h.burn)[index];
-     return hit?(hit.recipient===targetId?hit.damage:0):null;
+     if(!hunted){
+      contactEffects.push(showSeriesDefense(result?.series,index,actor,signal));
+      const blow=result?.series?.strikes[index];
+      if(blow)return blow.recipient===targetId?blow.damage:0;
+      return null;
+     }
+     const hit=finalMove?.hits.find(h=>h.source===actor.id&&h.target===targetId&&!h.burn);
+     return hit?.recipient===targetId&&hit.damage>0?hit.damage:null;
     }};
     if(hunted)await DraktarFX.strike(source,target,options);
     else await DraktarFX.attack(source,target,options);
@@ -1251,13 +1366,9 @@ function perform(targetId,controller='player',mana){
     await Efeitos.espetoDoMedo(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor),oni:!!actor.lease,onImpacto:impact});
    }else if(visuals&&actor.skill==='air'&&window.Efeitos?.ataqueAereo){
     const neighbors=M.airNeighbors(state,actor,victim).map(c=>cardElement(c.id));
+    contactTiming='targets';
     await Efeitos.ataqueAereo(source,target,neighbors,{...effectOptions(signal),dano:M.attackPower(state,actor),danoArea:M.deck[actor.art].areaDamage,
-     onImpacto:(card,amount,type)=>{
-      if(type==='principal')impact();
-      const id=card.dataset.battleCard;
-      const hit=finalMove?.hits.find(h=>h.target===id&&h.source===actor.id&&!h.reaction);
-      return hit?.recipient===id?hit.damage:0;
-     }});
+     onImpacto:card=>showTargetContact(card.dataset.battleCard)});
    }else if(visuals&&actor.skill==='immune'&&window.Efeitos?.zeneerian){
     // Presença (v0.88.0): a onda de nanquim atinge todos os oponentes; esquiva e Parry falham.
     say('Presença · Zeneerian atinge todos os oponentes.');
@@ -1269,9 +1380,11 @@ function perform(targetId,controller='player',mana){
     if(!resolved)impact();
    }else if(visuals&&actor.skill==='electric'&&window.Efeitos?.trovao3000W){
     say('3000W · Eletric eletrocuta toda a equipe adversária.');
-    const targets=state.cards.filter(c=>c.hp&&c.team!==actor.team&&(c.skill!=='aim'||actor.skill==='immune'||M.effectiveSpeed(actor)<=M.effectiveSpeed(c))).map(c=>cardElement(c.id)).filter(Boolean);
-    let resolved=false;
-    await Efeitos.trovao3000W(source,targets,{...effectOptions(signal),dano:M.attackPower(state,actor),onImpacto:()=>{if(!resolved){resolved=true;impact();}}});
+    const targets=state.cards.filter(c=>c.hp&&c.team!==actor.team&&M.sameWorld(state,actor,c)&&
+      (c.id===targetId||c.skill!=='immune'&&(!M.isCloaked(state,c)||M.effectiveSpeed(actor)<=M.effectiveSpeed(c)))).map(c=>cardElement(c.id)).filter(Boolean);
+    contactTiming='targets';
+    await Efeitos.trovao3000W(source,targets,{...effectOptions(signal),dano:M.attackPower(state,actor),
+     onImpacto:(_,card)=>showTargetContact(card.dataset.battleCard)});
    }else if(visuals&&actor.skill==='soul'&&window.Efeitos?.soul){
     say('Soul · '+actor.name+' → '+victim.name);
     await Efeitos.soul(source,target,{...effectOptions(signal),dano:M.attackPower(state,actor)+Math.round(actor.atk*Math.max(0,mana-(actor.role==='Mago'?1:0))/10),onImpacto:impact});
@@ -1282,35 +1395,50 @@ function perform(targetId,controller='player',mana){
     say('Oxtail · Rayvilin → '+victim.name);
     // O número do açoite é o dano real (armadura, esquiva e proteção mudam o valor); com 0, o efeito não mostra número.
     await Efeitos.oxtail(source,target,{...effectOptions(signal),dano:planned?planned.damage:actor.baseAtk,onImpacto:impact});
-    if(result?.rayvilin&&await whenPlaying(signal)&&fullEffects())
-     await Efeitos.estatua(source,target,{...effectOptions(signal),dado:result.rayvilin.dado});
    }else if(visuals&&actor.skill==='armor'){
     say('Scalibur · '+actor.name+' → '+victim.name);
     await knightFx.attack({source,target,onImpact:()=>{
      if(!state.paused&&!dialog.open&&!document.hidden)impact();
     }});
    }else if(visuals&&actor.skill==='combo'){
-    const effect=combo?Efeitos.megaCombo:Efeitos.soco;
-    await effect(source,target,{...effectOptions(signal),dano:actor.baseAtk,dados:combo,onImpacto:impact});
+    const effect=combo?Efeitos.megaCombo:Efeitos.soco,series=planned?.series;
+    const dados=combo&&series?combo.slice(0,series.strikes.length+(series.repeat===null?0:1)):combo;
+    const golpes=combo&&series?.strikes.map(blow=>blow.dodged?'ESQUIVA':blow.parried?'PARRY':blow.recipient===targetId&&blow.damage>0?'−'+blow.damage:'');
+    if(golpes)contactTiming='series';
+    await effect(source,target,{...effectOptions(signal),dano:actor.baseAtk,dados,golpes,
+     onGolpe:(i,_,valid)=>{if(valid&&golpes)contactEffects.push(showSeriesDefense(series,i,actor,signal,false));},
+     interrompido:!!series&&series.repeat===null,onImpacto:()=>{const damage=impact();return golpes?undefined:damage;}});
    }else if(visuals&&actor.skill==='sharpen'&&victim.skill!=='immune'){
     await Efeitos.afiacao(source,target,{...effectOptions(signal),vidaTotal:victim.maxHp,pct:M.sharpenFraction,onImpacto:impact});
    }else if(visuals&&actor.skill==='celestial'){
     unicornAudio();
     await UnicornFX.stardust(source,target,{signal,beforeImpact:()=>whenPlaying(signal),onImpact:impact});
+   }else if(visuals&&johnFx&&actor.skill==='guitar'){
+    say('Sharp Guitar · '+actor.name+' → '+victim.name);johnAudio();johnFx.unlock();
+    const held=await retrieveGuitar(actor.id);
+    if(!await whenPlaying(signal))return;
+    await johnFx.attack(source,target,{held,onImpact:()=>{
+     if(signal.aborted||state.paused||dialog.open||document.hidden)return 0;
+     impact();
+     return finalMove?.hits.find(hit=>hit.source===actor.id&&hit.target===targetId&&hit.recipient===targetId&&!hit.guitar)?.damage||0;
+    }});
    }else if(visuals&&actor.skill==='wear'){
     say('Lazer Descharge · Petra → '+victim.name);
     await Efeitos.laser(source,target,{...effectOptions(signal),nivel:M.wearLevel(actor.hp),onImpacto:impact});
    }else if(visuals&&actor.skill==='fire'){
     say('Fire Ball · Chama → '+victim.name);
-    await ArenaCardEffects.fireball(source,target,victim,{...effectOptions(signal),queimar:victim.skill==='immune'?0:6,onImpacto:impact});
+    await ArenaCardEffects.fireball(source,target,victim,{...effectOptions(signal),
+     queimar:victim.skill==='immune'||planned?.dodged||planned?.parried?0:6,onImpacto:impact});
    }else if(visuals&&actor.skill==='protect'){
     say('Pedrinha · Z-Zus → '+victim.name);
     await ZFX.pebble(source,target,{signal,beforeImpact:()=>whenPlaying(signal),onImpact:impact});
    }else if(visuals&&actor.skill==='fish'&&window.DdxFX){
     // DD-X (v0.80.0): Fish — duas peixadas, uma de cada mão, com o dano real de cada golpe.
     say('Fish · DD-X → '+victim.name);ddxAudio();
-    const hits=actor.hits||2;
-    await DdxFX.attack(source,target,{hits,damages:fishDamages(planned?planned.damage:M.attackPower(state,actor),hits),onImpact:impact});
+    const damages=seriesDamages(planned?.series,targetId);
+    contactTiming='series';
+    await DdxFX.attack(source,target,{hits:damages?.length||actor.hits,damages,onImpact:impact,
+     onHit:i=>{contactEffects.push(showSeriesDefense(result?.series,i,actor,signal));}});
    }else if(visuals&&actor.skill==='heal'&&window.Efeitos?.elysh){
     // Elish (v0.80.0): “Def ou Atk?” escolhe ATK e dispara a Lazer Gun com o dano real.
     say('Lazer Gun · Elish → '+victim.name);
@@ -1326,7 +1454,7 @@ function perform(targetId,controller='player',mana){
     nullyExecution=executes&&!!planned?.defeated;
     say('Corte Preciso · '+actor.name+' → '+victim.name+(face?' · dado '+face+(executes?' · execução!':''):''));
     await Efeitos.nully.corte(source,katana?cardElement(katana.recipient)||target:target,{...effectOptions(signal),resultado:face||1,dado:!!face,
-     dano:face&&!executes&&planned?.damage>0?planned.damage:null,cutin:!!face,esboco:!!face,titulo:face?true:false,inverter:actor.team==='red',
+     dano:face&&!nullyExecution&&planned?.damage>0?planned.damage:null,cutin:!!face,esboco:!!face,titulo:face?true:false,inverter:actor.team==='red',
      restaurar:!nullyExecution,onImpacto:impact});
    }else if(visuals&&actor.skill==='shark'&&window.Efeitos?.endrik){
     // Endrik (v0.99.6): Metal Shark do autor. O tubarão sai da carta, morde e dispara o canhão; o número da mordida é o dano
@@ -1342,14 +1470,18 @@ function perform(targetId,controller='player',mana){
      source.animate([{translate:'0 0'},{translate:contact,offset:0.3},{translate:contact,offset:0.5},{translate:'0 0'}],{duration:420,easing:'ease-out'});
      await wait(130);
      if(!await whenPlaying(signal))return;
-    }else if(visuals)source.animate([{translate:'0 0'},{translate:'0 -20px'},{translate:'0 0'}],{duration:420,easing:'ease-out'});
+    }else if(visuals){
+     source.animate([{translate:'0 0'},{translate:'0 -20px',offset:.3},{translate:'0 0'}],{duration:420,easing:'ease-out'});
+     await wait(126);
+     if(!await whenPlaying(signal))return;
+    }
     impact();
    }
   }catch(error){console.warn('Animação de ataque',error);}
   try{
-   if(!result&&await whenPlaying(signal))impact();
+   if(!result&&await whenPlaying(signal)){contactTiming=undefined;impact();}
    if(!result||signal.aborted)return;
-   await damageFx;
+   await Promise.all([damageFx,...contactEffects]);
    if(signal.aborted)return;
    if(wasHaunted&&!state.haunt)await FX.haunt.exit();
    if(signal.aborted)return;
@@ -1362,7 +1494,7 @@ function perform(targetId,controller='player',mana){
     else if(nullyExecution){/* a execução do Nully já desmontou a carta em pedaços (OBRA-PRIMA) */}
     else if(sharkShown.includes(targetId)){/* o Devorador do Endrik já mostrou a queda (o tubarão sai e a carta some) */}
     else if(visuals&&!soulTarget&&victim.skill==='book'&&!finalMove?.bookBackfires.some(hit=>hit.recipient===targetId))await VaglarFX.death(target,{hide:false});
-    else if(visuals&&!soulTarget&&!finalMove?.oniDeaths.includes(targetId)&&!['protect','celestial','book','hunt'].includes(victim.skill))await FX.death(target);
+    else if(visuals&&!(johnFx&&victim.skill==='guitar')&&!soulTarget&&!finalMove?.oniDeaths.includes(targetId)&&!['protect','celestial','book','hunt'].includes(victim.skill))await FX.death(target);
     target.style.visibility='hidden';target.classList.remove('falling');
    }else if(!visuals)await wait(200);
   }finally{
@@ -1375,7 +1507,8 @@ function perform(targetId,controller='player',mana){
  return true;
 }
 function finishMove(text,move){
- if((move?.godFalls?.length||move?.sharks?.length||move?.presence?.length||move?.hypnosisHits?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
+ if(!state.haunt&&FX.haunt.active)FX.haunt.exit(true);
+ if((move?.haunts?.length||move?.godFalls?.length||move?.sharks?.length||move?.presence?.length||move?.hypnosisHits?.length||move?.guitarHits?.length||move?.guitarWeakening?.length||move?.johnHits?.length||move?.johnDeaths?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
   const signal=lockAction();
   render();if(text)say(text);
   presentMove(move,signal).catch(error=>console.warn('Efeito de combate',error)).finally(()=>finishAction(signal));
@@ -1387,31 +1520,52 @@ function finishMove(text,move){
 }
 async function cast(actor,choice){
  if(!checkTime()||busy)return;
- const apply=plannedRoll=>resolveMove(()=>M.useSkill(state,actor.id,choice.action,choice.target,now(),actor.controller,plannedRoll));
- const stoneTarget=choice.action==='rescue'&&state.cards.find(c=>c.id===choice.target)?.status.some(e=>e.type==='stone');
- if(stoneTarget){
-  const target=cardElement(choice.target),plannedRoll=Efeitos.estatua.rolar().dado;
-  if(!fullEffects()){
-   const move=apply(plannedRoll);if(!move.result)return;
-   if(plannedRoll<=3)Efeitos.estatua.remover(target);
-   finishMove(plannedRoll<=3?'Estátua quebrada · '+plannedRoll+' no dado.':'A pedra resistiu · '+plannedRoll+' no dado.',move);
-   return;
-  }
+ const castSkill=()=>M.useSkill(state,actor.id,choice.action,choice.target,now(),actor.controller);
+ const apply=()=>resolveMove(castSkill);
+ if(johnFx&&fullEffects()&&actor.skill==='guitar'&&['guitar','release'].includes(choice.action)){
+  const signal=lockAction();
+  let move,shown;
+  const impact=()=>{
+   if(move||signal.aborted)return;
+   move=apply();
+   render();say(choice.label);
+   if(move.result)shown=presentMove(move,signal);
+  };
+  try{
+   johnAudio();johnFx.unlock();say(choice.label);
+   if(choice.action==='release')await retrieveGuitar(actor.id);
+   else await johnFx.rebelde(cardElement(actor.id),cardElement(choice.target),{onImpact:mark=>{
+    if(signal.aborted){mark.remove();return;}
+    guitars.set(actor.id,mark);
+    if(!state.paused&&!dialog.open&&!document.hidden)impact();
+   }});
+  }catch(error){console.warn('Rebelde · Jonh',error);}
+  try{
+   if(!move&&await whenPlaying(signal))impact();
+   await shown;
+  }finally{finishAction(signal);}
+  return;
+ }
+ if(choice.action==='rescue'){
+  const move=apply();
+  if(!move.rescue)return;
+  const {target,freed,message}=move.rescue,card=cardElement(target);
   const signal=lockAction();
   try{
-   if(plannedRoll<=3&&await whenPlaying(signal))await Efeitos.estatua.quebrar(target,{...effectOptions(signal)});
-   if(signal.aborted)return;
-   const move=apply(plannedRoll);if(!move.result)return;
-   if(plannedRoll<=3)Efeitos.estatua.remover(target);
-   say(plannedRoll<=3?'Estátua quebrada · '+plannedRoll+' no dado.':'A pedra resistiu · '+plannedRoll+' no dado.');
-   render();await presentMove(move,signal);
-  }catch(error){console.warn('Quebra da Estátua',error);}
+   render();say(message);
+   if(freed&&card){
+    try{if(fullEffects()&&await whenPlaying(signal))await Efeitos.estatua.quebrar(card,effectOptions(signal));}
+    catch(error){console.warn('Quebra da Estátua',error);}
+    finally{Efeitos.estatua.remover(card);}
+   }else if(!freed)await wait(850);
+   if(!signal.aborted)await presentMove(move,signal);
+  }catch(error){console.warn('Libertar aliado',error);}
   finally{finishAction(signal);}
   return;
  }
  // Chute e Cardume também são ataques: contra o Sheriff, o Duelista sai antes do golpe.
  const duelTarget=['kick','fish'].includes(choice.action)?state.cards.find(c=>c.id===choice.target):null;
- const duel=duelTarget?M.prepareDuel(actor,duelTarget):null;
+ const duel=duelTarget?M.prepareDuel(actor,duelTarget,state):null;
  if(duel){
   const strike=()=>M.useSkill(state,actor.id,choice.action,choice.target,now(),actor.controller,undefined,duel);
   const plan=rehearse(copy=>M.useSkill(copy,actor.id,choice.action,choice.target,now(),actor.controller,undefined,duel));
@@ -1480,17 +1634,20 @@ async function cast(actor,choice){
  if(choice.action==='fish'&&fullEffects()&&window.DdxFX){
   // Cardume do DD-X (v0.80.0): quatro peixes, um de cada braço, e o cardume fechando sobre o alvo.
   const victim=state.cards.find(c=>c.id===choice.target),signal=lockAction();
+  const {fishHits}=M.profile(actor);
   const plan=rehearse(copy=>M.resolveHits(copy,()=>M.useSkill(copy,actor.id,'fish',choice.target,now(),actor.controller)));
-  const dealt=plan?.result?.hits.filter(h=>h.source===actor.id&&h.recipient===choice.target&&!h.burn).reduce((a,h)=>a+h.damage,0)??actor.atk;
+  const damages=seriesDamages(plan?.result?.series[0],choice.target);
+  const contactEffects=[];
   let move;
-  const impact=()=>{if(!move&&!signal.aborted){move=resolveMove(()=>plan?plan.replay(()=>apply()):apply());if(move.result&&!state.cards.find(c=>c.id===choice.target).hp)cardElement(choice.target).classList.add('falling');render();}};
+  const impact=()=>{if(!move&&!signal.aborted){move=resolveMove(()=>plan?plan.replay(castSkill):castSkill());if(move.result&&!state.cards.find(c=>c.id===choice.target).hp)cardElement(choice.target).classList.add('falling');render();if(move.series[0])say(victim.name+' · '+seriesLabel(move.series[0]));}};
   try{
    say('Cardume · DD-X → '+victim.name);ddxAudio();
-   await DdxFX.cardume(cardElement(actor.id),cardElement(choice.target),{hits:4,damages:fishDamages(dealt,4),onImpact:impact});
+   await DdxFX.cardume(cardElement(actor.id),cardElement(choice.target),{hits:damages?.length||fishHits,damages,onImpact:impact,
+    onHit:i=>{if(move){move.contactTiming='series';contactEffects.push(showSeriesDefense(move.series[0],i,actor,signal));}}});
   }catch(error){console.warn('Cardume',error);}
   try{
    if(!move&&await whenPlaying(signal))impact();
-   if(move?.result&&!signal.aborted)await presentMove(move,signal);
+   if(move?.result&&!signal.aborted)await Promise.all([presentMove(move,signal),...contactEffects]);
   }finally{finishAction(signal);}
   return;
  }
@@ -1538,22 +1695,20 @@ function playerChoices(c){
  if(!c||busy||dialog.open||M.current(state)!==c)return [];
  const choices=M.options(state,c,'player');
  if(c.name!=='Penxy'||state.paused||state.blockedTurn||M.pendingSupportReward(state)||state.phase!=='active')return choices;
- if(state.haunt?.owner===c.id)choices.unshift({action:'leave',target:state.haunt.target,label:'Sair da mente'});
- else{
+ if(!state.haunt){
   const targets=alive(M.opposite(c.team)).filter(t=>M.hauntTarget(state,c.id,t.id,'player'));
   return targets.map(t=>({action:'enter',target:t.id,label:t.name+' · '+t.hp+' PV'})).concat(choices);
  }
  return choices;
 }
 function playChoice(c,choice){
- if(choice.action==='enter'||choice.action==='leave'){
+ if(choice.action==='enter'){
   changeHaunt(c,state.cards.find(t=>t.id===choice.target),'player');return;
  }
  cast(c,choice);
 }
 function skillMenu(c,choices=playerChoices(c)){
  if(!choices.length)return;
- if(choices.length===1&&choices[0].action==='leave'){playChoice(c,choices[0]);return;}
  openDialog('ability',M.deck[c.art].title||(c.name==='Penxy'?'Assombração':'Ações'),'<p>'+escape(abilityText(c))+'</p>',
   choices.map(o=>({label:o.label,run:()=>{closeDialog();playChoice(c,o);}})));
 }
@@ -1565,7 +1720,7 @@ function planBot(){
  if(!actor||actor.controller!=='bot'||M.automaticTurn(state)||state.blockedTurn)return null;
  if(botIntent?.id===actor.id&&botIntent.revision===state.revision)return botIntent;
  // A Assombração da Penxy segue a regra própria (a mente tem trocas e saída), sem passar pela IA.
- if(actor.name==='Penxy'&&(state.haunt?.owner===actor.id||!state.haunt&&actor.hauntUsedOnTurn!==state.sequence&&alive(M.opposite(actor.team)).some(c=>M.attackTarget(state,actor.id,c.id,'bot')&&M.hauntTarget(state,actor.id,c.id,'bot'))))return null;
+ if(actor.name==='Penxy'&&!state.haunt&&alive(M.opposite(actor.team)).some(c=>M.hauntTarget(state,actor.id,c.id,'bot')))return null;
  let decision;
  try{decision=window.GoghosIA?GoghosIA.decide(M,state,{now:now()}):null;}catch(error){console.warn('IA das batalhas',error);decision=null;}
  if(!decision&&window.GoghosIA)decision=GoghosIA.classic(M,state,{now:now()});
@@ -1575,11 +1730,29 @@ function planBot(){
 }
 function schedule(){
  clearTimeout(aiTimer);aiTimer=null;
- if(state.phase!=='active'||state.paused||busy||dialog.open||selectedSupport!==null||document.hidden||M.pendingSupportReward(state)||(!isAutomatic()&&!state.blockedTurn))return;
- const revision=state.revision,ticket=generation,intent=planBot();
+ if(state.phase!=='active'||state.paused||busy||dialog.open||selectedSupport!==null||document.hidden||M.pendingSupportReward(state))return;
+ const prompt=M.targetPrompt(state);
+ if(prompt&&!state.godChoice){
+  const {source,targets,kind}=prompt;
+  const title=kind==='haunt'?'Assombração · escolha o oponente':M.deck[source.art].title+' · escolha o alvo';
+  openDialog('target',title,'',targets.map(target=>({label:target.name,run:()=>{
+   const move=resolveMove(()=>M.chooseTarget(state,source.id,target.id,now()));
+   if(move.result){closeDialog(false);finishMove(source.name+' escolheu '+target.name+'.',move);}
+  }})));
+  return;
+ }
+ if(!isAutomatic()&&!state.blockedTurn)return;
+ const support=window.GoghosIA?.chooseSupport(M,state);
+ const revision=state.revision,ticket=generation,intent=support?null:planBot();
+ if(support)say(M.current(state).name+' · preparando '+support.card.name);
  if(intent?.reason)say(M.current(state).name+' · bot da equipe '+teamName(M.current(state).team)+' · '+intent.reason);
  aiTimer=setTimeout(()=>{
  if(ticket!==generation||revision!==state.revision||busy||state.paused||dialog.open||document.hidden)return;
+ if(support){
+  const bot=M.current(state),move=resolveMove(()=>M.activateSupport(state,support.index,support.target,now(),bot));
+  if(move.result){finishMove(bot.name+' usou '+move.result.text,move);return;}
+  schedule();return;
+ }
  if(M.automaticTurn(state)){
   const actor=M.current(state),move=resolveMove(()=>M.pass(state,now()));
   if(move.result)finishMove(actor.name+' · '+M.deck[actor.art].title+(actor.skill==='immune'?' · não precisa da vez: a Presença atinge a cada turno corrido':''),move);
@@ -1609,12 +1782,8 @@ function schedule(){
  actor.releasedLastTurn=choice?.action==='release';
  if(choice){actor.lastAiAction='skill';cast(actor,choice);return;}
  if(!targets.length){const move=resolveMove(()=>M.pass(state,now()));if(move.result)finishMove(null,move);return;}
- // A bot uses the mind for one exchange, then returns to the normal turn queue.
- if(actor.name==='Penxy'&&state.haunt?.owner===actor.id&&state.last!==null&&state.haunt.exchanged){
-  changeHaunt(actor,null,'bot');return;
- }
  const hauntTarget=targets.find(c=>M.hauntTarget(state,actor.id,c.id,'bot'));
- if(actor.name==='Penxy'&&!state.haunt&&hauntTarget&&actor.hauntUsedOnTurn!==state.sequence){
+ if(hauntTarget){
   changeHaunt(actor,hauntTarget,'bot');return;
  }
  const prey=actor.skill==='hunt'&&targets.find(t=>t.id===actor.link);
@@ -1707,7 +1876,9 @@ function showResult(){const finished=state.phase==='finished',winner=state.round
   if(stats){
    CardTouch.close();if(dialog.open)closeDialog();
    const menu=document.body.dataset.menu;
-   stats.mostrar(stats.resumo(state,{ms:M.elapsed(state,now()),deck:M.deck}),{reduzido:reduced,
+   const summary=stats.resumo(state,{ms:M.elapsed(state,now()),deck:M.deck});
+   void window.GoghosPlacar.register(summary);
+   stats.mostrar(summary,{reduzido:reduced,
     continuar:celebration?()=>location.replace(celebration):null,jogarDeNovo:()=>restart(),menu:menu?()=>location.assign(new URL(menu,location.href)):null});
    say(owner?.team===state.winner?'Vitória! Veja as estatísticas da partida.':'Derrota. Veja as estatísticas da partida.');
    return;
@@ -1715,7 +1886,7 @@ function showResult(){const finished=state.phase==='finished',winner=state.round
   if(celebration){location.replace(celebration);return;}
  }
  if(!finished){startRoundTransition();return;}
- openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?(state.desafio?(winner==='blue'?'Uma vitória sobre '+M.deck[M.CHALLENGES[state.desafio].boss].name+' fecha o desafio.':M.deck[M.CHALLENGES[state.desafio].boss].name+' conquistou '+M.winsNeeded(state,'red')+' vitórias.'):'Três vitórias conquistadas.')+' Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':state.desafio?'Os cinco voltam com vida cheia na próxima rodada; '+M.deck[M.CHALLENGES[state.desafio].boss].name+' continua com a vida que tinha.':'Os quatro adversários foram eliminados. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}beginNextRound();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
+ openDialog('result',finished?'Equipe '+teamName(winner)+' vence a série!':state.draw?'Rodada empatada':'Ponto para a equipe '+teamName(winner),'<img class="match-emblem" src="'+('assets/menu-v036/trophy.webp')+'" alt=""><div class="result-score"><b>'+state.score.blue+'</b><span>×</span><b>'+state.score.red+'</b></div><p>'+ (finished?(state.desafio?(winner==='blue'?'Uma vitória sobre '+M.deck[M.CHALLENGES[state.desafio].boss].name+' fecha o desafio.':M.deck[M.CHALLENGES[state.desafio].boss].name+' conquistou '+M.winsNeeded(state,'red')+' vitórias.'):'Três vitórias conquistadas.')+' Tempo final: <b>'+format(M.elapsed(state,now()))+'</b>.':state.draw?'As equipes voltam para a próxima rodada.':state.desafio?'Os cinco voltam com vida cheia na próxima rodada; '+M.deck[M.CHALLENGES[state.desafio].boss].name+' continua com a vida que tinha.':'A equipe adversária foi eliminada. As duas equipes voltam com vida cheia na próxima rodada; o cronômetro continua.')+'</p>',[{label:finished?'Nova série':'Próxima rodada',primary:true,run:()=>{if(finished){restart();return;}beginNextRound();}},{label:'Exportar registro',run:exportState}]);say(finished?'Vitória final da equipe '+teamName(winner):'Rodada encerrada.');}
 function exportState(){const data={version:'0.63.0',mode:'single-player',elapsedMs:M.elapsed(state,now()),...state};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='goghos-batalha-0.63.0.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function restart(){
  if(!recarga){resetSeries();return;}
@@ -1725,7 +1896,7 @@ function restart(){
 function resetSeries(aguardar){window.GoghosEstatisticas?.fechar();music.setContext('silent',{immediate:true});cancelTimers();CardTouch.close();dialog.close();state=M.create();shownSeat=0;selectedSupport=null;clockTurn=-1;manualPause=hiddenPause=false;selected=null;render();showSetup(aguardar);}
 function setPaused(){const value=manualPause||hiddenPause;if(state.phase==='active'){M.pause(state,value,now());CardTouch.close();clearTimeout(aiTimer);render();schedule();}}
 // v0.99.3: sem caixa de descrição ao tocar na carta (nem a do CardTouch): os detalhes não abrem.
-CardTouch.init({inlineDetails:()=>{},selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackCandidate(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=>state.haunt?.owner===state.playerId?'Sair da mente':'Habilidade',onAbility:c=>{
+CardTouch.init({inlineDetails:()=>{},selector:'[data-battle-card]',assets:'assets/card-touch-v044/',labels:{attack:'ATACAR'},getCard:el=>{const c=state.cards.find(c=>c.id===el.dataset.battleCard);return c&&{...c,ability:{name:'Habilidade de '+c.name,text:abilityText(c)}};},isAttackTurn:c=>state.phase==='active'&&!state.paused&&!busy&&!dialog.open&&!isAutomatic()&&!!M.attackCandidate(state,M.current(state)?.id,c.id,'player'),canUseAbility:c=>playerChoices(player()).some(o=>o.target===c.id),abilityLabel:()=> 'Habilidade',onAbility:c=>{
  const choices=playerChoices(player()).filter(o=>o.target===c.id);
  if(choices.length===1)playChoice(player(),choices[0]);else if(choices.length)skillMenu(player(),choices);
 },onAttack:c=>perform(c.id)});
@@ -1769,12 +1940,13 @@ if(compact){
  });
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
+   if(dialogKind==='target')return;
    hideTip();
    if(dialog.open&&!dialog.matches(':modal')){e.preventDefault();closeDialog();}
   }
  });
 }
-$('dialog-close').addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{if(dialogKind==='setup'||dialogKind==='result'||dialogKind==='god')e.preventDefault();});dialog.addEventListener('close',()=>{syncTurnClock();schedule();});
+$('dialog-close').addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{if(dialogKind==='setup'||dialogKind==='result'||dialogKind==='god'||dialogKind==='target')e.preventDefault();});dialog.addEventListener('close',()=>{syncTurnClock();schedule();});
 document.addEventListener('visibilitychange',()=>{hiddenPause=document.hidden;setPaused();});window.addEventListener('resize',fit);
 const turnTimer=document.createElement('span');
 turnTimer.id='turn-time';
@@ -1784,7 +1956,7 @@ function syncTurnClock(){
  const t=now();
  if(clockTurn!==state.turnNumber){clockTurn=state.turnNumber;remaining=25000;}
  else if(ticking)remaining=Math.max(0,remaining-(t-lastTick));
- lastTick=t;ticking=state.phase==='active'&&!state.paused&&!busy&&!document.hidden&&!dialog.open&&selectedSupport===null&&!M.pendingSupportReward(state);
+ lastTick=t;ticking=state.phase==='active'&&!state.paused&&!busy&&!document.hidden&&!dialog.open&&selectedSupport===null&&!M.pendingSupportReward(state)&&!M.targetPrompt(state);
  const actor=state.phase==='active'&&!busy&&M.current(state);
  const card=actor?.hp?cardElement(actor.id):null;
  if(turnTimer.parentElement!==card){

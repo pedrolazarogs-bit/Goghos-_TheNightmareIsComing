@@ -42,10 +42,10 @@ assert(/Efeitos\.katana = function \(alvo, op\)/.test(fx),'a chamada antiga cont
 // A arena chama Efeitos.prepararSom() ao começar a série; o katana.js antigo o definia, o arquivo novo precisa manter.
 assert(/Efeitos\.prepararSom = function \(\) \{ try \{ audio\(0\.8\); \}/.test(fx)&&/window\.Efeitos\?\.prepararSom\(\)/.test(ui),'Efeitos.prepararSom continua existindo');
 // Na arena: o dado do jogo vai para o efeito, o dano vem do ensaio, e a execução dispensa a queda comum.
-assert(/\['switch','stone','fish','heal','katana'(,'shark')?\]\.includes\(actor\.skill\)\?rehearse\(/.test(ui),'ensaio do corte');
+assert(/\['switch','stone','fish','heal','katana'(,'shark')?(,'combo','fire')?\]\.includes\(actor\.skill\)\?rehearse\(/.test(ui),'ensaio do corte');
 assert(/'heal','katana'(,'shark')?\]\.includes\(actor\.skill\)\|\|/.test(ui),'o número de dano é o do efeito');
 assert(/await Efeitos\.nully\.corte\(source,katana\?cardElement\(katana\.recipient\)\|\|target:target,\{\.\.\.effectOptions\(signal\),resultado:face\|\|1,dado:!!face,/.test(ui));
-assert(/dano:face&&!executes&&planned\?\.damage>0\?planned\.damage:null/.test(ui)&&/restaurar:!nullyExecution,onImpacto:impact\}\);/.test(ui));
+assert(/dano:face&&!(executes|nullyExecution)&&planned\?\.damage>0\?planned\.damage:null/.test(ui)&&/restaurar:!nullyExecution,onImpacto:impact\}\);/.test(ui));
 assert(/else if\(nullyExecution\)\{/.test(ui),'sem a queda comum depois da execução');
 assert(!/window\.Efeitos\.katana\(/.test(ui),'a arena não usa mais a katana antiga');
 console.log('PASS Nully: Corte Preciso com 50 × o dado de 1 a 5 e execução no 6, efeito novo na arena (dado do jogo, dano do ensaio, arte SVG, pausa e cancelamento).');

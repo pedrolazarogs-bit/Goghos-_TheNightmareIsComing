@@ -10,7 +10,7 @@ function patch(){
  return `
 ;(()=>{const m=window.GoghosBattleLab,idx=n=>m.roster.indexOf(n);
 window.GoghosBattleLab={...m,start(s,now){const r=m.start(s,now,{blue:['Eletric','Elish','Zuri','Unicorn'].map(idx),red:${JSON.stringify(RED)}.map(idx),player:'blue-0'});
- if(r&&s.phase==='active'){s.cursor=s.order.indexOf('blue-0');s.blockedTurn='';for(const c of s.cards){c.status=[];c.hp=c.maxHp;}}return r;}};})();`;
+ if(r&&s.phase==='active'){s.cursor=s.order.indexOf('blue-0');s.blockedTurn='';for(const c of s.cards){c.status=[];c.hp=c.maxHp;}s.haunt=null;}return r;}};})();`;
 }
 (async()=>{
  const browser=await chromium.launch({executablePath,args:['--no-sandbox']});

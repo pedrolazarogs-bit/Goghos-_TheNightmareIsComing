@@ -40,14 +40,18 @@ function battle(blue,red,player2){
  assert.deepEqual(s.draws.slice(drawn).map(d=>d.team).sort(),['blue','red'],'Uma carta do monte para cada equipe');
  const got=s.supportRewards.slice(before);assert.deepEqual(got.map(r=>r.team).sort(),['blue','red'],'Uma carta para cada equipe');
  assert.deepEqual(['blue','red'].map((t,i)=>s.supports[t].filter(Boolean).length-hands[i]),[1,1],'Cada carta vai para a mão da própria equipe');}
-// 1 jogador continua igual: só a equipe azul recebe apoios.
+// 1 jogador: v0.99.12, os bots também compram do monte, então cada equipe recebe a sua carta.
 {const s=battle(['Endrik','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn']);
  assert.deepEqual(s.humans,['blue-0']);let guard=0;const cycles=s.completedCycles;while(s.completedCycles===cycles&&guard++<20)M.pass(s,100+guard);
- assert.equal(s.supports.red.filter(Boolean).length,0);assert.equal(s.supports.blue.filter(Boolean).length,1);}
+ assert.equal(s.supports.blue.filter(Boolean).length,1);assert(s.supports.red.filter(Boolean).length<=1);
+ assert.deepEqual(s.draws.map(d=>d.team).sort(),['blue','red'],'uma carta do monte para cada equipe');}
 // Série inteira nos times separados (pessoas jogando com a IA no lugar delas): termina sem erro.
 {const s=battle(['Rayvilin','Dashow Only','Sheriff','Zuri'],['Chama','Endrik','Cavaleiro','Penxy'],'red-1');let now=1,guard=0;
  while(s.phase!=='finished'&&guard++<3000){now+=1000;
   if(s.phase==='round-end'){M.continueRound(s,now);continue;}
+  // v0.99.12: quem joga escolhe o alvo da marca e da Assombração, e o deus quando junta os 3 fragmentos.
+  const prompt=M.targetPrompt(s);if(prompt){assert(M.chooseTarget(s,prompt.source.id,prompt.targets[0].id,now));continue;}
+  if(s.godChoice){const god=M.godOptions(s)[0];assert(god&&M.summonGod(s,god.key,now));continue;}
   const a=M.current(s);if(!a||M.automaticTurn(s)||s.blockedTurn){M.pass(s,now);continue;}
   const d=IA.decide(M,s,{now,samples:4,depth:4,controller:a.controller});if(!IA.apply(M,s,a.id,d,now,a.controller).result)M.pass(s,now);}
  assert.equal(s.phase,'finished');assert.deepEqual(s.humans,['blue-0','red-1']);}

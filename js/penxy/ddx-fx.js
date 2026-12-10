@@ -693,7 +693,8 @@
     const dist = Math.hypot(tgt.x - p0.x, tgt.y - p0.y) || 1, side = i % 2 ? 1 : -1;
     const c = { x: (p0.x + tgt.x) / 2 - ((tgt.y - p0.y) / dist) * dist * 0.35 * side, y: (p0.y + tgt.y) / 2 + ((tgt.x - p0.x) / dist) * dist * 0.35 * side - 40 };
     const T = clamp(dist / 1500, 0.2, 0.38), size = Math.max(a.w * (o.size || 0.46), 56), pal = FISH[i % FISH.length], hist = [], drops = [];
-    let pos = p0, rot = 0, spawned = false;
+    let pos = p0, rot = 0, atContact;
+    const hit = new Promise(resolve => { atContact = resolve; });
     SFX.fishSwing(i);
     const done = addItem({
       dur: T + 0.45,
@@ -703,6 +704,9 @@
           rot = Math.atan2(pos.y - prev.y, pos.x - prev.x) || rot;
           hist.push({ x: pos.x, y: pos.y, rot });
           for (let k = 0; k < 2; k++) drops.push({ x: pos.x + rand(-6, 6), y: pos.y + rand(-6, 6), vx: rand(-60, 60), vy: rand(-30, 60), age: 0, life: rand(0.3, 0.6), s: rand(2, 4.5) });
+        } else if (atContact) {
+          atContact();
+          atContact = null;
         }
         if (hist.length > 9) hist.shift();
         for (let k = drops.length - 1; k >= 0; k--) { const d = drops[k]; d.age += dt; d.vy += 700 * dt; d.x += d.vx * dt; d.y += d.vy * dt; if (d.age > d.life) drops.splice(k, 1); }
@@ -722,7 +726,8 @@
         }
       }
     });
-    return { hit: wait(T * 1000), done, tgt };
+    done.then(() => atContact?.());
+    return { hit, done, tgt };
   }
 
   /** Efeito de um golpe de peixe no alvo. */
@@ -752,8 +757,9 @@
       const f = fishFlight(from, to, i * 2 + (i % 2)); // alterna braço de baixo e de cima
       await f.hit;
       if (!i && o.onImpact) try { o.onImpact(); } catch (e) { console.error(e); }   // arena: o dano entra no 1º golpe
-      slapFx(to, 0.8, i);
+      o.onHit?.(i);
       const dm = o.damages ? o.damages[i] : o.damage;   // arena: dano real de cada golpe
+      if (!o.damages || dm>0) slapFx(to, 0.8, i);
       if (dm != null) dmgText(to, dm, i, hits);
       await wait(190);
     }
@@ -798,8 +804,9 @@
       const f = fishFlight(from, to, ord[i % 4], { size: 0.46 });
       await f.hit;
       if (!i && o.onImpact) try { o.onImpact(); } catch (e) { console.error(e); }
-      slapFx(to, 0.7 + i * 0.12, i);
+      o.onHit?.(i);
       const dm = o.damages ? o.damages[i] : o.damage;
+      if (!o.damages || dm>0) slapFx(to, 0.7 + i * 0.12, i);
       if (dm != null) dmgText(to, dm, i, hits);
       await wait(100);
     }

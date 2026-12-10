@@ -142,20 +142,20 @@ function figureFor(c){
 }
 // Apoio inicial (v0.97.0; a gema da referência é o ícone de uma carta de apoio). Quem joga escolhe 1 dos apoios que já
 // funcionam na batalha; a sugestão segue a arte de referência (Sheriff com Escudo Volátil, Nully com Na Moleira; a Brisa
-// do Sam ainda não funciona) e, para os outros, a classe. Os bots escolhem entre Na Moleira e Escudo Volátil, que agem
+// do Sam, se já desbloqueada) e, para os outros, a classe. Os bots escolhem entre Na Moleira e Escudo Volátil, que agem
 // sozinhos: na batalha o deles já entra armado no personagem; o de quem joga começa na mão de apoios da equipe.
 const APOIO_REFERENCIA=Object.freeze({Sam:'brisa',Sheriff:'escudo-volatil',Nully:'na-moleira'});
 const APOIO_CLASSE=Object.freeze({Tank:'escudo-volatil',Fighter:'na-moleira',Destroyer:'na-moleira',Assassin:'papakill',Suporte:'bandeide',Mago:'escudo-volatil'});
-const APOIO_EFEITOS=Object.freeze(['heal','boost','guard','execute']),APOIO_BOT=Object.freeze(['boost','guard']);
+const APOIO_BOT=Object.freeze(['boost','guard']);
 const RARIDADES=Object.freeze({comum:'Comum',raro:'Raro',epico:'Épico',lendario:'Lendário'});
 const supportMs=()=>testing().apoio??Math.round(turnMs()/2);
-function supportCatalog(){return (root.GoghosSupports||[]).filter(s=>s.card&&APOIO_EFEITOS.includes(s.effect));}
+function supportCatalog(){return root.GoghosPacotes.unlocked();}
 function supportInfo(id){
  const card=(root.GoghosSupports||[]).find(s=>s.id===id);
  return {id,name:card?.name||id,description:card?.description||'',icon:card?.icon||'assets/supports-v051/'+id+'-icon.png',card:card?.card||'',rarity:card?.rarity||'',effect:card?.effect||null};
 }
-function suggestedSupport(c){
- const ok=id=>supportCatalog().some(s=>s.id===id);
+function suggestedSupport(c,unlocked=supportCatalog()){
+ const ok=id=>unlocked.some(s=>s.id===id);
  const ref=APOIO_REFERENCIA[c.name],byRole=APOIO_CLASSE[c.role];
  return ok(ref)?ref:ok(byRole)?byRole:'na-moleira';
 }
@@ -166,12 +166,6 @@ function botSupport(c){
 }
 // A gema começa vazia (?) e recebe o ícone do apoio escolhido.
 const GEM='<span class="sel-gema vazia" data-apoio=""><img alt="" draggable="false" hidden><b aria-hidden="true">?</b></span>';
-// Troféus do perfil salvo pela tela de estatísticas (o primeiro jogador é o dono do perfil neste aparelho).
-function savedTrophies(){
- try{const p=JSON.parse(root.localStorage?.getItem('goghos.sanctuary.v1')||'null');
-  if(p&&typeof p==='object'&&(p.matches>0||p.trophies>0))return Math.max(0,Math.floor(Number(p.trophies)||0));}catch{}
- return null;
-}
 function slotContent(c,leader){
  const a=wholeArt(c,leader)||faceArt(c,leader),icon=root.GoghosAbilityIcons?.forCard(c),inteira=a?.kind==='inteira';
  return GEM+(icon?'<img class="sel-estrela" src="'+esc(icon)+'" alt="" draggable="false">':'<span class="sel-estrela sem-icone" aria-hidden="true"></span>')+
@@ -179,7 +173,7 @@ function slotContent(c,leader){
 }
 function attackText(c){
  if(c.baseAtk===null||c.baseAtk===undefined)return c.skill==='sharpen'?'35%':'—';
- return c.hits>1?c.baseAtk+'×'+c.hits:String(c.baseAtk);
+ return c.hits>1?c.baseAtk+'×'+c.hits:String(c.baseAtk)+(c.attackMark||'');
 }
 // Nuvens do horizonte (duas cópias lado a lado para o loop) e o chão xadrez pixelado da referência.
 const CLOUDS=(()=>{
@@ -217,7 +211,7 @@ function floorPainter(canvas){
 let active=null;
 function open(options){
  close();
- const deck=options.deck,host=options.host||document.body;
+ const deck=options.deck,host=options.host||document.body,startingCards=supportCatalog();
  // Modo (v0.81.0): 'solo', 'mesmo' (2 jogadores na equipe azul) ou 'separados' (Jogador 2 na equipe vermelha).
  // Sem modo informado, a tela pergunta antes de começar (nos testes automatizados, segue com 1 jogador).
  const askMode=!S.isMode(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
@@ -273,7 +267,7 @@ function open(options){
   // v0.97.0: escolha do apoio inicial, no lugar da grade, logo depois de travar o personagem.
   '<div class="sel-apoios" id="sel-apoios" role="group" aria-labelledby="sel-apoios-titulo" hidden><h3 id="sel-apoios-titulo"></h3>'+
   '<p class="sel-apoios-sub">A carta começa na sua mão de apoios: use quando quiser na batalha.</p><div class="sel-apoios-cartas">'+
-  supportCatalog().map((a,i)=>'<button type="button" class="sel-apoio" data-apoio="'+esc(a.id)+'" data-raridade="'+esc(a.rarity)+'" style="--i:'+i+'" aria-pressed="false" aria-label="'+esc(a.name+': '+a.description)+'">'+
+  startingCards.map((a,i)=>'<button type="button" class="sel-apoio" data-apoio="'+esc(a.id)+'" data-raridade="'+esc(a.rarity)+'" style="--i:'+i+'" aria-pressed="false" aria-label="'+esc(a.name+': '+a.description)+'">'+
    '<span class="sel-apoio-carta" style="background-image:url(\''+esc(a.card)+'\')"></span><span class="sel-apoio-raridade">'+esc(RARIDADES[a.rarity]||'')+'</span><span class="sel-apoio-dica">Sugestão</span></button>').join('')+
   '</div></div>'+
   bubble('red')+bubble('blue')+'<p class="sel-live" id="sel-say" role="status" aria-live="polite"></p><div class="sel-fx" aria-hidden="true"></div>'+
@@ -286,7 +280,7 @@ function open(options){
  const slots=[...screen.querySelectorAll('.sel-slot')];
  const slotOf=id=>screen.querySelector('.sel-slot[data-seat="'+id+'"]');
  const timerBox=$('#sel-timer'),fx=$('.sel-fx'),infoBox=$('#sel-info');
- const trophies=savedTrophies();
+ const trophies=new Map(root.GoghosPlacar.standings().map(profile=>[profile.id,profile.trophies]));
  // A trilha do menu acompanha a seleção (começa no primeiro clique ou tecla); a batalha troca para a trilha da arena.
  try{root.GOGHOS?.Soundtrack?.setContext('menu');}catch{}
  // Apoio inicial de cada lugar (v0.97.0) e o passo de escolha aberto para quem joga.
@@ -312,7 +306,7 @@ function open(options){
   later(()=>wrap.remove(),1200);
  }
  function info(index){
-  const c=deck[index],owner=S.statusOf(st,index),chosen=owner?.type==='pick'?apoios[owner.seat.id]:null,apoio=supportInfo(chosen||suggestedSupport(c));
+  const c=deck[index],owner=S.statusOf(st,index),chosen=owner?.type==='pick'?apoios[owner.seat.id]:null,apoio=supportInfo(chosen||suggestedSupport(c,startingCards));
   const icon=root.GoghosAbilityIcons?.forCard(c);
   return '<strong>'+(icon?'<img class="sel-skill" src="'+esc(icon)+'" alt="">':'')+'<span>'+esc(c.name)+'</span></strong><em>'+esc([c.role,c.title].filter(Boolean).join(' · '))+'</em>'+
    '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+c.maxHp+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+attackText(c)+'</dd></div>'+
@@ -430,7 +424,7 @@ function open(options){
  }
  // v0.97.0: depois de travar o personagem, quem joga escolhe o apoio inicial (as cartas sobem no lugar da grade).
  function openSupport(seat,index){
-  const c=deck[index],suggested=suggestedSupport(c),solo=st.mode==='solo';
+  const c=deck[index],suggested=suggestedSupport(c,startingCards),solo=st.mode==='solo';
   apoioStep={seat,index,hint:suggested,selected:null};
   selected=null;hint=null;plan=null;botAt=null;markEye(null);lastTick=null;
   deadline=clock()+supportMs();
@@ -447,7 +441,7 @@ function open(options){
   render();
  }
  function chooseSupport(id,how){
-  if(!apoioStep||!supportCatalog().some(s=>s.id===id))return false;
+  if(!apoioStep||!startingCards.some(s=>s.id===id))return false;
   const {seat}=apoioStep,a=supportInfo(id),solo=st.mode==='solo',panel=$('#sel-apoios');
   const card=panel.querySelector('.sel-apoio[data-apoio="'+id+'"]');
   apoios[seat.id]=id;apoioStep=null;
@@ -497,12 +491,13 @@ function open(options){
    if(seat.human)box.dataset.human=seat.human;else delete box.dataset.human;
    const nameTag=box.querySelector('.sel-seat-name');
    nameTag.textContent=seat.name;
-   // Troféus do perfil na fita de quem é dono do perfil (o jogador, ou o Jogador 1 com duas pessoas).
-   if(seat.controller==='player'&&seat.human===1&&trophies!==null)nameTag.dataset.trofeus=trophies;else delete nameTag.dataset.trofeus;
+   const balance=trophies.get(seat.human===1?'player':seat.botId);
+   if(balance!==undefined||seat.human===2)nameTag.dataset.trofeus=balance===undefined?'—':String(balance);
+   else delete nameTag.dataset.trofeus;
    const ordem=S.position(st,id,'pick')??'',chip=box.querySelector('.sel-ordem');
    if(chip.textContent!==String(ordem))chip.textContent=ordem;
    box.dataset.ordem=ordem;
-   box.setAttribute('aria-label',seat.name+(seat.leader?', Líder':'')+', escolhe em '+ordem+'º: '+(index===undefined?'aguardando escolha':deck[index].name));
+   box.setAttribute('aria-label',seat.name+(balance===undefined?'':', '+balance+' troféus')+(seat.leader?', Líder':'')+', escolhe em '+ordem+'º: '+(index===undefined?'aguardando escolha':deck[index].name));
   }
  }
  function render(){
@@ -515,7 +510,7 @@ function open(options){
   screen.dataset.human=(ap?ap.seat.human:t?.seat.human)||'';screen.dataset.modo=st.mode;screen.classList.toggle('sel-sem-bans',!!st.semBanimentos);
   const desafio=challenge();
   if(screen.classList.contains('sel-desafio')!==desafio){screen.classList.toggle('sel-desafio',desafio);placeSlots();}
-  const title=$('#sel-title'),heading=ap?(st.mode==='solo'?'ESCOLHA SEU APOIO!':'APOIO DO '+ap.seat.name.toUpperCase()+'!'):!t?(desafio?'EQUIPE PRONTA!':'EQUIPES PRONTAS!'):t.seat.controller==='player'?(st.mode==='solo'||desafio?'SUA VEZ!':'VEZ DO '+t.seat.name.toUpperCase()+'!'):'VEZ DE '+t.seat.name.toUpperCase();
+  const title=$('#sel-title'),heading=ap?(st.mode==='solo'?'ESCOLHA SEU APOIO!':'APOIO DO '+ap.seat.name.toUpperCase()+'!'):!t?(desafio?'EQUIPE PRONTA!':'EQUIPES PRONTAS!'):t.seat.controller==='player'?(st.mode==='solo'||desafio?'SUA VEZ!':(/^jogador\b/i.test(t.seat.name)?'VEZ DO ':'VEZ DE ')+t.seat.name.toUpperCase()+'!'):'VEZ DE '+t.seat.name.toUpperCase();
   if(title.textContent!==heading){
    title.textContent=heading;
    if(!calm())title.animate([{transform:'translateY(14px) scale(.8)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.65},{transform:'none'}],{duration:420,easing:'ease-out'});
@@ -611,7 +606,7 @@ function open(options){
   // No desafio não há apoio inicial: as cartas chegam só do monte durante a batalha.
   const desafio=challenge(),picked=t.type==='pick',opensSupport=picked&&t.seat.controller==='player'&&how!=='tempo'&&!desafio;
   if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index]);
-  if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index]);
+  if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index],startingCards);
   const extra=picked&&how==='tempo'&&apoios[t.seat.id]?' Apoio: '+supportInfo(apoios[t.seat.id]).name+'.':'';
   if(desafio){const left=st.order.length-st.step;speak('blue',leader,(how==='tempo'?'Tempo esgotado! '+name+' foi escolhido para você.':name+' no time!')+(left?' Faltam '+left+'.':''),
    (how==='tempo'?'Tempo esgotado! '+name+' foi escolhido automaticamente.':'Você escolheu '+name+'.')+(left?' Faltam '+left+' personagens.':''));}
@@ -759,7 +754,7 @@ function open(options){
   st=S.create(deck,{mode,banimentos:!semBans,order:drawn||undefined});ctl.state=st;modeChosen=true;placeSlots();
   if(running){root.GoghosModos.sair(screen);startStep();return;}
   root.GoghosModos.sair(screen);
-  speakOrder({blue:mode==='mesmo'?'Jogador 1 e Jogador 2 no nosso time!':mode==='separados'?'Jogador 1 com a gente!':'',red:mode==='separados'?'Jogador 2 joga com a gente!':''});
+  speakOrder({blue:mode==='mesmo'?root.GoghosPlacar.playerName(1,true)+' e Jogador 2 no nosso time!':mode==='separados'?root.GoghosPlacar.playerName(1,true)+' com a gente!':'',red:mode==='separados'?'Jogador 2 joga com a gente!':''});
   if(challenge())som('sel-vez');
   deadline=clock()+turnMs();render();go();
  }

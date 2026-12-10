@@ -15,7 +15,7 @@
 // Os cliques usam element.click() porque o clique do Playwright rola o palco (overflow hidden) até o elemento.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {executablePath,acelerarSelecao}=require('./lib/selecao');
+const {executablePath,acelerarSelecao,nomesDosBots}=require('./lib/selecao');
 const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
 const shots=process.env.SHOT||'';
 const V={red:[[232,296],[316,410],[400,524]],blue:[[987,296],[903,410],[819,524]]};
@@ -68,7 +68,9 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert.equal(await page.evaluate(()=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(0);i.src='assets/selecao-v096/vs.png';})),233,'arte do VS carregada');
    assert.equal(await page.evaluate(()=>GOGHOS.Soundtrack.getDebugState().context),'menu','trilha do menu na seleção');
    assert.match(await page.locator('.sel-pick[data-status="god"] .sel-owner').first().evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/arena\/fragmento\.webp/,'Fragmento Primordial nos deuses');
-   assert.equal(await page.locator('.sel-seat-name[data-trofeus]').count(),0,'sem perfil salvo, sem troféus');
+   // v0.99.12: as oito plaquinhas mostram os troféus do placar (bots com retrospecto próprio; o jogador começa em 0).
+   assert.equal(await page.locator('.sel-seat-name[data-trofeus]').count(),8,'troféus do placar em todas as vagas');
+   assert.equal(await page.locator('.sel-slot.is-player .sel-seat-name').getAttribute('data-trofeus'),'0','sem perfil salvo, o jogador tem 0');
    // Fonte original do jogo nos nomes das faixas, nas placas e nos textos da tela.
    assert.equal(await page.evaluate(()=>document.fonts.check('24px "German Beauty"')),true,'German Beauty carregada');
    const fontes=await page.evaluate(()=>['.sel-pick .sel-name','#sel-title','#sel-phase','.sel-ordem','.sel-leader-tag','.sel-seat-name','.sel-vazio','#sel-confirm','.lab-back']
@@ -95,7 +97,8 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    const floor=await page.locator('canvas.sel-chao').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let light=0,dark=0;for(let i=0;i<d.length;i+=4){const v=d[i];if(v>200)light++;else if(v<60)dark++;}return {light,dark};});
    assert(floor.light>500&&floor.dark>500,'chão xadrez desenhado: '+JSON.stringify(floor));
    // A vez do Bot1 (Líder vermelho, banindo): título, relógio de 30 s na vaga dele e prévia do alvo com BANIR?.
-   assert.equal(await page.locator('#sel-title').textContent(),'VEZ DE BOT1');
+   const bots=await nomesDosBots(page); // v0.99.12: apelidos sorteados do placar
+   assert.equal(await page.locator('#sel-title').textContent(),'VEZ DE '+bots['red-0'].toUpperCase());
    assert.match(await page.locator('#sel-phase').textContent(),/^BANIMENTO 1\/8/);
    assert.equal(await page.locator('#sel-timer').evaluate(e=>e.closest('.sel-slot')?.dataset.seat),'red-0','relógio na vaga da vez');
    assert.match(await page.locator('#sel-time').textContent(),/^(2\d|30)s$/);
@@ -113,7 +116,7 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    const tile=page.locator('.sel-pick[data-index="'+banned+'"]');
    assert.equal(await tile.getAttribute('data-status'),'ban');
    assert.equal(await tile.locator('.sel-stamp').textContent(),'BANNED');
-   assert.equal(await tile.locator('.sel-owner').textContent(),'Bot1');
+   assert.equal(await tile.locator('.sel-owner').textContent(),bots['red-0']);
    assert.equal(await page.locator('#sel-timer').evaluate(e=>e.closest('.sel-slot')?.dataset.seat),'blue-0','o relógio passa para a próxima vaga');
    if(shots)await page.screenshot({path:shots+'-banido.png'});
    await page.locator('.sel-slot[data-seat="red-0"].ban-flash').waitFor({state:'detached',timeout:3000});

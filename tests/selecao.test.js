@@ -68,7 +68,7 @@ const strongest=S.botChoice(s,()=>0);
 assert.equal(strongest,S.available(s).sort((a,b)=>s.power[b]-s.power[a]||a-b)[0],'Os bots começam pelos personagens mais fortes');
 assert.notEqual(M.deck[strongest].name,'Zeneerian','deuses fora da seleção');
 assert(S.act(s,'red-0',strongest,'bot'));
-assert.deepEqual(S.statusOf(s,strongest),{type:'ban',seat:S.seatById('red-0')});
+assert.deepEqual(S.statusOf(s,strongest),{type:'ban',seat:S.seatIn(s,'red-0')}); // v0.99.12: os bots têm apelidos sorteados (placar).
 assert(!S.available(s).includes(strongest));
 assert.equal(S.act(s,'blue-0',strongest),false,'Banido não volta a ficar disponível');
 assert.equal(S.current(s).number,2);

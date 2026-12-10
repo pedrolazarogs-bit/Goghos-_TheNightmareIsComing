@@ -2,48 +2,52 @@
 (function(root){
 'use strict';
 const rows=[
+ ['Penxy','Assombração','Assassin',undefined,'Leva um oponente a outra dimensão. A fila de velocidade continua e os dois só podem atacar um ao outro. O duelo termina com a queda de um dos dois. Se Penxy vencer, escolhe outro alvo.'],
  ['Mike','Retaguarda','Destroyer','rearguard','Anula o dano dos ataques de Assassin.'],
- ['Unicorn','Estrela Celeste','Suporte','celestial','Uma vez por rodada, fortalece outro aliado até o fim da rodada: +90 PV atuais e máximos, +35 de dano e +1 VEL, até 9.'],
+ ['Unicorn','Estrela Celeste','Suporte','celestial','Uma vez por rodada, fortalece outro aliado até o fim da rodada: +90 PV atuais e máximos, +35 de dano e +1 VEL, até 9. Pode atacar depois de conceder a estrela.'],
  ['Zeneerian',"I'm God",'Assassin','immune','Deus primordial: só entra na batalha quando um jogador junta os 3 Fragmentos Primordiais. Presença: o ataque é a própria habilidade e não depende da vez dele. A cada turno corrido, todos os oponentes sofrem 100 de dano, sem esquiva e sem Parry. Tributos: Parry (escudo 5.5: de 1 a 5 no d6, bloqueia o ataque), esquiva de Assassin e ataque crítico (1 ou 2 no d6: +15 em cada oponente). Ignora os efeitos das habilidades de outros personagens.'],
- ['Sheriff · roxo','Na Mira','Destroyer','aim','Entra em campo camuflado. Só atacantes com velocidade igual ou menor que a dele conseguem mirá-lo. Zeneerian ignora a camuflagem.','Striker'],
- ['Vaglar · preto','Escrita Mortal','Mago','book','Ao entrar em campo, marca um rival aleatório. Na sua vez, executa o alvo marcado e marca outro para a próxima vez. Se receber dois ataques consecutivos, o livro elimina Vaglar.','Vaglar'],
+ ['Sheriff · roxo','Na Mira','Destroyer','aim','Entra em campo camuflado. Só atacantes com velocidade igual ou menor que a dele conseguem mirá-lo. Zeneerian ignora a camuflagem. Se for o último vivo da equipe, Striker fica visível para qualquer atacante.','Striker'],
+ ['Vaglar · preto','Escrita Mortal','Mago','book','Ao entrar em campo, escolhe e marca um rival. Na sua vez, executa o alvo marcado e marca outro para a próxima vez. Se receber dois ataques consecutivos, o livro elimina Vaglar.','Vaglar'],
  ['Linx','Afiação 5','Fighter','sharpen','As garras causam 45% da vida máxima do alvo.','Linix'],
- ['Draktar','Caça-clisma','Assassin','hunt','Duble Blade causa dois cortes de 70. Ao entrar em campo, marca automaticamente uma presa aleatória. Contra ela, causa 240 de dano e tem prioridade na fila. Se a presa cair, a marca passa para outro rival disponível.'],
+ ['Draktar','Caça-clisma','Assassin','hunt','Duble Blade causa dois cortes de 70 no mesmo alvo, com defesa separada para cada um. Ao entrar em campo, marca automaticamente uma presa aleatória. Contra ela, causa 240 de dano e tem prioridade na fila. Se a presa cair, a marca passa para outro rival disponível.'],
  ['Elish','Def ou Atk?','Suporte','heal','Atk: ataca um oponente. Def: gasta a ação para curar um aliado pelo valor do ataque básico.'],
  ['Daztirry','Adrenalina Oni','Fighter','oni','Ao sofrer dano fatal, Daztirry permanece imortal por 4 turnos corridos após o turno de ativação e recebe +30 ATQ durante esse período. Ao fim da imortalidade, vira pó.'],
  ['Zuri','Cura Vitalícia','Suporte','zuri','Ataca com a Espada Primordial (90). Uma vez por rodada, pode restaurar completamente a vida de todos os aliados vivos.'],
- ['Rawlin','Estátua','Fighter','stone','Ao entrar em campo, tenta petrificar um rival com 1–3 no d6. Na sua vez, despedaça a estátua e tenta petrificar outro rival para a próxima vez. Sem estátua, pode atacar com Oxtail (110) e tentar petrificar o alvo. Um aliado pode libertar a vítima com 1–3 no d6.','Rayvilin'],
+ ['Rawlin','Estátua','Fighter','stone','Ao entrar em campo, escolhe um rival para tentar petrificá-lo com 1–3 no d6. Na sua vez, despedaça a estátua e tenta petrificar outro rival para a próxima vez. Sem estátua, pode atacar com Oxtail (110) e escolher quem vai tentar petrificar. Um aliado pode libertar a vítima com 1–3 no d6.','Rayvilin'],
  ['Sarck','Jumpscare','Assassin','scare','Se sobreviver ao dano inimigo, elimina o agressor. Dano letal elimina Sarck antes do Jumpscare, mesmo com efeitos aliados que normalmente o deixariam com 1 PV. A carta não tem iniciativa numérica.'],
  ['Zédia','Imortal','Suporte','immortal','Deusa primordial: só entra na batalha quando um jogador junta os 3 Fragmentos Primordiais. Enquanto Zédia estiver viva, seus aliados, exceto Sarck, não podem ser eliminados (VIVA!: ficam com 1 PV). Ela é imune a eliminação instantânea.'],
  ['Fomor','Alma Tomada','Mago','soul','Cada aliado ou rival eliminado concede a Fonior +40 PV atuais e máximos e +5 ATQ por alma.','Fonior'],
  ['Rayyb','Soninho','Suporte','sleep','Faz um rival dormir. Na vez dele, desperta com 1 ou 2 no dado.'],
  ['Dashow Only','Player 2','Tank','switch','Na própria vez, troca de lugar com o WOHS, a segunda forma (Assassin, 160 PV, 130 ATQ com o Heart Attack, 7 VEL). Cada forma tem a própria vida; a que sai recupera 15 PV a cada turno corrido, até a vida máxima da carta dela. Se a forma em campo cair, a outra assume o lugar, mas perde a troca.'],
- ['Z-Zus','Meu Herói','Tank','protect','Escolhe um aliado e recebe o dano no lugar dele até ser derrotado. Seu escudo reduz o dano recebido em 20%.'],
+ ['Z-Zus','Meu Herói','Tank','protect','Uma vez por rodada, escolhe um aliado e recebe o dano no lugar dele. Pode atacar depois de escolher. Seu escudo reduz o dano recebido em 20%.'],
  ['P.ULLYS','Ataque Aéreo','Destroyer','air','O míssil causa 300 de dano ao alvo e 60 ao vizinho vivo de cada lado.'],
  ['Eletric','3000W','Mago','electric','Passivo · Dano em área: eletrocuta todos os oponentes em um só golpe.'],
- ['Sam','Mega Combo','Fighter','combo','Role um d6 por golpe. Cada face inédita conta como um acerto e vale 40 de dano. A primeira repetição encerra o combo sem contar como acerto. Máximo de 6 acertos.'],
+ ['Sam','Mega Combo','Fighter','combo','Role um d6 por golpe. Cada face inédita gera um soco de 40 de dano, com defesa separada. A primeira repetição encerra o combo. Máximo de 6 socos.'],
  ['Endrik','Devorador','Destroyer','shark','Ao cair, o tubarão elimina quem derrotou Endrik se o dado mostrar 1 ou 2.'],
- ['Jonh','Rebelde','Fighter','guitar','Crava a guitarra no alvo. Ela causa 40 de dano por turno corrido e impede novos ataques até ser recuperada.'],
- ['Barn','Hipnose','Suporte','hypnosis','Barn hipnotiza um oponente e nenhum dos dois age. Na própria vez, Barn pode trocar o alvo ou desfazer a hipnose, e o hipnotizado sofre 120 de dano fixo a cada vez do Barn.'],
+ ['Jonh','Rebelde','Fighter','guitar','Crava a guitarra no alvo. Ela causa 30 de dano por turno corrido e reduz em 65% o dano dos ataques do alvo. Jonh pode recuperar a guitarra ou recuperar e atacar na mesma ação.'],
+ ['Barn','Hipnose','Suporte','hypnosis','Barn hipnotiza um oponente e nenhum dos dois age. Na própria vez, o alvo sofre 160 de dano fixo e continua hipnotizado. Barn pode manter a hipnose, trocar de alvo ou encerrá-la.'],
  ['Nully','Corte Preciso','Assassin','katana','Rola o d6: de 1 a 5, o corte causa 50 × o dado (50, 100, 150, 200 ou 250 de dano). Com 6, executa o alvo.'],
  ['Chama','Esquentadinho','Mago','fire','Ao atacar, incendeia o rival por 6 pulsos de 50. Ao sofrer um ataque, queima o agressor por 3 pulsos de 35.'],
  ['Vaglar · azul','Voadora','Fighter','kick','O segundo ataque causa +40 de dano. Com 1 ou 2 no dado, atordoa por dois turnos corridos.','Stally'],
  ['Petra','Desgaste','Destroyer','wear','Com 180 PV ou mais, tem 7 VEL e 300 ATQ. De 100 a 179, tem 4 VEL e 190 ATQ. Abaixo de 100, tem 2 VEL e 70 ATQ.'],
- ['DD-X','Cardume','Fighter','fish','Ataca com os peixes, usando o dano e o multiplicador da carta original.'],
+ ['DD-X','Cardume','Fighter','fish','Lança quatro peixes de 70 de dano cada no mesmo alvo, com defesa separada.'],
  ['Cavaleiro','Impenetrável','Tank','armor','Sua armadura celestial bloqueia 70% do dano dos ataques.'],
  ['Sheriff · verde','Duelista','Assassin','duel','I Magnum: rola um d6; com 1, 2 ou 3 o alvo é eliminado na hora e com 4, 5 ou 6 o tiro passa raspando. Duelista: quem ataca o Sheriff rola um d6; com 1, 2 ou 3 o ataque acerta e com 4, 5 ou 6 o Sheriff saca primeiro e elimina o atacante.','Sheriff']
 ];
 const absent={
  'Zédia':{maxHp:650,baseAtk:null,hits:1,speed:5,attackName:'—'},
- 'Dashow Only':{maxHp:420,baseAtk:140,hits:1,speed:2,attackName:'Lazer Descharge'},
+ 'Dashow Only':{maxHp:720,baseAtk:150,hits:1,speed:2,breath:0,attackName:'Lazer Descharge'},
  'Petra':{maxHp:220,baseAtk:300,hits:1,speed:7,breath:2,attackName:'Lazer Descharge'}
 };
 const revised={
- 'Jonh':{cardBadge:2},
+ 'Jonh':{maxHp:580,baseAtk:120,speed:3,breath:4,cardBadge:4},
+ 'Nully':{maxHp:230,baseAtk:50,breath:2,cardRank:1,attackMark:'!'},
+ 'Endrik':{speed:6,breath:1},
+ 'Barn':{maxHp:240,baseAtk:160,speed:4,breath:0,cardBadge:3},
  'Dashow Only':{damageReduction:0.05},
  'Vaglar · azul':{cardBadge:5},
- 'DD-X':{cardBadge:3},
- 'Draktar':{huntDamage:240},
+ 'DD-X':{maxHp:530,baseAtk:75,breath:4,cardBadge:3,fishDamage:70,fishHits:4},
+ 'Draktar':{maxHp:220,speed:9,breath:1,huntDamage:240},
  'P.ULLYS':{areaDamage:60},
  'Fomor':{image:'assets/arena/fonior.webp',maxHp:170,baseAtk:200,speed:4,breath:0},
  'Cavaleiro':{maxHp:720,baseAtk:130,speed:2,breath:5,damageReduction:0.7,sheet:'cavaleiro'},
@@ -71,7 +75,7 @@ const revised={
  'Sarck':{image:'assets/arena/sarck.webp',maxHp:260,baseAtk:null,speed:null,breath:0,attackName:'Steel Jaw',sheet:'sarck'}
 };
 // Cartas virgens enviadas pelo autor (v0.66.0): a moldura já traz os ícones; o jogo escreve os valores.
-const faces={'Unicorn':'unicorn','Sam':'sam','Sarck':'sarck','Mike':'mike','Penxy':'penxy','Sheriff · roxo':'striker','Vaglar · preto':'vaglar-preto','Linx':'linix',
+const faces={'Nully':'nully','Jonh':'jonh','Barn':'barn','Unicorn':'unicorn','Sam':'sam','Sarck':'sarck','Mike':'mike','Penxy':'penxy','Sheriff · roxo':'striker','Vaglar · preto':'vaglar-preto','Linx':'linix',
  'Draktar':'draktar','Elish':'elish','Daztirry':'daztirry','Zuri':'zuri','Rawlin':'rayvilin','Fomor':'fonior','Dashow Only':'dashow-only','Z-Zus':'z-zus','P.ULLYS':'pullys',
  'Eletric':'eletric','Endrik':'endrik','Chama':'chama','Petra':'petra','DD-X':'dd-x','Cavaleiro':'cavaleiro','Sheriff · verde':'sheriff-verde'};
 // Segunda forma (v0.74.0): carta do WOHS enviada pelo autor. Não entra na seleção; só aparece pela troca do Dashow Only.

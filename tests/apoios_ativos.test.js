@@ -42,11 +42,11 @@ const names=(s,id)=>M.activeSupports(s,id).map(c=>c.id);
  assert.equal(escudo.icon,'assets/supports-v051/escudo-volatil-icon.png','o ícone da carta (o mesmo da referência, com o -80)');
  assert(fs.existsSync(path.join(root,escudo.icon)),'ícone existe');
  // Bandeide cura na hora: não fica armado, então não ganha identificação.
- s.lastSupportTurn=-Infinity;elish.hp=4000;
+ s.lastSupportTurnByTeam={};elish.hp=4000;
  assert(M.activateSupport(s,1,elish.id,clock++),'Bandeide');
  assert.equal(s.supports.blue[1].status,'spent');
  assert.deepEqual(names(s,elish.id),['escudo-volatil'],'apoio instantâneo não deixa ícone');
- s.lastSupportTurn=-Infinity;
+ s.lastSupportTurnByTeam={};
  assert(M.activateSupport(s,2,elish.id,clock++),'Na Moleira na Elish');
  assert.deepEqual(names(s,elish.id),['escudo-volatil','na-moleira'],'os dois apoios ativos aparecem');
  assert.equal(M.activeSupports(s,elish.id)[1].icon,'assets/supports-v051/na-moleira-icon.png');
@@ -111,6 +111,6 @@ assert(ui.includes('new ResizeObserver(')&&ui.includes('badgeResize?.observe(hos
 for(const rule of ['.support-badges{position:absolute','.support-badges[data-side=left] .support-badge{left:11%}','@keyframes sb-entra','@keyframes sb-sai','@keyframes sb-balanca','.combat-card.dead .support-badges{display:none}','body.reduced .sb-gem'])assert(css.includes(rule),rule);
 assert(/@media\(prefers-reduced-motion:reduce\)\{\.sb-gem/.test(css),'sem animação para quem reduz movimento');
 const arena=read('arena-batalha.html');
-for(const f of ['js/penxy/battle.js?v=0.99.6','js/penxy/interface.js?v=0.99.6','css/penxy-hud.css?v=0.99.4'])assert(arena.includes(f),f);
-assert(arena.includes('Arena 4×4 · v0.99.6'));
+for(const f of ['js/penxy/battle.js?v=0.99.13','js/penxy/interface.js?v=0.99.13','css/penxy-hud.css?v=0.99.4'])assert(arena.includes(f),f);
+assert(arena.includes('Arena 4×4 · v0.99.13'));
 console.log('ok apoios ativos: ícone 3D da carta armada no personagem (Na Moleira e Escudo), um por efeito, some ao gastar; azul à direita e vermelho à esquerda');

@@ -2,7 +2,7 @@
 // Cada lugar mostra a sua posição (1 a 8), a fala de abertura diz em que lugar você escolhe e a batalha recebe o que foi escolhido.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {executablePath,acelerarSelecao,concluirSelecao}=require('./lib/selecao');
+const {executablePath,acelerarSelecao,concluirSelecao,nomesDosBots}=require('./lib/selecao');
 const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
 const shots=process.env.SHOT||'';
 const url=extra=>arena+(arena.includes('?')?'&':'?')+'jogadores=1'+extra;
@@ -53,7 +53,8 @@ const chips=page=>page.evaluate(()=>Object.fromEntries([...document.querySelecto
    const {page,errors}=await open(browser,'',{pensar:4000,ordem:ordem(3)});
    const c=await chips(page);
    assert.equal(c['blue-2'],'8','o lugar do jogador mostra 8');
-   assert.match(await page.locator('#sel-say').textContent(),/Ordem sorteada: Bot1 bane primeiro; você escolhe em 8º\./);
+   const nomes=await nomesDosBots(page); // v0.99.12: apelidos sorteados do placar
+   assert(await page.locator('#sel-say').textContent().then(x=>x.includes('Ordem sorteada: '+nomes['red-0']+' bane primeiro; você escolhe em 8º.')));
    assert.equal(await page.locator('.sel-bubble.red p').textContent(),'Eu começo banindo!');
    assert.equal(await page.locator('.sel-bubble.blue p').textContent(),'Ordem sorteada: você escolhe em 8º. 30 s por vez.');
    await page.evaluate(()=>{window.GOGHOS_SELECAO_TESTE.pensar=40;});

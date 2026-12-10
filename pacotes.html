@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#1b0f33">
+ <title>Loja de Boosters · GOGHOS</title>
+ <link rel="stylesheet" href="css/loja.css?v=0.99.13">
+ <style>html,body{margin:0;height:100%;background:#1b0f33}</style>
+</head>
+<body>
+ <!-- v0.99.13: atalho direto para a Loja de Boosters (a mesma da tela de modos). Voltar leva à arena. -->
+ <script src="js/config.js"></script>
+ <script src="js/ui/presentation_fx.js"></script>
+ <script src="js/lab/supports.js?v=0.99.13"></script>
+ <script src="js/ui/pacotes-modelo.js?v=0.99.13"></script>
+ <script src="js/ui/loja.js?v=0.99.13"></script>
+ <script>
+  GOGHOS.PresentationFX.init();
+  GoghosLoja.abrir({aoFechar:()=>location.assign('arena-batalha.html')});
+ </script>
+</body>
+</html>

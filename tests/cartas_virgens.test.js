@@ -9,7 +9,9 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/cartas-virgens-
 // Classe impressa no losango inferior de cada carta virgem.
 const classes={Unicorn:'Suporte',Sam:'Fighter',Sarck:'Assassin',Mike:'Destroyer',Penxy:'Assassin',Striker:'Destroyer',Vaglar:'Mago',Linix:'Fighter',Draktar:'Assassin',
  Elish:'Suporte',Daztirry:'Fighter',Zuri:'Suporte',Rayvilin:'Fighter',Fonior:'Mago','Dashow Only':'Tank','Z-Zus':'Tank','P.ULLYS':'Destroyer',Eletric:'Mago',
- Endrik:'Destroyer',Chama:'Mago',Petra:'Destroyer','DD-X':'Fighter',Cavaleiro:'Tank',Sheriff:'Assassin'};
+ Endrik:'Destroyer',Chama:'Mago',Petra:'Destroyer','DD-X':'Fighter',Cavaleiro:'Tank',Sheriff:'Assassin',
+ // v0.99.12 (GPT): cartas virgens do Barn, da Nully e do Jonh.
+ Barn:'Suporte',Nully:'Assassin',Jonh:'Fighter'};
 for(const [name,role] of Object.entries(classes)){
  const c=M.deck.find(d=>d.name===name);
  assert(c,name);assert.equal(c.role,role,name+' segue o losango da carta');
@@ -62,11 +64,11 @@ for(const c of state.cards){
  assert.match(svg,new RegExp('class="printed-breath"[^>]*>'+(d.breath??'—')+'<'),d.name+' fôlego');
  if(c.baseAtk!==null)assert.match(svg,new RegExp('class="printed-attack">'+(c.hits>1?c.baseAtk:c.atk)+'<'),d.name+' ATQ');
 }
-assert.match(art.card(state.cards[0],true),/class="printed-breath"[^>]*>—</,'Dashow Only sem fôlego na versão atual');
+assert.match(art.card(state.cards[0],true),/class="printed-breath"[^>]*>0</,'Dashow Only com fôlego 0 (v0.99.12)');
 assert(!/Rank|printed-rank/.test(art.card(state.cards[1],true)),'Daztirry sem rank na versão atual: o espaço da carta fica em branco');
 // v0.72.0: Sheriff verde (I Magnum sem dano fixo: ATQ "—", 190 PV, 5 VEL, 3 de fôlego).
 {const s=M.create(false);assert(M.start(s,0,{blue:['Sheriff','Daztirry','Unicorn','Zuri'].map(idx),red:['DD-X','Petra','Chama','Mike'].map(idx)}));
  const svg=art.card(s.cards[0],true);
  for(const [cls,value] of [['printed-life',190],['printed-speed',5],['printed-breath',3],['printed-attack','—']])assert.match(svg,new RegExp('class="'+cls+'"[^>]*>'+value+'<'),'Sheriff '+cls);
  assert.match(svg,/\| Magnum/,'Nome do ataque impresso');}
-console.log('PASS cartas virgens: 24 faces, classes do losango, escudos impressos, molde da moldura e estrelas de habilidade.');
+console.log('PASS cartas virgens: 27 faces, classes do losango, escudos impressos, molde da moldura e estrelas de habilidade.');

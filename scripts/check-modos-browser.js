@@ -42,7 +42,7 @@ const centro=async loc=>{const b=await loc.boundingBox();return [b.x+b.width/2,b
    assert.equal(info.papel,'dialog');
    assert.equal(info.espias,0,'sem mascotes voando');
    assert.deepEqual(info.estado,{solo:['mike'],mesmo:['sam','nully'],separados:['demonio-roxo','demonio-vermelho']},'personagens da referência em cena');
-   assert.equal(info.imagens.length,2+3+5+23,'céu, fundos, personagens e os extras guardados nas vagas');
+   assert.equal(info.imagens.length,2+3+5+23+2,'céu, fundos, personagens, os extras guardados nas vagas e os atalhos Loja e Ranking (v0.99.13)');
    for(const i of info.imagens)assert(i.ok,'arte carregada: '+i.src);
    assert(Math.abs(info.caixa.width-1600)<2&&Math.abs(info.caixa.height-900)<2,'ocupa o palco inteiro');
    // O idle está rodando: personagens respiram, o céu e os fundos se movem, estrelas piscam.

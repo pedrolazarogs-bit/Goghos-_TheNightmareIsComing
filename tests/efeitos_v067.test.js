@@ -9,11 +9,11 @@ const sam=s.cards.find(c=>c.name==='Sam'),penxy=s.cards.find(c=>c.name==='Penxy'
 s.cursor=s.order.indexOf(sam.id);s.blockedTurn='';
 const move=M.resolveHits(s,()=>M.attack(s,sam.id,penxy.id,10,null,null,M.prepareCombo(sam,penxy)));
 assert(move.result?.dodged,'Penxy esquiva');
-assert.deepEqual(move.defenses.find(d=>d.kind==='dodge'),{kind:'dodge',source:sam.id,target:penxy.id,face:null,gap:6});
+assert.deepEqual(move.defenses.find(d=>d.kind==='dodge'),{kind:'dodge',source:sam.id,target:penxy.id,aimedAt:penxy.id,strikeIndex:0,face:null,gap:6});
 assert.equal(penxy.hp,penxy.maxHp);
 // Dashow Only usa o Lazer Descharge e mantém os valores da versão atual.
 const dashow=M.deck.find(c=>c.name==='Dashow Only');
-assert.deepEqual([dashow.attackName,dashow.baseAtk,dashow.role,dashow.damageReduction],['Lazer Descharge',140,'Tank',0.05]);
+assert.deepEqual([dashow.attackName,dashow.baseAtk,dashow.role,dashow.damageReduction],['Lazer Descharge',150,'Tank',0.05]);
 // Arquivos de efeito com os ganchos da arena (cancelar, pausar e moldura da carta).
 const html=fs.readFileSync(path.join(__dirname,'../arena-batalha.html'),'utf8');
 for(const [file,api] of [['daztirry-fx.js',['espetoDoMedo','adrenalinaOni','morteDoDaztirry']],['dashow-fx.js',['lazerDescharge','regeneracao','trocaDashow']],['assassino-esquiva.js',['esquiva']]]){

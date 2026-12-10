@@ -19,13 +19,18 @@ for(let choice=0;choice<model.roster.length;choice++){
 }
 console.log('PASS sorteio de aliados e adversários para todo o elenco, cartas únicas e equipes preservadas entre rodadas.');
 const s=M.create();assert(M.start(s,0,M.roster.indexOf('Penxy')));
-const p=M.current(s),target=s.cards.find(c=>c.id==='red-3'),other=s.cards.find(c=>c.id==='red-1');
+// v0.99.13: Draktar passou a VEL 9 e pode empatar com o Penxy; o teste começa no turno do Penxy.
+s.cursor=s.order.indexOf('blue-0');
+const p=M.current(s),target=s.cards.find(c=>c.id==='red-2') /* v0.99.13: red-3 agora é o Oni (Daztirry), que fica com 1 de vida */,other=s.cards.find(c=>c.id==='red-1');
 assert.equal(p.hp,230);assert.equal(p.atk,140);
 assert(!M.enterHaunt(s,p.id,target.id,'bot',1));
 assert(M.enterHaunt(s,p.id,target.id,'player',1));
-assert.equal(M.next(s),target);assert.equal(target.status[0].speedDelta,-1);
+// v0.99.12: a fila de velocidade continua durante a Assombração (o próximo não é mais forçado a ser o alvo).
+assert.notEqual(M.next(s),p);assert.equal(target.status[0].speedDelta,-1);
+s.cursor=s.order.indexOf(p.id);
 assert.equal(M.attack(s,p.id,other.id,2),null);
 assert(M.leaveHaunt(s,2));assert.equal(target.status.length,0);
+s.cursor=s.order.indexOf(p.id);
 assert(M.enterHaunt(s,p.id,target.id,'player',3));
 target.hp=100;
 assert(M.attack(s,p.id,target.id,4).defeated);
@@ -37,28 +42,38 @@ owner.hp=owner.maxHp=300;
 duel.cursor=duel.order.indexOf(owner.id);
 assert(M.enterHaunt(duel,owner.id,rival.id,'bot',1));
 assert.equal(M.attack(duel,owner.id,rival.id,2,'bot').damage,140);
-assert.equal(M.current(duel),rival);
-assert.equal(M.next(duel),owner);
-assert.equal(M.attack(duel,rival.id,owner.id,3,'bot').damage,140);
-assert.equal(M.current(duel),owner);
+// v0.99.12: a fila segue normalmente; quem está fora da outra dimensão não alcança os dois duelistas.
+const outsider=duel.cards.find(c=>c.team==='blue'&&c!==rival&&c.hp>0&&c.atk!==null);
+duel.cursor=duel.order.indexOf(outsider.id);
+assert.equal(M.attack(duel,outsider.id,owner.id,3,'bot'),null);
+duel.cursor=duel.order.indexOf(rival.id);
+{const random=Math.random;Math.random=()=>0.99; // o alvo assombrado fica 1 VEL mais lento: o Penxy dono esquivaria com d6=1.
+try{assert.equal(M.attack(duel,rival.id,owner.id,3,'bot').damage,140);}finally{Math.random=random;}}
 assert(M.leaveHaunt(duel,4));assert.equal(rival.status.length,0);
 console.log('PASS Penxy: atributos, controle, alvos, duelo, saída, eliminação e retorno à fila.');
 
 const cycle=M.create();cycle.rewardSeed=1000;
 const reactive=M.create();assert(M.start(reactive,0,M.roster.indexOf('Sarck')));assert(!reactive.order.includes(reactive.playerId));
-M.start(cycle,0,5);
+M.start(cycle,0,M.roster.indexOf('Fonior')); // v0.99.13: escalação sem Presença/Escrita Mortal, que eliminam só com passes.
 const speeds=cycle.order.map(id=>cycle.cards.find(c=>c.id===id).speed);
 assert.deepEqual(speeds,[...speeds].sort((a,b)=>b-a));
-const skipCycle=()=>{for(let i=0;i<8;i++)assert(M.pass(cycle,cycle.turnNumber));};
+// v0.99.12: a Assombração do Penxy (e as marcas) pedem o alvo ao jogador antes de ele poder passar.
+const answerPrompt=(state,now)=>{const prompt=M.targetPrompt(state);if(prompt)assert(M.chooseTarget(state,prompt.source.id,prompt.targets[0].id,now));};
+const skipCycle=()=>{for(let i=0;i<8;i++){answerPrompt(cycle,cycle.turnNumber);assert(M.pass(cycle,cycle.turnNumber));}};
 skipCycle();
 assert.equal(cycle.completedCycles,1);
 assert.equal(cycle.supports.blue.filter(Boolean).length,1);
+// v0.99.13: Draktar (VEL 9) pode empatar com o Penxy; avança até a vez do jogador no novo ciclo.
+while(M.current(cycle).id!==cycle.playerId){answerPrompt(cycle,cycle.turnNumber);assert(M.pass(cycle,cycle.turnNumber));}
+answerPrompt(cycle,cycle.turnNumber);
 const turn=cycle.turnNumber,owned=M.current(cycle);
 assert.equal(owned.id,cycle.playerId);
 const card=M.supportCards.find(c=>c.id===cycle.supports.blue[0].id);
 const foe=cycle.cards.find(c=>c.team==='red');
 if(card.effect==='heal')owned.hp-=70;
 if(card.effect==='execute')foe.hp=39;
+// Apoios novos da v0.99.12 que pedem um aliado ferido.
+if(card.effect==='last-chance'||card.effect==='copy-life')owned.hp=90;
 const recipient=M.supportTargets(cycle,0)[0];
 assert(M.activateSupport(cycle,0,recipient.id,20));
 assert.equal(cycle.turnNumber,turn);
@@ -66,12 +81,19 @@ assert.equal(M.current(cycle),owned);
 assert(!M.activateSupport(cycle,0,recipient.id,21));
 const enemy=cycle.cards.find(c=>c.team==='red'&&c.hp);
 assert(M.attack(cycle,owned.id,enemy.id,22));
-const full=M.create();M.start(full,0,5);
-for(let i=0;i<32;i++)assert(M.pass(full,i));
-assert.equal(full.supportRewards.length,4);
-assert.equal(full.supports.blue.length,3);
-const pending=M.pendingSupportReward(full);
-assert(pending);assert(!M.pass(full,33));
-assert(M.claimSupportReward(full,pending.uid,34,1));
-assert.equal(full.supports.blue[1].id,pending.id);
+// Mão cheia: no 4º reset a carta sorteada não entra e continua no monte. Desde a v0.99.12 os bots
+// também compram, então cada reset entrega uma carta para cada equipe (Fonior..Endrik não eliminam ninguém só passando).
+const full=M.create();M.start(full,0,M.roster.indexOf('Fonior'));
+for(let i=0;i<32;i++){answerPrompt(full,i);assert(M.pass(full,i));}
+assert.equal(full.completedCycles,4);
+for(const team of ['blue','red']){
+ const draws=full.draws.filter(d=>d.team===team),supportDraws=draws.filter(d=>d.type==='apoio');
+ assert.equal(draws.length,4,'cada equipe compra uma carta por reset');
+ // Um Fragmento Primordial raro pode sair no lugar de um apoio.
+ assert.equal(full.supports[team].filter(Boolean).length,Math.min(3,supportDraws.length));
+ assert.equal(supportDraws.filter(d=>!d.placed).length,Math.max(0,supportDraws.length-3));
+}
+assert.equal(M.pendingSupportReward(full),null);
+if(full.draws.filter(d=>d.team==='blue'&&d.type==='apoio').length>3)assert(full.events.some(e=>/mão de apoios cheia \(3\/3\); a carta não entra e continua no monte/.test(e.text)));
+assert(M.pass(full,33));
 console.log('PASS arena: hierarquia, limite de tempo, apoio por ciclo, mão cheia e ataque após apoio.');

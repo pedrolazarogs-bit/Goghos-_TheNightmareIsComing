@@ -29,7 +29,7 @@ for(const [face,attackerDies] of [[1,false],[3,false],[4,true],[6,true]]){
  turnOf(s,petra);
  const before=sh.hp,r=M.attack(s,petra.id,sh.id,10,null,null,null,null,0,null,{face});
  assert.equal(petra.hp===0,attackerDies,'Duelista '+face);
- if(attackerDies){assert.deepEqual(r.duel,{dado:face,eliminou:true});assert.equal(sh.hp,before,'O ataque não acontece');}
+ if(attackerDies){assert.deepEqual(r.duel,{dado:face,eliminou:true,damage:0});assert.equal(sh.hp,before,'O ataque não acontece');}   // v0.99.12: o duelo traz o dano (0 quando elimina)
  else assert(sh.hp<before,'Com 1–3 o ataque acerta');
 }
 // O Duelista substitui a esquiva: Sheriff mais rápido que o atacante não esquiva.

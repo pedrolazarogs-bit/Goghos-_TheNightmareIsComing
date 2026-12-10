@@ -11,7 +11,9 @@ const nameOf=(s,d)=>s.cards.find(c=>c.id===d.target)?.name;
  const d=IA.decide(M,s,{now:10});assert.equal(d.kind,'attack');assert.equal(nameOf(s,d),'Unicorn');assert.match(d.reason,/pode eliminar Unicorn/);}
 // Foco: elimina a ameaça que está ao alcance em vez de bater no tanque cheio.
 {const s=battle(['Endrik','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn']);by(s,'Petra').hp=150;turnOf(s,by(s,'Endrik'));
- const d=IA.decide(M,s,{now:10});assert.equal(nameOf(s,d),'Petra');}
+ // v0.99.13: com o Unicorn 390/50 da v0.99.12 a busca pode preferir ferir o Suporte; o essencial é não bater no tanque cheio.
+ const d=IA.decide(M,s,{now:10}),rank=n=>d.ranking.findIndex(r=>r.kind==='attack'&&nameOf(s,r)===n);
+ assert(['Petra','Unicorn'].includes(nameOf(s,d)));assert(rank('Petra')>=0&&rank('Petra')<rank('Cavaleiro'));}
 // Cura Vitalícia quando os aliados estão quase caindo.
 {const s=battle(['Zuri','Sam','Elish','Endrik'],['Petra','Cavaleiro','DD-X','Unicorn']);for(const n of ['Sam','Elish','Endrik'])by(s,n).hp=Math.round(by(s,n).maxHp*0.2);turnOf(s,by(s,'Zuri'));
  const d=IA.decide(M,s,{now:10});assert.equal(d.kind,'skill');assert.equal(d.choice.action,'zuriHeal');}
@@ -42,4 +44,13 @@ const nameOf=(s,d)=>s.cards.find(c=>c.id===d.target)?.name;
   const a=M.current(s);if(!a||M.automaticTurn(s)||s.blockedTurn){M.pass(s,now);continue;}
   const d=IA.decide(M,s,{now,samples:8,depth:6});if(!IA.apply(M,s,a.id,d,now,'bot').result)M.pass(s,now);}
  assert.equal(s.phase,'finished','Série completa');assert(s.score.blue===3||s.score.red===3);}
-console.log('PASS IA: golpe final, foco na ameaça, Cura Vitalícia, sem curar inimigo, respeita o Duelista, mana na medida, sem efeitos colaterais, série completa.');
+// v0.99.13: apoios dos bots. A mão da equipe de quem joga é dele: o bot aliado não gasta essas cartas; o bot da equipe
+// sem pessoa usa a dele (aqui, Bandeide num aliado ferido).
+{const s=M.create();assert(M.start(s,0,idx('Sam')));s.markRequests=[];s.hauntPicker=null;
+ const slot=id=>({id,instanceId:'t-'+id,status:'ready',targetId:null});
+ for(const team of ['blue','red']){s.supports[team]=[slot('bandeide'),null,null];for(const c of s.cards.filter(c=>c.team===team))c.hp=Math.max(1,c.maxHp-120);}
+ const ally=s.cards.find(c=>c.team==='blue'&&c.controller==='bot'&&c.hp>0),foe=s.cards.find(c=>c.team==='red'&&c.hp>0);
+ turnOf(s,ally);assert.equal(IA.chooseSupport(M,s),null,'o bot aliado não usa a mão de quem joga');
+ turnOf(s,foe);const pick=IA.chooseSupport(M,s);assert(pick&&pick.card.id==='bandeide','o bot rival usa a própria mão');
+ assert.equal(s.cards.find(c=>c.id===pick.target).team,'red');}
+console.log('PASS IA: golpe final, foco na ameaça, Cura Vitalícia, sem curar inimigo, respeita o Duelista, mana na medida, sem efeitos colaterais, série completa, apoios só na mão do próprio bot.');

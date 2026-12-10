@@ -23,9 +23,11 @@ const SKILL_BONUS={duel:150,katana:70,sharpen:0,heal:30,zuri:70,celestial:60,sto
 function profileOf(M,c){return (M.profile?M.profile(c):M.deck[c.art])||{};}
 function threat(M,s,c){
  let p=M.attackPower(s,c)??0;
- const foes=s.cards.filter(t=>t.hp>0&&t.team!==c.team);
- if(c.skill==='electric')p*=Math.max(1,foes.length*0.8);
- if(c.skill==='sharpen')p=0.35*(foes.reduce((a,t)=>a+t.maxHp,0)/Math.max(1,foes.length));
+ if(c.skill==='electric'||c.skill==='sharpen'){
+  const foes=s.cards.filter(t=>t.hp>0&&t.team!==c.team);
+  if(c.skill==='electric')p*=Math.max(1,foes.length*0.8);
+  else p=0.35*(foes.reduce((a,t)=>a+t.maxHp,0)/Math.max(1,foes.length));
+ }
  if(c.skill==='duel')p=0;   // o I Magnum não tem dano fixo: o valor está na chance de eliminar
  return p+(SKILL_BONUS[c.skill]||0);
 }
@@ -66,7 +68,11 @@ function candidates(M,s,actor,controller){
   for(const mana of manas)list.push({kind:'attack',target:t.id,mana});
  }
  for(const choice of M.options(s,actor,controller))list.push({kind:'skill',choice});
- list.push({kind:'pass'});
+ const living=s.cards.filter(c=>c.hp),rival=living.find(c=>c.team!==actor.team);
+ const pendingDamage=living.some(c=>c.lease||c.status.some(e=>['burn','guitar','hypnosis'].includes(e.type)));
+ // Com duas cartas em campo, evitar que ambos esperem indefinidamente pelo primeiro ataque.
+ const stalledDuel=living.length===2&&rival&&!pendingDamage&&(rival.speed===null||s.waitTurns>=2);
+ if(!stalledDuel||!list.some(choice=>choice.kind==='attack'))list.push({kind:'pass'});
  return list;
 }
 function apply(M,s,actorId,c,now,controller){
@@ -139,7 +145,8 @@ function classic(M,s,options={}){
  const actor=M.current(s),controller=options.controller||'bot';
  if(!actor||s.phase!=='active')return {kind:'pass'};
  if(M.automaticTurn(s))return {kind:'pass',auto:true};
- const targets=s.cards.filter(c=>c.hp>0&&c.team!==actor.team&&M.attackTarget(s,actor.id,c.id,controller)).sort((a,b)=>a.hp-b.hp||a.slot-b.slot);
+ const targets=s.cards.filter(c=>c.hp>0&&c.team!==actor.team&&M.attackTarget(s,actor.id,c.id,controller))
+  .sort((a,b)=>Number(b.skill==='immortal')-Number(a.skill==='immortal')||a.hp-b.hp||a.slot-b.slot);
  const choices=M.options(s,actor,controller),byId=id=>s.cards.find(t=>t.id===id);
  const preferAttack=targets.length&&actor.lastAiAction==='skill';
  const choice=choices.find(o=>o.action==='rescue'&&byId(o.target).team===actor.team)
@@ -160,6 +167,43 @@ function classic(M,s,options={}){
  return {kind:'attack',target:(prey||targets[0]).id,mana:actor.mana??0};
 }
 
-const api=Object.freeze({decide,classic,evaluate,worth,candidates,apply,withRandom,WEIGHTS});
+// A support is optional and never replaces the bot's normal move.
+function chooseSupport(M,s){
+ const actor=M.current(s);
+ if(actor?.controller!=='bot'||s.blockedTurn)return null;
+ // v0.99.13: a mão de apoios de uma equipe com pessoa jogando é dela — os bots aliados não gastam essas cartas.
+ if((M.humanTeams?.(s)||[]).includes(actor.team))return null;
+ const rivals=s.cards.filter(c=>c.hp&&c.team!==actor.team&&M.sameWorld(s,actor,c));
+ if(!rivals.length)return null;
+ const canAttack=rivals.some(c=>M.attackTarget(s,actor.id,c.id,'bot'))||actor.skill==='immune';
+ const allies=s.cards.filter(c=>c.hp&&c.team===actor.team&&M.sameWorld(s,actor,c));
+ const maxHp=Math.max(...allies.map(c=>c.hp));
+ const chanceToRoll=['katana','combo','duel','stone','shark','immune','kick'].includes(actor.skill)||
+  ['Assassin','Fighter','Destroyer'].includes(actor.role);
+ let best=null;
+ s.supports[actor.team].forEach((slot,index)=>{
+  if(slot?.status!=='ready'||slot.starting)return;
+  const card=M.supportCards.find(c=>c.id===slot.id);
+  for(const target of M.supportTargets(s,index,actor)){
+   if(M.supportReason(s,index,target.id,actor))continue;
+   let score=0;
+   switch(card.effect){
+   case 'execute': if(target.role!=='Tank'&&!target.lease&&!['immune','immortal','oni','switch','rearguard'].includes(target.skill))score=150;break;
+   case 'recruit': score=140;break;
+   case 'copy-life': if(maxHp-target.hp>=70)score=Math.min(120,maxHp-target.hp);break;
+   case 'heal': if(target.maxHp-target.hp>=35)score=Math.min(70,target.maxHp-target.hp)+(target.hp<100?12:0);break;
+   case 'guard': score=actor.hp<=120?78:42;break;
+   case 'boost': if(canAttack&&!['duel','katana'].includes(actor.skill))score=50;break;
+   case 'lucky': if(chanceToRoll)score=49;break;
+   case 'brisa': if(allies.length>=2)score=33+Math.min(20,target.maxHp-target.hp);break;
+   case 'last-chance': score=target===actor&&canAttack?65:35;break;
+   }
+   if(score>0&&(!best||score>best.score))best={index,target:target.id,card,score};
+  }
+ });
+ return best;
+}
+
+const api=Object.freeze({decide,classic,chooseSupport,evaluate,worth,candidates,apply,withRandom,WEIGHTS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosIA=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

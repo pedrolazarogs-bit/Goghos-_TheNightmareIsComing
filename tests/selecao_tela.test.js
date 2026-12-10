@@ -49,11 +49,21 @@ assert(!css.includes('repeating-linear-gradient(120deg'),'o VS desenhado em CSS 
 // v0.97.0: apoio inicial. A gema começa vazia e recebe o apoio escolhido; quem joga escolhe entre os apoios que já
 // funcionam na batalha (com carta), com a sugestão do Líder; os bots levam Na Moleira ou Escudo Volátil.
 const supports=require('../js/lab/supports.js'),battle=require('../js/penxy/battle.js');
-const ctx={GoghosSelecao:S,GoghosSupports:supports};ctx.globalThis=ctx;
+// v0.99.12: só os apoios desbloqueados na coleção (Boosters) entram na escolha; aqui o perfil já tem o Papakill.
+const store={'goghos.sanctuary.v1':JSON.stringify({ownedSupports:['papakill']})};
+const localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
+const ctx={GoghosSelecao:S,GoghosSupports:supports,localStorage};ctx.globalThis=ctx;
+vm.runInNewContext(read('js/ui/placar.js'),ctx);vm.runInNewContext(read('js/ui/pacotes-modelo.js'),ctx);
+assert(ctx.GoghosPacotes&&ctx.GoghosPlacar,'coleção e placar carregados');
 vm.runInNewContext(tela,ctx);
 const T=ctx.GoghosSelecaoTela;
 {
  assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','na-moleira','escudo-volatil','papakill'],'as quatro cartas que funcionam');
+ // Sem o Papakill na coleção, o Assassin recebe a sugestão seguinte que já está desbloqueada.
+ store['goghos.sanctuary.v1']='{}';
+ assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','na-moleira','escudo-volatil'],'três apoios iniciais');
+ assert.equal(T.suggestedSupport({name:'Penxy',role:'Assassin',baseAtk:140}),'na-moleira');
+ store['goghos.sanctuary.v1']=JSON.stringify({ownedSupports:['papakill']});
  for(const c of T.supportCatalog())assert(fs.existsSync(path.join(__dirname,'..',c.card))&&fs.existsSync(path.join(__dirname,'..',c.icon)),c.id);
  const sug=(name,role,baseAtk=100)=>T.suggestedSupport({name,role,baseAtk}),bot=(name,role,baseAtk=100)=>T.botSupport({name,role,baseAtk});
  assert.equal(sug('Sheriff','Assassin'),'escudo-volatil');assert.equal(sug('Nully','Assassin'),'na-moleira');
@@ -71,7 +81,7 @@ const T=ctx.GoghosSelecaoTela;
  // A gema vazia na vaga, o passo do apoio depois de travar o personagem e o envio para a batalha.
  assert(tela.includes('const GEM=\'<span class="sel-gema vazia" data-apoio=""><img alt="" draggable="false" hidden><b aria-hidden="true">?</b></span>\';'));
  assert(tela.includes("if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index]);"));
- assert(tela.includes("if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index]);"),'tempo esgotado: o sugerido (v0.99.2: menos no desafio, sem apoio inicial)');
+ assert(tela.includes("if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index],startingCards);"),'tempo esgotado: o sugerido (v0.99.2: menos no desafio, sem apoio inicial)');
  assert(tela.includes('if(opensSupport)openSupport(t.seat,index);else startStep();'));
  assert(tela.includes("if(apoioStep){if(now>=deadline)chooseSupport(apoioStep.selected||apoioStep.hint,'tempo');"),'o tempo do apoio leva o marcado ou o sugerido');
  assert(tela.includes('const supportMs=()=>testing().apoio??Math.round(turnMs()/2);'),'15 s para escolher o apoio');
@@ -108,14 +118,14 @@ const T=ctx.GoghosSelecaoTela;
  assert.deepEqual(Object.entries(inteiras).filter(([,a])=>a[3]).map(([n,a])=>n+':'+a[3]),['Linix:espia'],'só o Linix espia da borda');
  assert(tela.includes('popCutout(box,index);')&&tela.includes("img.className='sel-salto'")&&tela.includes('if(!src||calm())return;'));
  assert(css.includes('@keyframes sel-salto{')&&css.includes('.sel-fx .sel-salto[data-team=red]{--luz:#ff4d63}'));
- const trophies=Function('root',tela.match(/function savedTrophies\(\)\{[\s\S]*?\n\}/)[0]+';return savedTrophies;');
- const store=v=>({localStorage:{getItem:()=>v===undefined?null:JSON.stringify(v)}});
- assert.equal(trophies(store())(),null,'sem perfil, sem troféus');
- assert.equal(trophies(store({coins:180,matches:0}))(),null,'perfil sem partidas');
- assert.equal(trophies(store({coins:420,matches:6,trophies:137}))(),137);
- assert.equal(trophies(store({matches:2,trophies:0}))(),0);
- assert.equal(trophies({localStorage:{getItem:()=>{throw new Error('bloqueado');}}})(),null,'armazenamento bloqueado');
- assert(tela.includes("if(seat.controller==='player'&&seat.human===1&&trophies!==null)nameTag.dataset.trofeus=trophies;"));
+ // v0.99.12: as plaquinhas mostram os troféus do placar — do jogador 1 e de cada bot (apelidos sorteados).
+ const standings=ctx.GoghosPlacar.standings();
+ assert(standings.some(r=>r.id==='player'&&r.human&&Number.isFinite(r.trophies)),'jogador no placar');
+ assert(standings.filter(r=>!r.human).length>=8&&standings.every(r=>Number.isFinite(r.trophies)),'bots com troféus');
+ assert(tela.includes("const trophies=new Map(root.GoghosPlacar.standings().map(profile=>[profile.id,profile.trophies]));"));
+ assert(tela.includes("const balance=trophies.get(seat.human===1?'player':seat.botId);"));
+ assert(tela.includes("if(balance!==undefined||seat.human===2)nameTag.dataset.trofeus=balance===undefined?'—':String(balance);"));
+ assert(!tela.includes('function savedTrophies'),'a leitura antiga do perfil deu lugar ao placar');
  assert(css.includes('.sel-seat-name[data-trofeus]:after{content:attr(data-trofeus)')&&css.includes("url('../assets/estatisticas-v090/trofeu.webp')"));
  assert(css.includes("url('../assets/arena/fragmento.webp')"),'Fragmento Primordial na faixa dos deuses');
  assert(css.includes("url('../assets/menu-v036/star.webp')")&&tela.includes("const holo=forma==='estrela'&&i%3===0;"),'estrela holográfica do menu nas faíscas');
@@ -235,7 +245,7 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=0.99.4','js/selecao/modelo.js?v=0.99.4','js/selecao/tela.js?v=0.99.4','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v0.99.6'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=0.99.13','js/selecao/modelo.js?v=0.99.13','js/selecao/tela.js?v=0.99.13','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v0.99.13'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');

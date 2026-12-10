@@ -21,5 +21,6 @@ const turnOf=(s,c)=>{s.cursor=s.order.indexOf(c.id);s.blockedTurn='';};
 // Execução também conta como queda (I Magnum do Sheriff).
 {const s=M.create(false);assert(M.start(s,0,{blue:['Sheriff','Sam','Elish','Zuri'].map(idx),red:['Dashow Only','Petra','Cavaleiro','DD-X'].map(idx)}));for(const c of s.cards)c.status=[];
  const sh=s.cards.find(c=>c.name==='Sheriff'),d=s.cards.find(c=>c.skill==='switch');turnOf(s,sh);
- const r=M.attack(s,sh.id,d.id,10,null,null,null,null,0,{face:1});assert.equal(d.name,'WOHS');assert(d.hp>0);assert.equal(r.defeated,false);}
+ // Tank: a execução vira 30% da vida máxima (216 dos 720 PV de v0.99.12); com 100 PV, ela derruba o Dashow.
+ d.hp=100;const r=M.attack(s,sh.id,d.id,10,null,null,null,null,0,{face:1});assert.equal(d.name,'WOHS');assert(d.hp>0);assert.equal(r.defeated,false);}
 console.log('PASS Dashow Only: a forma que cai é substituída pela outra (com a vida da reserva), que perde a troca; a segunda queda elimina.');

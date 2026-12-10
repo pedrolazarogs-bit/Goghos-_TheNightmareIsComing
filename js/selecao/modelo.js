@@ -2,6 +2,7 @@
 // O modelo não toca no DOM. A tela fica em js/selecao/tela.js.
 (function(root){
 'use strict';
+const placar=typeof module!=='undefined'&&module.exports?require('../ui/placar'):root.GoghosPlacar;
 // v0.95.0: 30 s por vez, como o relógio da referência nova (antes 15 s).
 const TURN_MS=30000;
 const TEAM_SIZE=4;
@@ -57,10 +58,12 @@ const GOD_SEAT=Object.freeze({id:'deus',team:'',slot:-1,name:'Fragmentos Primord
 // Modo de 2 jogadores (v0.81.0): o Jogador 1 fica no lugar de sempre (blue-2); o Jogador 2 entra na mesma equipe
 // (blue-1) ou na adversária (red-2). Os outros lugares continuam com bots.
 const MODES=Object.freeze({solo:null,mesmo:'blue-1',separados:'red-2'});
+// v0.99.13: o nome de quem joga vem do apelido salvo no Ranking na hora de montar os lugares (sem apelido, "Jogador",
+// ou "Jogador 1" e "Jogador 2" com duas pessoas).
 function seatsFor(mode='solo'){
  const second=MODES[mode]??null;
- return Object.freeze(SEATS.map(seat=>seat.controller==='player'?Object.freeze({...seat,name:second?'Jogador 1':'Jogador',human:1}):
-  seat.id===second?Object.freeze({...seat,name:'Jogador 2',controller:'player',human:2}):seat));
+ return Object.freeze(SEATS.map(seat=>seat.controller==='player'?Object.freeze({...seat,name:placar.playerName(1,!!second),human:1}):
+  seat.id===second?Object.freeze({...seat,name:placar.playerName(2,true),controller:'player',human:2}):seat));
 }
 // v0.99.2 · Desafio Zeneerian (modo temporário): sem banimentos e sem bots. Quem joga escolhe os 5 personagens da equipe
 // azul (blue-0 a blue-4, nessa ordem) e enfrenta Zeneerian sozinho (red-0). Zédia continua fora da seleção.
@@ -72,7 +75,7 @@ function challengeSeats(key){
  const c=CHALLENGES[key];
  return Object.freeze([
   Object.freeze({id:'red-0',team:'red',slot:0,name:c.boss,leader:true,controller:'chefe',boss:true}),
-  ...Array.from({length:c.size},(_,i)=>Object.freeze({id:'blue-'+i,team:'blue',slot:i,name:'Jogador',leader:i===0,controller:'player',human:1}))
+  ...Array.from({length:c.size},(_,i)=>Object.freeze({id:'blue-'+i,team:'blue',slot:i,name:placar.playerName(),leader:i===0,controller:'player',human:1}))
  ]);
 }
 const challengeOrder=key=>Object.freeze(Array.from({length:CHALLENGES[key].size},(_,i)=>Object.freeze({type:'pick',seat:'blue-'+i})));
@@ -98,8 +101,13 @@ function create(deck,options={}){
  const mode=MODES[options.mode]!==undefined?options.mode:'solo';
  // Modo temporário (v0.84.0): banimentos:false começa direto nas escolhas.
  const semBanimentos=options.banimentos===false;
+ const seats=seatsFor(mode),botProfiles=placar.draw(seats.filter(s=>s.controller==='bot').map(s=>s.id),options.random||Math.random);
+ const namedSeats=Object.freeze(seats.map(seat=>{
+  const bot=placar.profile(botProfiles[seat.id]);
+  return bot?Object.freeze({...seat,name:bot.name,botId:bot.id}):seat;
+ }));
  const bans=semBanimentos?AUTO_BANS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0).map(index=>({seat:AUTO_SEAT.id,index})):[];
- return {phase:'draft',step:semBanimentos?order.findIndex(o=>o.type==='pick'):0,order,mode,semBanimentos,seats:seatsFor(mode),names:deck.map(c=>c.name),power:deck.map(power),bans,picks:{},history:[],
+ return {phase:'draft',step:semBanimentos?order.findIndex(o=>o.type==='pick'):0,order,mode,semBanimentos,seats:namedSeats,botProfiles,names:deck.map(c=>c.name),power:deck.map(power),bans,picks:{},history:[],
   gods:GODS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0)};
 }
 function current(s){
@@ -153,7 +161,7 @@ function lineups(s){
  }
  const team=name=>SEATS.filter(seat=>seat.team===name).sort((a,b)=>a.slot-b.slot).map(seat=>s.picks[seat.id]);
  const second=seatsOf(s).find(seat=>seat.human===2);
- return {blue:team('blue'),red:team('red'),player:SEATS.find(seat=>seat.controller==='player').id,...(second?{player2:second.id}:{})};
+ return {blue:team('blue'),red:team('red'),botProfiles:{...s.botProfiles},player:SEATS.find(seat=>seat.controller==='player').id,...(second?{player2:second.id}:{})};
 }
 const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,CHALLENGES,isMode,challengeOf,AUTO_BANS,GODS,seatsFor,seatIn,seatById,power,drawOrder,validOrder,orderOf,position,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
  playerSeat:()=>SEATS.find(seat=>seat.controller==='player')});

@@ -92,13 +92,14 @@
 
   function executar(origem, alvo, op, combo) {
     op = Object.assign({ som: true, volume: 0.8, dano: 50 }, op);
-    let dados = [], hits = 1;
+    let dados = [], hits = 1, repetiu = false;
     if (combo) {   // normaliza: corta no primeiro repetido; se não houver, força um repetido (máx. 6 acertos)
       dados = (op.dados && op.dados.length ? op.dados : rolar().dados).slice();
       const vistos = new Set(); let k = -1;
       for (let i = 0; i < dados.length; i++) { if (vistos.has(dados[i])) { k = i; break; } vistos.add(dados[i]); }
-      if (k < 0) { k = dados.length; dados.push(dados[0]); }
-      dados.length = k + 1; hits = k;
+      if (k < 0 && !op.interrompido) { k = dados.length; dados.push(dados[0]); }
+      repetiu = k >= 0;
+      hits = repetiu ? k : dados.length;dados.length = hits + (repetiu ? 1 : 0);
     }
     const TV = 70, TF = 110, T0 = 170, ts = [];
     let tt = T0, tFin = T0;
@@ -128,10 +129,11 @@
       const ev = [];
       if (combo) {
         for (let i = 0; i < hits; i++) ev.push({ t: ts[i], k: 'lanca', i: i }, { t: ts[i] + TV, k: 'acerto', i: i });
-        ev.push({ t: ts[hits], k: 'repete' });
+        if(repetiu)ev.push({ t: ts[hits], k: 'repete' });
       }
       if (BRU) ev.push({ t: tCh, k: 'carrega' });
-    ev.push({ t: tFin, k: 'lancaFinal' }, { t: tImp, k: 'fim' });
+      if(!op.golpes)ev.push({t:tFin,k:'lancaFinal'},{t:tImp,k:'fim'});
+      else ev.push({t:tImp,k:'fechaSerie'});
       ev.sort((a, b) => a.t - b.t);
 
       let t = 0, ult = performance.now(), pi = 0, luvas = [], bursts = [], aneis = [], pops = [], estado = [0, 0, 0, 0, 0, 0], dmg = null;
@@ -145,7 +147,7 @@
         }
       };
       const lado = i => (i % 2 ? 1 : -1);
-      if (op.som && audio(op.volume)) somSam(combo, dados, hits, ts, tFin, tImp, F, tCh);
+      if (op.som && audio(op.volume)) somSam(combo, dados, hits, ts, tFin, tImp, F, tCh, repetiu, op.golpes);
 
       function lancar(i, big, ex) {
         const s = ease(Math.min(1, t / 170)), l = big ? 0 : lado(i + (ex || 0)), ox = lx * s, oy = ly * s;
@@ -159,17 +161,23 @@
           const f = 0.35 + 0.1 * e.i, l = luvas[luvas.length - 1], p = l ? l.P : T;
           estado[dados[e.i] - 1] = { c: 1, t0: t };
           pops.push({ t0: t, x: T.x + rnd(-0.15, 0.15) * rt.width, y: T.y - rt.height * 0.55, n: dados[e.i], novo: true });
+          const resultado=op.golpes?.[e.i];
+          if(resultado)tits.push({t0:t,life:430,txt:resultado,x:T.x+lado(e.i)*rt.width*.22,y:T.y+rt.height*.14,tam:30*esc,rot:0,fill:'#fff',stroke:'#54242c'});
+          if (op.onGolpe) { try { op.onGolpe(e.i, dados[e.i], true); } catch (x) { console.error(x); } }
+          if(op.golpes&&!resultado?.startsWith('−'))return;
           bursts.push({ x: p.x, y: p.y, R: (36 + 26 * f) * esc, rot: rnd(0, 6.3), t0: t, life: 260, palavra: PALAVRAS[Math.random() * PALAVRAS.length | 0], wrot: rnd(-0.2, 0.2), sl: rnd(-0.5, 0.5) + (e.i % 2 ? 0.6 : -0.6) });
           aneis.push({ x: p.x, y: p.y, r: 6 * esc, vr: 380 * esc * f, a: 0.8 });
           nh++; focos.push({ t0: t, x: p.x, y: p.y, life: 170, n: 40, al: 0.55 }); cam = Math.max(cam, 2 + 0.8 * e.i);
           jorra(p.x, p.y, 8 + 2 * e.i, 300 * esc * (1 + f), ['#fff6c9', '#ffd34a', '#ff7a3d'], 420, 600 * esc, 5 * esc);
           tremor = Math.max(tremor, 4 + 5 * f); kb = Math.max(kb, 8 * esc * (0.5 + f)); flash = Math.max(flash, 0.3 + 0.4 * f);
-          if (op.onGolpe) { try { op.onGolpe(e.i, dados[e.i], true); } catch (x) { console.error(x); } }
         } else if (e.k === 'repete') {   // número repetido: o combo vai acabar
           estado[dados[hits] - 1] = { c: 2, t0: t };
           pops.push({ t0: t, x: T.x, y: T.y - rt.height * 0.55, n: dados[hits], novo: false });
           tremor = Math.max(tremor, 7); armar = true;
           if (op.onGolpe) { try { op.onGolpe(hits, dados[hits], false); } catch (x) { console.error(x); } }
+        } else if(e.k==='fechaSerie'){
+          armar=false;
+          op.onImpacto?.({acertos:hits,dano:total});
         } else if (e.k === 'carrega') { tits.push({ t0: t, life: tFin - tCh, txt: 'MAX COMBO!', x: trayX, y: trayY + 54 * esc, tam: 40, rot: -0.06, fill: '#ffd34a', stroke: '#7a0f1f' }); flash = 0.8; tremor = 9; }
         else if (e.k === 'lancaFinal') { armar = false; lancar(0, true); jit = 8; }
         else if (e.k === 'fim') {   // golpe final: força proporcional aos acertos
@@ -301,19 +309,21 @@
     o.start(t); o.stop(t + dur);
   }
   function sino(t, base, vol) { [1, 2.756, 5.404].forEach(function (m, i) { tom(t, 'sine', base * m, base * m, 1.1 / (1 + i * 0.8), vol / (1 + i * 0.7)); }); }   // sino de ringue
-  function somSam(combo, dados, hits, ts, tFin, tImp, F, tCh) {
+  function somSam(combo, dados, hits, ts, tFin, tImp, F, tCh, repetiu, golpes) {
     const t = ac.currentTime + 0.01;
     if (combo) {
       for (let i = 0; i < hits; i++) {
         const a = t + ts[i] / 1000, f = 0.35 + 0.1 * i, ti = a + 0.07;
         sopro(a, 0.07, 800, 3200, 1.2, 0.35 * f + 0.1, 0.8);                    // soco cortando o ar
+        if(golpes&&!golpes[i]?.startsWith('−'))continue;
         sopro(ti, 0.08, 3500, 700, 0.9, 0.5 * f + 0.15, 0.08);                  // couro estalando
         tom(ti, 'sine', 170, 55, 0.14, 0.6 * f + 0.15);                         // peso do golpe
         const fd = 600 * Math.pow(2, i / 6); tom(ti, 'sine', fd, fd, 0.14, 0.22); tom(ti, 'sine', fd * 2, fd * 2, 0.1, 0.08);   // "ding" do acerto: sobe a cada golpe
       }
-      const tr = t + ts[hits] / 1000; tom(tr, 'sawtooth', 140, 110, 0.28, 0.35, [900, 300]); tom(tr, 'square', 90, 70, 0.2, 0.2);   // buzina: número repetido
+      if(repetiu){const tr=t+ts[hits]/1000;tom(tr,'sawtooth',140,110,0.28,0.35,[900,300]);tom(tr,'square',90,70,0.2,0.2);}
     }
     const tf = t + tFin / 1000, ti = t + tImp / 1000;
+    if(golpes){sino(ti,1700,0.25);return;}
     sopro(tf, combo ? 0.11 : 0.08, 500, 3500, 1, 0.5, 0.8);                      // golpe final no ar
     tom(ti, 'sine', 110, 28, 0.35 + 0.2 * F, 0.7 + 0.2 * F);                     // estrondo
     sopro(ti, 0.3, 3000, 200, 0.7, 0.5 + 0.2 * F, 0.05, 'lowpass');

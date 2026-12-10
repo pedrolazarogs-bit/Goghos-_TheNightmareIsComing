@@ -15,6 +15,7 @@
 (function(root){
 'use strict';
 const BASE='assets/estatisticas-v090/';
+const playerLabel=seat=>root.GoghosPlacar?.playerName(seat,true)||'Jogador '+seat;
 const CHAVE='goghos.sanctuary.v1';
 const TIERS=Object.freeze([
  {id:'SSS',min:92,nota:'LENDÁRIO'},{id:'SS',min:84,nota:'INCRÍVEL'},{id:'S',min:75,nota:'EXCELENTE'},{id:'A',min:63,nota:'ÓTIMO'},
@@ -57,7 +58,7 @@ function resumo(state,{ms=0,deck=[]}={}){
  const humanos=(state?.humans?.length?state.humans:[state?.playerId]).filter(Boolean);
  const soma=(time,k)=>Object.entries(stats).filter(([id])=>equipe(id)===time).reduce((s,[,v])=>s+(+v[k]||0),0);
  const rodadas=Math.max(1,inteiro(state?.round)||1);
- const jogadores=humanos.map((id,i)=>{
+ const summarize=(id,i)=>{
   const time=equipe(id),rival=time==='blue'?'red':'blue',st=stats[id]||{},slot=+String(id).split('-')[1];
   const carta=state.cards?.find(c=>c.id===id),perfil=deck[state.lineups?.[time]?.[slot]??carta?.art]||{};
   const venceu=state.winner===time,pontos=state.score?.[time]||0,contra=state.score?.[rival]||0;
@@ -66,8 +67,13 @@ function resumo(state,{ms=0,deck=[]}={}){
   const d=desempenho(entrada),t=tier(d);
   return {id,assento:i+1,time,nome:perfil.name||carta?.name||'—',imagem:perfil.image||null,venceu,abates:entrada.abates,dano:entrada.dano,
    cura:entrada.cura,desempenho:d,tier:t.id,aproveitamento:t.nota,recompensas:recompensas(venceu,d),placar:[pontos,contra],ms};
- });
- return {jogadores,ms,serie:[state?.startedAt,state?.lineups?.blue,state?.lineups?.red,state?.endedAt].join('|')};
+ };
+ const jogadores=humanos.map(summarize);
+ const botMatch=state?.phase==='finished'&&state.winner?state.leaderboardMatch:null;
+ const bots=botMatch?Object.entries(state.botProfiles||{}).filter(([id])=>!humanos.includes(id))
+  .map(([id,botId])=>({...summarize(id,0),botId})):[];
+
+ return {jogadores,bots,botMatch,ms,serie:botMatch||[state?.startedAt,state?.lineups?.blue,state?.lineups?.red,state?.endedAt].join('|')};
 }
 
 // Perfil salvo: soma as recompensas uma vez por série (o primeiro jogador é o dono do perfil neste aparelho).
@@ -149,7 +155,7 @@ function markup(dados,op){
  '<div class="est-palco" style="'+t+'">'+
   '<div class="est-painel est-entra" aria-hidden="true"></div>'+
   '<h1 class="est-titulo est-entra" id="est-titulo"></h1>'+
-  (varios?'<div class="est-quem est-entra" role="group" aria-label="Estatísticas de cada jogador">'+dados.jogadores.map((j,i)=>'<button type="button" class="est-quem-botao" data-jogador="'+i+'" aria-pressed="false">Jogador '+j.assento+'</button>').join('')+'</div>':'')+
+  (varios?'<div class="est-quem est-entra" role="group" aria-label="Estatísticas de cada jogador">'+dados.jogadores.map((j,i)=>'<button type="button" class="est-quem-botao" data-jogador="'+i+'" aria-pressed="false">'+esc(playerLabel(j.assento))+'</button>').join('')+'</div>':'')+
   '<div class="est-numeros"></div>'+
   '<ul class="est-premios" aria-label="Recompensas"></ul>'+
   '<div class="est-tier"><span class="est-tier-nome est-entra">TIER</span><span class="est-tier-lugar"></span></div>'+
@@ -160,7 +166,7 @@ function conteudo(tela,j,dados){
  const r=j.recompensas,palco=tela.querySelector('.est-palco'),arte=arteDe(j);
  tela.dataset.resultado=j.venceu?'vitoria':'derrota';tela.dataset.tier=j.tier.toLowerCase();tela.dataset.jogador=String(j.assento);
  tela.querySelector('.est-titulo').textContent=j.venceu?'VITÓRIA':'DERROTA';
- tela.querySelector('.est-titulo').setAttribute('aria-label',(j.venceu?'Vitória':'Derrota')+(dados.jogadores.length>1?' do Jogador '+j.assento+' com '+j.nome:' com '+j.nome));
+ tela.querySelector('.est-titulo').setAttribute('aria-label',(j.venceu?'Vitória':'Derrota')+(dados.jogadores.length>1?' de '+playerLabel(j.assento)+' com '+j.nome:' com '+j.nome));
  const linhas=[['Abates',j.abates,true],['Dano',j.dano,true],['Aproveitamento',j.aproveitamento],['Tempo total em batalha',relogio(j.ms)]];
  tela.querySelector('.est-numeros').innerHTML=linhas.map(([rot,v,conta],i)=>'<p class="est-linha est-entra" style="--i:'+i+'" data-linha="'+i+'"><span>'+esc(rot)+':</span> <b'+(conta?' data-contar="'+v+'"':'')+'>'+esc(conta?numero(v):v)+'</b></p>').join('');
  const sinal=v=>v<0?'-':'+';
@@ -201,7 +207,13 @@ function mostrar(dados,op={}){
  conteudo(tela,dados.jogadores[a.atual],dados);
  doc.body.appendChild(tela);
  // Perfil: soma as recompensas do primeiro jogador (dono do perfil neste aparelho).
- a.perfil=op.salvar===false?lerPerfil():guardar(dados.serie,dados.jogadores[0].recompensas);
+ a.perfil=lerPerfil();
+ if(op.salvar!==false){
+  const reward=()=>guardar(dados.serie,dados.jogadores[0].recompensas);
+  if(root.GoghosPacotes)root.GoghosPacotes.withProfileLock(reward)
+   .then(profile=>{a.perfil=profile;}).catch(error=>console.warn('Recompensa da arena',error));
+  else a.perfil=reward();
+ }
  tela.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!a.pronto&&!b?.matches('[data-acao]')){pular();return;}

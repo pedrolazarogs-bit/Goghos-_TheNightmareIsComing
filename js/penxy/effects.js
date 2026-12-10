@@ -755,6 +755,30 @@
     });
   }
 
+  /** Reação no contato do golpe, sem movimentar a carta atacante. */
+  function defense(target, source, kind, { label = true } = {}) {
+    const r = cardBounds(target), parry = kind === 'parry';
+    const color = parry ? '#78c8ff' : '#aa6eff';
+    if (parry) {
+      flash(target, color, 240);
+      const x = source && rectOf(source).cx > r.cx ? r.cx + r.w * .28 : r.cx - r.w * .28;
+      addItem(particleSystem(burst(x, r.cy, 18, {
+        min: 150, max: 500, lifeMin: .12, lifeMax: .32, sizeMin: 2, sizeMax: 7,
+        colors: ['#fff', color, '#ffd35a'], shapes: ['spark', 'shard']
+      }), { dur: .35 }));
+    } else if (!state.reduceMotion) {
+      const side = source && rectOf(source).cx > r.cx ? -1 : 1;
+      animate(target, [
+        { translate: side * 12 + 'px -8px', opacity: .55 },
+        { translate: side * 36 + 'px -16px', opacity: .35, offset: .22 },
+        { translate: '0px 0px', opacity: 1 }
+      ], { duration: 240, easing: 'ease-out' });
+    }
+    if (label) return floatText(r, parry ? 'PARRY!' : 'ESQUIVA!', {
+      glow: color, size: 32, rise: 30, dy: -r.h * .15, dur: 440
+    });
+  }
+
   // ---------------------------------------------------------------------------
   // LENTIDÃO — "-1 de velocidade" (aplicada pela Assombração)
   // Três argolas sombrias descem e prendem a carta; chevrons caem; carta pesa.
@@ -965,6 +989,7 @@
     return {
       dur: Infinity,
       closing: false,
+      visible: true,
       closeStart: 0,
       update(dt) {
         for (const m of motes) {
@@ -973,6 +998,7 @@
         }
       },
       draw(g) {
+        if(!this.visible&&!this.closing)return;
         const W = state.w, H = state.h, dpr = state.dpr;
         const closeK = this.closing ? clamp((this.t - this.closeStart) / 0.5, 0, 1) : 0;
         const alpha = easeInOut(clamp(this.t / 1.25, 0, 1)) * (1 - closeK);
@@ -1113,6 +1139,7 @@
       let closed = false;
       const handle = {
         active: true,
+        setVisible(value){mind.visible=value;},
         async exit(silent = false) {
           if (closed) return;
           closed = true; handle.active = false;
@@ -1149,6 +1176,7 @@
     /** Sai da mente atual (atalho para handle.exit()). */
     exit(silent) { return haunt.current ? haunt.current.exit(silent) : Promise.resolve(); },
 
+    setVisible(value){haunt.current?.setVisible(value);},
     get active() { return !!haunt.current; }
   };
 
@@ -1251,7 +1279,7 @@
     colors: C,
 
     // efeitos
-    attack, damage, slow, death, restore, passive, aura, haunt,
+    attack, damage, defense, slow, death, restore, passive, aura, haunt,
 
     // sons soltos (SFX.slash(), SFX.hit()…)
     sfx: SFX,

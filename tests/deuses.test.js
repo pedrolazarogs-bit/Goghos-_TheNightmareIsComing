@@ -81,13 +81,6 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
  try{res=M.resolveHits(s,()=>M.pass(s,clock++));}finally{Math.random=random;}
  assert.equal(res.presence.length,1);assert.deepEqual(res.presence[0].critical,{dado:1,bonus:15});
  for(const id of Object.keys(hp2))assert.equal(by(s,id).hp,hp2[id]-115,'115 no crítico em '+by(s,id).name);
- // 4) O deus continua na equipe na rodada seguinte, restaurado.
- for(const c of s.cards)if(c.team==='red')c.hp=1;
- by(s,'blue-4').hp=500;
- pass(s);
- assert.equal(s.phase,'round-end','o pulso seguinte encerra a rodada');assert.equal(s.roundWinner,'blue');
- M.continueRound(s,clock++);
- assert.equal(by(s,'blue-4').hp,999,'deus restaurado na rodada nova');
  // 5) Se o deus cair, os 3 fragmentos voltam ao monte e ele sai da equipe na rodada seguinte.
  // Um golpe fatal num Zeneerian atordoado (sem esquiva) derruba o deus.
  const foe=s.cards.find(c=>c.name==='Endrik');
@@ -95,12 +88,32 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
  assert.equal(by(s,'blue-4').hp,0,'Zeneerian caiu');
  assert.equal(s.god,null);assert.deepEqual([s.fragments.void,s.fragments.blue,s.fragments.red],[3,0,0]);
  assert(sx.godFalls.some(f=>f.id==='blue-4'));
- assert(s.events.some(e=>/os 3 Fragmentos Primordiais voltam ao monte/.test(e.text)));
+ assert(s.events.some(e=>/Os 3 Fragmentos Primordiais voltaram ao monte/.test(e.text)));
  assert.equal(M.monte(s).filter(c=>c.type==='fragmento').length,3,'de volta ao monte');
  for(const c of s.cards)if(c.team==='blue'&&c.id!=='blue-4')c.hp=1;
  for(const c of s.cards)if(c.team==='red')c.hp=0;
  s.phase='round-end';M.continueRound(s,clock++);
  assert(!s.cards.some(c=>c.id==='blue-4'),'sem deus na rodada seguinte');
+}
+
+// 4) v0.99.12: o deus fica em campo só até o fim da rodada e cada deus entra uma vez por série.
+{
+ const s=battle();
+ s.fragments={void:0,blue:3,red:0,last:null};s.godChoice={team:'blue'};
+ assert.equal(M.summonGod(s,'zeneerian',clock++).name,'Zeneerian');
+ for(const c of s.cards)if(c.team==='red')c.hp=1;
+ by(s,'blue-4').hp=500;
+ pass(s);
+ assert.equal(s.phase,'round-end','o pulso seguinte encerra a rodada');assert.equal(s.roundWinner,'blue');
+ M.continueRound(s,clock++);
+ assert(!s.cards.some(c=>c.id==='blue-4'),'o deus sai de campo ao fim da rodada');
+ assert.equal(s.god,null);
+ assert(s.events.some(e=>/Zeneerian saiu de campo ao fim da rodada\. Os 3 Fragmentos Primordiais voltaram ao monte\./.test(e.text)));
+ assert.equal(s.fragments.void,3,'os fragmentos voltam ao monte (ainda falta a Zédia)');
+ assert.deepEqual(M.remainingGods(s).map(g=>g.key),['zedia'],'Zeneerian já entrou nesta série');
+ s.fragments={void:0,blue:3,red:0,last:null};s.godChoice={team:'blue'};
+ assert.deepEqual(M.godOptions(s).map(g=>g.key),['zedia']);
+ assert(!M.summonGod(s,'zeneerian',clock++),'não volta na mesma série');
 }
 
 // 6) Zédia: aliados não são eliminados (VIVA!, ficam com 1 PV) e ela é imune a eliminação instantânea.
@@ -143,7 +156,7 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
 {
  const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
  const html=fs.readFileSync(path.join(root,'arena-batalha.html'),'utf8');
- for(const f of ['zeneerian-efeitos.js?v=0.88.0','zedia-efeitos.js?v=0.88.0','js/penxy/battle.js?v=0.99.6','interface.js?v=0.99.6','penxy-hud.css?v=0.99.4','arena-perspectiva.css?v=0.88.0'])assert(html.includes(f),f);
+ for(const f of ['zeneerian-efeitos.js?v=0.88.0','zedia-efeitos.js?v=0.88.0','js/penxy/battle.js?v=0.99.13','interface.js?v=0.99.13','penxy-hud.css?v=0.99.4','arena-perspectiva.css?v=0.99.13'])assert(html.includes(f),f);
  assert(html.indexOf('zedia-efeitos.js')<html.indexOf('interface.js'),'efeitos antes da interface');
  const css=fs.readFileSync(path.join(root,'css/arena-perspectiva.css'),'utf8');
  for(const t of ['blue','red'])assert(css.includes('.team.'+t+' .combat-card[data-depth="4"]'),'5ª posição da fila '+t);
