@@ -1,12 +1,14 @@
-/* GOGHOS · Loja de Boosters (v0.99.13). Palco de 1920 × 1080 escalado para a janela (--k), no estilo das telas de modos,
-   seleção e estatísticas: céu do menu, fonte German Beauty, placas inclinadas com contorno de tinta e brilhos.
-   À esquerda, a vitrine com os dois Boosters (Apoio e Brilhante); à direita, a coleção de apoios. Abrir um Booster
-   leva à camada de abertura: rasgar o lacre, a carta sobe de costas, gira e mostra a raridade. */
+/* GOGHOS · Loja (v1.0.0; Boosters de apoio desde a v0.99.13). Palco de 1920 × 1080 escalado para a janela (--k), no
+   estilo das telas de modos, seleção e estatísticas: céu do menu, fonte German Beauty, placas inclinadas com contorno de
+   tinta e brilhos. Quatro abas: Personagens (ficha + vitrine com filtros), Boosters de personagens (Basic, Premium e
+   Ultimate + trilha da coleção), Boosters de apoio (Apoio e Brilhante + coleção de apoios) e Cosméticos (títulos e
+   molduras). Abrir um Booster leva à camada de abertura: rasgar o lacre, a carta sobe de costas, gira e mostra a raridade. */
 @font-face{font-family:'German Beauty';src:url('../assets/menu-v036/german_beauty.ttf') format('truetype');font-display:swap}
 .loja{position:fixed;inset:0;z-index:9000;overflow:hidden;color:#fff;font-family:'German Beauty',Georgia,serif;-webkit-user-select:none;user-select:none;
- --k:1;--mola:cubic-bezier(.2,1.35,.4,1);--tinta:#120a1e;--ouro:#ffd84a;--comum:#5aa8ff;--raro:#41e087;--epico:#b45cff;--lendario:#ffd84a;
+ --k:1;--mola:cubic-bezier(.2,1.35,.4,1);--tinta:#120a1e;--ouro:#ffd84a;--comum:#5aa8ff;--raro:#41e087;--epico:#b45cff;--mitico:#ff4d6d;--lendario:#ffd84a;--secreto:#7dffe0;
  background:#1b0f33;animation:loja-entra .35s ease-out both}
 .loja *{box-sizing:border-box}
+.loja [hidden]{display:none!important}
 .loja.saindo{animation:loja-sai .28s ease-in both}
 .loja-ceu{position:absolute;inset:-4%;background:linear-gradient(180deg,#2c1352d4,#1c0c38e6 55%,#100724f2),url('../assets/menu-v036/bg.jpg') 50% 40%/cover no-repeat;animation:loja-ceu 40s ease-in-out infinite alternate}
 .loja-pontos i{position:absolute;width:14px;height:14px;margin:-7px;background:#fff6c8;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
@@ -18,7 +20,19 @@
 /* Cabeçalho */
 .loja-titulo{position:absolute;left:70px;top:30px;margin:0;font:400 116px/1 'German Beauty',Georgia,serif;color:var(--ouro);transform:rotate(-3deg);
  text-shadow:0 7px 0 #c2541b,0 0 34px #ffc43c8c;-webkit-text-stroke:3px var(--tinta);paint-order:stroke fill;animation:loja-titulo .7s var(--mola) .08s both}
-.loja-sub{position:absolute;left:96px;top:160px;margin:0;font-size:30px;color:#f3dcff;text-shadow:0 3px 0 #0008;animation:loja-sobe .5s ease-out .3s both}
+/* Abas (v1.0.0) */
+.loja-abas{position:absolute;left:64px;top:166px;display:flex;gap:16px}
+.loja-aba-botao{position:relative;height:66px;padding:10px 30px 4px;font:inherit;font-size:34px;line-height:1;color:#e6c8ff;cursor:pointer;border:5px solid var(--tinta);border-radius:14px;
+ background:linear-gradient(#3c1f66,#24123f);box-shadow:0 6px 0 var(--tinta),inset 0 3px 0 #ffffff26;transform:skewX(-8deg);transition:transform .18s var(--mola),filter .18s,background .2s;
+ animation:loja-sobe .45s ease-out calc(.15s + var(--i) * .06s) both}
+.loja-aba-botao span{display:inline-block;transform:skewX(8deg)}
+.loja-aba-botao:hover,.loja-aba-botao:focus-visible{transform:skewX(-8deg) translateY(-3px);filter:brightness(1.18);outline:none}
+.loja-aba-botao:focus-visible{box-shadow:0 6px 0 var(--tinta),0 0 0 5px #fff}
+.loja-aba-botao.ativa{color:var(--tinta);background:linear-gradient(#ffe98f,#f5a93b);box-shadow:0 6px 0 var(--tinta),inset 0 4px 0 #ffffffa0,0 0 30px #ffc43c66}
+.loja-aba-alerta{position:absolute;right:-14px;top:-16px;width:38px;height:38px;display:grid;place-items:center;font-size:28px;color:#fff;background:#ff4d6d;border:4px solid var(--tinta);border-radius:50%;transform:skewX(8deg);animation:loja-salta .8s ease-in-out infinite alternate}
+.loja-aba[hidden],.loja-aba-alerta[hidden]{display:none}
+.loja-aba{position:absolute;inset:0;pointer-events:none}
+.loja-aba>*{pointer-events:auto}
 .loja-carteira{position:absolute;right:330px;top:44px;display:flex;align-items:center;gap:14px;padding:8px 30px 4px 14px;border:5px solid var(--tinta);border-radius:40px;
  background:linear-gradient(#3c1f66,#24123f);box-shadow:0 7px 0 var(--tinta),inset 0 3px 0 #ffffff30;font-size:54px;line-height:1;color:var(--ouro);animation:loja-sobe .45s ease-out .2s both}
 .loja-carteira img{width:62px;height:62px;object-fit:contain;filter:drop-shadow(0 4px 0 #0007)}
@@ -34,13 +48,13 @@
 .loja-voltar span,.loja-botao span{display:inline-block;transform:skewX(8deg)}
 
 /* Vitrine dos Boosters */
-.loja-vitrine{position:absolute;top:226px;width:500px;height:800px;padding:0 26px;border:6px solid var(--tinta);border-radius:26px;text-align:center;
+.loja-vitrine{position:absolute;top:256px;width:500px;height:794px;padding:0 26px;border:6px solid var(--tinta);border-radius:26px;text-align:center;
  background:linear-gradient(180deg,#3a1d63ee,#22113ff2);box-shadow:0 12px 0 var(--tinta),0 0 46px var(--brilho,#8d4dff33);animation:loja-vitrine .7s var(--mola) var(--atraso) both}
 .loja-vitrine[data-pack="apoio"]{left:60px;--atraso:.2s;--brilho:#8d4dff44}
 .loja-vitrine[data-pack="brilhante"]{left:590px;--atraso:.32s;--brilho:#ffd84a40}
 .loja-vitrine::before{content:'';position:absolute;left:50%;top:40px;width:420px;height:420px;margin-left:-210px;border-radius:50%;opacity:.5;pointer-events:none;
  background:repeating-conic-gradient(from 0deg,#ffffff22 0 6deg,transparent 6deg 20deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 70%);mask:radial-gradient(circle,#000 20%,transparent 70%);animation:loja-gira 30s linear infinite}
-.loja-estante{position:relative;height:476px;display:grid;place-items:center;perspective:1100px}
+.loja-estante{position:relative;height:456px;display:grid;place-items:center;perspective:1100px}
 .loja-estante .pacote{cursor:pointer}
 .loja-nome{position:relative;margin:0;font-size:52px;line-height:1;color:#fff;text-shadow:0 5px 0 var(--tinta)}
 .loja-vitrine[data-pack="brilhante"] .loja-nome{color:var(--ouro)}
@@ -49,6 +63,7 @@
 .loja-chances li{min-width:96px;padding:7px 8px 3px;border:3px solid var(--tinta);border-radius:10px;font-size:20px;line-height:1;color:var(--tinta);background:var(--cor);transform:skewX(-8deg)}
 .loja-chances li b{display:block;font-size:28px;font-weight:400}
 .loja-chances li[data-r="comum"]{--cor:var(--comum)}.loja-chances li[data-r="raro"]{--cor:var(--raro)}.loja-chances li[data-r="epico"]{--cor:#cf96ff}
+.loja-chances li[data-r="mitico"]{--cor:#ff8197}.loja-chances li[data-r="secreto"]{--cor:linear-gradient(110deg,#7dffe0,#b9fff0,#9ac8ff,#7dffe0)}
 .loja-chances li[data-r="lendario"]{--cor:linear-gradient(110deg,#ff9ad5,#ffe27a,#8ff7c7,#9ac8ff)}
 .loja-chances li.zero{opacity:.32;filter:grayscale(1)}
 .loja-botao{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:330px;padding:14px 30px 10px;font-size:44px;line-height:1;color:var(--tinta);
@@ -88,7 +103,7 @@
 .pacote-pe{position:absolute;left:-2px;right:-2px;bottom:-8px;height:22px;border-radius:0 0 22px 22px;background:repeating-linear-gradient(90deg,#12081f 0 6px,transparent 6px 14px);opacity:.55}
 
 /* Coleção */
-.loja-colecao{position:absolute;left:1124px;top:226px;width:740px;height:800px;padding:26px 30px;border:6px solid var(--tinta);border-radius:26px;
+.loja-colecao{position:absolute;left:1124px;top:256px;width:740px;height:794px;padding:26px 30px;border:6px solid var(--tinta);border-radius:26px;
  background:linear-gradient(180deg,#3a1d63ee,#22113ff2);box-shadow:0 12px 0 var(--tinta),0 0 46px #8d4dff33;animation:loja-vitrine .7s var(--mola) .44s both}
 .loja-colecao header{display:flex;align-items:baseline;justify-content:space-between}
 .loja-colecao h3{margin:0;font-size:54px;font-weight:400;line-height:1;text-shadow:0 5px 0 var(--tinta)}
@@ -120,11 +135,12 @@
 /* Camada de abertura */
 .loja-abre{position:absolute;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;--cor:#fff;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--cor) 35%,transparent) 0,#0b0518f2 58%);animation:loja-entra .3s ease-out both}
 .loja-abre[data-r="comum"]{--cor:var(--comum)}.loja-abre[data-r="raro"]{--cor:var(--raro)}.loja-abre[data-r="epico"]{--cor:var(--epico)}.loja-abre[data-r="lendario"]{--cor:var(--lendario)}
+.loja-abre[data-r="mitico"]{--cor:var(--mitico)}.loja-abre[data-r="secreto"]{--cor:var(--secreto)}
 .abre-raios{position:absolute;left:50%;top:50%;width:2600px;height:2600px;margin:-1300px 0 0 -1300px;opacity:0;pointer-events:none;
  background:repeating-conic-gradient(from 0deg,var(--cor) 0 5deg,transparent 5deg 16deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);
  transition:opacity .6s;animation:loja-gira 26s linear infinite}
 .loja-abre.revelada .abre-raios,.loja-abre.subindo .abre-raios{opacity:.42}
-.loja-abre[data-r="lendario"].revelada .abre-raios{background:repeating-conic-gradient(from 0deg,#ff9ad5 0 4deg,transparent 4deg 9deg,#ffe27a 9deg 13deg,transparent 13deg 18deg,#8ff7c7 18deg 22deg,transparent 22deg 27deg,#9ac8ff 27deg 31deg,transparent 31deg 36deg)}
+.loja-abre[data-r="lendario"].revelada .abre-raios,.loja-abre[data-r="secreto"].revelada .abre-raios{background:repeating-conic-gradient(from 0deg,#ff9ad5 0 4deg,transparent 4deg 9deg,#ffe27a 9deg 13deg,transparent 13deg 18deg,#8ff7c7 18deg 22deg,transparent 22deg 27deg,#9ac8ff 27deg 31deg,transparent 31deg 36deg)}
 .abre-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .loja-abre.rasgou .abre-flash{animation:loja-flash .5s ease-out}
 .loja-abre.revelada .abre-flash{animation:loja-flash .6s ease-out}
@@ -156,14 +172,18 @@
 .abre-verso img.estrela{position:absolute;bottom:56px;left:50%;width:90px;margin-left:-45px;filter:drop-shadow(0 0 12px #fff);animation:loja-pisca 1.6s ease-in-out infinite}
 .abre-frente{transform:rotateY(180deg);background:#140a26}
 .abre-frente img{width:100%;height:100%;object-fit:cover}
+.abre-frente.inteira{background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--cor) 55%,#fff) 0,var(--cor) 30%,#140a26 78%)}
+.abre-frente.inteira img{object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 3px var(--tinta)) drop-shadow(0 10px 12px #0008)}
 .abre-frente .holo{position:absolute;inset:0;mix-blend-mode:color-dodge;opacity:0;background:linear-gradient(115deg,transparent 20%,#ff9ad5 32%,#ffe27a 40%,#8ff7c7 48%,#9ac8ff 56%,transparent 68%);background-size:300% 100%;animation:loja-holo 2.6s linear infinite}
-.loja-abre[data-r="lendario"] .abre-frente .holo{opacity:.6}
+.loja-abre[data-r="lendario"] .abre-frente .holo,.loja-abre[data-r="secreto"] .abre-frente .holo{opacity:.6}
+.loja-abre[data-r="mitico"] .abre-frente .holo{opacity:.4}
 .loja-abre[data-r="epico"] .abre-frente .holo{opacity:.28}
 .abre-selo{position:absolute;left:50%;top:50%;z-index:4;margin:-330px 0 0;padding:10px 34px 4px;font-size:68px;line-height:1;white-space:nowrap;color:var(--tinta);
  background:var(--cor);border:6px solid var(--tinta);border-radius:16px;box-shadow:0 8px 0 var(--tinta);transform:translateX(-50%) rotate(-6deg);opacity:0;pointer-events:none}
+.loja-abre[data-r="secreto"] .abre-selo{background:linear-gradient(110deg,#7dffe0,#ffffff,#9ac8ff,#b45cff,#7dffe0);background-size:200% 100%;animation:loja-arco 2s linear infinite}
 .loja-abre[data-r="lendario"] .abre-selo{background:linear-gradient(110deg,#ff9ad5,#ffe27a,#8ff7c7,#9ac8ff,#ff9ad5);background-size:200% 100%;animation:loja-arco 2s linear infinite}
 .loja-abre.revelada .abre-selo{animation:loja-selo .55s var(--mola) .45s both}
-.loja-abre.revelada[data-r="lendario"] .abre-selo{animation:loja-selo .55s var(--mola) .45s both,loja-arco 2s linear 1s infinite}
+.loja-abre.revelada[data-r="lendario"] .abre-selo,.loja-abre.revelada[data-r="secreto"] .abre-selo{animation:loja-selo .55s var(--mola) .45s both,loja-arco 2s linear 1s infinite}
 .abre-info{position:absolute;left:50%;top:50%;z-index:4;width:900px;margin:240px 0 0 -450px;text-align:center;opacity:0;pointer-events:none}
 .loja-abre.revelada .abre-info{pointer-events:auto}
 .detalhe-caixa.bloqueada .detalhe-carta>div::after{content:'?';position:absolute;inset:0;display:grid;place-items:center;font-size:260px;color:#ffffff38;text-shadow:0 8px 0 #0008}
@@ -196,6 +216,135 @@
 .detalhe-caixa.bloqueada .detalhe-texto .estado{color:#ffb4bf}
 .loja-fechar{position:absolute;right:-22px;top:-22px;width:70px;height:70px;padding:0;font-size:46px;line-height:1;border:5px solid var(--tinta);border-radius:50%;background:#ff5a6e;box-shadow:0 6px 0 var(--tinta);transition:transform .15s var(--mola)}
 .loja-fechar:hover,.loja-fechar:focus-visible{transform:scale(1.1) rotate(8deg);outline:none}
+
+/* v1.0.0 · Boosters de personagens: Basic (azul), Premium (carmim) e Ultimate (abissal, brilho do Secreto) */
+.loja-aba[data-aba="boosters"] .loja-vitrine{width:560px;height:654px}
+.loja-aba[data-aba="boosters"] .loja-vitrine[data-pack="basic"]{left:60px;--atraso:.1s;--brilho:#5aa8ff44}
+.loja-aba[data-aba="boosters"] .loja-vitrine[data-pack="premium"]{left:680px;--atraso:.18s;--brilho:#ff4d6d40}
+.loja-aba[data-aba="boosters"] .loja-vitrine[data-pack="ultimate"]{left:1300px;--atraso:.26s;--brilho:#7dffe050}
+.loja-aba[data-aba="boosters"] .loja-vitrine::before{top:10px}
+.loja-aba[data-aba="boosters"] .loja-estante{height:340px;grid-template-rows:340px}
+.loja-aba[data-aba="boosters"] .loja-estante .pacote{scale:.74}
+.loja-aba[data-aba="boosters"] .loja-chances li{min-width:100px}
+.loja-vitrine[data-pack="premium"] .loja-nome{color:#ff9db0}
+.loja-vitrine[data-pack="ultimate"] .loja-nome{color:var(--secreto)}
+.pacote[data-pack="basic"] .pacote-corpo{background:radial-gradient(circle at 50% 62%,#bfe6ff 0,transparent 46%),linear-gradient(165deg,#5ab8ff,#2a5fd0 56%,#16246e)}
+.pacote[data-pack="basic"] .pacote-topo{background:linear-gradient(180deg,#d8f0ff,#6fb6ff)}
+.pacote[data-pack="premium"] .pacote-corpo{background:radial-gradient(circle at 50% 62%,#ffc1cc 0,transparent 46%),linear-gradient(165deg,#ff5d7a,#b0174a 56%,#4a0a2e)}
+.pacote[data-pack="premium"] .pacote-topo{background:linear-gradient(180deg,#ffd6de,#ff6d88)}
+.pacote[data-pack="ultimate"] .pacote-corpo{background:radial-gradient(circle at 50% 62%,#7dffe0 0,transparent 40%),linear-gradient(165deg,#1f2a4a,#120a2a 56%,#05030c)}
+.pacote[data-pack="ultimate"] .pacote-topo{background:linear-gradient(180deg,#c8fff2,#4fd8c0)}
+.pacote[data-pack="ultimate"] .pacote-holo{opacity:.75}
+.pacote[data-pack="ultimate"] .pacote-palavra{color:var(--secreto);font-size:50px}
+.pacote[data-pack="premium"] .pacote-palavra{font-size:52px}
+.loja-trilha{position:absolute;left:60px;top:938px;width:1800px;height:112px;display:flex;align-items:center;gap:18px;padding:0 24px;border:6px solid var(--tinta);border-radius:22px;
+ background:linear-gradient(180deg,#3a1d63ee,#22113ff2);box-shadow:0 10px 0 var(--tinta);animation:loja-sobe .5s ease-out .35s both}
+.trilha-titulo{font-size:38px;text-shadow:0 4px 0 var(--tinta)}
+.trilha-rostos{flex:1;display:flex;gap:6px}
+.trilha-rostos i{position:relative;flex:1;height:66px;border:4px solid var(--tinta);border-radius:10px;overflow:hidden;background:#140a26;transform:skewX(-8deg);box-shadow:0 0 0 2px #ffffff14}
+.trilha-rostos i img{position:absolute;left:-30%;top:-4%;width:160%;height:auto;opacity:.5;filter:brightness(0) saturate(0)}
+.trilha-rostos i img.carta{left:-40%;top:-12%;width:180%}
+.trilha-rostos i.tem{box-shadow:0 0 0 2px var(--cor),0 0 14px var(--cor)}
+.trilha-rostos i.tem img{opacity:1;filter:none}
+.trilha-rostos i[data-r="comum"]{--cor:var(--comum)}.trilha-rostos i[data-r="raro"]{--cor:var(--raro)}.trilha-rostos i[data-r="epico"]{--cor:var(--epico)}
+.trilha-rostos i[data-r="mitico"]{--cor:var(--mitico)}.trilha-rostos i[data-r="lendario"]{--cor:var(--lendario)}.trilha-rostos i[data-r="secreto"]{--cor:var(--secreto)}
+.trilha-rostos i.chegou{animation:loja-chegou .8s var(--mola)}
+.trilha-contagem{font-size:40px;font-weight:400;color:var(--ouro);text-shadow:0 4px 0 var(--tinta);white-space:nowrap}
+
+/* v1.0.0 · Personagens: ficha à esquerda, vitrine com filtros à direita */
+.loja-ficha{position:absolute;left:60px;top:256px;width:560px;height:794px;padding:18px 30px;border:6px solid var(--tinta);border-radius:26px;text-align:center;
+ background:linear-gradient(180deg,#3a1d63ee,#22113ff2);box-shadow:0 12px 0 var(--tinta),0 0 46px color-mix(in srgb,var(--cor) 35%,transparent);animation:loja-vitrine .7s var(--mola) .15s both}
+.loja-ficha[data-r="comum"],.loja-heroi[data-r="comum"],.cosm-item[data-r="comum"]{--cor:var(--comum)}
+.loja-ficha[data-r="raro"],.loja-heroi[data-r="raro"],.cosm-item[data-r="raro"]{--cor:var(--raro)}
+.loja-ficha[data-r="epico"],.loja-heroi[data-r="epico"],.cosm-item[data-r="epico"]{--cor:var(--epico)}
+.loja-ficha[data-r="mitico"],.loja-heroi[data-r="mitico"],.cosm-item[data-r="mitico"]{--cor:var(--mitico)}
+.loja-ficha[data-r="lendario"],.loja-heroi[data-r="lendario"],.cosm-item[data-r="lendario"]{--cor:var(--lendario)}
+.loja-ficha[data-r="secreto"],.loja-heroi[data-r="secreto"],.cosm-item[data-r="secreto"]{--cor:var(--secreto)}
+.loja-ficha.troca .ficha-arte img{animation:loja-ficha-troca .45s var(--mola)}
+.ficha-arte{position:relative;height:318px;display:grid;place-items:end center;overflow:hidden;border:5px solid var(--tinta);border-radius:20px;
+ background:radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--cor) 70%,#fff) 0,var(--cor) 22%,#1a0d33 72%)}
+.ficha-raios{position:absolute;left:50%;top:58%;width:900px;height:900px;margin:-450px 0 0 -450px;opacity:.35;
+ background:repeating-conic-gradient(from 0deg,#ffffff 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);animation:loja-gira 30s linear infinite}
+.ficha-arte img{position:relative;height:300px;max-width:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 3px var(--tinta)) drop-shadow(0 10px 12px #0008)}
+.ficha-arte img.carta{height:310px;align-self:center}
+.ficha-selo{position:absolute;left:50%;top:44%;z-index:2;padding:8px 26px 2px;font-size:50px;line-height:1;white-space:nowrap;color:var(--tinta);background:var(--cor);border:5px solid var(--tinta);border-radius:14px;
+ box-shadow:0 7px 0 var(--tinta);transform:translateX(-50%) rotate(-6deg);opacity:0;pointer-events:none}
+.loja-ficha.desbloqueou .ficha-selo{animation:loja-selo-ficha 2.4s var(--mola) both}
+.loja-ficha.desbloqueou .ficha-arte{animation:loja-chegou .8s var(--mola)}
+.ficha-faiscas{left:50%;top:50%}
+.ficha-raridade{display:inline-block;margin-top:14px;padding:5px 16px 1px;font-size:26px;color:var(--tinta);background:var(--cor);border:4px solid var(--tinta);border-radius:10px;transform:skewX(-8deg)}
+.loja-ficha[data-r="lendario"] .ficha-raridade,.loja-ficha[data-r="secreto"] .ficha-raridade{background:linear-gradient(110deg,#ff9ad5,#ffe27a,#8ff7c7,#9ac8ff);background-size:200% 100%;animation:loja-arco 3s linear infinite}
+.ficha-nome{margin:8px 0 0;font-size:62px;font-weight:400;line-height:1;text-shadow:0 5px 0 var(--tinta)}
+.ficha-classe{margin:4px 0 8px;font-size:26px;color:#e6c8ff}
+.ficha-stats{display:flex;justify-content:center;gap:10px;margin:0;padding:0;list-style:none}
+.ficha-stats li{min-width:104px;padding:6px 8px 2px;font-size:20px;line-height:1;color:#e6c8ff;border:3px solid var(--tinta);border-radius:10px;background:#140a26aa;transform:skewX(-8deg)}
+.ficha-stats b{display:block;font-size:34px;font-weight:400;color:#fff}
+.ficha-habilidade{height:84px;margin:10px 0 8px;overflow:hidden;font-size:21px;line-height:1.12;color:#f0ddff;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.ficha-comprar{min-width:360px}
+.ficha-motivo{min-height:26px;margin-top:10px;font-size:21px;color:#ffd0d6}
+.loja-mostruario{position:absolute;left:650px;top:256px;width:1210px;height:794px;padding:18px 24px;border:6px solid var(--tinta);border-radius:26px;
+ background:linear-gradient(180deg,#3a1d63ee,#22113ff2);box-shadow:0 12px 0 var(--tinta),0 0 46px #8d4dff33;animation:loja-vitrine .7s var(--mola) .25s both}
+.loja-filtros{display:flex;justify-content:space-between;gap:18px;margin-bottom:14px}
+.loja-filtros>div{display:flex;gap:6px}
+.loja-filtro{height:46px;padding:7px 12px 2px;font:inherit;font-size:22px;white-space:nowrap;line-height:1;color:#e6c8ff;cursor:pointer;border:4px solid var(--tinta);border-radius:10px;background:#24123f;transform:skewX(-8deg);transition:transform .15s var(--mola),filter .15s}
+.loja-filtro:hover,.loja-filtro:focus-visible{transform:skewX(-8deg) translateY(-2px);filter:brightness(1.2);outline:none}
+.loja-filtro:focus-visible{box-shadow:0 0 0 4px #fff}
+.loja-filtro[data-r]{box-shadow:inset 0 -5px 0 var(--cor)}
+.loja-filtro[data-r="comum"]{--cor:var(--comum)}.loja-filtro[data-r="raro"]{--cor:var(--raro)}.loja-filtro[data-r="epico"]{--cor:var(--epico)}
+.loja-filtro[data-r="mitico"]{--cor:var(--mitico)}.loja-filtro[data-r="lendario"]{--cor:var(--lendario)}.loja-filtro[data-r="secreto"]{--cor:var(--secreto)}
+.loja-filtro.ativo{color:var(--tinta);background:var(--cor,#ffe98f)}
+.loja-herois{display:grid;grid-template-columns:repeat(8,1fr);gap:12px 12px}
+.loja-heroi{position:relative;display:flex;flex-direction:column;align-items:stretch;height:164px;padding:0;font:inherit;color:#fff;cursor:pointer;border:4px solid var(--tinta);border-radius:14px;overflow:hidden;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--cor) 55%,#1a0d33),#1a0d33 80%);box-shadow:0 5px 0 var(--tinta),0 0 0 2px color-mix(in srgb,var(--cor) 60%,transparent);
+ transition:transform .18s var(--mola),filter .18s;animation:loja-pop .45s var(--mola) calc(.35s + var(--i) * .025s) both}
+.loja-heroi[hidden]{display:none}
+.loja-heroi:hover,.loja-heroi:focus-visible{transform:translateY(-6px) rotate(-1.5deg) scale(1.04);outline:none;z-index:2}
+.loja-heroi:focus-visible{box-shadow:0 5px 0 var(--tinta),0 0 0 4px #fff}
+.loja-heroi.escolhido{box-shadow:0 5px 0 var(--tinta),0 0 0 4px var(--ouro),0 0 26px var(--cor);transform:translateY(-4px)}
+.heroi-arte{position:relative;flex:1;overflow:hidden}
+.heroi-arte img{position:absolute;left:50%;top:4px;width:118%;height:auto;transform:translateX(-50%);filter:drop-shadow(0 0 2px var(--tinta))}
+.heroi-arte.carta img{top:-14px;width:150%}
+.loja-heroi:not(.tem) .heroi-arte img{filter:brightness(.18) saturate(0) drop-shadow(0 0 2px #fff6)}
+.loja-heroi:not(.tem) .heroi-arte::after{content:'?';position:absolute;inset:0;display:grid;place-items:center;font-size:58px;color:#ffffff59;text-shadow:0 4px 0 #0008}
+.heroi-nome{position:relative;padding:3px 4px 0;font-size:20px;line-height:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 var(--tinta);background:#140a26}
+.heroi-preco{display:flex;align-items:center;justify-content:center;gap:4px;height:28px;padding-top:3px;font-size:19px;white-space:nowrap;line-height:1;color:var(--tinta);background:var(--ouro);border-top:3px solid var(--tinta)}
+.heroi-preco img{width:20px;height:20px}
+.loja-heroi.tem .heroi-preco{color:#fff;background:#2f8a52}
+.loja-heroi.caro .heroi-preco{background:#c9a27a;color:#3a2410}
+.loja-heroi.chegou{animation:loja-chegou .8s var(--mola)}
+.loja-vazio{margin:80px 0 0;font-size:34px;text-align:center;color:#e6c8ff}
+
+/* v1.0.0 · Cosméticos */
+.loja-cosmeticos{position:absolute;left:60px;width:1800px;padding:16px 28px 20px;border:6px solid var(--tinta);border-radius:26px;
+ background:linear-gradient(180deg,#3a1d63ee,#22113ff2);box-shadow:0 12px 0 var(--tinta),0 0 46px #8d4dff33;animation:loja-vitrine .7s var(--mola) .15s both}
+.loja-cosmeticos[data-tipo="titulo"]{top:256px;height:340px}
+.loja-cosmeticos[data-tipo="moldura"]{top:616px;height:428px;animation-delay:.25s}
+.loja-cosmeticos[data-tipo="titulo"] .cosm-item h4{display:none}
+.loja-cosmeticos header{display:flex;align-items:baseline;gap:24px;margin-bottom:12px}
+.loja-cosmeticos h3{margin:0;font-size:48px;font-weight:400;line-height:1;text-shadow:0 5px 0 var(--tinta)}
+.loja-cosmeticos header p{margin:0;font-size:24px;color:#e6c8ff}
+.cosm-lista{display:flex;gap:22px}
+.cosm-item{position:relative;flex:0 0 330px;display:flex;flex-direction:column;align-items:center;padding:12px 14px;border:5px solid var(--tinta);border-radius:18px;text-align:center;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--cor) 28%,#24123f),#1a0d33);box-shadow:0 7px 0 var(--tinta),0 0 0 2px color-mix(in srgb,var(--cor) 50%,transparent);
+ animation:loja-pop .45s var(--mola) calc(.3s + var(--i) * .05s) both}
+.cosm-item.equipado{box-shadow:0 7px 0 var(--tinta),0 0 0 4px var(--ouro),0 0 30px #ffd84a80}
+.cosm-item.equipado::before{content:'EQUIPADO';position:absolute;right:-12px;top:-14px;z-index:2;padding:5px 12px 1px;font-size:20px;color:var(--tinta);background:var(--ouro);border:4px solid var(--tinta);border-radius:10px;transform:rotate(8deg)}
+.cosm-item.chegou{animation:loja-chegou .8s var(--mola)}
+.cosm-previa{position:relative;display:grid;place-items:center;width:100%}
+.cosm-titulo{height:84px}
+.cosm-titulo b{padding:12px 22px 6px;font-size:34px;font-weight:400;line-height:1;white-space:nowrap;color:#fff;border:5px solid var(--tinta);border-radius:12px;background:linear-gradient(#5b2ca0,#2c1352);
+ box-shadow:0 6px 0 var(--tinta),0 0 22px color-mix(in srgb,var(--cor) 60%,transparent);transform:skewX(-8deg) rotate(-2deg);text-shadow:0 3px 0 var(--tinta)}
+.cosm-item[data-r="lendario"] .cosm-titulo b{color:var(--ouro);background:linear-gradient(#7a3cff,#2c1352)}
+.cosm-moldura{height:140px}
+.cosm-moldura img{width:140px;height:140px;object-fit:contain;filter:var(--filtro) drop-shadow(0 0 14px var(--brilho))}
+.cosm-moldura i{position:absolute;left:50%;top:50%;font-style:normal;font-size:56px;line-height:1;color:#fff;transform:translate(-50%,-44%);text-shadow:0 4px 0 var(--tinta)}
+.cosm-moldura.prisma img{animation:loja-prisma 4s linear infinite}
+.cosm-raridade{margin-top:8px;padding:4px 12px 0;font-size:20px;color:var(--tinta);background:var(--cor);border:3px solid var(--tinta);border-radius:8px;transform:skewX(-8deg)}
+.cosm-item h4{margin:6px 0 0;font-size:30px;font-weight:400;line-height:1.05;text-shadow:0 3px 0 var(--tinta)}
+.cosm-estado{margin:2px 0 8px;font-size:20px;color:#e6c8ff}
+.cosm-botao{min-width:230px;padding:10px 20px 6px;font-size:32px}
+.cosm-botao img{width:34px;height:34px}
+.cosm-motivo{position:absolute;right:70px;top:186px;margin:0;font-size:26px;color:var(--ouro);text-shadow:0 3px 0 var(--tinta)}
 
 .loja.calmo,.loja.calmo *{animation:none!important;transition:none!important}
 .loja.calmo .loja-abre.revelada .abre-selo,.loja.calmo .loja-abre.revelada .abre-info{opacity:1}
@@ -232,3 +381,6 @@
 @keyframes loja-arco{to{background-position:-200% 0}}
 @keyframes loja-treme{0%,100%{translate:0 0}20%{translate:-8px 4px}40%{translate:7px -5px}60%{translate:-5px 3px}80%{translate:4px -2px}}
 @keyframes loja-treme-forte{0%,100%{translate:0 0}10%{translate:-18px 8px}25%{translate:16px -10px}40%{translate:-12px 7px}55%{translate:10px -6px}70%{translate:-6px 4px}85%{translate:4px -2px}}
+@keyframes loja-ficha-troca{from{opacity:0;transform:translateY(30px) scale(.9)}}
+@keyframes loja-selo-ficha{0%{opacity:0;transform:translateX(-50%) rotate(-20deg) scale(2.4)}18%{opacity:1;transform:translateX(-50%) rotate(-6deg) scale(1)}80%{opacity:1}100%{opacity:0}}
+@keyframes loja-prisma{to{filter:var(--filtro) hue-rotate(360deg) drop-shadow(0 0 14px var(--brilho))}}

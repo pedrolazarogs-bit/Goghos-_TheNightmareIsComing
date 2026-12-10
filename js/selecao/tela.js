@@ -152,7 +152,11 @@ const APOIO_CLASSE=Object.freeze({Tank:'escudo-volatil',Fighter:'na-moleira',Des
 const APOIO_BOT=Object.freeze(['boost','guard']);
 const RARIDADES=Object.freeze({comum:'Comum',raro:'Raro',epico:'Épico',lendario:'Lendário'});
 const supportMs=()=>testing().apoio??Math.round(turnMs()/2);
-function supportCatalog(){return root.GoghosPacotes.unlocked();}
+// v1.0.0: só as cartas do monte de quem joga (desbloqueadas e não tiradas no DECK).
+function supportCatalog(){
+ const all=root.GoghosPacotes.unlocked(),ativos=root.GoghosConta?.ativos?.();
+ return Array.isArray(ativos)?all.filter(card=>ativos.includes(card.id)):all;
+}
 function supportInfo(id){
  const card=(root.GoghosSupports||[]).find(s=>s.id===id);
  return {id,name:card?.name||id,description:card?.description||'',icon:card?.icon||'assets/supports-v051/'+id+'-icon.png',card:card?.card||'',rarity:card?.rarity||'',effect:card?.effect||null};

@@ -19,6 +19,7 @@ const RARIDADES=E.RARIDADES_PERSONAGEM,ORDEM=RARIDADES.map(r=>r.id);
 const COLECAO=Object.freeze(Object.keys(E.RARIDADE_DE));
 const COSMETICOS=E.COSMETICOS,cosmeticoPorId=new Map(COSMETICOS.map(c=>[c.id,c]));
 const INICIAIS_COSMETICOS=COSMETICOS.filter(c=>c.inicial);
+const MIN_MONTE=2;
 const inteiro=v=>{const n=Number(v);return Number.isFinite(n)?Math.max(0,Math.floor(n)):0;};
 const lista=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):[];
 const unicos=v=>[...new Set(v)];
@@ -38,7 +39,7 @@ function nova(){
   characters:[...E.INICIAL.personagens],seenCharacters:[...E.INICIAL.personagens],
   ownedSupports:[...E.INICIAL.apoios],seenSupports:[...E.INICIAL.apoios],usedWelcomeSupportPack:false,
   cosmetics:{owned:INICIAIS_COSMETICOS.map(c=>c.id),equipped:equipadosIniciais()},
-  favoriteSupport:null,history:[],purchases:[],series:[]};
+  favoriteSupport:null,supportsOff:[],history:[],purchases:[],series:[]};
 }
 // Conta normalizada: campos que faltam ganham o valor inicial e os iniciais nunca saem da coleção.
 function normalizar(p){
@@ -61,7 +62,10 @@ function normalizar(p){
  }
  for(const [tipo,id] of Object.entries(equipadosIniciais()))if(!(tipo in equipped))equipped[tipo]=id;
  out.cosmetics={owned,equipped};
- out.favoriteSupport=out.ownedSupports.includes(a.favoriteSupport)?a.favoriteSupport:null;
+ // Cartas de apoio que quem joga tirou do monte no DECK (só desbloqueadas; ao menos MIN_MONTE continuam no monte).
+ out.supportsOff=unicos(lista(a.supportsOff).filter(id=>out.ownedSupports.includes(id)));
+ if(out.ownedSupports.length-out.supportsOff.length<MIN_MONTE)out.supportsOff=out.supportsOff.slice(0,Math.max(0,out.ownedSupports.length-MIN_MONTE));
+ out.favoriteSupport=out.ownedSupports.includes(a.favoriteSupport)&&!out.supportsOff.includes(a.favoriteSupport)?a.favoriteSupport:null;
  out.history=Array.isArray(a.history)?a.history.slice(-60):[];
  out.purchases=lista(a.purchases).slice(-80);
  out.series=lista(a.series).slice(-60);
@@ -71,6 +75,20 @@ function normalizar(p){
 function anotar(a,tipo,texto,extra={}){
  (a.history||(a.history=[])).push({t:Date.now(),tipo,texto,...extra});
  const max=extra.max||60;if(a.history.length>max)a.history=a.history.slice(-max);
+}
+// Cartas de apoio usáveis na partida: as desbloqueadas menos as que ficaram fora do monte no DECK.
+function apoiosAtivos(a){const off=lista(a?.supportsOff);return unicos([...E.INICIAL.apoios,...lista(a?.ownedSupports)]).filter(id=>!off.includes(id));}
+function alternarApoio(a,id,ativo){
+ if(!lista(a.ownedSupports).includes(id))return {error:'locked'};
+ const off=new Set(lista(a.supportsOff));
+ if(ativo)off.delete(id);
+ else{
+  if(off.has(id))return {ok:true};
+  if(apoiosAtivos(a).length-1<MIN_MONTE)return {error:'minimo'};
+  off.add(id);if(a.favoriteSupport===id)a.favoriteSupport=null;
+ }
+ a.supportsOff=[...off];
+ return {ok:true};
 }
 function possui(a,nome){return lista(a?.characters).includes(nome)||E.INICIAL.personagens.includes(nome);}
 
@@ -263,7 +281,7 @@ function registrarPartida(serie,jogador,fila='casual'){
 const api=Object.freeze({
  KEY,COLECAO,RARIDADES,COSMETICOS,raridade,raridadeInfo,precoPersonagem,colecionavel,
  nova,normalizar,possui,ajustarTrofeus,statusPersonagem,comprarPersonagem,candidatos,chancesBooster,statusBooster,abrirBooster,
- statusCosmetico,comprarCosmetico,equipar,desequipar,equipado,recompensas,aplicarPartida,statusRanked,anotar,
+ statusCosmetico,comprarCosmetico,equipar,desequipar,equipado,recompensas,aplicarPartida,statusRanked,anotar,apoiosAtivos,alternarApoio,MIN_MONTE,
  migrar,perfil:ler,pedido,registrarPartida,transacao,comTrava,
  personagens:()=>ler().characters,
  possuiPersonagem:nome=>possui(ler(),nome),
@@ -276,7 +294,9 @@ const api=Object.freeze({
  comprarVisual:(cid,id=pedido())=>transacao(id,p=>comprarCosmetico(p,cid)),
  equiparVisual:cid=>transacao(null,p=>equipar(p,cid)),
  desequiparVisual:tipo=>transacao(null,p=>desequipar(p,tipo)),
- apoioFavorito:id=>transacao(null,p=>{if(id!==null&&!p.ownedSupports.includes(id))return {error:'locked'};p.favoriteSupport=id;return {ok:true};}),
+ apoioFavorito:id=>transacao(null,p=>{if(id!==null&&!apoiosAtivos(p).includes(id))return {error:'locked'};p.favoriteSupport=id;return {ok:true};}),
+ ativos:()=>apoiosAtivos(ler()),
+ usarApoio:(id,ativo)=>transacao(null,p=>alternarApoio(p,id,ativo)),
  avisar
 });
 if(isNode)module.exports=api;else root.GoghosConta=api;

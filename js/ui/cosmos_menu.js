@@ -1,4 +1,6 @@
 // Menu original; somente Play no computador abre a batalha, após a abertura.
+// v1.0.0: Loja, Deck e Ranked abrem as telas da conta (js/ui/loja.js, js/ui/deck.js e js/ui/rank.js); o perfil mostra o
+// título e a moldura equipados e moedas, visuais e partidas vêm da conta (js/ui/conta.js) e se atualizam a cada compra.
 (function(G){
 'use strict';
 const BASE='assets/menu-v036/';
@@ -9,14 +11,22 @@ const count=value=>Number.isFinite(Number(value))?Math.max(0,Math.floor(Number(v
 const format=value=>count(value).toLocaleString('pt-BR');
 let active=null;
 function data(){
- let state={coins:180,matches:0,owned:[]};
- // O menu só consulta o perfil. Desde a v0.90.0 a tela de estatísticas do fim da partida soma moedas, XP, troféus e partidas.
- try{const saved=JSON.parse(localStorage.getItem('goghos.sanctuary.v1')||'null');if(saved&&typeof saved==='object')state={...state,...saved};}catch{}
- return {state,title:'Vigilante',mode:{name:'5×5',tag:'GOGHOS'}};
+ // O menu só consulta a conta. A tela de estatísticas do fim da série soma moedas, XP, troféus e partidas; a Loja gasta.
+ const C=globalThis.GoghosConta;
+ let state={coins:0,matches:0,xp:0},titulo={texto:'Vigilante'},moldura=null,visuais=0;
+ try{if(C){state=C.perfil();titulo=C.equipado(state,'titulo');moldura=C.equipado(state,'moldura');visuais=state.cosmetics?.owned?.length||0;}}catch{}
+ return {state,title:titulo?.texto||'',moldura,visuais,mode:{name:'5×5',tag:'GOGHOS'}};
 }
+// Cores da moldura equipada: o quadro do menu tinge (filtro) e brilha; no computador, a borda do quadro ganha a cor dela.
+function molduraVars(moldura){
+ const limpa=v=>String(v||'').replace(/[;"<>]/g,'');
+ const cor=moldura&&moldura.filtro&&moldura.filtro!=='none';
+ return {'--perfil-filtro':limpa(moldura?.filtro)||'none','--perfil-brilho':cor?limpa(moldura.brilho):'transparent','--perfil-borda':cor?limpa(moldura.brilho):'#000'};
+}
+function molduraStyle(moldura){return Object.entries(molduraVars(moldura)).map(([k,v])=>k+':'+v).join(';');}
 function flame(){return '<svg viewBox="0 0 64 80" aria-hidden="true"><defs><linearGradient id="cosmos-flame" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8ff0ff"/><stop offset="1" stop-color="#2a50ff"/></linearGradient></defs><path d="M33 3C36 20 56 30 56 52C56 68 45 77 32 77C18 77 8 67 8 52C8 40 15 33 19 24C22 33 26 35 28 32C30 22 28 11 33 3Z" fill="url(#cosmos-flame)" stroke="#000" stroke-width="4" stroke-linejoin="round"/><ellipse cx="32" cy="56" rx="11" ry="12" fill="#37d3ff" stroke="#000" stroke-width="3"/><circle cx="32" cy="58" r="4.5" fill="#ff3a63"/></svg>';}
 function html(){
- const {state,title,mode}=data(),owned=Array.isArray(state.owned)?state.owned.length:0;
+ const {state,title,mode,moldura,visuais}=data(),owned=visuais;
  const modeLabel=mode.name;
  const particles=Array.from({length:16},(_,index)=>`<i style="--x:${12+(index*67)%83}%;--y:${10+(index*37)%83}%;--size:${7+index%4*4}px;--delay:${-index*.71}s;--duration:${5+index%5*1.5}s"></i>`).join('');
  return `<section class="cosmos-menu" tabindex="-1" aria-label="Menu principal de GOGHOS — The Nightmare Is Coming"><div class="cosmos-stage">
@@ -24,13 +34,13 @@ function html(){
  <svg class="cosmos-panel" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true"><defs><linearGradient id="cosmos-panel-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#36363d"/><stop offset="1" stop-color="#1d1d22"/></linearGradient></defs><polygon class="cosmos-panel-accent" points="830,185 1150,155 1000,330" fill="#000"/><polygon class="cosmos-panel-boundary" points="${PANEL_POINTS}" fill="url(#cosmos-panel-fill)" stroke="#000" stroke-width="18" stroke-linejoin="round"/><path d="M1012-6 446 1086" stroke="#ffffff22" stroke-width="5"/></svg>
  <div class="cosmos-character-layer"><div class="cosmos-favorite" aria-hidden="true" style="--face-x:.66;--face-y:.4;--favorite-size:1;--favorite-portrait-size:1">${art('character-0','class="cosmos-favorite-image"')}</div></div>
  <svg class="cosmos-divider" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true"><polygon points="${PANEL_POINTS}" fill="none" stroke="#000" stroke-width="18" stroke-linejoin="round"/></svg>
- <span class="cosmos-decor cosmos-profile cosmos-pop" style="--delay:.7s">${art('frame')}<span class="cosmos-profile-initial" aria-hidden="true">G</span><strong>${safe(title)}</strong></span>
+ <span class="cosmos-decor cosmos-profile cosmos-pop${moldura?.prisma?' cosmos-prisma':''}" style="--delay:.7s;${molduraStyle(moldura)}">${art('frame')}<span class="cosmos-profile-initial" aria-hidden="true">G</span><strong>${safe(title)}</strong></span>
  <div class="cosmos-stat cosmos-stat-visuais cosmos-pop" style="--delay:.8s" aria-label="${owned} visuais na coleção">${art('star')}<b>${owned}</b><span>Visuais</span></div>
  <div class="cosmos-stat cosmos-stat-matches cosmos-pop" style="--delay:.85s" aria-label="${count(state.matches)} partidas concluídas">${flame()}<b>${format(state.matches)}</b><span>Partidas</span></div>
  <span class="cosmos-decor cosmos-coins cosmos-pop" style="--delay:.6s">${art('coins')}<b>${format(state.coins)}</b></span>
  <span class="cosmos-decor cosmos-settings cosmos-pop cosmos-button" style="--delay:.6s">${art('dots')}<i></i><i></i><i></i></span>
  <div class="cosmos-logo cosmos-pop" style="--delay:.5s"><div class="cosmos-float"><img src="${BASE}logo.webp" alt="GOGHOS — The Nightmare Is Coming" draggable="false"><i class="cosmos-shine" aria-hidden="true"></i></div></div>
- <div class="cosmos-shortcuts"><span class="cosmos-decor cosmos-shortcut cosmos-shop cosmos-pop cosmos-button" style="--delay:.9s">${art('shop')}<span>Loja</span></span><span class="cosmos-decor cosmos-shortcut cosmos-deck cosmos-pop cosmos-button" style="--delay:1s">${art('deck')}<span>Deck</span></span><span class="cosmos-decor cosmos-shortcut cosmos-ranked cosmos-pop cosmos-button" style="--delay:1.1s">${art('trophy')}<span>Ranked</span></span></div>
+ <div class="cosmos-shortcuts"><button type="button" class="cosmos-decor cosmos-shortcut cosmos-shop cosmos-pop cosmos-button" style="--delay:.9s" aria-label="Loja">${art('shop')}<span>Loja</span></button><button type="button" class="cosmos-decor cosmos-shortcut cosmos-deck cosmos-pop cosmos-button" style="--delay:1s" aria-label="Deck">${art('deck')}<span>Deck</span></button><button type="button" class="cosmos-decor cosmos-shortcut cosmos-ranked cosmos-pop cosmos-button" style="--delay:1.1s" aria-label="Ranking">${art('trophy')}<span>Ranked</span></button></div>
  <span class="cosmos-decor cosmos-mode cosmos-pop cosmos-button" style="--delay:1.2s"><small>${safe(mode.tag)}</small><strong>${safe(modeLabel)}</strong></span>
  <span class="cosmos-decor cosmos-play cosmos-pop cosmos-button" style="--delay:1.3s"><span class="cosmos-float">${art('play')}<b>Play</b></span></span>
  <div class="cosmos-reference-decor" aria-hidden="true"><div class="cosmos-reference-characters"><img src="assets/menu-v036/deck.webp" alt=""><b>?</b><span>Characters</span></div><div class="cosmos-reference-season"><img src="assets/menu-v041/season.png" alt=""><span>S1</span></div><div class="cosmos-reference-progress"><img src="assets/menu-v041/progress.png" alt=""><span>1</span></div><div class="cosmos-reference-level"><small>Lv</small><b>${1+Math.floor(count(state.xp)/100)}</b></div></div>
@@ -89,6 +99,26 @@ function mount(host){
   const hidden=!!globalThis.document?.hidden;menu.classList.toggle('cosmos-paused',hidden);
   for(const animation of s.animations)animation[hidden?'pause':'play']?.();
  };
+ // v1.0.0: atalhos da conta. A tela aberta fica por cima do menu; ao fechar, o menu relê a conta.
+ listen(menu,'click',event=>{
+  const atalho=event.target.closest?.('button.cosmos-shortcut');
+  if(!atalho||active!==s||G.IntroPresenter?.isActive?.()||menu.closest('[inert]'))return;
+  const tela=atalho.classList.contains('cosmos-shop')?globalThis.GoghosLoja:atalho.classList.contains('cosmos-deck')?globalThis.GoghosDeck:globalThis.GoghosRank;
+  tela?.abrir?.({aoFechar:()=>{refresh();try{atalho.focus({preventScroll:true});}catch{}}});
+ });
+ const refresh=()=>{
+  if(active!==s)return;
+  const {state,title,moldura,visuais}=data();
+  const setText=(sel,value)=>{const el=menu.querySelector(sel);if(el)el.textContent=value;};
+  setText('.cosmos-coins>b',format(state.coins));setText('.cosmos-stat-visuais>b',String(visuais));setText('.cosmos-stat-matches>b',format(state.matches));
+  setText('.cosmos-profile>strong',title);setText('.cosmos-reference-level>b',String(1+Math.floor(count(state.xp)/100)));
+  menu.querySelector('.cosmos-stat-visuais')?.setAttribute('aria-label',visuais+' visuais na coleção');
+  menu.querySelector('.cosmos-stat-matches')?.setAttribute('aria-label',count(state.matches)+' partidas concluídas');
+  const profile=menu.querySelector('.cosmos-profile');
+  if(profile){for(const [k,v] of Object.entries(molduraVars(moldura)))profile.style.setProperty(k,v);profile.classList.toggle('cosmos-prisma',!!moldura?.prisma);}
+ };
+ listen(globalThis,'goghos:conta',refresh);
+ listen(globalThis,'storage',refresh);
  listen(menu,'click',event=>{
   if(!event.target.closest?.('button.cosmos-play')||active!==s||G.IntroPresenter?.isActive?.()||menu.closest('[inert]'))return;
   // Fade para a tela de recarregamento antes de abrir a arena.

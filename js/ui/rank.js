@@ -64,8 +64,9 @@ function degrau(row,lugar){
 }
 function linha(row,i,P){
  const tier=P.TIERS.find(t=>t.id===row.tier)||P.TIERS[0];
- return '<li class="rank-linha'+(row.human?' voce':'')+'" data-lugar="'+row.rank+'" data-id="'+esc(row.id)+'" style="--i:'+Math.min(i,16)+'" aria-label="'+
-  esc(row.rank+'º · '+row.name+(row.human?' (você)':'')+' · Tier '+row.tier+' · '+row.trophies+' troféus · '+row.wins+' vitórias e '+row.losses+' derrotas')+'">'+
+ // v1.0.0: a linha de um bot abre a ficha da conta dele (moedas, coleção, nível de jogo e histórico).
+ return '<li class="rank-linha'+(row.human?' voce':' bot')+'" data-lugar="'+row.rank+'" data-id="'+esc(row.id)+'" style="--i:'+Math.min(i,16)+'"'+(row.human?'':' tabindex="0" role="button"')+' aria-label="'+
+  esc(row.rank+'º · '+row.name+(row.human?' (você)':'')+' · Tier '+row.tier+' · '+row.trophies+' troféus · '+row.wins+' vitórias e '+row.losses+' derrotas'+(row.human?'':' · ver a conta'))+'">'+
   '<span class="rank-pos"><span>'+row.rank+'</span></span>'+
   '<span class="rank-quem"><i><img src="'+esc(row.avatar)+'" alt=""></i><span>'+esc(row.name)+'</span>'+(row.human?'<em>VOCÊ</em>':'')+'</span>'+
   '<span class="rank-tier"><img src="'+tier.icon+'" alt="Tier '+tier.id+'"></span>'+
@@ -87,12 +88,47 @@ function painel(eu,total,P){
   '<p class="rank-barra-texto">'+(prox?'Faltam '+nf.format(falta)+' troféus para o Tier '+prox.id:'Tier máximo alcançado!')+'</p>';
 }
 
+// Ficha da conta de um bot: tudo o que ele ganhou, comprou e jogou (js/ui/placar.js).
+function fichaBot(tela,row){
+ const P=root.GoghosPlacar,C=root.GoghosConta,K=root.GoghosCatalogo,S=root.GoghosSupports||[];
+ const tier=P.TIERS.find(t=>t.id===row.tier)||P.TIERS[0],total=C?.COLECAO?.length||29;
+ const nomeApoio=id=>S.find(c=>c.id===id)?.name||id;
+ const quando=t=>{try{return new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});}catch{return '';}};
+ const nivel=Math.round((row.skill||0)*100);
+ const caixa=doc.createElement('div');caixa.className='rank-detalhe';
+ caixa.setAttribute('role','dialog');caixa.setAttribute('aria-modal','true');caixa.setAttribute('aria-label','Conta de '+row.name);
+ caixa.innerHTML='<div class="rank-ficha"><button type="button" class="rank-fechar" aria-label="Fechar">×</button>'+
+  '<header><div class="rank-avatar"><img src="'+esc(row.avatar)+'" alt=""></div><div><h3>'+esc(row.name)+'</h3><p>'+row.rank+'º lugar · Tier '+esc(tier.id)+(row.ranked?' · Ranked liberado':' · ainda no Casual')+'</p></div>'+
+   '<img class="rank-ficha-tier" src="'+tier.icon+'" alt="Tier '+esc(tier.id)+'"></header>'+
+  '<ul class="rank-ficha-numeros">'+
+   [['Troféus',nf.format(row.trophies)],['Moedas',nf.format(row.coins||0)],['Vitórias / derrotas',row.wins+' / '+row.losses],['Vitórias',row.winRate===null?'—':row.winRate+'%'],
+    ['Séries',nf.format(row.matches||0)],['Nível de jogo',nivel+'%']].map(([n,v])=>'<li><b>'+esc(v)+'</b><span>'+esc(n)+'</span></li>').join('')+'</ul>'+
+  '<p class="rank-ficha-nota">O nível de jogo só muda as decisões do bot na seleção e na batalha (mais jogadas pensadas); os atributos dos personagens são os mesmos de todos.</p>'+
+  '<section><h4>Personagens · '+row.characters.length+' / '+total+'</h4><div class="rank-ficha-herois">'+
+   row.characters.map(n=>{const c=K?.porNome?.(n);return '<span data-r="'+esc(c?.raridade||'')+'" title="'+esc(n)+'">'+(c?'<img class="'+(c.inteira?'':'carta')+'" src="'+esc(c.arte)+'" alt="">':'')+'<b>'+esc(n)+'</b></span>';}).join('')+'</div></section>'+
+  '<section><h4>Cartas de apoio · '+row.supports.length+'</h4><p class="rank-ficha-apoios">'+row.supports.map(id=>esc(nomeApoio(id))).join(' · ')+'</p></section>'+
+  '<section><h4>Histórico</h4><ol class="rank-ficha-historico">'+((row.history||[]).slice(0,10).map(h=>'<li><time>'+esc(quando(h.t))+'</time>'+esc(h.texto)+'</li>').join('')||'<li>Nenhuma série ainda.</li>')+'</ol></section>'+
+ '</div>';
+ tela.querySelector('.rank-palco').append(caixa);
+ som('toque');
+ const origem=doc.activeElement;
+ const fecha=()=>{caixa.remove();try{origem?.focus?.({preventScroll:true});}catch{}};
+ caixa.querySelector('.rank-fechar').addEventListener('click',fecha);
+ caixa.addEventListener('click',e=>{if(e.target===caixa)fecha();});
+ caixa.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fecha();}});
+ caixa.querySelector('.rank-fechar').focus({preventScroll:true});
+}
 function montar(tela){
  const P=root.GoghosPlacar,rows=P.standings(),eu=rows.find(r=>r.human);
  const palco=tela.querySelector('.rank-palco');
  palco.querySelector('.rank-podio').innerHTML=degrau(rows[1],2)+degrau(rows[0],1)+degrau(rows[2],3)+'<div class="rank-faiscas"></div>';
  palco.querySelector('.rank-lista').innerHTML=rows.map((r,i)=>linha(r,i,P)).join('');
  palco.querySelector('.rank-eu').innerHTML=painel(eu,rows.length,P);
+ for(const li of palco.querySelectorAll('.rank-linha.bot')){
+  const abre=()=>{const r=rows.find(x=>x.id===li.dataset.id);if(r)fichaBot(tela,r);};
+  li.addEventListener('click',abre);
+  li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abre();}});
+ }
  ligarApelido(tela);
  return {rows,eu};
 }
@@ -149,7 +185,7 @@ function abrir(op={}){
    '<section class="rank-eu" aria-label="Sua posição"></section>'+
    '<section class="rank-lista-caixa" aria-label="Classificação completa"><div class="rank-cabeca" aria-hidden="true"><span>Pos.</span><span>Jogador</span><span>Tier</span><span>Troféus</span><span>V</span><span>D</span><span>Vitória</span></div>'+
     '<ol class="rank-lista" tabindex="0" aria-label="Classificação local"></ol></section>'+
-   '<p class="rank-dica">Vença séries no modo 1 Jogador para subir. Os bots também ganham e perdem troféus quando enfrentam você.</p>'+
+   '<p class="rank-dica">Casual sobe até 1.751 troféus; depois, só o Ranked. Toque num bot para ver a conta dele.</p>'+
   '</div>';
  doc.body.append(tela);
  escala(tela);
@@ -168,9 +204,9 @@ function abrir(op={}){
  };
  tela.querySelector('.rank-voltar').addEventListener('click',fechar);
  tela.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!tela.querySelector('.rank-eu.editando')){e.preventDefault();fechar();}
+  if(e.key==='Escape'&&!tela.querySelector('.rank-eu.editando,.rank-detalhe')){e.preventDefault();fechar();}
   else if(e.key==='Tab'){
-   const itens=[...tela.querySelectorAll('button,input,[tabindex="0"]')].filter(el=>el.offsetParent!==null);
+   const itens=[...(tela.querySelector('.rank-detalhe')||tela).querySelectorAll('button,input,[tabindex="0"]')].filter(el=>el.offsetParent!==null);
    if(!itens.length)return;
    const i=itens.indexOf(doc.activeElement),alvo=e.shiftKey?(i<=0?itens.at(-1):null):(i===itens.length-1?itens[0]:null);
    if(alvo){e.preventDefault();alvo.focus();}

@@ -34,11 +34,12 @@ const deepFreeze=value=>{if(value&&typeof value==='object'&&!Object.isFrozen(val
 const DADOS={versao:1,reset:'v1.0.0'};
 
 const RARIDADES_PERSONAGEM=[
- {id:'comum',nome:'Comum',cor:'#b9c6d8'},
- {id:'raro',nome:'Raro',cor:'#4fb3ff'},
- {id:'epico',nome:'Épico',cor:'#b46bff'},
+ // Comum, Raro, Épico e Lendário com as mesmas cores das cartas de apoio (v0.99.13); Mítico e Secreto são novas.
+ {id:'comum',nome:'Comum',cor:'#5aa8ff'},
+ {id:'raro',nome:'Raro',cor:'#41e087'},
+ {id:'epico',nome:'Épico',cor:'#b45cff'},
  {id:'mitico',nome:'Mítico',cor:'#ff4d6d'},
- {id:'lendario',nome:'Lendário',cor:'#ffc93c'},
+ {id:'lendario',nome:'Lendário',cor:'#ffd84a'},
  {id:'secreto',nome:'Secreto',cor:'#7dffe0'}
 ];
 // Preço de compra direta de cada raridade (tabela do autor).

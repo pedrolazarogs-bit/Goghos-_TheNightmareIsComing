@@ -225,3 +225,13 @@
  .cosmos-menu .cosmos-footer>.cosmos-decor+.cosmos-decor:before,.cosmos-menu .cosmos-footer>small:before{content:'·';margin-right:14px;color:#fff6}
  .cosmos-menu .cosmos-footer>small{margin-left:0;font-size:18px}
 }
+/* v1.0.0: Loja, Deck e Ranked são botões de verdade; a moldura equipada tinge o quadro do perfil. */
+.cosmos-menu button.cosmos-shortcut{cursor:pointer}
+.cosmos-menu button.cosmos-shortcut:focus-visible{outline:none}
+.cosmos-menu button.cosmos-shortcut:focus-visible>span{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px;color:#fff39a}
+.cosmos-menu .cosmos-profile>img{filter:var(--perfil-filtro,none) drop-shadow(0 0 10px var(--perfil-brilho,transparent))}
+.cosmos-menu .cosmos-profile.cosmos-prisma>img{animation:cosmos-prisma 4s linear infinite}
+@keyframes cosmos-prisma{to{filter:var(--perfil-filtro,none) hue-rotate(360deg) drop-shadow(0 0 10px var(--perfil-brilho,transparent))}}
+.cosmos-menu .cosmos-profile:before{border-color:var(--perfil-borda,#000);box-shadow:0 0 22px var(--perfil-brilho,transparent)}
+.cosmos-menu .cosmos-profile.cosmos-prisma:before{animation:cosmos-prisma-borda 4s linear infinite}
+@keyframes cosmos-prisma-borda{to{filter:hue-rotate(360deg)}}
