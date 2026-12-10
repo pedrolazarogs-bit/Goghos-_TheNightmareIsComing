@@ -792,7 +792,7 @@ function showSetup(aguardar){
    // v0.81.0: ?jogadores=2&times=mesmo|separados (ou ?jogadores=1) pula a pergunta do modo.
    // v0.99.2: ?desafio=zeneerian abre direto o desafio temporário (5 personagens contra Zeneerian).
    const players=params.get('jogadores'),modo=params.get('desafio')==='zeneerian'?'zeneerian':players==='1'?'solo':players==='2'?(params.get('times')==='separados'?'separados':'mesmo'):undefined;
-   GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:startFromSelection,aguardar,modo,banimentos:params.get('banimentos')!=='0'});
+   GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:startFromSelection,aguardar,modo,fila:params.get('fila')==='ranked'?'ranked':'casual',banimentos:params.get('banimentos')!=='0'});
    return;
   }
   const options=M.roster.map((name,i)=>'<option value="'+i+'">'+escape(name)+(M.speed[i]===null?' · reação ao dano':'')+'</option>').join('');
@@ -1722,7 +1722,7 @@ function planBot(){
  // A Assombração da Penxy segue a regra própria (a mente tem trocas e saída), sem passar pela IA.
  if(actor.name==='Penxy'&&!state.haunt&&alive(M.opposite(actor.team)).some(c=>M.hauntTarget(state,actor.id,c.id,'bot')))return null;
  let decision;
- try{decision=window.GoghosIA?GoghosIA.decide(M,state,{now:now()}):null;}catch(error){console.warn('IA das batalhas',error);decision=null;}
+ try{decision=window.GoghosIA?GoghosIA.decide(M,state,{now:now(),skill:state.botSkill?.[M.current(state)?.id]}):null;}catch(error){console.warn('IA das batalhas',error);decision=null;}
  if(!decision&&window.GoghosIA)decision=GoghosIA.classic(M,state,{now:now()});
  if(!decision)return null;
  botIntent={id:actor.id,revision:state.revision,decision,reason:decision.reason||''};

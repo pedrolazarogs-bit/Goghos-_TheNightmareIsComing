@@ -5,6 +5,7 @@ const rules=typeof module!=='undefined'&&module.exports?require('../lab/battle')
 const placar=typeof module!=='undefined'&&module.exports?require('../ui/placar'):root.GoghosPlacar;
 const packs=typeof module!=='undefined'&&module.exports?require('../ui/pacotes-modelo'):root.GoghosPacotes;
 const buildDeck=typeof module!=='undefined'&&module.exports?require('./profiles'):root.GoghosProfileDeck;
+const conta=()=>typeof module!=='undefined'&&module.exports?require('../ui/conta'):root.GoghosConta;
 const deck=buildDeck(rules.characters),roster=deck.map(c=>c.name),speed=deck.map(c=>c.speed);
 const SUPPORT_LIMIT=3,SUPPORT_INTERVAL=3;
 // v0.88.0 · Deuses primordiais (referência do autor): Zeneerian e Zédia não entram na seleção. Há só 3 Fragmentos
@@ -81,25 +82,28 @@ function advance(s,now){
 }
 // O monte agora: as cartas de apoio que funcionam (sempre há cópias) e os Fragmentos Primordiais que estão no vazio
 // (só 3 na série; com o deus em campo, eles estão fundidos nele).
-function monte(s){
- const cards=rules.supportCards.filter(c=>c.effect&&c.card&&c.rarity&&(!s.desafio||c.effect!=='recruit')).map(c=>({type:'apoio',id:c.id,name:c.name,rarity:c.rarity}));
+// v1.0.0: cada equipe compra só as cartas de apoio da própria coleção (s.supportPools: equipe → ids; a de quem joga é a
+// coleção da conta; a dos bots, a soma das coleções deles). Sem a lista, o monte tem todas as cartas que funcionam.
+function monte(s,team){
+ const pool=team&&Array.isArray(s.supportPools?.[team])?new Set(s.supportPools[team]):null;
+ const cards=rules.supportCards.filter(c=>c.effect&&c.card&&c.rarity&&(!s.desafio||c.effect!=='recruit')&&(!pool||pool.has(c.id))).map(c=>({type:'apoio',id:c.id,name:c.name,rarity:c.rarity}));
  const f=s.fragments,free=f&&!s.god&&!s.godChoice?Math.max(0,f.void):0;
  for(let i=0;i<free;i++)cards.push({...FRAGMENT_CARD});
  return cards;
 }
 function rarityWeight(s,rarity){const w=s.montePesos?.[rarity]??RARITIES.find(r=>r.id===rarity)?.weight;return Number.isFinite(w)&&w>0?w:0;}
 // Cada raridade de apoio tem um peso total, dividido entre suas cartas. Cada fragmento conserva seu peso próprio.
-function weightedCards(s){
- const cards=monte(s),counts={};
+function weightedCards(s,team){
+ const cards=monte(s,team),counts={};
  for(const card of cards)counts[card.rarity]=(counts[card.rarity]||0)+1;
  return cards.map(card=>({card,weight:rarityWeight(s,card.rarity)/(card.type==='apoio'?counts[card.rarity]:1)}));
 }
-function monteChances(s){
- const entries=weightedCards(s),total=entries.reduce((n,e)=>n+e.weight,0);
+function monteChances(s,team){
+ const entries=weightedCards(s,team),total=entries.reduce((n,e)=>n+e.weight,0);
  return entries.map(({card,weight})=>({...card,chance:total?weight/total:0}));
 }
-function drawCard(s,includeFragments=true){
- const entries=weightedCards(s).filter(e=>e.weight>0&&(includeFragments||e.card.type==='apoio')),total=entries.reduce((n,e)=>n+e.weight,0);
+function drawCard(s,includeFragments=true,team){
+ const entries=weightedCards(s,team).filter(e=>e.weight>0&&(includeFragments||e.card.type==='apoio')),total=entries.reduce((n,e)=>n+e.weight,0);
  if(!(total>0))return null;
  s.rewardSeed=(Math.imul(1664525,s.rewardSeed>>>0)+1013904223)>>>0;
  let x=s.rewardSeed/4294967296*total;
@@ -126,7 +130,7 @@ function drawCycleCards(s,now){
  const teams=s.singlePlayer?[...new Set([...humanTeams,...living(s).filter(c=>c.controller==='bot').map(c=>c.team)])]:humanTeams;
  for(const team of teams){
   const label=teams.length>1?(team==='blue'?' (Azul)':' (Vermelho)'):'';
-  const card=drawCard(s,humanTeams.includes(team));if(!card)continue;
+  const card=drawCard(s,humanTeams.includes(team),team);if(!card)continue;
   const rarity=RARITIES.find(r=>r.id===card.rarity)?.name||'';
   const draw={uid:(s.drawSequence=(s.drawSequence||0)+1),team,type:card.type,id:card.id,name:card.name,rarity:card.rarity,round:s.round,cycle:s.speedCycle-1,placed:false};
   if(card.type==='apoio'){
@@ -304,7 +308,7 @@ const BOT_STARTING_EFFECTS=Object.freeze(['boost','guard']);
 function startingSupportCard(id){return rules.supportCards.find(c=>c.id===id&&c.card&&STARTING_EFFECTS.includes(c.effect))||null;}
 function startingSupports(s,apoios,now){
  if(!apoios||typeof apoios!=='object'||Array.isArray(apoios))return [];
- const given=[],unlocked=new Set(packs.unlocked().map(card=>card.id));
+ const given=[],unlocked=new Set(Array.isArray(s.seatSupports?.human)?s.seatSupports.human:packs.unlocked().map(card=>card.id));
  for(const id of ['blue','red'].flatMap(team=>[0,1,2,3,4].map(i=>team+'-'+i))){
   const card=startingSupportCard(apoios[id]),c=byId(s,id);
   if(!card||!c)continue;
@@ -315,7 +319,7 @@ function startingSupports(s,apoios,now){
    if(slot<0)continue;
    s.supports[team][slot]={id:card.id,instanceId:'inicial-'+id,status:'ready',targetId:null,starting:true};
    record(s,'apoio inicial',card.name+': escolhido por '+who+' na seleção, já está na mão de apoios'+(rules.humanTeams(s).length>1?' da equipe '+(team==='blue'?'azul':'vermelha'):'')+'.',now);
-  }else if(BOT_STARTING_EFFECTS.includes(card.effect)){
+  }else if(BOT_STARTING_EFFECTS.includes(card.effect)&&(!Array.isArray(s.seatSupports?.[id])||s.seatSupports[id].includes(card.id))){
    s.supportEffects.push({id:card.id,instanceId:'inicial-'+id,status:'armed',targetId:id,starting:true});
    record(s,'apoio inicial',c.name+' (bot) começa com '+card.name+' armado: '+(card.effect==='boost'?'+50 de dano no próximo ataque.':'bloqueia até 80 no próximo ataque recebido.'),now);
   }else continue;
@@ -333,11 +337,15 @@ const CHALLENGES=Object.freeze({zeneerian:Object.freeze({boss:GODS.zeneerian,siz
 const SERIES_WINS=3;
 function winsNeeded(s,team){return CHALLENGES[s?.desafio]?.wins?.[team]??SERIES_WINS;}
 function challengeBoss(s){const c=CHALLENGES[s?.desafio];return c?s.cards.find(x=>x.team==='red'&&x.art===c.boss)||null:null;}
+// v1.0.0: com as coleções, um personagem pode se repetir quando a coleção de quem escolhe não tem outra opção (a seleção
+// só repete em último caso). Penxy nunca se repete: a Assombração é única na partida.
+const UNIQUE_ARTS=Object.freeze(['Penxy'].map(name=>roster.indexOf(name)).filter(i=>i>=0));
+const repeatsUnique=list=>UNIQUE_ARTS.some(art=>list.filter(n=>n===art).length>1);
 function challengeLineups(choice){
  const c=CHALLENGES[choice.desafio];
  if(!c||!(c.boss>=0))return null;
  const ok=n=>Number.isInteger(n)&&n>=0&&n<roster.length&&!GOD_ARTS.includes(n);
- if(!Array.isArray(choice.blue)||choice.blue.length!==c.size||new Set(choice.blue).size!==c.size||!choice.blue.every(ok))return null;
+ if(!Array.isArray(choice.blue)||choice.blue.length!==c.size||repeatsUnique(choice.blue)||!choice.blue.every(ok))return null;
  if(!Array.isArray(choice.red)||choice.red.length!==1||choice.red[0]!==c.boss)return null;
  if(choice.player!=='blue-0')return null;
  return {blue:[...choice.blue],red:[c.boss]};
@@ -348,13 +356,15 @@ function start(s,now,choice){
  // Equipes vindas da tela de seleção: o jogador ocupa o lugar escolhido na equipe azul.
  const drafted=s.singlePlayer&&!!choice&&typeof choice==='object'&&!Array.isArray(choice)&&typeof choice.player==='string';
  const challenge=drafted&&choice.desafio!==undefined&&choice.desafio!==null;
+ // O Ranked é conferido de novo na conta: sem os requisitos (troféus acima de 1.750 e 7 personagens), a série não começa.
+ if(drafted&&!challenge&&choice.fila==='ranked'&&conta()&&!conta().ranked().ok)return false;
  if(challenge){
   lineups=challengeLineups(choice);draft=choice.draft||null;
   if(!lineups)return false;
  }else if(drafted){
   // v0.81.0: player2 (opcional) é o segundo jogador local, na mesma equipe ou na adversária.
   if(choice.player2!==undefined&&choice.player2!==null&&(!/^(blue|red)-[0-3]$/.test(choice.player2)||choice.player2===choice.player))return false;
-  if(!/^blue-[0-3]$/.test(choice.player)||!Array.isArray(choice.blue)||!Array.isArray(choice.red)||new Set([...choice.blue,...choice.red]).size!==8)return false;
+  if(!/^blue-[0-3]$/.test(choice.player)||!Array.isArray(choice.blue)||!Array.isArray(choice.red)||repeatsUnique([...choice.blue,...choice.red]))return false;
   lineups={blue:choice.blue,red:choice.red};draft=choice.draft||null;
  }else if(s.singlePlayer){
   if(!Number.isInteger(choice)||choice<0||choice>=roster.length)return false;
@@ -367,7 +377,7 @@ function start(s,now,choice){
   s.playerId='blue-0';
  }
  const size=challenge?{blue:CHALLENGES[choice.desafio].size,red:1}:{blue:4,red:4};
- for(const team of ['blue','red'])if(!Array.isArray(lineups[team])||lineups[team].length!==size[team]||new Set(lineups[team]).size!==size[team]||lineups[team].some(n=>!Number.isInteger(n)||n<0||n>=roster.length))return false;
+ for(const team of ['blue','red'])if(!Array.isArray(lineups[team])||lineups[team].length!==size[team]||(!drafted&&new Set(lineups[team]).size!==size[team])||lineups[team].some(n=>!Number.isInteger(n)||n<0||n>=roster.length))return false;
  if(challenge){
   // Os 5 personagens azuis são de quem joga: o painel acompanha o personagem da vez (seatFor).
   s.desafio=choice.desafio;s.playerId='blue-0';s.humans=lineups.blue.map((_,i)=>'blue-'+i);s.draft=draft?JSON.parse(JSON.stringify(draft)):null;
@@ -379,6 +389,12 @@ function start(s,now,choice){
   s.botProfiles=placar.draw(seats,Math.random,drafted?choice.botProfiles:undefined);
  }
  if(s.singlePlayer)s.leaderboardMatch=placar.matchId();
+ // v1.0.0: fila da série (Casual ou Ranked; o desafio é Casual), experiência dos bots (qualidade das decisões da IA) e as
+ // cartas de apoio de cada equipe e de cada lugar (coleções das contas).
+ s.fila=drafted&&!challenge&&choice.fila==='ranked'?'ranked':'casual';
+ s.botSkill=drafted&&choice.botSkill&&typeof choice.botSkill==='object'?{...choice.botSkill}:{};
+ if(drafted&&choice.apoiosPorEquipe&&typeof choice.apoiosPorEquipe==='object')s.supportPools={blue:[...(choice.apoiosPorEquipe.blue||[])],red:[...(choice.apoiosPorEquipe.red||[])]};
+ if(drafted&&choice.apoiosLiberados&&typeof choice.apoiosLiberados==='object')s.seatSupports=JSON.parse(JSON.stringify(choice.apoiosLiberados));
  s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);beginTurn(s,now);
  if(s.draft?.bans?.length)record(s,'seleção','Banidos: '+s.draft.bans.map(b=>b.name).join(', ')+'.',now);
  record(s,'início',(challenge?'Série iniciada: os azuis vencem com '+winsNeeded(s,'blue')+' vitória e '+deck[lineups.red[0]].name+' precisa de '+winsNeeded(s,'red')+'. '+deck[lineups.red[0]].name+' não recupera vida entre as rodadas.':'Série iniciada: vence quem alcançar '+SERIES_WINS+' pontos.')+(challenge?' Desafio: '+s.lineups.blue.map(i=>deck[i].name).join(', ')+' contra '+deck[lineups.red[0]].name+'.':s.humans.length>1?' Dois jogadores: '+s.humans.map((id,i)=>placar.playerName(i+1,true)+' com '+byId(s,id).name).join(' e ')+'.':''),now);

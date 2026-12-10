@@ -86,16 +86,41 @@ body .sel .modos .modo:focus,body .sel .modos .modo:focus-visible{outline:none}
 .modos-faiscas i{position:absolute;width:20px;height:20px;margin:-10px;background:var(--c);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
  filter:drop-shadow(0 0 6px var(--c));animation:modos-faisca .75s cubic-bezier(.15,.7,.3,1) both}
 
-/* Pular banimentos: quadrado escuro e texto como na referência. */
-.sel .modos-bans{position:absolute;left:76px;top:793px;z-index:3;display:flex;align-items:center;gap:13px;margin:0;font-size:23px;line-height:1;color:#0b0812;
- -webkit-text-stroke:5px #fff;paint-order:stroke fill;text-shadow:0 2px 8px #fff8;cursor:pointer;animation:modo-texto-entra .6s ease-out .9s backwards}
-.modos-bans input{position:absolute;left:0;top:50%;z-index:1;opacity:0;width:26px;height:26px;margin:-13px 0 0 -2px;cursor:pointer}
-.modos-caixa{position:relative;display:block;width:22px;height:22px;background:#5a0b57;border:2px solid #fff;box-shadow:0 0 0 2px #0b0812,0 3px 8px #0006;pointer-events:none;transition:transform .25s var(--mola),background .2s}
-.modos-caixa:after{content:'';position:absolute;left:5px;top:0;width:7px;height:13px;border:solid #fff;border-width:0 4px 4px 0;rotate:40deg;scale:0;transition:scale .25s var(--mola)}
-.modos-bans:hover .modos-caixa{transform:scale(1.12)}
-.modos-bans input:checked+.modos-caixa{background:#ff3aa0}
-.modos-bans input:checked+.modos-caixa:after{scale:1}
-.modos-bans input:focus-visible+.modos-caixa{outline:3px solid #ffd21f;outline-offset:3px}
+/* v1.0.0 · Fila CASUAL / RANKED no lugar de "Pular banimentos": duas placas inclinadas, como os atalhos da tela.
+   O Ranked bloqueado fica escuro, com cadeado e o progresso dos dois requisitos (o que já foi cumprido fica verde). */
+.sel .modos .modos-fila{position:absolute;left:62px;top:784px;z-index:3;display:flex;gap:16px;align-items:flex-start;animation:modo-texto-entra .6s ease-out .9s backwards}
+.sel .modos .modos-fila-op{position:relative;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:250px;height:86px;padding:6px 26px 4px 22px;margin:0;
+ font:400 34px/1 'German Beauty',Georgia,serif;color:#fff;text-align:left;cursor:pointer;border:4px solid #120a1e;border-radius:12px;
+ background:linear-gradient(#6b5a86,#3a2d52);box-shadow:0 6px 0 #120a1e,inset 0 3px 0 #ffffff33;transform:skewX(-8deg);text-shadow:0 3px 0 #120a1e;
+ filter:saturate(.6) brightness(.82);transition:transform .25s var(--mola),filter .2s,box-shadow .2s}
+.sel .modos .modos-fila-op>*{transform:skewX(8deg)}
+.sel .modos .modos-fila-op b{font-weight:400;letter-spacing:.04em;text-transform:uppercase}
+.sel .modos .modos-fila-op small{display:flex;flex-direction:column;gap:2px;font:400 15px/1.15 'German Beauty',Georgia,serif;letter-spacing:.02em;color:#f3eaff;text-shadow:0 2px 0 #120a1e}
+.sel .modos .modos-fila-op small span{opacity:.9}
+.sel .modos .modos-fila-op small span.ok{color:#7dffb0}
+.sel .modos .modos-fila-op small span.ok::before{content:'✓ '}
+.sel .modos .modos-fila-op[aria-checked=true]{filter:none;box-shadow:0 6px 0 #120a1e,0 0 0 3px #fff,0 0 26px var(--brilho,#fff6)}
+.sel .modos .modos-fila-op.casual[aria-checked=true]{background:linear-gradient(#3fe0b4,#1a8f86);--brilho:#5fffd2aa}
+.sel .modos .modos-fila-op.ranked[aria-checked=true]{background:linear-gradient(#ffe27a,#f2a33a);color:#120a1e;text-shadow:none;--brilho:#ffd84aaa}
+.sel .modos .modos-fila-op.ranked[aria-checked=true] small{color:#3a2400;text-shadow:none}
+.sel .modos .modos-fila-op:hover,.sel .modos .modos-fila-op:focus-visible{transform:skewX(-8deg) translateY(-4px) scale(1.04);filter:brightness(1.08);outline:none}
+.sel .modos .modos-fila-op:focus-visible{box-shadow:0 9px 0 #120a1e,0 0 0 4px #ffd21f}
+.sel .modos .modos-fila-op[aria-disabled=true]{background:linear-gradient(#3b3346,#211b2b);filter:none;cursor:not-allowed;padding-left:58px}
+.sel .modos .modos-fila-op[aria-disabled=true] b{color:#cbbbe0}
+.sel .modos .modos-cadeado{display:none;position:absolute;left:16px;top:50%;width:30px;height:34px;margin-top:-15px}
+.sel .modos .modos-fila-op[aria-disabled=true] .modos-cadeado{display:block}
+.sel .modos .modos-cadeado::before{content:'';position:absolute;left:5px;top:0;width:12px;height:14px;border:4px solid #ffd84a;border-bottom:0;border-radius:10px 10px 0 0}
+.sel .modos .modos-cadeado::after{content:'';position:absolute;left:0;bottom:0;width:30px;height:20px;border-radius:5px;background:linear-gradient(#ffe27a,#d98a1e);box-shadow:0 3px 0 #120a1e}
+.sel .modos .modos-fila-op.nega{animation:modos-fila-nega .45s ease-in-out}
+@keyframes modos-fila-nega{0%,100%{translate:0}20%{translate:-12px}40%{translate:10px}60%{translate:-7px}80%{translate:4px}}
+.sel .modos .modos-fila-aviso{position:absolute;left:548px;top:10px;width:370px;margin:0;font:400 19px/1.2 'German Beauty',Georgia,serif;color:#120a1e;
+ -webkit-text-stroke:4px #fff;paint-order:stroke fill}
+.sel .modos .modos-fila-aviso:empty{display:none}
+/* Só Casual: o VS local e o desafio não entram no Ranked. */
+.sel .modos .modo-so-casual{display:none;position:absolute;z-index:5;left:50%;bottom:14px;translate:-50% 0;padding:6px 14px 3px;font:400 20px/1 'German Beauty',Georgia,serif;
+ color:#120a1e;background:#5fffd2;border:3px solid #120a1e;border-radius:9px;box-shadow:0 4px 0 #120a1e;white-space:nowrap;pointer-events:none}
+.sel .modos .modo-desafio .modo-so-casual{left:auto;right:12px;bottom:auto;top:-14px;translate:none}
+.sel .modos[data-fila=ranked] .modo-so-casual{display:block}
 
 @keyframes modos-entra{from{opacity:0}}
 @keyframes modos-sai{to{opacity:0;filter:brightness(1.6)}}

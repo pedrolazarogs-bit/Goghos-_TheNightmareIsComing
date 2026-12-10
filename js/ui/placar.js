@@ -1,46 +1,46 @@
-/* GOGHOS · Ranking local da arena: identidade, troféus e retrospecto dos bots e do jogador neste aparelho.
-   v0.99.12 (GPT): 20 bots com nome fixo, sorteados para as vagas de bot de cada série; cada série solo soma o resultado
-   de cada um (troféus, vitórias e derrotas) com as mesmas recompensas da tela de estatísticas.
-   v0.99.13: o nome do jogador deixou de ser fixo no código — é um apelido editável na tela de Ranking (sem apelido,
-   continua "Jogador", ou "Jogador 1" e "Jogador 2" com duas pessoas). Cada bot começa a temporada com um retrospecto
-   próprio (troféus, vitórias e derrotas sorteados pelo nome, sempre iguais) e um personagem favorito, para o ranking
-   não nascer com 21 linhas zeradas. A faixa de troféus define o Tier do ranking, com os ícones da tela de estatísticas. */
+/* GOGHOS · Ranking local e contas simuladas dos bots, neste aparelho.
+   v0.99.12 (GPT): 20 bots com nome fixo, sorteados para as vagas de bot de cada série.
+   v0.99.13: apelido editável de quem joga; Tiers F–SSS pela faixa de troféus.
+   v1.0.0: cada bot tem uma conta própria, persistente e independente, com as mesmas regras de quem joga (js/ui/conta.js):
+   moedas, troféus, vitórias, derrotas, personagens e cartas de apoio desbloqueados e o histórico. Depois do reset
+   único da v1.0.0, todos começam como uma conta nova (0 troféus, 0 moedas, Mike, Stally e Elish, Bandeide e Na Moleira).
+   - Partidas: o bot que joga com quem joga recebe a recompensa da própria partida; os outros jogam uma série simulada
+     de fundo (mesma tabela de recompensas), com chance de vitória pela experiência e pela coleção (sem mexer em vida,
+     dano, velocidade ou dados de ninguém).
+   - Compras: o bot gasta as moedas como um jogador faria — primeiro até ter 7 personagens (o mínimo do Ranked), depois
+     cartas de apoio e personagens mais raros, com compra direta ou Booster.
+   - Experiência (0,2 a 1): partidas jogadas e troféus. Bots experientes decidem melhor na seleção e na batalha
+     (js/selecao/modelo.js e js/penxy/ia.js); a força das cartas não muda.
+   - O retrospecto de quem joga fica na conta (goghos.sanctuary.v1); este arquivo guarda só os bots (goghos.bots.v1). */
 (function(root){
 'use strict';
+const isNode=typeof module!=='undefined'&&module.exports;
+const E=isNode?require('./economia'):root.GoghosEconomia;
+const C=isNode?require('./conta'):root.GoghosConta;
+const packs=()=>isNode?require('./pacotes-modelo'):root.GoghosPacotes;
 
 // [id, nome, personagem favorito (arte inteira da seleção, recortada no rosto pela tela de Ranking)]
 const V98=['chama','daztirry','mike','nully','penxy','sam','sarck','unicorn','zuri'];
 const art=name=>'assets/selecao-v0'+(V98.includes(name)?'98':'99')+'/'+name+'.webp';
+// Estilo de cada bot: a classe que ele prefere ao comprar e escolher personagens (dá personalidade às coleções).
 const profiles=Object.freeze([
- ['brasa-fria','BrasaFria','chama'],['runa-roxa','RunaRoxa','elish'],['lua-torta','LuaTorta','sarck'],['pedra-nova','PedraNova','rayvilin'],
- ['corte-lunar','CorteLunar','nully'],['eco-sombrio','EcoSombrio','vaglar'],['dado-fantasma','DadoFanta','rayyb'],['nexo-azul','NexoAzul','zuri'],
- ['sombra-viva','SombraViva','ddx'],['vento-rubro','VentoRubro','daztirry'],['vulto-do-vale','VultoVale','fonior'],['mira-certa','MiraCerta','stally'],
- ['raio-mudo','RaioMudo','petra'],['lobo-lilas','LoboLilás','mike'],['olho-de-ambar','OlhoÂmbar','barn'],['cristal-negro','CristalNoir','cavaleiro'],
- ['capuz-rosa','CapuzRosa','unicorn'],['arco-neon','ArcoNeon','jonh'],['cinza-real','CinzaReal','endrik'],['espinho-dourado','EspinhoSol','sam']
-].map(([id,name,fav])=>Object.freeze({id,name,avatar:art(fav)})));
+ ['brasa-fria','BrasaFria','chama','Mago'],['runa-roxa','RunaRoxa','elish','Suporte'],['lua-torta','LuaTorta','sarck','Assassin'],['pedra-nova','PedraNova','rayvilin','Fighter'],
+ ['corte-lunar','CorteLunar','nully','Assassin'],['eco-sombrio','EcoSombrio','vaglar','Mago'],['dado-fantasma','DadoFanta','rayyb','Suporte'],['nexo-azul','NexoAzul','zuri','Suporte'],
+ ['sombra-viva','SombraViva','ddx','Fighter'],['vento-rubro','VentoRubro','daztirry','Fighter'],['vulto-do-vale','VultoVale','fonior','Mago'],['mira-certa','MiraCerta','stally','Fighter'],
+ ['raio-mudo','RaioMudo','petra','Destroyer'],['lobo-lilas','LoboLilás','mike','Destroyer'],['olho-de-ambar','OlhoÂmbar','barn','Suporte'],['cristal-negro','CristalNoir','cavaleiro','Tank'],
+ ['capuz-rosa','CapuzRosa','unicorn','Suporte'],['arco-neon','ArcoNeon','jonh','Fighter'],['cinza-real','CinzaReal','endrik','Destroyer'],['espinho-dourado','EspinhoSol','sam','Fighter']
+].map(([id,name,fav,style])=>Object.freeze({id,name,avatar:art(fav),style})));
 const byId=new Map(profiles.map(profile=>[profile.id,profile]));
-const key='goghos.bots.v1',playerKey='goghos.sanctuary.v1',nameKey='goghos.apelido.v1';
+const key='goghos.bots.v1',nameKey='goghos.apelido.v1';
 const PLAYER_AVATAR=art('penxy');
 // Faixas de troféus do ranking (do menor para o maior), com os ícones de Tier da tela de estatísticas.
 const TIERS=Object.freeze([
  {id:'F',min:0},{id:'D',min:120},{id:'C',min:300},{id:'B',min:520},{id:'A',min:800},{id:'S',min:1150},{id:'SS',min:1550},{id:'SSS',min:2000}
 ].map(t=>Object.freeze({...t,icon:'assets/estatisticas-v090/tier-'+t.id.toLowerCase()+'.webp'})));
-const integer=value=>Number.isFinite(value)?Math.max(0,Math.floor(value)):0;
+const integer=value=>Number.isFinite(+value)?Math.max(0,Math.floor(+value)):0;
 const profile=id=>byId.get(id)||null;
-const record=value=>({
- trophies:integer(value?.trophies),wins:integer(value?.wins),losses:integer(value?.losses),
- coins:integer(value?.coins),xp:integer(value?.xp)
-});
-let memory={bots:{},player:{},matches:[]},memoryOnly=false,nameMemory='';
+let memory=null,memoryOnly=false,nameMemory='';
 
-// Retrospecto inicial do bot, sorteado pelo id (sempre o mesmo): troféus de 40 a ~1700 e partidas coerentes com eles.
-function hash(text){let h=2166136261;for(const ch of text){h^=ch.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;}
-function baseline(id){
- let h=hash(id);const next=()=>(h=(Math.imul(h,1103515245)+12345)>>>0)/4294967296;
- const skill=next(),trophies=Math.round(40+Math.pow(skill,1.35)*1660),games=8+Math.floor(next()*34);
- const wins=Math.min(games,Math.max(0,Math.round(games*(.32+skill*.42))));
- return {trophies,wins,losses:games-wins,coins:0,xp:0};
-}
 function tierOf(trophies){const n=integer(trophies);return [...TIERS].reverse().find(t=>n>=t.min)||TIERS[0];}
 function nextTier(trophies){const n=integer(trophies);return TIERS.find(t=>t.min>n)||null;}
 
@@ -60,26 +60,106 @@ function playerName(seat=1,two=false){
  return nick||(two||seat>1?'Jogador '+seat:'Jogador');
 }
 
+// ——— Contas dos bots ———
+function fresh(){return {dataVersion:E.DADOS.versao,reset:E.DADOS.reset,bots:{},matches:[]};}
+function account(data,id){
+ const a=C.normalizar(data.bots[id]);
+ return a;
+}
 function read(){
- if(memoryOnly)return memory;
- try{
-  const saved=JSON.parse(root.localStorage?.getItem(key)||'null');
-  if(saved&&typeof saved==='object')return {bots:saved.bots||{},player:saved.player||{},matches:Array.isArray(saved.matches)?saved.matches:[]};
- }catch{}
- return memory;
+ if(memoryOnly&&memory)return memory;
+ let saved=null;
+ try{saved=JSON.parse(root.localStorage?.getItem(key)||'null');}catch(error){if(!(error instanceof SyntaxError))memoryOnly=true;}
+ // Reset único da v1.0.0: os bots recomeçam como contas novas (uma vez; a versão dos dados fica gravada).
+ if(!saved||typeof saved!=='object'||integer(saved.dataVersion)<E.DADOS.versao||saved.reset!==E.DADOS.reset){
+  const data=memory&&memory.reset===E.DADOS.reset?memory:fresh();
+  save(data);
+  return data;
+ }
+ return {dataVersion:saved.dataVersion,reset:saved.reset,bots:saved.bots&&typeof saved.bots==='object'?saved.bots:{},matches:Array.isArray(saved.matches)?saved.matches:[]};
 }
 function save(data){
  memory=data;
+ if(memoryOnly)return;
  try{root.localStorage?.setItem(key,JSON.stringify(data));}catch{memoryOnly=true;}
 }
-function draw(seats,random=Math.random,assigned={}){
+// Experiência do bot (0,2 a 1): partidas jogadas e troféus.
+function skillOf(a){
+ const m=Math.min(1,integer(a?.matches)/80),t=Math.min(1,integer(a?.trophies)/2500);
+ return Math.round(100*Math.min(1,Math.max(.2,.2+.5*m+.3*t)))/100;
+}
+function botAccount(id){if(!byId.has(id))return null;return account(read(),id);}
+function botSkill(id){return skillOf(botAccount(id));}
+
+// Gastos do bot, como um jogador: até 7 personagens primeiro (o Ranked), depois apoios e personagens mais raros.
+const STYLE_OF=new Map(profiles.map(p=>[p.id,p.style]));
+function rolesOf(){
+ const deck=root.GoghosProfileDeck&&root.GoghosCharacters?root.GoghosProfileDeck(root.GoghosCharacters):isNode?require('../penxy/profiles')(require('../lab/characters')):[];
+ return new Map(deck.map(c=>[c.name,c.role]));
+}
+let roleCache=null;
+const roleOf=name=>(roleCache||(roleCache=rolesOf())).get(name)||'';
+function preferred(a,id,list){
+ const style=STYLE_OF.get(id);
+ return [...list].sort((x,y)=>Number(roleOf(y)===style)-Number(roleOf(x)===style)||C.precoPersonagem(x)-C.precoPersonagem(y)||x.localeCompare(y));
+}
+function spend(a,id,random=Math.random){
+ const bought=[],reserve=integer(E.BOTS.reservaMinima);
+ const locked=()=>C.COLECAO.filter(n=>!C.possui(a,n));
+ const P=packs();
+ for(let guard=0;guard<4;guard++){
+  const coins=integer(a.coins)-reserve,owned=a.characters.length;
+  let done=null;
+  // Booster de apoio grátis (o primeiro).
+  if(P&&P.status('apoio',P.view(a)).can&&P.cost('apoio',P.view(a))===0){done=P.openFor(a,'apoio',random);}
+  else if(owned<E.RANKED.personagens){
+   const cheap=preferred(a,id,locked().filter(n=>C.precoPersonagem(n)<=coins));
+   if(cheap.length&&random()<.75)done=C.comprarPersonagem(a,cheap[0]);
+   else if(C.statusBooster(a,'basic').can&&coins>=E.BOOSTERS_PERSONAGEM.basic.preco&&random()<.5)done=C.abrirBooster(a,'basic',random);
+  }else{
+   const r=random(),skill=skillOf(a);
+   const sup=P?P.status('apoio',P.view(a)):null;
+   if(sup?.can&&coins>=sup.price&&r<.35)done=P.openFor(a,'apoio',random);
+   else if(C.statusBooster(a,'ultimate').can&&coins>=E.BOOSTERS_PERSONAGEM.ultimate.preco&&r<.25+.2*skill)done=C.abrirBooster(a,'ultimate',random);
+   else if(C.statusBooster(a,'premium').can&&coins>=E.BOOSTERS_PERSONAGEM.premium.preco&&r<.45)done=C.abrirBooster(a,'premium',random);
+   else{
+    // Bots experientes juntam moedas para o personagem mais raro que já podem pagar; os novatos compram o primeiro.
+    const can=preferred(a,id,locked().filter(n=>C.precoPersonagem(n)<=coins));
+    if(can.length&&r<.55){const pick=skill>.55?can.sort((x,y)=>C.precoPersonagem(y)-C.precoPersonagem(x))[0]:can[0];done=C.comprarPersonagem(a,pick);}
+   }
+  }
+  if(!done||done.error)break;
+  // Conta simulada: sem tela de revelação, o pacote aberto já está na coleção.
+  delete a.pendingCharacterPack;delete a.pendingSupportPack;delete a.pendingSupportPackType;
+  bought.push(done.name||done.card?.name||done.id);
+ }
+ if(a.history.length>E.BOTS.historico)a.history=a.history.slice(-E.BOTS.historico);
+ return bought;
+}
+// Série de fundo: a chance de vitória sobe com a experiência e a coleção e cai com os troféus (adversários mais fortes).
+function backgroundSeries(a,random=Math.random){
+ const st=C.statusRanked(a),fila=st.ok&&random()<.5?'ranked':'casual';
+ const collection=Math.min(1,a.characters.length/14),level=Math.min(1,integer(a.trophies)/2400);
+ const chance=Math.min(E.BOTS.chanceVitoriaMax,Math.max(E.BOTS.chanceVitoriaMin,.5+.28*(skillOf(a)-.45)+.18*(collection-.35)-.22*(level-.3)));
+ const won=random()<chance,d=won?45+Math.round(random()*40):20+Math.round(random()*40);
+ C.aplicarPartida(a,{venceu:won,recompensas:C.recompensas(fila,won,d),fila,texto:(won?'Vitória':'Derrota')+' numa série '+(fila==='ranked'?'Ranked':'Casual')+' de fundo.'});
+ return won;
+}
+function draw(seats,random=Math.random,assigned={},options={}){
  const used=new Set();
  const result={};
  for(const seat of seats){
   const id=assigned?.[seat];
   if(byId.has(id)&&!used.has(id)){result[seat]=id;used.add(id);}
  }
- const available=profiles.filter(p=>!used.has(p.id));
+ let available=profiles.filter(p=>!used.has(p.id));
+ // Ranked: os bots mais próximos dos troféus de quem joga (com um pouco de sorteio entre os 12 mais próximos).
+ if(options.fila==='ranked'&&Number.isFinite(options.trofeus)){
+  const data=read();
+  // Primeiro os bots que já cumprem os requisitos do Ranked; entre eles, os de troféus mais próximos.
+  available=available.map(p=>{const a=account(data,p.id);return {p,ok:C.statusRanked(a).ok,gap:Math.abs(integer(a.trophies)-options.trofeus)};})
+   .sort((x,y)=>Number(y.ok)-Number(x.ok)||x.gap-y.gap).slice(0,Math.max(seats.length,12)).map(x=>x.p);
+ }
  for(const seat of seats){
   if(result[seat]||!available.length)continue;
   const i=Math.min(available.length-1,Math.floor(random()*available.length));
@@ -91,25 +171,26 @@ function matchId(){
  const uuid=root.crypto?.randomUUID?.();
  return uuid||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);
 }
-function add(previous,result){
- const row=record(previous),r=result.recompensas||{};
- row.wins+=Number(!!result.venceu);
- row.losses+=Number(!result.venceu);
- row.trophies=Math.max(0,row.trophies+(Number(r.trofeus)||0));
- row.coins+=integer(r.moedas);
- row.xp+=integer(r.xp);
- return row;
-}
-function botRecord(data,id){return data.bots[id]?record(data.bots[id]):baseline(id);}
-function commit(summary){
+// Registra a série: os bots que jogaram recebem a própria recompensa; os outros jogam uma série de fundo; todos gastam.
+function commit(summary,random=Math.random){
  if(!summary?.botMatch||!summary.jogadores?.length)return false;
  const data=read();
  if(data.matches.includes(summary.botMatch))return false;
+ const fila=summary.fila==='ranked'?'ranked':'casual',played=new Set();
  for(const bot of summary.bots||[]){
-  if(byId.has(bot.botId))data.bots[bot.botId]=add(botRecord(data,bot.botId),bot);
+  if(!byId.has(bot.botId)||played.has(bot.botId))continue;
+  played.add(bot.botId);
+  const a=account(data,bot.botId);
+  C.aplicarPartida(a,{venceu:!!bot.venceu,recompensas:bot.recompensas||C.recompensas(fila,!!bot.venceu,bot.desempenho),fila});
+  spend(a,bot.botId,random);
+  data.bots[bot.botId]=a;
  }
- const player=summary.jogadores[0];
- if(player)data.player=add(data.player,player);
+ if(E.BOTS.serieDeFundo)for(const p of profiles){
+  if(played.has(p.id))continue;
+  const a=account(data,p.id);
+  backgroundSeries(a,random);spend(a,p.id,random);
+  data.bots[p.id]=a;
+ }
  data.matches.push(summary.botMatch);
  // Só as últimas séries são lembradas para evitar contar duas vezes; o histórico não cresce sem limite.
  if(data.matches.length>200)data.matches=data.matches.slice(-200);
@@ -122,21 +203,21 @@ function register(summary){
  if(!locks)return Promise.resolve(commit(summary));
  return locks.request(key,()=>commit(summary)).catch(()=>commit(summary));
 }
-// Troféus do jogador: os do perfil salvo pela tela de estatísticas (o mesmo saldo do menu), quando existir.
-function playerTrophies(data=read()){
- try{
-  const saved=JSON.parse(root.localStorage?.getItem(playerKey)||'null');
-  if(Number.isFinite(saved?.trophies))return integer(saved.trophies);
- }catch{}
- return record(data.player).trophies;
+const winRate=r=>r.wins+r.losses?Math.round(100*r.wins/(r.wins+r.losses)):null;
+function row(a){
+ return {trophies:integer(a.trophies),wins:integer(a.wins),losses:integer(a.losses),coins:integer(a.coins),xp:integer(a.xp),matches:integer(a.matches),
+  characters:[...a.characters],supports:[...a.ownedSupports],history:[...(a.history||[])].reverse()};
 }
 function standings(){
- const data=read();
- const player={...record(data.player),trophies:playerTrophies(data),id:'player',name:playerName(),avatar:PLAYER_AVATAR,human:true};
- return [player,...profiles.map(p=>({...p,...botRecord(data,p.id)}))]
+ const data=read(),me=C.perfil();
+ const player={...row(me),id:'player',name:playerName(),avatar:PLAYER_AVATAR,human:true,title:C.equipado(me,'titulo')?.texto||'',frame:C.equipado(me,'moldura')?.id||''};
+ return [player,...profiles.map(p=>{const a=account(data,p.id);return {...p,...row(a),skill:skillOf(a)};})]
   .sort((a,b)=>b.trophies-a.trophies||b.wins-a.wins||a.losses-b.losses||a.name.localeCompare(b.name,'pt-BR'))
-  .map((row,i)=>({...row,rank:i+1,tier:tierOf(row.trophies).id,winRate:row.wins+row.losses?Math.round(100*row.wins/(row.wins+row.losses)):null}));
+  .map((r,i)=>({...r,rank:i+1,tier:tierOf(r.trophies).id,winRate:winRate(r),ranked:C.statusRanked({trophies:r.trophies,characters:r.characters}).ok}));
 }
-const api=Object.freeze({profiles,profile,playerName,nickname,setNickname,draw,matchId,register,standings,baseline,tierOf,nextTier,TIERS,PLAYER_AVATAR});
-if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosPlacar=api;
+// Coleção de cada lugar de bot (nomes dos personagens e ids das cartas de apoio), para a seleção e a batalha.
+function collectionOf(id){const a=botAccount(id);return a?{characters:[...a.characters],supports:[...a.ownedSupports],skill:skillOf(a)}:null;}
+const api=Object.freeze({profiles,profile,playerName,nickname,setNickname,draw,matchId,register,commit,standings,tierOf,nextTier,TIERS,PLAYER_AVATAR,
+ botAccount,botSkill,collectionOf,skillOf,spend,backgroundSeries,read});
+if(isNode)module.exports=api;else root.GoghosPlacar=api;
 })(globalThis);

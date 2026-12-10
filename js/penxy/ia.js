@@ -107,12 +107,16 @@ function describe(s,c,stats){
  * Opções: now (relógio do jogo), samples (simulações por opção), seed, controller ('bot'), team (padrão: a do bot).
  * Devolve {kind:'attack',target,mana} | {kind:'skill',choice} | {kind:'pass'}, com score, reason e as notas de cada opção.
  */
+// v1.0.0 · Experiência do bot (options.skill, 0 a 1; padrão 1): bots novatos simulam menos futuros, olham menos turnos à
+// frente e às vezes ficam com a segunda melhor opção. Só a qualidade da decisão muda: vida, dano, velocidade e dados
+// são os mesmos para todos.
 function decide(M,s,options={}){
  const actor=M.current(s),controller=options.controller||'bot';
  if(!actor||s.phase!=='active')return {kind:'pass',reason:'fora da vez'};
  if(M.automaticTurn(s))return {kind:'pass',auto:true,reason:'ação automática'};
- const now=Number.isFinite(options.now)?options.now:(s.startedAt??0)+1,samples=options.samples||24,seed=options.seed??(s.sequence*7919+s.turnNumber*131+1);
- const depth=options.depth??14,W={...WEIGHTS,...options.weights};
+ const skill=Number.isFinite(options.skill)?Math.min(1,Math.max(0,options.skill)):1;
+ const now=Number.isFinite(options.now)?options.now:(s.startedAt??0)+1,samples=options.samples||Math.round(8+16*skill),seed=options.seed??(s.sequence*7919+s.turnNumber*131+1);
+ const depth=options.depth??Math.round(4+10*skill),W={...WEIGHTS,...options.weights};
  const team=options.team||actor.team,base=clone({...s,events:[]}),scored=[];
  for(const c of candidates(M,s,actor,controller)){
   let total=0,n=0,kill=0,valid=true;
@@ -136,7 +140,9 @@ function decide(M,s,options={}){
  }
  if(!scored.length)return {kind:'pass',reason:'sem opção válida'};
  scored.sort((a,b)=>b.score-a.score);
- const best=scored[0];
+ let best=scored[0];
+ // Deslize do novato: com chance (1 − experiência) × 40%, fica com a segunda melhor opção (nunca troca um ataque por passar).
+ if(skill<1&&scored.length>1&&scored[1].c.kind!=='pass'&&prng(seed+99991)()<(1-skill)*.4)best=scored[1];
  return {...best.c,score:best.score,reason:describe(s,best.c,best),ranking:scored.map(x=>({...x.c,score:Math.round(x.score),kill:x.kill}))};
 }
 

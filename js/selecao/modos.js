@@ -8,7 +8,11 @@
    v0.89.1: as artes extras do autor (Eletric, Unicorn, Petra, o de pedra e o Chama) não voam mais pela tela: de vez em
    quando uma delas entra no lugar de um personagem dentro de um painel e, depois de alguns segundos, ele volta.
    v0.99.2: modo temporário Desafio: Zeneerian, num botão embaixo dos painéis (fora da referência): quem joga escolhe 5
-   personagens e enfrenta Zeneerian sozinho. */
+   personagens e enfrenta Zeneerian sozinho.
+   v1.0.0: CASUAL e RANKED no lugar de "Pular banimentos". Casual (sem banimentos) vale desde o primeiro acesso; o Ranked
+   (banimentos dos Líderes) fica à vista, com cadeado e o progresso dos dois requisitos, até a conta ter mais de 1.750
+   troféus e 7 personagens. O Ranked vale para 1 Jogador e 2 Jogadores Coop; o VS local e o desafio são sempre Casual.
+   A Loja saiu desta tela: tudo o que se compra fica na Loja do menu principal. */
 (function(root){
 'use strict';
 const A='assets/modos-v089/';
@@ -68,45 +72,77 @@ function painel(p,i){
    '<b class="modo-titulo" style="left:'+r(p.tx-ox)+'px">'+esc(p.titulo)+'</b>'+
    '<small class="modo-sub" style="left:'+r(p.sx-ox)+'px">'+esc(p.sub)+'</small>'+
    '<span class="modo-flash" aria-hidden="true"></span>'+
-  '</span></button>';
+  '</span>'+(p.modo==='separados'?'<span class="modo-so-casual">Só Casual</span>':'')+'</button>';
 }
 function desafio(){
  const d=DESAFIO;
  return '<button type="button" class="modo-desafio" data-modo="'+d.modo+'" aria-label="'+esc(d.nome)+'"><span class="modo-desafio-face">'+
   '<span class="modo-desafio-rosto" aria-hidden="true" style="background-image:url(\''+d.arte+'\')"></span>'+
   '<span class="modo-desafio-texto"><small class="modo-desafio-selo">'+esc(d.selo)+'</small><b class="modo-desafio-titulo">'+esc(d.titulo)+'</b>'+
-  '<span class="modo-desafio-sub">'+esc(d.sub)+'</span></span><span class="modo-desafio-luz" aria-hidden="true"></span></span></button>';
+  '<span class="modo-desafio-sub">'+esc(d.sub)+'</span></span><span class="modo-desafio-luz" aria-hidden="true"></span></span><span class="modo-so-casual">Só Casual</span></button>';
 }
-// v0.99.13: atalhos para a Loja de Boosters e o Ranking (js/ui/loja.js e js/ui/rank.js), em placas no estilo da tela.
-// Substituem o botão "Pacotes de apoio" (página separada) e a tabela simples da v0.99.12.
+// v0.99.13: atalho para o Ranking (js/ui/rank.js). v1.0.0: a Loja saiu daqui (fica no menu principal).
 function atalhosMarkup(){
  return '<div class="modos-atalhos">'+
-  '<button class="modos-atalho modos-loja" type="button" aria-haspopup="dialog"><img src="assets/menu-v036/shop.webp" alt=""><span>Loja</span><i class="modos-atalho-novo" hidden></i></button>'+
   '<button class="modos-atalho modos-rank" type="button" aria-haspopup="dialog"><img src="assets/estatisticas-v090/trofeu.webp" alt=""><span>Ranking</span><b class="modos-atalho-lugar"></b></button>'+
  '</div>';
 }
 function ligarAtalhos(tela){
- const loja=tela.querySelector('.modos-loja'),rank=tela.querySelector('.modos-rank');
+ const rank=tela.querySelector('.modos-rank');
  const atualiza=()=>{
   const lugar=root.GoghosPlacar?.standings().find(r=>r.human)?.rank;
   rank.querySelector('.modos-atalho-lugar').textContent=lugar?lugar+'º':'';
-  const P=root.GoghosPacotes,v=P?.view(),marca=loja.querySelector('.modos-atalho-novo');
-  // Selo na Loja quando há um Booster que dá para abrir agora (o grátis, uma revelação pendente ou moedas suficientes).
-  marca.hidden=!(v&&(v.pending||P.status('apoio',v).can||P.status('brilhante',v).can));
+  atualizaFila(tela);
  };
  atualiza();
- loja.addEventListener('click',()=>{som('escolher',{modo:'solo'});root.GoghosLoja?.abrir({aoFechar:atualiza});});
  rank.addEventListener('click',()=>{som('escolher',{modo:'solo'});root.GoghosRank?.abrir({aoFechar:atualiza});});
- for(const b of [loja,rank])b.addEventListener('pointerenter',()=>som('passar',{modo:'solo'}));
+ rank.addEventListener('pointerenter',()=>som('passar',{modo:'solo'}));
 }
-function markup(semBans){
- return '<div class="sel-modo modos" role="dialog" aria-modal="true" aria-labelledby="modos-titulo">'+
+// v1.0.0 · Fila: CASUAL e RANKED. O Ranked mostra o progresso dos dois requisitos enquanto estiver bloqueado.
+const numero=n=>Math.max(0,Math.floor(+n||0)).toLocaleString('pt-BR');
+function statusRanked(){return root.GoghosConta?.ranked?.()||{ok:true,trofeus:0,precisaTrofeus:1751,personagens:0,precisaPersonagens:7,okTrofeus:true,okPersonagens:true};}
+function progressoRanked(st=statusRanked()){
+ return '<span class="'+(st.okTrofeus?'ok':'')+'">Troféus: '+numero(st.trofeus)+'/'+numero(st.precisaTrofeus)+'</span>'+
+  '<span class="'+(st.okPersonagens?'ok':'')+'">Personagens desbloqueados: '+st.personagens+'/'+st.precisaPersonagens+'</span>';
+}
+function filaMarkup(fila){
+ const st=statusRanked(),ranked=fila==='ranked'&&st.ok;
+ return '<div class="modos-fila" role="radiogroup" aria-label="Fila da partida: Casual ou Ranked">'+
+  '<button type="button" class="modos-fila-op casual" data-fila="casual" role="radio" aria-checked="'+!ranked+'"><b>Casual</b><small>Sem banimentos · troféus até o Ranked</small></button>'+
+  '<button type="button" class="modos-fila-op ranked" data-fila="ranked" role="radio" aria-checked="'+ranked+'"'+(st.ok?'':' aria-disabled="true"')+'>'+
+   '<i class="modos-cadeado" aria-hidden="true"></i><b>Ranked</b><small class="modos-fila-req">'+(st.ok?'Banimentos dos Líderes · 2 cada':progressoRanked(st))+'</small></button>'+
+  '<p class="modos-fila-aviso" role="status" aria-live="polite"></p></div>';
+}
+function atualizaFila(tela){
+ const box=tela.querySelector('.modos-fila');if(!box)return;
+ const st=statusRanked(),r=box.querySelector('[data-fila=ranked]');
+ if(!st.ok&&tela.dataset.fila==='ranked')escolherFila(tela,'casual',false);
+ r.toggleAttribute('aria-disabled',!st.ok);if(st.ok)r.removeAttribute('aria-disabled');else r.setAttribute('aria-disabled','true');
+ r.querySelector('.modos-fila-req').innerHTML=st.ok?'Banimentos dos Líderes · 2 cada':progressoRanked(st);
+ box.dataset.bloqueado=st.ok?'':'1';
+}
+function escolherFila(tela,fila,tocar=true){
+ tela.dataset.fila=fila;
+ for(const b of tela.querySelectorAll('.modos-fila-op'))b.setAttribute('aria-checked',String(b.dataset.fila===fila));
+ if(tocar)som('caixa',{marcada:fila==='ranked'});
+}
+function recusarRanked(host){
+ const tela=host.querySelector?.('.modos')||host,box=tela.querySelector('.modos-fila');if(!box)return;
+ const st=statusRanked(),aviso=box.querySelector('.modos-fila-aviso');
+ const falta=[!st.okTrofeus&&('mais '+numero(st.precisaTrofeus-st.trofeus)+' troféus'),!st.okPersonagens&&((st.precisaPersonagens-st.personagens)+' personagem'+(st.precisaPersonagens-st.personagens>1?'s':''))].filter(Boolean);
+ aviso.textContent='Ranked bloqueado: falta'+(falta.length>1||/s$/.test(falta[0]||'')?'m ':' ')+falta.join(' e ')+'. Jogue no Casual!';
+ const r=box.querySelector('[data-fila=ranked]');r.classList.remove('nega');void r.offsetWidth;r.classList.add('nega');
+ som('caixa',{marcada:false});
+}
+function fila(host){const tela=host.querySelector?.('.modos')||host;return tela?.dataset?.fila==='ranked'?'ranked':'casual';}
+function markup(filaInicial){
+ const inicial=filaInicial==='ranked'&&statusRanked().ok?'ranked':'casual';
+ return '<div class="sel-modo modos" role="dialog" aria-modal="true" aria-labelledby="modos-titulo" data-fila="'+inicial+'">'+
   '<div class="modos-fundo" aria-hidden="true"><img class="modos-ceu estrelas" alt="" src="'+A+'estrelas.webp"><img class="modos-ceu cristais" alt="" src="'+A+'cristais.webp">'+
    '<span class="modos-raios"></span><span class="modos-pontos">'+estrelas(34,7,[0,0,1600,900])+'</span></div>'+
   '<h2 class="modos-oculto" id="modos-titulo">Modo de jogo</h2>'+
   '<div class="modos-paineis" role="group" aria-label="Modos de jogo">'+PAINEIS.map(painel).join('')+'</div>'+
-  desafio()+atalhosMarkup()+
-  '<label class="sel-sem-bans modos-bans"><input type="checkbox" id="sel-sem-bans"'+(semBans?' checked':'')+'><span class="modos-caixa" aria-hidden="true"></span><span>Pular banimentos</span></label>'+
+  desafio()+atalhosMarkup()+filaMarkup(filaInicial)+
   '<div class="modos-faiscas" aria-hidden="true"></div>'+
  '</div>';
 }
@@ -223,9 +259,16 @@ function ligar(host,escolher){
  });
  // Respiração sem sincronia: cada carga começa num ponto diferente do ciclo.
  tela.style.setProperty('--fase',(-Math.random()*4).toFixed(2)+'s');
- const caixa=tela.querySelector('#sel-sem-bans');
- caixa?.addEventListener('change',()=>som('caixa',{marcada:caixa.checked}));
- tela.querySelector('.modos-bans')?.addEventListener('pointerenter',()=>som('passar-caixa'));
+ for(const b of tela.querySelectorAll('.modos-fila-op')){
+  b.addEventListener('click',event=>{
+   event.stopPropagation();
+   if(b.dataset.fila==='ranked'&&!statusRanked().ok){recusarRanked(tela);return;}
+   tela.querySelector('.modos-fila-aviso').textContent=b.dataset.fila==='ranked'?'Ranked: os Líderes banem 2 personagens cada.':'';
+   escolherFila(tela,b.dataset.fila);
+  });
+  b.addEventListener('pointerenter',()=>som('passar-caixa'));
+ }
+ root.addEventListener?.('goghos:conta',()=>{if(tela.isConnected)atualizaFila(tela);});
  rodizio(tela);
 }
 // Clarão no painel escolhido e estrelas saindo do ponto do clique (ou do centro, pelo teclado).
@@ -248,5 +291,5 @@ function sair(host){
  const fim=()=>tela.remove();
  setTimeout(fim,760);
 }
-root.GoghosModos=Object.freeze({markup,ligar,sair,trocar,estado,PAINEIS,EXTRAS,DESAFIO});
+root.GoghosModos=Object.freeze({markup,ligar,sair,trocar,estado,fila,recusarRanked,PAINEIS,EXTRAS,DESAFIO});
 })(typeof window!=='undefined'?window:globalThis);

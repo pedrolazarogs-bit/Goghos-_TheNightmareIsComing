@@ -1,8 +1,18 @@
 // Seleção antes da batalha 4×4: banimentos e escolhas do jogador e dos sete bots.
 // O modelo não toca no DOM. A tela fica em js/selecao/tela.js.
+// v1.0.0 · Casual e Ranked, coleções e banimentos dos Líderes:
+//  - Casual (padrão): sem banimentos. Ranked: só os dois Líderes banem, 2 cada (4 por partida), alternando as equipes;
+//    a equipe que bane por último escolhe primeiro (a mesma ideia da ordem anterior).
+//  - Cada lugar escolhe só entre os personagens da própria coleção (options.colecao: lugar → nomes; sem ela, todos).
+//  - Repetições: a regra original continua valendo sempre que possível (ninguém repete personagem). Se a coleção do lugar
+//    não tiver outra opção, vale o mesmo personagem na equipe adversária e, em último caso, na própria equipe. Penxy
+//    nunca se repete (a Assombração é única na partida).
+//  - Um banimento só vale se todos os lugares continuarem com pelo menos um personagem para escolher.
+//  - Bots: a experiência (options.experiencia: lugar → 0,2 a 1) define a qualidade da escolha e do banimento.
 (function(root){
 'use strict';
 const placar=typeof module!=='undefined'&&module.exports?require('../ui/placar'):root.GoghosPlacar;
+const conta=()=>typeof module!=='undefined'&&module.exports?require('../ui/conta'):root.GoghosConta;
 // v0.95.0: 30 s por vez, como o relógio da referência nova (antes 15 s).
 const TURN_MS=30000;
 const TEAM_SIZE=4;
@@ -24,6 +34,10 @@ const ORDER=Object.freeze([
  ...['blue-0','red-0','red-1','blue-1','blue-2','red-2','red-3','blue-3'].map(seat=>Object.freeze({type:'pick',seat}))
 ]);
 const seatById=id=>SEATS.find(seat=>seat.id===id)||null;
+const FILAS=Object.freeze(['casual','ranked']);
+const BANS_PER_LEADER=2;
+// Personagens que nunca se repetem na mesma partida (estado único no motor da batalha).
+const UNIQUE=Object.freeze(['Penxy']);
 // v0.93.0: a ordem é sorteada a cada seleção. Antes o jogador (blue-2) era sempre o 5º a escolher, nunca o primeiro nem o
 // último. Agora sorteia qual equipe escolhe primeiro e a ordem dos quatro lugares dentro de cada equipe; o padrão em
 // serpente continua (1-2-2-2-1) e a equipe que bane por último escolhe primeiro. Cada lugar (o jogador também) tem a
@@ -48,6 +62,16 @@ function validOrder(order){
  return once(bans,'ban')&&once(picks,'pick');
 }
 const orderOf=s=>s?.order||ORDER;
+// Ordem da fila: as escolhas da ordem sorteada (ou pedida) e, no Ranked, os 4 banimentos dos Líderes antes delas.
+function queueOrder(base,fila){
+ const picks=base.filter(o=>o.type==='pick');
+ if(fila!=='ranked')return Object.freeze(picks);
+ const first=seatById(picks[0].seat).team,other=first==='blue'?'red':'blue';
+ const leader=team=>SEATS.find(seat=>seat.team===team&&seat.leader).id;
+ const bans=[];
+ for(let i=0;i<BANS_PER_LEADER;i++)bans.push(Object.freeze({type:'ban',seat:leader(other)}),Object.freeze({type:'ban',seat:leader(first)}));
+ return Object.freeze([...bans,...picks]);
+}
 // v0.88.0: os dois deuses (Zeneerian e Zédia) não entram na seleção. Só chegam à batalha quando um jogador junta
 // os 3 Fragmentos Primordiais; na grade aparecem como DEUS, sem poder ser banidos nem escolhidos.
 const GODS=Object.freeze(['Zeneerian','Zédia']);
@@ -69,6 +93,8 @@ function seatsFor(mode='solo'){
 // azul (blue-0 a blue-4, nessa ordem) e enfrenta Zeneerian sozinho (red-0). Zédia continua fora da seleção.
 // v0.99.4: no desafio, quem joga vence a série com 1 vitória e Zeneerian precisa de 3 (as mesmas regras de battle.js).
 const CHALLENGES=Object.freeze({zeneerian:Object.freeze({boss:'Zeneerian',size:5,title:'Desafio: Zeneerian',wins:Object.freeze({blue:1,red:3})})});
+// v1.0.0: o Ranked vale nos modos contra bots (1 Jogador e 2 Jogadores Coop); o VS local e o desafio são sempre Casual.
+const RANKED_MODES=Object.freeze(['solo','mesmo']);
 const isMode=mode=>Object.prototype.hasOwnProperty.call(MODES,mode)||Object.prototype.hasOwnProperty.call(CHALLENGES,mode);
 const challengeOf=s=>CHALLENGES[s?.desafio]||null;
 function challengeSeats(key){
@@ -90,25 +116,42 @@ function createChallenge(deck,key){
  const c=CHALLENGES[key],boss=deck.findIndex(card=>card.name===c.boss);
  if(boss<0)throw new Error('O desafio precisa de '+c.boss+' no baralho.');
  const order=challengeOrder(key);
- return {phase:'draft',step:0,order,mode:key,desafio:key,semBanimentos:true,seats:challengeSeats(key),names:deck.map(card=>card.name),power:deck.map(power),bans:[],picks:{'red-0':boss},history:[],
+ return {phase:'draft',step:0,order,mode:key,desafio:key,fila:'casual',semBanimentos:true,seats:challengeSeats(key),names:deck.map(card=>card.name),power:deck.map(power),bans:[],picks:{'red-0':boss},history:[],
   boss:{seat:'red-0',index:boss},gods:GODS.map(name=>deck.findIndex(card=>card.name===name)).filter(i=>i>=0&&i!==boss)};
 }
 function create(deck,options={}){
  if(!Array.isArray(deck)||deck.length<ORDER.length)throw new Error('A seleção precisa de pelo menos '+ORDER.length+' personagens.');
- if(Object.prototype.hasOwnProperty.call(CHALLENGES,options.mode))return createChallenge(deck,options.mode);
+ if(Object.prototype.hasOwnProperty.call(CHALLENGES,options.mode))return withCollections(createChallenge(deck,options.mode),deck,options);
  // options.order: 'classica' (a ordem antiga, fixa) ou uma ordem pronta; sem ela, a ordem é sorteada (options.random).
- const order=options.order==='classica'?ORDER:validOrder(options.order)?Object.freeze(options.order.map(o=>Object.freeze({type:o.type,seat:o.seat}))):drawOrder(options.random||Math.random);
+ const base=options.order==='classica'?ORDER:validOrder(options.order)?options.order.map(o=>Object.freeze({type:o.type,seat:o.seat})):drawOrder(options.random||Math.random);
  const mode=MODES[options.mode]!==undefined?options.mode:'solo';
- // Modo temporário (v0.84.0): banimentos:false começa direto nas escolhas.
- const semBanimentos=options.banimentos===false;
- const seats=seatsFor(mode),botProfiles=placar.draw(seats.filter(s=>s.controller==='bot').map(s=>s.id),options.random||Math.random);
+ // v1.0.0: banimentos só no Ranked. options.banimentos (antigo) continua aceito: false é Casual.
+ // O Ranked também é conferido aqui (lógica do jogo, além da tela): sem os requisitos da conta, a seleção é Casual.
+ const fila=options.fila==='ranked'&&options.banimentos!==false&&RANKED_MODES.includes(mode)&&(conta()?.ranked?.().ok??true)?'ranked':'casual';
+ const order=queueOrder(base,fila);
+ const semBanimentos=fila!=='ranked';
+ const seats=seatsFor(mode),trophies=Number.isFinite(options.trofeus)?options.trofeus:undefined;
+ const botProfiles=placar.draw(seats.filter(s=>s.controller==='bot').map(s=>s.id),options.random||Math.random,{},{fila,trofeus:trophies});
  const namedSeats=Object.freeze(seats.map(seat=>{
   const bot=placar.profile(botProfiles[seat.id]);
   return bot?Object.freeze({...seat,name:bot.name,botId:bot.id}):seat;
  }));
  const bans=semBanimentos?AUTO_BANS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0).map(index=>({seat:AUTO_SEAT.id,index})):[];
- return {phase:'draft',step:semBanimentos?order.findIndex(o=>o.type==='pick'):0,order,mode,semBanimentos,seats:namedSeats,botProfiles,names:deck.map(c=>c.name),power:deck.map(power),bans,picks:{},history:[],
-  gods:GODS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0)};
+ return withCollections({phase:'draft',step:0,order,mode,fila,semBanimentos,seats:namedSeats,botProfiles,names:deck.map(c=>c.name),power:deck.map(power),roles:deck.map(c=>c.role||''),bans,picks:{},history:[],
+  gods:GODS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0)},deck,options);
+}
+// Coleção (índices do baralho) e experiência de cada lugar. Sem coleção informada, o lugar pode usar todos.
+function withCollections(s,deck,options){
+ s.colecoes={};s.experiencia={};
+ for(const seat of s.seats){
+  if(seat.boss)continue;
+  const names=typeof options.colecao==='function'?options.colecao(seat):null;
+  if(Array.isArray(names))s.colecoes[seat.id]=deck.map((c,i)=>names.includes(c.name)?i:-1).filter(i=>i>=0);
+  const xp=typeof options.experiencia==='function'?options.experiencia(seat):null;
+  s.experiencia[seat.id]=Number.isFinite(xp)?Math.min(1,Math.max(0,xp)):1;
+ }
+ s.roles=s.roles||deck.map(c=>c.role||'');
+ return s;
 }
 function current(s){
  if(s.phase!=='draft')return null;
@@ -130,40 +173,108 @@ function statusOf(s,index){
  return seat?{type:'pick',seat:seatIn(s,seat)}:null;
 }
 function available(s){return s.names.map((_,i)=>i).filter(i=>!statusOf(s,i));}
+const blocked=(s,index)=>s.boss?.index===index||s.gods?.includes(index)||s.bans.some(b=>b.index===index);
+const isUnique=(s,index)=>UNIQUE.includes(s.names[index]);
+// Personagens da coleção do lugar ainda livres de banimento (e que não são deus nem chefe).
+function ownedFree(s,seatId){
+ const own=s.colecoes?.[seatId];
+ return (own||s.names.map((_,i)=>i)).filter(i=>!blocked(s,i));
+}
+// O que o lugar pode escolher agora: sem repetir ninguém; senão, repetindo só da equipe adversária; senão, da própria
+// equipe. Penxy nunca se repete.
+function availableFor(s,seatId){
+ const seat=seatIn(s,seatId);if(!seat)return [];
+ const free=ownedFree(s,seatId),picked=Object.entries(s.picks);
+ const takenBy=(i,filter)=>picked.some(([id,index])=>index===i&&filter(id));
+ const team=id=>seatIn(s,id)?.team;
+ const tiers=[
+  free.filter(i=>!takenBy(i,()=>true)),
+  free.filter(i=>!takenBy(i,id=>team(id)===seat.team)&&!(isUnique(s,i)&&takenBy(i,()=>true))),
+  free.filter(i=>!(isUnique(s,i)&&takenBy(i,()=>true)))
+ ];
+ return tiers.find(list=>list.length)||[];
+}
+// Banimentos válidos para o Líder: todos os lugares continuam com pelo menos MIN_LEFT personagens para escolher (ou com a
+// coleção inteira, se ela já for menor), contando só os que podem se repetir.
+const MIN_LEFT=2;
+function banOptionsFor(s){
+ const seats=s.seats.filter(seat=>!seat.boss);
+ const left=seat=>ownedFree(s,seat.id).filter(j=>!isUnique(s,j)).length;
+ const need=new Map(seats.map(seat=>[seat.id,Math.min(MIN_LEFT,left(seat))]));
+ return s.names.map((_,i)=>i).filter(i=>{
+  if(blocked(s,i)||statusOf(s,i))return false;
+  s.bans.push({seat:'teste',index:i});
+  const ok=seats.every(seat=>left(seat)>=Math.max(1,need.get(seat.id)));
+  s.bans.pop();
+  return ok;
+ });
+}
+function optionsFor(s,turn=current(s)){
+ if(!turn)return [];
+ return turn.type==='ban'?banOptionsFor(s):availableFor(s,turn.seat.id);
+}
 function act(s,seatId,index,how='jogador'){
  const turn=current(s);
- if(!turn||turn.seat.id!==seatId||!Number.isInteger(index)||index<0||index>=s.names.length||statusOf(s,index))return false;
+ if(!turn||turn.seat.id!==seatId||!Number.isInteger(index)||index<0||index>=s.names.length||!optionsFor(s,turn).includes(index))return false;
  if(turn.type==='ban')s.bans.push({seat:seatId,index});else s.picks[seatId]=index;
  s.history.push({step:s.step,type:turn.type,seat:seatId,index,name:s.names[index],how});
  s.step++;
  if(s.step>=orderOf(s).length)s.phase='done';
  return true;
 }
-// Os bots preferem os personagens mais fortes, com sorteio entre os primeiros colocados.
+// Pontuação de um personagem para a equipe: força impressa, classes variadas e respostas aos rivais já escolhidos.
+const COUNTERS=Object.freeze({Destroyer:['Assassin'],Assassin:['Mago','Suporte'],Fighter:['Destroyer'],Tank:['Fighter'],Mago:['Tank'],Suporte:[]});
+function teamPicks(s,team){return Object.entries(s.picks).filter(([id])=>seatIn(s,id)?.team===team).map(([,i])=>i);}
+function pickScore(s,seat,index){
+ const role=s.roles?.[index]||'',mine=teamPicks(s,seat.team).map(i=>s.roles?.[i]),rival=teamPicks(s,seat.team==='blue'?'red':'blue').map(i=>s.roles?.[i]);
+ const same=mine.filter(r=>r===role).length;
+ return s.power[index]+(same?-35*same:40)+25*rival.filter(r=>(COUNTERS[role]||[]).includes(r)).length-30*rival.filter(r=>(COUNTERS[r]||[]).includes(role)).length;
+}
+// Ameaça de um personagem para a equipe do Líder: força, quantos rivais o têm na coleção, se responde às classes que a
+// equipe do Líder tem e quanto a própria equipe perderia (se só os aliados o têm, o banimento é desperdício).
+function banScore(s,seat,index){
+ const rivals=s.seats.filter(x=>x.team&&x.team!==seat.team&&!x.boss),allies=s.seats.filter(x=>x.team===seat.team);
+ const owns=x=>!s.colecoes?.[x.id]||s.colecoes[x.id].includes(index);
+ const rivalShare=rivals.filter(owns).length/Math.max(1,rivals.length),allyShare=allies.filter(owns).length/Math.max(1,allies.length);
+ const role=s.roles?.[index]||'',allyRoles=allies.flatMap(x=>(s.colecoes?.[x.id]||[]).map(i=>s.roles?.[i]));
+ const counter=allyRoles.filter(r=>(COUNTERS[role]||[]).includes(r)).length/Math.max(1,allyRoles.length);
+ return s.power[index]*(.25+.75*rivalShare)+120*counter-.35*s.power[index]*allyShare*(1-rivalShare);
+}
+// Bot: com pouca experiência, escolhe entre os mais fortes no sorteio (a regra antiga); com mais experiência, pesa
+// classes, respostas aos rivais e as coleções, e erra menos.
 function botChoice(s,random=Math.random){
  const turn=current(s);if(!turn)return null;
- const ranked=available(s).sort((a,b)=>s.power[b]-s.power[a]||a-b).slice(0,turn.type==='ban'?5:8);
- const weights=ranked.map((_,rank)=>ranked.length-rank),total=weights.reduce((a,b)=>a+b,0);
+ const list=optionsFor(s,turn);if(!list.length)return null;
+ const skill=s.experiencia?.[turn.seat.id]??1;
+ const raw=[...list].sort((a,b)=>s.power[b]-s.power[a]||a-b);
+ let ranked;
+ if(skill<.45)ranked=raw.slice(0,turn.type==='ban'?5:8);
+ else{
+  const score=i=>turn.type==='ban'?banScore(s,turn.seat,i):pickScore(s,turn.seat,i);
+  ranked=[...list].sort((a,b)=>score(b)-score(a)||a-b).slice(0,Math.max(1,Math.round(6-5*skill)));
+ }
+ const weights=ranked.map((_,rank)=>Math.pow(ranked.length-rank,1+2*skill)),total=weights.reduce((a,b)=>a+b,0);
  let roll=random()*total;
  for(let i=0;i<ranked.length;i++){roll-=weights[i];if(roll<0)return ranked[i];}
  return ranked.at(-1)??null;
 }
-// Tempo esgotado: o personagem é sorteado entre os disponíveis.
+// Tempo esgotado: o personagem é sorteado entre os que o lugar pode escolher (ou banir).
 function autoChoice(s,random=Math.random){
- const list=available(s);
+ const list=optionsFor(s);
  return list.length?list[Math.min(list.length-1,Math.floor(random()*list.length))]:null;
 }
 function lineups(s){
  if(s.phase!=='done')return null;
+ const skill=Object.fromEntries(Object.entries(s.experiencia||{}).filter(([id])=>seatIn(s,id)?.controller==='bot'));
  if(challengeOf(s)){
   const blue=seatsOf(s).filter(seat=>seat.team==='blue').sort((a,b)=>a.slot-b.slot).map(seat=>s.picks[seat.id]);
-  return {blue,red:[s.boss.index],player:'blue-0',humans:blue.map((_,i)=>'blue-'+i),desafio:s.desafio};
+  return {blue,red:[s.boss.index],player:'blue-0',humans:blue.map((_,i)=>'blue-'+i),desafio:s.desafio,fila:'casual'};
  }
  const team=name=>SEATS.filter(seat=>seat.team===name).sort((a,b)=>a.slot-b.slot).map(seat=>s.picks[seat.id]);
  const second=seatsOf(s).find(seat=>seat.human===2);
- return {blue:team('blue'),red:team('red'),botProfiles:{...s.botProfiles},player:SEATS.find(seat=>seat.controller==='player').id,...(second?{player2:second.id}:{})};
+ return {blue:team('blue'),red:team('red'),botProfiles:{...s.botProfiles},botSkill:skill,fila:s.fila||'casual',player:SEATS.find(seat=>seat.controller==='player').id,...(second?{player2:second.id}:{})};
 }
-const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,CHALLENGES,isMode,challengeOf,AUTO_BANS,GODS,seatsFor,seatIn,seatById,power,drawOrder,validOrder,orderOf,position,create,current,statusOf,available,act,botChoice,autoChoice,lineups,
+const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,CHALLENGES,FILAS,UNIQUE,BANS_PER_LEADER,rankedModes:RANKED_MODES,isMode,challengeOf,AUTO_BANS,GODS,seatsFor,seatIn,seatById,power,drawOrder,validOrder,orderOf,queueOrder,position,create,current,statusOf,available,availableFor,banOptionsFor,optionsFor,act,botChoice,autoChoice,lineups,pickScore,banScore,
  playerSeat:()=>SEATS.find(seat=>seat.controller==='player')});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosSelecao=api;
 })(globalThis);

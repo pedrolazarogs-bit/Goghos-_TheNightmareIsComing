@@ -11,12 +11,14 @@
      vitória: moedas 60 + 0,9·D · XP 25 + 0,45·D · troféus +(20 + D/5)
      derrota: moedas 20 + 0,5·D · XP 5 + 0,2·D · troféus −(45 − D/3)
    Exemplo da referência: derrota com Tier D (desempenho 30) → +35 moedas, +11 XP, −35 troféus.
-   As moedas, o XP, os troféus e as partidas ficam no perfil salvo no navegador (o mesmo contador de moedas do menu). */
+   As moedas, o XP, os troféus e as partidas ficam no perfil salvo no navegador (o mesmo contador de moedas do menu).
+   v1.0.0: as recompensas vêm de js/ui/economia.js e dependem da fila (Casual ou Ranked; o desafio conta como Casual) e a
+   conta (js/ui/conta.js) soma moedas, XP, troféus, partidas, vitórias e derrotas uma vez por série. O Casual leva os
+   troféus no máximo até o teto do Ranked (a tela já mostra o valor que entra na conta). */
 (function(root){
 'use strict';
 const BASE='assets/estatisticas-v090/';
 const playerLabel=seat=>root.GoghosPlacar?.playerName(seat,true)||'Jogador '+seat;
-const CHAVE='goghos.sanctuary.v1';
 const TIERS=Object.freeze([
  {id:'SSS',min:92,nota:'LENDÁRIO'},{id:'SS',min:84,nota:'INCRÍVEL'},{id:'S',min:75,nota:'EXCELENTE'},{id:'A',min:63,nota:'ÓTIMO'},
  {id:'B',min:50,nota:'BOM'},{id:'C',min:38,nota:'REGULAR'},{id:'D',min:25,nota:'RUIM'},{id:'F',min:0,nota:'PÉSSIMO'}]);
@@ -47,11 +49,8 @@ function desempenho(e){
  return Math.round(100*(.35*parte+.25*abates+.15*vida+.10*acoes+.15*serie));
 }
 function tier(d){return TIERS.find(t=>d>=t.min)||TIERS[TIERS.length-1];}
-function recompensas(venceu,d){
- d=limitar(Math.round(+d||0),0,100);
- return venceu?{moedas:60+Math.round(.9*d),xp:25+Math.round(.45*d),trofeus:20+Math.round(d/5)}
-  :{moedas:20+Math.round(.5*d),xp:5+Math.round(.2*d),trofeus:-(45-Math.round(d/3))};
-}
+const Conta=()=>root.GoghosConta||(typeof module!=='undefined'&&module.exports?require('./conta'):null);
+function recompensas(venceu,d,fila='casual'){return Conta().recompensas(fila,venceu,d);}
 // Resumo da série para cada jogador humano (com dois jogadores, um para cada). deck: perfis das cartas (nome e imagem).
 function resumo(state,{ms=0,deck=[]}={}){
  const stats=state?.stats||{},equipe=id=>String(id).split('-')[0];
@@ -66,30 +65,23 @@ function resumo(state,{ms=0,deck=[]}={}){
    rodadas,pontos,pontosRival:contra,danoEquipe:soma(time,'damage'),curaEquipe:soma(time,'healing')};
   const d=desempenho(entrada),t=tier(d);
   return {id,assento:i+1,time,nome:perfil.name||carta?.name||'—',imagem:perfil.image||null,venceu,abates:entrada.abates,dano:entrada.dano,
-   cura:entrada.cura,desempenho:d,tier:t.id,aproveitamento:t.nota,recompensas:recompensas(venceu,d),placar:[pontos,contra],ms};
+   cura:entrada.cura,desempenho:d,tier:t.id,aproveitamento:t.nota,recompensas:recompensas(venceu,d,fila),placar:[pontos,contra],ms};
  };
+ const fila=state?.fila==='ranked'?'ranked':'casual';
  const jogadores=humanos.map(summarize);
+ // O troféu mostrado para o dono da conta é o que entra nela (teto do Casual).
+ if(jogadores[0]){const c=Conta();const atuais=c?.perfil().trophies??0;jogadores[0].recompensas={...jogadores[0].recompensas,trofeus:c?c.ajustarTrofeus(fila,atuais,jogadores[0].recompensas.trofeus):jogadores[0].recompensas.trofeus};}
  const botMatch=state?.phase==='finished'&&state.winner?state.leaderboardMatch:null;
  const bots=botMatch?Object.entries(state.botProfiles||{}).filter(([id])=>!humanos.includes(id))
   .map(([id,botId])=>({...summarize(id,0),botId})):[];
 
- return {jogadores,bots,botMatch,ms,serie:botMatch||[state?.startedAt,state?.lineups?.blue,state?.lineups?.red,state?.endedAt].join('|')};
+ return {jogadores,bots,botMatch,ms,fila,serie:botMatch||[state?.startedAt,state?.lineups?.blue,state?.lineups?.red,state?.endedAt].join('|')};
 }
 
-// Perfil salvo: soma as recompensas uma vez por série (o primeiro jogador é o dono do perfil neste aparelho).
-const salvas=new Set();let perfil=null;
-function lerPerfil(){
- let p={coins:180,matches:0,owned:[]};
- try{const s=JSON.parse(root.localStorage?.getItem(CHAVE)||'null');if(s&&typeof s==='object')p={...p,...s};}catch{}
- return p;
-}
-function guardar(serie,r){
- if(!r)return lerPerfil();
- if(serie&&salvas.has(serie))return perfil||lerPerfil();
- const p=lerPerfil();
- p.coins=inteiro(p.coins)+Math.max(0,r.moedas);p.xp=inteiro(p.xp)+Math.max(0,r.xp);p.trophies=Math.max(0,inteiro(p.trophies)+r.trofeus);p.matches=inteiro(p.matches)+1;
- try{root.localStorage?.setItem(CHAVE,JSON.stringify(p));}catch{}
- if(serie)salvas.add(serie);perfil=p;return p;
+// Perfil salvo: a conta soma as recompensas uma vez por série (o primeiro jogador é o dono do perfil neste aparelho).
+function lerPerfil(){return Conta().perfil();}
+function guardar(serie,jogador,fila){
+ return Conta().registrarPartida(serie,jogador,fila).then(r=>r?.perfil||lerPerfil());
 }
 
 // Sons sintetizados (Web Audio), sem arquivos. Seguem o mudo e o volume do jogo. A tela abre depois da batalha, quando o
@@ -209,10 +201,7 @@ function mostrar(dados,op={}){
  // Perfil: soma as recompensas do primeiro jogador (dono do perfil neste aparelho).
  a.perfil=lerPerfil();
  if(op.salvar!==false){
-  const reward=()=>guardar(dados.serie,dados.jogadores[0].recompensas);
-  if(root.GoghosPacotes)root.GoghosPacotes.withProfileLock(reward)
-   .then(profile=>{a.perfil=profile;}).catch(error=>console.warn('Recompensa da arena',error));
-  else a.perfil=reward();
+  guardar(dados.serie,dados.jogadores[0],dados.fila).then(profile=>{a.perfil=profile;}).catch(error=>console.warn('Recompensa da arena',error));
  }
  tela.addEventListener('click',e=>{
   const b=e.target.closest('button');

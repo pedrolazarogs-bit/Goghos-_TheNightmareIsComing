@@ -19,6 +19,9 @@
 // grandes, como num retrato; o resto da arte passa da moldura. Os lados em que a arte foi cortada reta somem aos poucos.
 // v0.99.2: modo temporário Desafio: Zeneerian. Sem banimentos, sem bots e sem apoio inicial: quem joga escolhe os 5
 // personagens da equipe azul (o Líder e mais quatro vagas em V, menores) e a carta de Zeneerian fica no lado vermelho.
+// v1.0.0: Casual e Ranked (escolhidos na tela de modos). Cada lugar só escolhe personagens da própria coleção: na grade,
+// os bloqueados da coleção de quem joga levam o cadeado (e o preço na Loja do menu). Ranked: só os Líderes banem, 2 cada;
+// Casual: sem banimentos. Os bots usam a própria conta (coleção, apoios e experiência) do Ranking.
 (function(root){
 'use strict';
 const S=root.GoghosSelecao;
@@ -154,15 +157,18 @@ function supportInfo(id){
  const card=(root.GoghosSupports||[]).find(s=>s.id===id);
  return {id,name:card?.name||id,description:card?.description||'',icon:card?.icon||'assets/supports-v051/'+id+'-icon.png',card:card?.card||'',rarity:card?.rarity||'',effect:card?.effect||null};
 }
-function suggestedSupport(c,unlocked=supportCatalog()){
- const ok=id=>unlocked.some(s=>s.id===id);
+// v1.0.0: o apoio favorito do DECK (quando desbloqueado) vira a sugestão de quem joga.
+function suggestedSupport(c,unlocked=supportCatalog(),favorite=root.GoghosConta?.perfil().favoriteSupport){
+ const ok=id=>unlocked.some(s=>(s.id||s)===id);
  const ref=APOIO_REFERENCIA[c.name],byRole=APOIO_CLASSE[c.role];
- return ok(ref)?ref:ok(byRole)?byRole:'na-moleira';
+ return ok(favorite)?favorite:ok(ref)?ref:ok(byRole)?byRole:'na-moleira';
 }
-function botSupport(c){
- const id=suggestedSupport(c),effect=supportInfo(id).effect,attacks=c.baseAtk!==null&&c.baseAtk!==undefined;
+// Bot: só cartas da coleção dele (ids); prefere as que agem sozinhas no começo (Na Moleira e Escudo Volátil).
+function botSupport(c,owned=['bandeide','na-moleira','escudo-volatil']){
+ const list=owned.map(id=>({id})),id=suggestedSupport(c,list,null),effect=supportInfo(id).effect,attacks=c.baseAtk!==null&&c.baseAtk!==undefined;
  if(APOIO_BOT.includes(effect)&&(effect==='guard'||attacks))return id;
- return attacks&&['Assassin','Fighter','Destroyer'].includes(c.role)?'na-moleira':'escudo-volatil';
+ const pick=attacks&&['Assassin','Fighter','Destroyer'].includes(c.role)?'na-moleira':'escudo-volatil';
+ return owned.includes(pick)?pick:owned.includes('na-moleira')?'na-moleira':owned[0]||'na-moleira';
 }
 // A gema começa vazia (?) e recebe o ícone do apoio escolhido.
 const GEM='<span class="sel-gema vazia" data-apoio=""><img alt="" draggable="false" hidden><b aria-hidden="true">?</b></span>';
@@ -215,9 +221,18 @@ function open(options){
  // Modo (v0.81.0): 'solo', 'mesmo' (2 jogadores na equipe azul) ou 'separados' (Jogador 2 na equipe vermelha).
  // Sem modo informado, a tela pergunta antes de começar (nos testes automatizados, segue com 1 jogador).
  const askMode=!S.isMode(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
- let semBans=options.banimentos===false;   // v0.84.0 (temporário): pular os banimentos
+ // v1.0.0: fila Casual (sem banimentos) ou Ranked (banimentos dos Líderes). Ranked só com os requisitos cumpridos
+ // (troféus acima de 1.750 e 7 personagens), conferidos aqui e de novo ao começar.
+ const Conta=root.GoghosConta,Placar=root.GoghosPlacar;
+ const rankedOk=()=>!Conta||Conta.ranked().ok;
+ let fila=options.fila==='ranked'&&options.banimentos!==false&&rankedOk()?'ranked':'casual';
+ let semBans=fila!=='ranked';
+ // Coleções: quem joga usa a da conta neste aparelho (o Jogador 2 também); cada bot, a da própria conta.
+ const colecao=seat=>!Conta||options.colecoes===false?null:seat.controller==='player'?Conta.personagens():Placar?.collectionOf?.(seat.botId)?.characters||null;
+ const experiencia=seat=>seat.controller==='bot'?Placar?.botSkill?.(seat.botId)??1:1;
+ const createOptions=extra=>({colecao,experiencia,trofeus:Conta?.perfil().trophies,...extra});
  // v0.93.0: a ordem de banimento e de escolha é sorteada a cada seleção (os testes podem pedir a ordem clássica).
- let st=S.create(deck,{mode:askMode?'solo':options.modo||'solo',banimentos:!semBans,order:testing().ordem});
+ let st=S.create(deck,createOptions({mode:askMode?'solo':options.modo||'solo',fila,order:testing().ordem}));
  const requested=deck.findIndex(c=>c.name===options.requested);
  const screen=document.createElement('section');
  screen.id='selecao';screen.className='sel sel-espera';screen.setAttribute('aria-label','Seleção de personagens: banimento e escolha');
@@ -272,7 +287,7 @@ function open(options){
   '</div></div>'+
   bubble('red')+bubble('blue')+'<p class="sel-live" id="sel-say" role="status" aria-live="polite"></p><div class="sel-fx" aria-hidden="true"></div>'+
   // v0.89.0: a pergunta do modo é a tela de modos da referência (js/selecao/modos.js).
-  (askMode?root.GoghosModos.markup(semBans):'');
+  (askMode?root.GoghosModos.markup(fila):'');
  host.append(screen);
  if(askMode)root.GoghosModos.ligar(screen,mode=>chooseMode(mode));
  const $=selector=>screen.querySelector(selector);
@@ -281,6 +296,8 @@ function open(options){
  const slotOf=id=>screen.querySelector('.sel-slot[data-seat="'+id+'"]');
  const timerBox=$('#sel-timer'),fx=$('.sel-fx'),infoBox=$('#sel-info');
  const trophies=new Map(root.GoghosPlacar.standings().map(profile=>[profile.id,profile.trophies]));
+ // Personagens da coleção de quem joga (índices do baralho), para o cadeado da grade.
+ const ownedByPlayer=()=>{const own=st.colecoes?.[S.playerSeat().id]||st.colecoes?.['blue-0'];return own?new Set(own):null;};
  // A trilha do menu acompanha a seleção (começa no primeiro clique ou tecla); a batalha troca para a trilha da arena.
  try{root.GOGHOS?.Soundtrack?.setContext('menu');}catch{}
  // Apoio inicial de cada lugar (v0.97.0) e o passo de escolha aberto para quem joga.
@@ -312,8 +329,10 @@ function open(options){
    '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+c.maxHp+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+attackText(c)+'</dd></div>'+
    '<div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div><div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+(c.breath??'—')+'</dd></div></dl>'+
    (c.description?'<p>'+esc(c.description)+'</p>':'')+
-   '<p class="sel-info-apoio"><img src="'+esc(apoio.icon)+'" alt=""><span><b>'+(chosen?'Apoio inicial: ':'Apoio sugerido: ')+esc(apoio.name)+'</b> '+esc(apoio.description)+'</span></p>';
+   '<p class="sel-info-apoio"><img src="'+esc(apoio.icon)+'" alt=""><span><b>'+(chosen?'Apoio inicial: ':'Apoio sugerido: ')+esc(apoio.name)+'</b> '+esc(apoio.description)+'</span></p>'+
+   (lockedForPlayer(index)?'<p class="sel-info-bloqueado"><b>Bloqueado</b> na sua coleção'+(root.GoghosConta?.precoPersonagem(c.name)?' · '+root.GoghosConta.precoPersonagem(c.name).toLocaleString('pt-BR')+' moedas na Loja':'')+'</p>':'');
  }
+ function lockedForPlayer(index){const own=ownedByPlayer();return !!own&&!own.has(index)&&!S.GODS.includes(deck[index].name);}
  // Detalhes do personagem sobre a faixa apontada (ou a selecionada), sem sair da tela.
  function showInfo(index){
   if(index===null||index===undefined||!picks[index]){infoBox.hidden=true;delete infoBox.dataset.index;return;}
@@ -516,18 +535,21 @@ function open(options){
    if(!calm())title.animate([{transform:'translateY(14px) scale(.8)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.65},{transform:'none'}],{duration:420,easing:'ease-out'});
   }
   const who=st.mode==='solo'||desafio?'':t?.seat.name+': ';
-  $('#sel-phase').textContent=ap?'APOIO INICIAL · '+(st.mode==='solo'?'':ap.seat.name+': ')+'clique em uma carta':!t?(desafio?'5 CONTRA ZENEERIAN':'TUDO PRONTO'):(desafio?'DESAFIO · ':'')+(t.type==='ban'?'BANIMENTO ':'ESCOLHA ')+t.number+'/'+t.total+(t.seat.controller==='player'?' · '+who+(t.type==='ban'?'clique em quem banir':'clique em quem jogar'):'');
+  const filaTag=desafio?'DESAFIO · ':st.fila==='ranked'?'RANKED · ':'CASUAL · ';
+  $('#sel-phase').textContent=ap?'APOIO INICIAL · '+(st.mode==='solo'?'':ap.seat.name+': ')+'clique em uma carta':!t?(desafio?'5 CONTRA ZENEERIAN':filaTag+'TUDO PRONTO'):filaTag+(t.type==='ban'?'BANIMENTO DO LÍDER ':'ESCOLHA ')+t.number+'/'+t.total+(t.seat.controller==='player'?' · '+who+(t.type==='ban'?'clique em quem banir':'clique em quem jogar'):'');
+  const choices=playerTurn()?new Set(S.optionsFor(st,t)):new Set();
   picks.forEach((button,index)=>{
-   const status=S.statusOf(st,index),c=deck[index];
+   const status=S.statusOf(st,index),c=deck[index],locked=lockedForPlayer(index),can=choices.has(index);
    button.dataset.status=status?status.type:'';
    button.classList.toggle('is-selected',selected===index);
-   button.classList.toggle('is-selectable',!status&&playerTurn());
-   button.classList.toggle('is-hint',playerTurn()&&hint===index&&selected!==index&&!status);
+   button.classList.toggle('is-selectable',can);
+   button.classList.toggle('is-locked',locked&&!status);
+   button.classList.toggle('is-hint',playerTurn()&&hint===index&&selected!==index&&can);
    button.setAttribute('aria-pressed',String(selected===index));
-   button.querySelector('.sel-stamp').textContent=status?(status.type==='boss'?'CHEFE':status.type==='god'?'DEUS':status.type==='ban'?'BANNED':'ESCOLHIDO'):'';
-   button.querySelector('.sel-owner').textContent=status?(status.type==='boss'?'desafio':status.type==='god'?'3 fragmentos':status.seat.name):'';
+   button.querySelector('.sel-stamp').textContent=status?(status.type==='boss'?'CHEFE':status.type==='god'?'DEUS':status.type==='ban'?'BANNED':'ESCOLHIDO'):locked?'BLOQUEADO':'';
+   button.querySelector('.sel-owner').textContent=status?(status.type==='boss'?'desafio':status.type==='god'?'3 fragmentos':status.seat.name):locked?'na Loja':'';
    button.dataset.team=status?status.seat.team:'';
-   button.setAttribute('aria-label',c.name+(status?(status.type==='boss'?', chefe do desafio: você enfrenta este personagem':status.type==='god'?', deus: só entra na batalha com os 3 Fragmentos Primordiais':(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name):', disponível')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&!status?', sugerido pelo Líder':''));
+   button.setAttribute('aria-label',c.name+(status?(status.type==='boss'?', chefe do desafio: você enfrenta este personagem':status.type==='god'?', deus: só entra na batalha com os 3 Fragmentos Primordiais':(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name):locked?', bloqueado na sua coleção':', disponível')+(can&&status?', ainda pode ser escolhido por você':'')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&can?', sugerido pelo Líder':''));
   });
   renderSlots(ap?{seat:ap.seat,type:'apoio'}:t);
   for(const b of screen.querySelectorAll('.sel-apoio')){const on=!!ap&&ap.selected===b.dataset.apoio;b.classList.toggle('is-selected',on);b.setAttribute('aria-pressed',String(on));}
@@ -567,14 +589,14 @@ function open(options){
   if(t&&t.seat.controller==='bot'){
    // A escolha do bot é decidida no início da vez; os outros dois olhares são despistes entre os mais fortes.
    const final=S.botChoice(st);
-   const pool=S.available(st).filter(i=>i!==final).sort((a,b)=>st.power[b]-st.power[a]).slice(0,10);
+   const pool=S.optionsFor(st).filter(i=>i!==final).sort((a,b)=>st.power[b]-st.power[a]).slice(0,10);
    const decoy=()=>pool.length?pool.splice(Math.floor(Math.random()*pool.length),1)[0]:final;
    plan={final,hops:[decoy(),decoy(),final],from:now,to:botAt};
    markEye(plan.hops[0]);
   }
   if(t&&t.seat.controller==='player'){
    hint=S.botChoice(st);
-   if(t.type==='pick'&&t.seat.human!==2&&requested>=0&&!S.statusOf(st,requested))selected=requested;
+   if(t.type==='pick'&&t.seat.human!==2&&requested>=0&&S.optionsFor(st,t).includes(requested))selected=requested;
    const team=t.seat.team,leader=voice(team),name=deck[hint].name,call=st.mode==='solo'?'Sua vez!':t.seat.name+', sua vez!';
    if(challenge())speak(team,leader,'Escolha '+t.number+' de '+t.total+'. Que tal '+name+'?','Escolha o personagem '+t.number+' de '+t.total+' para enfrentar '+S.challengeOf(st).boss+'. Sugestão: '+name+'.');
    else speak(team,leader,t.type==='ban'?call+' Sugiro banir '+name+'.':call+' Que tal '+name+'?',
@@ -605,7 +627,7 @@ function open(options){
   // Apoio inicial (v0.97.0): o bot leva o dele na hora; com o tempo esgotado, quem joga leva o sugerido; senão escolhe.
   // No desafio não há apoio inicial: as cartas chegam só do monte durante a batalha.
   const desafio=challenge(),picked=t.type==='pick',opensSupport=picked&&t.seat.controller==='player'&&how!=='tempo'&&!desafio;
-  if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index]);
+  if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index],root.GoghosPlacar?.collectionOf?.(t.seat.botId)?.supports||undefined);
   if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index],startingCards);
   const extra=picked&&how==='tempo'&&apoios[t.seat.id]?' Apoio: '+supportInfo(apoios[t.seat.id]).name+'.':'';
   if(desafio){const left=st.order.length-st.step;speak('blue',leader,(how==='tempo'?'Tempo esgotado! '+name+' foi escolhido para você.':name+' no time!')+(left?' Faltam '+left+'.':''),
@@ -634,7 +656,19 @@ function open(options){
  function begin(){
   if(finished||turn()||apoioStep)return;
   const result=S.lineups(st);
+  // Ranked confirmado de novo na hora de começar (a conta pode ter mudado em outra aba).
+  if(st.fila==='ranked'&&!rankedOk()){speak('blue',leaderOf('blue').name,'O Ranked está bloqueado nesta conta.');return;}
   finished=true;
+  // v1.0.0: cartas de apoio de cada equipe e de cada lugar (coleções). A equipe de quem joga usa a coleção da conta.
+  const own=supportCatalog().map(card=>card.id),seatsSupports={human:own},pools={blue:[],red:[]};
+  for(const seat of st.seats){
+   if(seat.controller==='bot'&&seat.botId)seatsSupports[seat.id]=root.GoghosPlacar?.collectionOf?.(seat.botId)?.supports||own;
+  }
+  for(const team of ['blue','red']){
+   const members=st.seats.filter(seat=>seat.team===team);
+   pools[team]=members.some(seat=>seat.controller==='player')?[...own]:[...new Set(members.flatMap(seat=>seatsSupports[seat.id]||[]))];
+  }
+  result.apoiosPorEquipe=pools;result.apoiosLiberados=seatsSupports;
   // onStart pode devolver uma promessa (fade para a recarga); a seleção fica na tela até ela terminar.
   Promise.resolve(options.onStart?.({...result,modo:st.mode,apoios:{...apoios},draft:{bans:st.bans.map(b=>({seat:b.seat,name:deck[b.index].name,index:b.index})),history:st.history.map(h=>({...h}))}}))
    .then(ok=>{if(ok===false){finished=false;return;}if(active===ctl)close();},error=>{finished=false;console.error('Início da batalha',error);});
@@ -667,12 +701,13 @@ function open(options){
   const button=event.target.closest('.sel-pick');
   if(!button)return;
   const index=Number(button.dataset.index);
-  if(!playerTurn()||S.statusOf(st,index)){inspected=index;render();return;}
+  if(playerTurn()&&lockedForPlayer(index)){inspected=index;speak(turn().seat.team,voice(turn().seat.team),deck[index].name+' está bloqueado na sua coleção. Libere na Loja do menu!');som('sel-marcar');render();return;}
+  if(!playerTurn()||!S.optionsFor(st).includes(index)){inspected=index;render();return;}
   if(selected===index){perform(index,'jogador');return;}
   selected=index;inspected=null;som('sel-marcar');render();
  });
  $('#sel-confirm').addEventListener('click',()=>{if(apoioStep){if(apoioStep.selected)chooseSupport(apoioStep.selected,'jogador');return;}if(!turn())begin();else if(playerTurn()&&selected!==null)perform(selected,'jogador');});
- const look=event=>{const button=event.target.closest?.('.sel-pick');if(!button)return;const index=Number(button.dataset.index);if(inspected===index)return;inspected=index;if(playerTurn()&&!S.statusOf(st,index))som('sel-passar');render();};
+ const look=event=>{const button=event.target.closest?.('.sel-pick');if(!button)return;const index=Number(button.dataset.index);if(inspected===index)return;inspected=index;if(playerTurn()&&S.optionsFor(st).includes(index))som('sel-passar');render();};
  const unlook=event=>{const button=event.target.closest?.('.sel-pick');if(!button||button.contains(event.relatedTarget))return;inspected=null;render();};
  const grid=$('.sel-grid');
  grid.addEventListener('pointerover',look);grid.addEventListener('focusin',look);
@@ -712,14 +747,14 @@ function open(options){
   }
   const team=first.seat.team,leader=leaderOf(team),solo=st.mode==='solo',humans=st.seats.filter(seat=>seat.controller==='player').sort((a,b)=>a.human-b.human);
   const self=first.seat.id===leader.id,firstName=first.seat.controller==='player'&&solo?'você':first.seat.name;
-  const start=semBans?'Sem banimentos: '+(self?'eu escolho':firstName.replace(/^v/,'V')+' escolhe')+' primeiro!':(self?'Eu começo':firstName.replace(/^v/,'V')+' começa')+' banindo!';
+  const start=semBans?'Casual, sem banimentos: '+(self?'eu escolho':firstName.replace(/^v/,'V')+' escolhe')+' primeiro!':'Ranked! '+(self?'Eu começo':firstName.replace(/^v/,'V')+' começa')+' banindo!';
   const places=solo?'você escolhe em '+S.position(st,humans[0].id)+'º.':humans[0].name+' escolhe em '+S.position(st,humans[0].id)+'º'+humans.slice(1).map(seat=>' e '+seat.name+' em '+S.position(st,seat.id)+'º').join('')+'.';
   const lines={red:prefix.red||'',blue:prefix.blue||''};
   lines[team]=(lines[team]?lines[team]+' ':'')+start;
   lines.blue=(lines.blue?lines.blue+' ':'')+'Ordem sorteada: '+places;
   if(!lines.red)lines.red='Ordem sorteada: a equipe azul começa!';
   speak('red',leaderOf('red').name,lines.red);
-  speak('blue',leaderOf('blue').name,lines.blue+' '+Math.round(S.TURN_MS/1000)+' s por vez.',(semBans?'A seleção começou sem banimentos.':'A seleção começou! Cada participante bane um personagem e depois escolhe um.')+' Ordem sorteada: '+firstName+(semBans?' escolhe':' bane')+' primeiro; '+places);
+  speak('blue',leaderOf('blue').name,lines.blue+' '+Math.round(S.TURN_MS/1000)+' s por vez.',(semBans?'Casual: a seleção começou sem banimentos.':'Ranked: a seleção começou! Os dois Líderes banem 2 personagens cada e depois todos escolhem.')+' Ordem sorteada: '+firstName+(semBans?' escolhe':' bane')+' primeiro; '+places);
  }
  speakOrder();
  // Com aguardar (fim do fade da recarga) ou com a pergunta do modo, a tela aparece parada e o relógio só começa depois.
@@ -747,11 +782,14 @@ function open(options){
   // Também aceita trocar o modo antes da primeira ação da seleção (usado pelos testes e pelo endereço da página).
   if((modeChosen&&st.step>0)||!S.isMode(mode))return;
   const running=modeChosen&&!waiting;
-  const box=screen.querySelector('#sel-sem-bans');if(box)semBans=box.checked;
+  // v1.0.0: a fila escolhida na tela de modos. Ranked só com os requisitos e só nos modos contra bots (1 Jogador e Coop).
+  const pedida=root.GoghosModos?.fila?.(screen)||fila;
+  if(pedida==='ranked'&&!rankedOk()){root.GoghosModos?.recusarRanked?.(screen);return;}
+  fila=pedida==='ranked'&&S.rankedModes.includes(mode)?'ranked':'casual';semBans=fila!=='ranked';
   // Mesma ordem sorteada na abertura (as vagas já estão montadas nessa ordem).
   // O desafio tem a própria ordem (as 5 escolhas de quem joga); a ordem sorteada fica guardada para os outros modos.
   drawn=drawn||(S.challengeOf(st)?null:st.order);
-  st=S.create(deck,{mode,banimentos:!semBans,order:drawn||undefined});ctl.state=st;modeChosen=true;placeSlots();
+  st=S.create(deck,createOptions({mode,fila,order:drawn||undefined}));ctl.state=st;modeChosen=true;placeSlots();
   if(running){root.GoghosModos.sair(screen);startStep();return;}
   root.GoghosModos.sair(screen);
   speakOrder({blue:mode==='mesmo'?root.GoghosPlacar.playerName(1,true)+' e Jogador 2 no nosso time!':mode==='separados'?root.GoghosPlacar.playerName(1,true)+' com a gente!':'',red:mode==='separados'?'Jogador 2 joga com a gente!':''});
