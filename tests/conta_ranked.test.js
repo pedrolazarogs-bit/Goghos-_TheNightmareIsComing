@@ -1,0 +1,230 @@
+// v1.0.0: conta de quem joga (reset único, economia, compras, cosméticos, monte de apoios) e o Ranked (requisitos e
+// banimentos só dos Líderes). Cada caso usa um armazenamento falso novo, num contexto vm.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const plain=v=>JSON.parse(JSON.stringify(v)),same=(a,b,m)=>assert.deepEqual(plain(a),plain(b),m);
+const CODIGO=['js/ui/economia.js','js/ui/conta.js'].map(f=>[f,read(f)]);
+function conta(initial={},extra={}){
+ const store={...initial};
+ const localStorage={getItem:k=>Object.hasOwn(store,k)?store[k]:null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
+ const ctx={localStorage,console,...extra};ctx.globalThis=ctx;vm.createContext(ctx);
+ for(const [f,src] of CODIGO)vm.runInContext(src,ctx,{filename:f});
+ return {C:ctx.GoghosConta,E:ctx.GoghosEconomia,store};
+}
+const KEY='goghos.sanctuary.v1',V={dataVersion:1,reset:'v1.0.0'};
+const salvo=store=>JSON.parse(store[KEY]);
+
+(async()=>{
+// ---------- Economia central (tabela do autor) ----------
+{
+ const {E}=conta();
+ same(E.PRECO_PERSONAGEM,{comum:700,raro:1500,epico:3500,mitico:6500,lendario:12500,secreto:30000});
+ same(Object.values(E.BOOSTERS_PERSONAGEM).map(b=>[b.id,b.preco,b.chances]),[
+  ['basic',1000,{comum:65,raro:30,epico:5}],['premium',4500,{raro:40,epico:35,mitico:20,lendario:5}],['ultimate',10000,{epico:45,mitico:30,lendario:22,secreto:3}]]);
+ for(const b of Object.values(E.BOOSTERS_PERSONAGEM))assert.equal(Object.values(b.chances).reduce((a,n)=>a+n,0),100,b.id+': chances somam 100%');
+ assert.equal(E.BOOSTERS_APOIO.apoio.preco,150);assert.equal(E.BOOSTERS_APOIO.brilhante.preco,400);
+ same(E.INICIAL,{personagens:['Mike','Stally','Elish'],apoios:['bandeide','na-moleira']});
+ same(E.RANKED,{trofeusAcimaDe:1750,personagens:7,banimentosPorLider:2});
+ assert(Object.isFrozen(E.PRECO_PERSONAGEM)&&Object.isFrozen(E.RECOMPENSAS.casual.vitoria),'configuração só de leitura');
+ // Todos os personagens da seleção (menos os deuses) têm raridade; os Secretos custam 30.000.
+ const M=require('../js/penxy/battle.js');
+ same(M.deck.map(c=>c.name).filter(n=>!(n in E.RARIDADE_DE)).sort(),['Zeneerian','Zédia']);
+ for(const n of Object.keys(E.RARIDADE_DE))assert(M.deck.some(c=>c.name===n),n+' existe no baralho');
+ for(const [n,r] of Object.entries(E.RARIDADE_DE))if(r==='secreto')assert.equal(E.PRECO_PERSONAGEM[r],30000,n);
+ for(const n of E.INICIAL.personagens)assert.equal(E.RARIDADE_DE[n],'comum',n+': inicial comum');
+ // Cosméticos: os iniciais são grátis; os outros, caros (faixa de um personagem Comum a um Mítico).
+ for(const c of E.COSMETICOS)assert(c.inicial?c.preco===0:c.preco>=E.PRECO_PERSONAGEM.comum,c.id);
+ assert.equal(new Set(E.COSMETICOS.map(c=>c.id)).size,E.COSMETICOS.length);
+}
+// ---------- Reset único da v1.0.0 ----------
+{
+ // Perfil antigo (v0.99.13, sem a versão dos dados): progressão volta ao zero uma vez; preferências ficam.
+ const antigo={coins:9000,trophies:2400,wins:50,characters:['Penxy','Sam'],ownedSupports:['papakill'],usedWelcomeSupportPack:true};
+ const {C,store}=conta({[KEY]:JSON.stringify(antigo),'goghos.apelido.v1':'Mestre','goghos.prefs':'{"som":0}'});
+ const p=C.perfil();
+ same([p.coins,p.trophies,p.wins,p.matches,p.xp],[0,0,0,0,0],'zerado');
+ same(p.characters,['Mike','Stally','Elish']);same(p.ownedSupports,['bandeide','na-moleira']);
+ assert.equal(p.usedWelcomeSupportPack,false,'o primeiro Booster de Apoio volta a ser grátis');
+ same([p.dataVersion,p.reset],[1,'v1.0.0']);assert(p.history.some(h=>h.tipo==='reset'));
+ assert.equal(store['goghos.apelido.v1'],'Mestre');assert.equal(store['goghos.prefs'],'{"som":0}','preferências não são apagadas');
+ // Não se repete: com a versão nova salva, recarregar (outro contexto) mantém a progressão.
+ store[KEY]=JSON.stringify({...salvo(store),coins:321,trophies:88});
+ const {C:C2}=conta(store);same([C2.perfil().coins,C2.perfil().trophies],[321,88],'o reset não se repete ao recarregar');
+ assert.equal(C2.migrar(),false);
+ // Conta nova (sem nada salvo) já nasce na versão atual.
+ const {C:C3,store:s3}=conta();assert.equal(C3.perfil().coins,0);assert.equal(salvo(s3).dataVersion,1);
+ assert(!salvo(s3).history.some(h=>h.tipo==='reset'),'conta nova não registra reset');
+ // Perfil corrompido: recomeça sem quebrar.
+ const {C:C4}=conta({[KEY]:'{oops'});same(C4.perfil().characters,['Mike','Stally','Elish']);
+ // Armazenamento bloqueado: a conta segue na memória.
+ const bloqueado={getItem:()=>{throw new Error('bloqueado');},setItem:()=>{throw new Error('bloqueado');},removeItem:()=>{}};
+ const {C:C5}=conta({}, {localStorage:bloqueado});assert.equal(C5.perfil().coins,0);
+ // Normalização: valores negativos, nomes inválidos e repetidos não entram; os iniciais nunca saem.
+ const n=C.normalizar({coins:-50,trophies:'abc',characters:['Sam','Sam','Ninguém','Zeneerian'],ownedSupports:['papakill','papakill']});
+ same([n.coins,n.trophies],[0,0]);same(n.characters,['Mike','Stally','Elish','Sam']);same(n.ownedSupports,['bandeide','na-moleira','papakill']);
+}
+// ---------- Personagens: compra direta, bloqueio e Boosters ----------
+{
+ const {C,E,store}=conta({[KEY]:JSON.stringify({...V,coins:2000})});
+ assert(C.possuiPersonagem('Mike')&&!C.possuiPersonagem('Sam'),'só os iniciais começam liberados');
+ same(C.statusPersonagem(C.perfil(),'Mike'),{nome:'Mike',can:false,reason:'owned',price:700});
+ assert.equal(C.statusPersonagem(C.perfil(),'Zeneerian').reason,'invalid','deuses não estão à venda');
+ same(C.statusPersonagem(C.perfil(),'Nully'),{nome:'Nully',can:false,reason:'coins',price:6500,missing:4500});
+ const r=await C.comprar('Sam','pedido-sam');same(r,{name:'Sam',rarity:'comum',price:700});
+ assert.equal(C.perfil().coins,1300);assert(C.possuiPersonagem('Sam'));
+ same(await C.comprar('Sam','pedido-sam'),{error:'repetido'},'o mesmo pedido nunca cobra duas vezes');
+ same(await C.comprar('Sam'),{error:'owned'});assert.equal(C.perfil().coins,1300);
+ same(await C.comprar('Nully'),{error:'coins',missing:5200});assert.equal(C.perfil().coins,1300,'sem saldo: nada cobrado');
+ // Basic Booster: 1.000 moedas, só personagens ainda bloqueados de Comum a Épico.
+ const b=await C.abrir('basic','pedido-b',()=>0);assert.equal(b.price,1000);assert(['comum','raro','epico'].includes(b.rarity));
+ assert(!E.INICIAL.personagens.includes(b.name)&&b.name!=='Sam','não traz personagem já liberado');
+ assert.equal(C.perfil().coins,300);assert(C.possuiPersonagem(b.name),'liberado já na compra');
+ // Revelação pendente: abrir de novo retoma sem cobrar.
+ const again=await C.abrir('basic','pedido-c',()=>0.9);assert(again.resumed);assert.equal(again.name,b.name);assert.equal(C.perfil().coins,300);
+ await C.confirmar(b.name);assert.equal(C.perfil().pendingCharacterPack,undefined);
+ same(await C.abrir('basic','pedido-d'),{error:'coins',missing:700});
+ // Chances: só raridades com personagem ainda bloqueado; somam 1; o Ultimate tem 3% de Secreto.
+ const ch=C.chancesBooster(C.perfil(),'ultimate');assert(Math.abs(ch.reduce((a,c)=>a+c.chance,0)-1)<1e-9);
+ assert.equal(ch.find(c=>c.rarity==='secreto').chance,0.03);
+ // Coleção completa: os Boosters avisam e não cobram.
+ store[KEY]=JSON.stringify({...salvo(store),coins:99999,characters:C.COLECAO});
+ for(const pack of ['basic','premium','ultimate'])assert.equal(C.statusBooster(C.perfil(),pack).reason,'complete');
+ same(await C.abrir('premium'),{error:'complete'});assert.equal(C.perfil().coins,99999);
+ // Sorteio do Basic perto das chances da tabela (conta sem nenhum bloqueado a menos).
+ const cont={},N=4000;let x=12345;const rnd=()=>(x=(x*16807)%2147483647)/2147483647;
+ for(let i=0;i<N;i++){const a=C.nova();a.coins=1000;const o=C.abrirBooster(a,'basic',rnd);cont[o.rarity]=(cont[o.rarity]||0)+1;}
+ for(const [rar,pct] of Object.entries(E.BOOSTERS_PERSONAGEM.basic.chances))assert(Math.abs((cont[rar]||0)/N-pct/100)<0.03,rar+' perto de '+pct+'%');
+}
+// ---------- Cosméticos e monte de apoios ----------
+{
+ const {C,store}=conta({[KEY]:JSON.stringify({...V,coins:2000,ownedSupports:['escudo-volatil','papakill']})});
+ assert.equal(C.equipado(C.perfil(),'titulo').id,'titulo-vigilante');
+ same(await C.equiparVisual('titulo-lenda'),{error:'locked'},'cosmético bloqueado não equipa');
+ same(await C.comprarVisual('titulo-cacador','c1'),{id:'titulo-cacador',price:900});
+ assert.equal(C.perfil().coins,1100);same(await C.comprarVisual('titulo-cacador','c1'),{error:'repetido'});
+ assert((await C.equiparVisual('titulo-cacador')).id);assert.equal(C.equipado(C.perfil(),'titulo').id,'titulo-cacador');
+ await C.desequiparVisual('titulo');assert.equal(C.equipado(C.perfil(),'titulo'),null);
+ same(await C.comprarVisual('moldura-prisma'),{error:'coins',missing:6400});
+ // Monte: só cartas desbloqueadas; pelo menos 2 continuam ativas; a favorita sai junto.
+ same(C.ativos(),['bandeide','na-moleira','escudo-volatil','papakill']);
+ same(await C.usarApoio('trevo',false),{error:'locked'});
+ assert((await C.apoioFavorito('papakill')).ok);
+ assert((await C.usarApoio('papakill',false)).ok);assert.equal(C.perfil().favoriteSupport,null);
+ assert((await C.usarApoio('bandeide',false)).ok);
+ same(await C.usarApoio('na-moleira',false),{error:'minimo'});same(C.ativos(),['na-moleira','escudo-volatil']);
+ same(await C.apoioFavorito('papakill'),{error:'locked'},'carta fora do monte não vira favorita');
+ assert((await C.usarApoio('papakill',true)).ok);same(C.ativos(),['na-moleira','escudo-volatil','papakill']);
+ assert(salvo(store).supportsOff.includes('bandeide'));
+}
+// ---------- Recompensas e teto do Casual ----------
+{
+ const {C}=conta({[KEY]:JSON.stringify({...V,trophies:1740})});
+ same(C.recompensas('casual',true,50),{moedas:75,xp:48,trofeus:43});
+ same(C.recompensas('casual',false,50),{moedas:33,xp:15,trofeus:-7});
+ same(C.recompensas('casual',false,100),{moedas:50,xp:25,trofeus:-2},'o Casual sempre perde ao menos 2');
+ same(C.recompensas('ranked',true,50),{moedas:94,xp:48,trofeus:30});
+ same(C.recompensas('ranked',false,50),{moedas:41,xp:15,trofeus:-24});
+ same(C.recompensas('ranked',false,0),{moedas:19,xp:5,trofeus:-34});
+ // Teto: o Casual leva no máximo a 1.751 (o mínimo do Ranked); acima disso, só o Ranked mexe nos troféus.
+ await C.registrarPartida('s1',{venceu:true,recompensas:C.recompensas('casual',true,50)},'casual');
+ assert.equal(C.perfil().trophies,1751);
+ await C.registrarPartida('s2',{venceu:true,recompensas:C.recompensas('casual',true,50)},'casual');
+ assert.equal(C.perfil().trophies,1751,'Casual acima do teto não soma');
+ await C.registrarPartida('s2',{venceu:true,recompensas:{trofeus:30,moedas:90}},'ranked');
+ assert.equal(C.perfil().matches,2,'a mesma série conta uma vez só');
+ await C.registrarPartida('s3',{venceu:true,recompensas:C.recompensas('ranked',true,50)},'ranked');
+ assert.equal(C.perfil().trophies,1781,'o Ranked passa do teto');
+ await C.registrarPartida('s4',{venceu:false,recompensas:{trofeus:-5000,moedas:0}},'ranked');
+ assert.equal(C.perfil().trophies,0,'troféus nunca ficam negativos');
+ same([C.perfil().wins,C.perfil().losses,C.perfil().matches],[3,1,4]);
+}
+console.log('PASS conta: economia do autor, reset único (uma vez, preferências preservadas), compras por pedido, Boosters, cosméticos, monte de apoios e teto do Casual.');
+
+// ---------- Ranked: requisitos (troféus acima de 1.750 E 7 personagens) ----------
+{
+ const {C}=conta();
+ const sete=['Mike','Stally','Elish','Sam','Penxy','Nully','Eletric'];
+ const st=(trophies,characters)=>C.statusRanked({trophies,characters});
+ assert.equal(st(1751,sete).ok,true,'1.751 troféus e 7 personagens');
+ assert.equal(st(1750,sete).ok,false,'1.750 não basta: precisa passar de 1.750');
+ assert.equal(st(1751,sete.slice(0,6)).ok,false,'6 personagens não bastam');
+ assert.equal(st(0,C.COLECAO).ok,false,'só personagens não bastam');
+ assert.equal(st(9999,['Mike','Stally','Elish']).ok,false,'só troféus não bastam');
+ assert.equal(st(1751,[...sete.slice(0,6),'Zeneerian','Ninguém']).ok,false,'deus e nome inválido não contam');
+ same(st(1200,sete.slice(0,4)),{ok:false,trofeus:1200,precisaTrofeus:1751,personagens:4,precisaPersonagens:7,okTrofeus:false,okPersonagens:false});
+ assert.equal(st(null,null).ok,false);assert.equal(C.ranked().ok,false,'conta nova: Ranked bloqueado');
+}
+// Seleção e batalha no Ranked (Node, armazenamento falso global antes dos módulos).
+{
+ const store={};
+ globalThis.localStorage={getItem:k=>Object.hasOwn(store,k)?store[k]:null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
+ const elegivel={...V,trophies:1900,characters:['Mike','Stally','Elish','Sam','Penxy','Nully','Eletric']};
+ store[KEY]=JSON.stringify(elegivel);
+ const S=require('../js/selecao/modelo.js'),M=require('../js/penxy/battle.js'),Cn=require('../js/ui/conta.js');
+ assert(Cn.ranked().ok);
+ // Só os modos contra bots (1 Jogador e Coop) têm Ranked.
+ assert.equal(S.create(M.deck,{fila:'ranked',mode:'separados'}).fila,'casual');
+ assert.equal(S.create(M.deck,{fila:'ranked',mode:'mesmo'}).fila,'ranked');
+ assert.equal(S.create(M.deck,{fila:'ranked',mode:'zeneerian'}).fila,'casual','o desafio é sempre Casual');
+ for(let run=0;run<60;run++){
+  // Coleções pequenas (como contas novas) e Líderes com experiência variada.
+  const colecao=seat=>seat.controller==='player'?elegivel.characters:run%2?['Mike','Stally','Elish','Sam','Linix']:null;
+  const s=S.create(M.deck,{fila:'ranked',colecao,experiencia:()=>run%3/2});
+  assert.equal(s.order.length,12);
+  const seen=new Set();
+  while(S.current(s)){
+   const t=S.current(s);
+   if(t.type==='ban'){
+    assert(t.seat.leader,'só Líderes banem');assert.equal(t.seat.controller,'bot','em 1 Jogador os Líderes são bots');
+    const opts=S.optionsFor(s);
+    assert(opts.length>0);
+    for(const b of s.bans)assert(!opts.includes(b.index),'banido não se repete');
+   }
+   const choice=S.botChoice(s);
+   if(t.type==='ban'){assert(!seen.has(choice));seen.add(choice);}
+   else assert(S.availableFor(s,t.seat.id).includes(choice),'escolha dentro da coleção do lugar');
+   assert(S.act(s,t.seat.id,choice,'bot'));
+  }
+  assert.equal(s.bans.length,4);assert.equal(new Set(s.bans.map(b=>b.index)).size,4);
+  same(s.bans.map(b=>b.seat).sort(),['blue-0','blue-0','red-0','red-0'],'2 banimentos por Líder');
+  for(const seat of s.seats)if(s.colecoes[seat.id])assert(s.colecoes[seat.id].includes(s.picks[seat.id]),seat.id+': personagem da coleção');
+  for(const b of s.bans)assert(!Object.values(s.picks).includes(b.index),'banido não entra');
+  const l=S.lineups(s);assert.equal(l.fila,'ranked');
+  const battle=M.create();assert(M.start(battle,0,l));assert.equal(battle.fila,'ranked');
+ }
+ // Ação inválida: banir de novo o mesmo personagem, banir fora da vez e o jogador banir (não é Líder).
+ const s=S.create(M.deck,{fila:'ranked',order:'classica'});
+ const first=S.botChoice(s,()=>0);assert(S.act(s,'red-0',first,'bot'));
+ assert.equal(S.act(s,'blue-0',first),false,'não repete banimento');
+ assert.equal(S.act(s,'blue-2',S.optionsFor(s)[0]),false,'o jogador não é Líder: não bane');
+ // Líder bot estratégico: com experiência máxima, bane um dos personagens de maior ameaça (banScore).
+ const st=S.create(M.deck,{fila:'ranked',order:'classica',experiencia:()=>1});
+ const opts=S.optionsFor(st),best=Math.max(...opts.map(i=>S.banScore(st,S.seatIn(st,'red-0'),i)));
+ for(let k=0;k<20;k++){const c=S.botChoice(st,()=>k/20);assert(S.banScore(st,S.seatIn(st,'red-0'),c)>=best*0.85,'banimento estratégico');}
+ // Banimento que deixaria um lugar sem escolha não vale: cada lugar fica com pelo menos 2 personagens (ou a coleção
+ // inteira, se já for menor). Com uma coleção de 3, só 1 deles pode cair.
+ const pequena=S.create(M.deck,{fila:'ranked',order:'classica',colecao:seat=>seat.id==='red-3'?['Mike','Stally','Elish']:null});
+ const idx=n=>M.deck.findIndex(c=>c.name===n);
+ assert(S.optionsFor(pequena).includes(idx('Mike')));
+ assert(S.act(pequena,'red-0',idx('Mike'),'bot'));
+ for(const n of ['Mike','Stally','Elish'])assert(!S.optionsFor(pequena).includes(idx(n)),n+': não pode ser banido agora');
+ assert.equal(S.act(pequena,'blue-0',idx('Stally'),'bot'),false);
+ assert(S.optionsFor(pequena).length>10,'os outros personagens continuam podendo ser banidos');
+ // Conta sem os requisitos: a batalha recusa a série Ranked.
+ store[KEY]=JSON.stringify({...elegivel,characters:elegivel.characters.slice(0,6)});
+ assert.equal(Cn.ranked().ok,false);
+ const b=M.create();assert.equal(M.start(b,0,{blue:[0,1,3,4],red:[5,9,11,12],player:'blue-2',fila:'ranked'}),false);
+ assert.equal(S.create(M.deck,{fila:'ranked'}).fila,'casual');
+}
+// Bots: a experiência muda só a qualidade da decisão. Vida, ataque e velocidade das cartas são os mesmos com qualquer nível.
+{
+ const M=require('../js/penxy/battle.js'),IA=require('../js/penxy/ia.js');
+ const lineup={blue:[0,1,3,4],red:[7,9,11,12],player:'blue-2',fila:'casual'};
+ const ficha=skill=>{const b=M.create();IA.withRandom(5,()=>assert(M.start(b,0,{...lineup,botSkill:Object.fromEntries(['blue-0','blue-1','blue-3','red-0','red-1','red-2','red-3'].map(id=>[id,skill]))})));return b;};
+ const novato=ficha(0.2),veterano=ficha(1);
+ same(novato.cards.map(c=>[c.id,c.hp,c.maxHp,c.atk,c.speed]),veterano.cards.map(c=>[c.id,c.hp,c.maxHp,c.atk,c.speed]),'mesmos atributos');
+ assert.equal(novato.botSkill['red-0'],0.2);
+ for(const b of [novato,veterano]){const d=IA.decide(M,b,{now:10,skill:b.botSkill[M.current(b)?.id]});assert(['attack','skill','pass'].includes(d.kind));}
+}
+console.log('PASS ranked: troféus acima de 1.750 E 7 personagens (UI e lógica), 4 banimentos só dos Líderes bots, sem repetir, estratégicos e sem deixar lugar sem escolha.');
+})().catch(e=>{console.error(e);process.exit(1);});
