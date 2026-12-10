@@ -32,7 +32,7 @@ const generated=execFileSync('python3',[path.join(root,'scripts/perspectiva-fila
 for(const line of generated)assert(css.includes(line),'CSS em dia com scripts/perspectiva-filas.py: '+line.slice(0,60));
 // Rayvilin: API original, ganchos da arena, mira na moldura, estátua na arte real e promessas que terminam.
 const ray=read('js/penxy/efeito-rayvilin.js'),html=read('arena-batalha.html'),ui=read('js/penxy/interface.js');
-assert(html.includes('js/penxy/efeito-rayvilin.js?v=0.99.13'));
+assert(html.includes('js/penxy/efeito-rayvilin.js?v=1.0.0'));
 for(const api of ['Efeitos.oxtail = ','Efeitos.estatua = ','Efeitos.estatua.rolar = ','Efeitos.estatua.petrificado = ','Efeitos.estatua.quebrar = ','Efeitos.estatua.executar = ','Efeitos.estatua.remover = '])
  assert(ray.includes(api),'Rayvilin exporta '+api);
 assert(ray.includes('Górgona')&&ray.includes('escudoBronze'),'Versão nova (Górgona, escudo de Perseu)');

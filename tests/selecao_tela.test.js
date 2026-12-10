@@ -49,21 +49,28 @@ assert(!css.includes('repeating-linear-gradient(120deg'),'o VS desenhado em CSS 
 // v0.97.0: apoio inicial. A gema começa vazia e recebe o apoio escolhido; quem joga escolhe entre os apoios que já
 // funcionam na batalha (com carta), com a sugestão do Líder; os bots levam Na Moleira ou Escudo Volátil.
 const supports=require('../js/lab/supports.js'),battle=require('../js/penxy/battle.js');
-// v0.99.12: só os apoios desbloqueados na coleção (Boosters) entram na escolha; aqui o perfil já tem o Papakill.
-const store={'goghos.sanctuary.v1':JSON.stringify({ownedSupports:['papakill']})};
+// v0.99.12: só os apoios desbloqueados na coleção (Boosters) entram na escolha. v1.0.0: a coleção fica na conta
+// (js/ui/conta.js, com a versão dos dados: sem ela, o reset único deixaria só os dois apoios iniciais); aqui o perfil já
+// tem o Escudo Volátil e o Papakill, além de Bandeide e Na Moleira (iniciais).
+const perfil=apoios=>JSON.stringify({dataVersion:1,reset:'v1.0.0',ownedSupports:apoios});
+const store={'goghos.sanctuary.v1':perfil(['escudo-volatil','papakill'])};
 const localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
 const ctx={GoghosSelecao:S,GoghosSupports:supports,localStorage};ctx.globalThis=ctx;
-vm.runInNewContext(read('js/ui/placar.js'),ctx);vm.runInNewContext(read('js/ui/pacotes-modelo.js'),ctx);
-assert(ctx.GoghosPacotes&&ctx.GoghosPlacar,'coleção e placar carregados');
+for(const f of ['js/ui/economia.js','js/ui/conta.js','js/ui/placar.js','js/ui/pacotes-modelo.js'])vm.runInNewContext(read(f),ctx);
+assert(ctx.GoghosPacotes&&ctx.GoghosPlacar&&ctx.GoghosConta,'conta, coleção e placar carregados');
 vm.runInNewContext(tela,ctx);
 const T=ctx.GoghosSelecaoTela;
 {
  assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','na-moleira','escudo-volatil','papakill'],'as quatro cartas que funcionam');
+ // Conta nova: só os dois apoios iniciais (Bandeide e Na Moleira); cartas bloqueadas não entram na escolha.
+ store['goghos.sanctuary.v1']=perfil([]);
+ assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','na-moleira'],'dois apoios iniciais');
+ assert.equal(T.suggestedSupport({name:'Sheriff',role:'Assassin',baseAtk:100}),'na-moleira','sugestão sempre desbloqueada');
  // Sem o Papakill na coleção, o Assassin recebe a sugestão seguinte que já está desbloqueada.
- store['goghos.sanctuary.v1']='{}';
- assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','na-moleira','escudo-volatil'],'três apoios iniciais');
+ store['goghos.sanctuary.v1']=perfil(['escudo-volatil']);
+ assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','na-moleira','escudo-volatil']);
  assert.equal(T.suggestedSupport({name:'Penxy',role:'Assassin',baseAtk:140}),'na-moleira');
- store['goghos.sanctuary.v1']=JSON.stringify({ownedSupports:['papakill']});
+ store['goghos.sanctuary.v1']=perfil(['escudo-volatil','papakill']);
  for(const c of T.supportCatalog())assert(fs.existsSync(path.join(__dirname,'..',c.card))&&fs.existsSync(path.join(__dirname,'..',c.icon)),c.id);
  const sug=(name,role,baseAtk=100)=>T.suggestedSupport({name,role,baseAtk}),bot=(name,role,baseAtk=100)=>T.botSupport({name,role,baseAtk});
  assert.equal(sug('Sheriff','Assassin'),'escudo-volatil');assert.equal(sug('Nully','Assassin'),'na-moleira');
@@ -80,7 +87,9 @@ const T=ctx.GoghosSelecaoTela;
  }
  // A gema vazia na vaga, o passo do apoio depois de travar o personagem e o envio para a batalha.
  assert(tela.includes('const GEM=\'<span class="sel-gema vazia" data-apoio=""><img alt="" draggable="false" hidden><b aria-hidden="true">?</b></span>\';'));
- assert(tela.includes("if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index]);"));
+ // v1.0.0: o bot leva um apoio da coleção da conta dele (placar), não um apoio qualquer.
+ assert(tela.includes("if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index],root.GoghosPlacar?.collectionOf?.(t.seat.botId)?.supports||undefined);"));
+ for(const c of battle.deck)assert(['bandeide','na-moleira'].includes(T.botSupport(c,['bandeide','na-moleira'])),c.name+': bot com conta nova usa só os apoios iniciais');
  assert(tela.includes("if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index],startingCards);"),'tempo esgotado: o sugerido (v0.99.2: menos no desafio, sem apoio inicial)');
  assert(tela.includes('if(opensSupport)openSupport(t.seat,index);else startStep();'));
  assert(tela.includes("if(apoioStep){if(now>=deadline)chooseSupport(apoioStep.selected||apoioStep.hint,'tempo');"),'o tempo do apoio leva o marcado ou o sugerido');
@@ -245,7 +254,7 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=0.99.13','js/selecao/modelo.js?v=0.99.13','js/selecao/tela.js?v=0.99.13','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v0.99.13'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=1.0.0','js/selecao/modelo.js?v=1.0.0','js/selecao/tela.js?v=1.0.0','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v1.0.0'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');

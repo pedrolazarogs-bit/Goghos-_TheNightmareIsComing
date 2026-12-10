@@ -18,7 +18,7 @@ assert(css.includes('repeating-conic-gradient(#404247 0 25%,#232428 0 50%)')&&cs
 assert(!/\.floor\{[^}]*animation:none/.test(css));
 // Só animações CSS (o movimento reduzido da arena congela tudo); nada de SMIL.
 assert(!/<animate/.test(svg));
-for(const f of ['css/cenario-caverna.css?v=0.82.1','js/penxy/cenario-caverna.js?v=0.82.1','interface.js?v=0.99.13'])assert(html.includes(f),f);
+for(const f of ['css/cenario-caverna.css?v=0.82.1','js/penxy/cenario-caverna.js?v=0.82.1','interface.js?v=1.0.0'])assert(html.includes(f),f);
 // v0.82.1: mapa sorteado a cada série entre Cristais e Caverna; "?mapa=" fixa.
 assert.deepEqual([...cena.MAPAS],['cristais','caverna']);
 assert.equal(cena.escolher(()=>0),'cristais');assert.equal(cena.escolher(()=>0.99),'caverna');

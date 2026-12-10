@@ -41,7 +41,7 @@ assert(/victim\.skill==='shark'&&source\?\.hp&&source\.team!==victim\.team&&sour
 
 // O efeito do autor com os patches da arena.
 const html=read('arena-batalha.html'),fx=read('js/penxy/endrik-efeitos.js'),ui=read('js/penxy/interface.js');
-assert(html.includes('<script src="js/penxy/endrik-efeitos.js?v=0.99.13"></script>'),'endrik-efeitos.js na arena');
+assert(html.includes('<script src="js/penxy/endrik-efeitos.js?v=1.0.0"></script>'),'endrik-efeitos.js na arena');
 assert(/En\.regra = \{ devora: \[1, 2\] \};/.test(fx),'regra do efeito igual à do jogo: 1 ou 2 devora');
 assert(/op = opcoes\(Object\.assign\(\{ dano: 250 \}, op\)\)/.test(fx),'a mordida mostra 250 por padrão, como o ataque da carta');
 assert(/function arteDe\(card\)/.test(fx)&&/\.original-card image:not\(\.card-health image\)/.test(fx),'patch: arte das cartas SVG');

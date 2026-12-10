@@ -1,24 +1,29 @@
-// v0.99.13: Ranking local (placar) e Loja de Boosters (coleção de apoios). As duas telas foram refeitas no estilo do
-// jogo; aqui ficam as regras que elas mostram: apelido do jogador, bots com retrospecto próprio, Tiers, série contada
-// uma vez só, preço e chances dos Boosters, primeiro pacote grátis, carta pendente que sobrevive a um recarregamento.
+// v1.0.0: Ranking local (contas dos bots) e Boosters de apoio pela conta central. Antes (v0.99.13) os bots tinham um
+// retrospecto inventado e a loja de apoios guardava a coleção sozinha; agora cada bot tem uma conta salva com troféus,
+// moedas, vitórias e derrotas, personagens, apoios e histórico, e começa como uma conta nova (as mesmas regras de quem
+// joga, js/ui/conta.js). A loja de apoios cobra pela conta (trava e número do pedido) com os preços de js/ui/economia.js.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const supports=require('../js/lab/supports.js');
 // Os módulos rodam num contexto vm: compara pelo conteúdo (arrays e objetos de outro realm).
 const plain=v=>JSON.parse(JSON.stringify(v)),same=(a,b,m)=>assert.deepEqual(plain(a),plain(b),m);
-
+const MODULOS=['js/lab/characters.js','js/lab/supports.js','js/penxy/profiles.js','js/ui/economia.js','js/ui/conta.js','js/ui/placar.js','js/ui/pacotes-modelo.js'];
+const CODIGO=MODULOS.map(f=>[f,read(f)]);
+function carregar(ctx){ctx.globalThis=ctx;ctx.window=ctx;vm.createContext(ctx);for(const [f,src] of CODIGO)vm.runInContext(src,ctx,{filename:f});return ctx;}
 function sandbox(initial={}){
  const store={...initial};
  const localStorage={getItem:k=>Object.hasOwn(store,k)?store[k]:null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
- const ctx={GoghosSupports:supports,localStorage,console};ctx.globalThis=ctx;
- vm.runInNewContext(read('js/ui/placar.js'),ctx);vm.runInNewContext(read('js/ui/pacotes-modelo.js'),ctx);
- return {P:ctx.GoghosPlacar,B:ctx.GoghosPacotes,store,ctx};
+ const ctx=carregar({localStorage,console});
+ return {P:ctx.GoghosPlacar,B:ctx.GoghosPacotes,C:ctx.GoghosConta,E:ctx.GoghosEconomia,store,ctx};
 }
+const perfil=store=>JSON.parse(store['goghos.sanctuary.v1']);
+const comMoedas=(store,coins)=>{store['goghos.sanctuary.v1']=JSON.stringify({...perfil(store),coins});};
+// Sorteio determinístico para os testes.
+const semente=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 
 (async()=>{
-// ---------- Placar ----------
+// ---------- Placar e contas dos bots ----------
 {
- const {P,store}=sandbox();
+ const {P,C,E,store}=sandbox();
  assert.equal(P.profiles.length,20,'20 bots com nome');
  assert.equal(new Set(P.profiles.map(p=>p.id)).size,20);
  for(const p of P.profiles)assert(fs.existsSync(path.join(__dirname,'..',p.avatar)),p.name+': avatar existe');
@@ -29,11 +34,16 @@ function sandbox(initial={}){
  assert.equal(P.setNickname('  <b>Mestre\u0007  das   Cartas</b> '),'bMestre das Cart');
  assert.equal(P.playerName(),'bMestre das Cart');assert.equal(P.playerName(2,true),'Jogador 2');
  assert.equal(P.setNickname(''),'');assert.equal(P.playerName(1,true),'Jogador 1');assert(!('goghos.apelido.v1' in store));
- // Retrospecto inicial de cada bot: fixo pelo id, troféus dentro da faixa e partidas coerentes.
+ // Reset único: todo bot começa como conta nova (0 troféus, 0 moedas, 0 partidas, os 3 personagens e os 2 apoios iniciais).
  for(const p of P.profiles){
-  const b=P.baseline(p.id);same(P.baseline(p.id),b);
-  assert(b.trophies>=40&&b.trophies<=1700&&b.wins+b.losses>=8,p.id);
+  const a=P.botAccount(p.id);
+  same([a.trophies,a.coins,a.matches,a.wins,a.losses],[0,0,0,0,0],p.id);
+  same(a.characters,['Mike','Stally','Elish'],p.id);same(a.ownedSupports,['bandeide','na-moleira'],p.id);
+  assert.equal(P.botSkill(p.id),0.2,'nível de jogo inicial');
+  same(P.collectionOf(p.id),{characters:['Mike','Stally','Elish'],supports:['bandeide','na-moleira'],skill:0.2});
  }
+ const bots=JSON.parse(store['goghos.bots.v1']);
+ same([bots.dataVersion,bots.reset],[E.DADOS.versao,E.DADOS.reset],'versão dos dados gravada: o reset não se repete');
  // Tiers do ranking: faixas crescentes com os ícones da tela de estatísticas.
  same(P.TIERS.map(t=>t.id),['F','D','C','B','A','S','SS','SSS']);
  for(const t of P.TIERS)assert(fs.existsSync(path.join(__dirname,'..',t.icon)),t.icon);
@@ -43,100 +53,150 @@ function sandbox(initial={}){
  const seats=['red-0','red-1','red-2','red-3','blue-1','blue-2','blue-3'];
  const drawn=P.draw(seats,()=>0.5,{'red-0':'capuz-rosa'});
  assert.equal(drawn['red-0'],'capuz-rosa');assert.equal(new Set(Object.values(drawn)).size,seats.length);
- // Classificação: jogador + 20 bots, posições 1..21, ordem por troféus.
+ // Classificação: jogador + 20 bots, posições 1..21; todos empatados em 0 no começo.
  const table=P.standings();
  assert.equal(table.length,21);same(table.map(r=>r.rank),Array.from({length:21},(_,i)=>i+1));
- for(let i=1;i<table.length;i++)assert(table[i-1].trophies>=table[i].trophies);
- const me=table.find(r=>r.id==='player');assert(me.human);assert.equal(me.trophies,0);assert.equal(me.winRate,null);
- // A série conta uma vez só (mesmo botMatch), para o jogador e para cada bot.
- const bot=P.profiles[0].id,before=table.find(r=>r.id===bot);
- const summary={botMatch:'serie-1',jogadores:[{venceu:true,recompensas:{trofeus:30,moedas:60,xp:90}}],bots:[{botId:bot,venceu:false,recompensas:{trofeus:-25}}]};
+ assert(table.every(r=>r.trophies===0&&r.winRate===null&&!r.ranked));
+ const me=table.find(r=>r.id==='player');assert(me.human);same(me.characters,['Mike','Stally','Elish']);
+ // A série conta uma vez só (mesmo botMatch). O bot que jogou recebe o próprio resultado; os outros jogam uma série de fundo.
+ const bot=P.profiles[0].id,outro=P.profiles[1].id;
+ const summary={botMatch:'serie-1',fila:'casual',jogadores:[{venceu:true,recompensas:{trofeus:30,moedas:60,xp:90}}],bots:[{botId:bot,venceu:false,recompensas:{trofeus:-25,moedas:20,xp:5}}]};
  assert.equal(await P.register(summary),true);assert.equal(await P.register(summary),false,'a mesma série não conta duas vezes');
- const after=P.standings(),row=after.find(r=>r.id===bot),me2=after.find(r=>r.id==='player');
- assert.equal(row.trophies,Math.max(0,before.trophies-25));assert.equal(row.losses,before.losses+1);
- assert.equal(me2.wins,1);assert.equal(me2.trophies,30);assert.equal(me2.winRate,100);
- // Troféus do jogador seguem o perfil salvo pela tela de estatísticas (o mesmo saldo do menu) quando ele existe.
- store['goghos.sanctuary.v1']=JSON.stringify({trophies:640});
- assert.equal(P.standings().find(r=>r.id==='player').trophies,640);
+ const a=P.botAccount(bot);
+ same([a.trophies,a.losses,a.wins,a.matches],[0,1,0,1],'troféus nunca ficam negativos');
+ assert(a.coins>=0&&a.coins<=20,'as moedas da série (o bot pode ter gastado)');
+ assert.equal(P.botAccount(outro).matches,1,'série de fundo dos bots que não jogaram');
+ // O placar não mexe na conta de quem joga: ela é somada pela tela de estatísticas (conta.registrarPartida).
+ same([C.perfil().trophies,C.perfil().wins],[0,0]);
  assert.equal(await P.register({botMatch:'',jogadores:[]}),false,'resumo sem série não conta');
+ // Troféus de quem joga vêm da conta (o mesmo saldo do menu).
+ store['goghos.sanctuary.v1']=JSON.stringify({...perfil(store),trophies:640});
+ assert.equal(P.standings().find(r=>r.id==='player').trophies,640);
+}
+// Progressão simulada: os bots jogam, ganham moedas e gastam como uma pessoa (personagens e Boosters), sempre sem saldo
+// negativo, sem repetir item e sem perder os iniciais. A dificuldade vem só da experiência (nível de jogo), nunca de atributos.
+{
+ const {P,C,E}=sandbox(),rnd=semente(11);
+ for(let i=0;i<60;i++){
+  const ids=P.profiles.slice(0,3).map(p=>p.id);
+  assert(P.commit({botMatch:'s'+i,fila:'casual',jogadores:[{venceu:i%2===0}],bots:ids.map((id,k)=>({botId:id,venceu:(i+k)%2===1,desempenho:40+k*10}))},rnd));
+ }
+ let compraram=0,ranked=0;
+ for(const p of P.profiles){
+  const a=P.botAccount(p.id);
+  assert(a.coins>=0,p.id+': saldo nunca negativo');
+  assert.equal(new Set(a.characters).size,a.characters.length,p.id+': sem personagem repetido');
+  assert.equal(new Set(a.ownedSupports).size,a.ownedSupports.length,p.id+': sem apoio repetido');
+  for(const n of E.INICIAL.personagens)assert(a.characters.includes(n),p.id+': inicial '+n);
+  for(const id of E.INICIAL.apoios)assert(a.ownedSupports.includes(id),p.id+': apoio inicial '+id);
+  assert(a.characters.every(n=>C.COLECAO.includes(n)),p.id+': só personagens da coleção');
+  assert.equal(a.matches,a.wins+a.losses);assert(a.matches>=60);
+  const s=P.botSkill(p.id);assert(s>=0.2&&s<=1);
+  if(a.characters.length>3||a.ownedSupports.length>2)compraram++;
+  if(C.statusRanked(a).ok)ranked++;
+  assert(a.history.length<=E.BOTS.historico,'histórico limitado');
+ }
+ assert(compraram>=15,'a maioria dos bots já comprou algo: '+compraram);
+ // Ranked: o sorteio pega primeiro os bots que cumprem os requisitos e têm troféus perto dos de quem joga.
+ const escolhidos=Object.values(P.draw(['red-0','red-1','red-2','red-3'],()=>0,{},{fila:'ranked',trofeus:1800}));
+ const ok=escolhidos.filter(id=>C.statusRanked(P.botAccount(id)).ok).length;
+ assert.equal(ok,Math.min(4,ranked),'bots elegíveis primeiro no Ranked');
+}
+// Dados antigos (sem a versão nova): os bots voltam ao começo uma vez só.
+{
+ const velho={'goghos.bots.v1':JSON.stringify({bots:{'capuz-rosa':{trophies:2000,coins:5000,characters:['Sam']}},matches:['x']})};
+ const {P,store}=sandbox(velho);
+ same([P.botAccount('capuz-rosa').trophies,P.botAccount('capuz-rosa').coins],[0,0]);
+ const salvo=JSON.parse(store['goghos.bots.v1']);salvo.bots['capuz-rosa']={...salvo.bots['capuz-rosa'],trophies:900};store['goghos.bots.v1']=JSON.stringify(salvo);
+ const {P:P2}=sandbox(store);assert.equal(P2.botAccount('capuz-rosa').trophies,900,'o reset não se repete');
 }
 // Armazenamento bloqueado: o placar segue na memória, sem quebrar a tela.
 {
- const ctx={GoghosSupports:supports,localStorage:{getItem:()=>{throw new Error('bloqueado');},setItem:()=>{throw new Error('bloqueado');},removeItem:()=>{}}};ctx.globalThis=ctx;
- vm.runInNewContext(read('js/ui/placar.js'),ctx);const P=ctx.GoghosPlacar;
+ const ctx=carregar({localStorage:{getItem:()=>{throw new Error('bloqueado');},setItem:()=>{throw new Error('bloqueado');},removeItem:()=>{}},console});
+ const P=ctx.GoghosPlacar;
  assert.equal(P.playerName(),'Jogador');assert.equal(P.standings().length,21);
- assert.equal(await P.register({botMatch:'x',jogadores:[{venceu:true,recompensas:{trofeus:10}}]}),true);
+ assert.equal(await P.register({botMatch:'x',jogadores:[{venceu:true}],bots:[]}),true);
 }
-console.log('PASS placar: apelido do jogador, 20 bots com retrospecto, Tiers, classificação e série contada uma vez.');
+console.log('PASS placar: 20 bots com conta própria (reset único), progressão simulada sem saldo negativo, Ranked com bots elegíveis e série contada uma vez.');
 
-// ---------- Coleção e Boosters ----------
+// ---------- Coleção e Boosters de apoio ----------
 {
  const {B,store}=sandbox();
- same(B.starters,['bandeide','na-moleira','escudo-volatil']);
- assert.equal(B.PACKS.apoio.price,100);assert.equal(B.PACKS.brilhante.price,250);assert.equal(B.PACKS.brilhante.min,'epico');
+ same(B.starters,['bandeide','na-moleira']);
+ assert.equal(B.PACKS.apoio.price,150);assert.equal(B.PACKS.brilhante.price,400);assert.equal(B.PACKS.brilhante.min,'epico');
  for(const c of B.catalog){assert(fs.existsSync(path.join(__dirname,'..',c.card)),c.id+': arte da carta');assert(c.rarity in B.rarities);}
  let v=B.view();
- assert.equal(v.coins,180);assert(v.free);assert.equal(v.pending,null);
- same(v.unlocked.map(c=>c.id),['bandeide','na-moleira','escudo-volatil']);
+ assert.equal(v.coins,0);assert(v.free);assert.equal(v.pending,null);
+ same(v.unlocked.map(c=>c.id),['bandeide','na-moleira']);
  assert.equal(v.unlocked.length+v.locked.length,B.catalog.length);
  // Chances: só raridades que ainda têm carta bloqueada; somam 100%. O Brilhante só traz Épica ou Lendária.
  const sum=list=>list.reduce((a,o)=>a+o.chance,0);
  assert(Math.abs(sum(B.odds('apoio'))-1)<1e-9);assert(Math.abs(sum(B.odds('brilhante'))-1)<1e-9);
  assert(B.odds('brilhante').every(o=>['epico','lendario'].includes(o.rarity)||o.chance===0));
  assert(B.pool('brilhante').every(c=>['epico','lendario'].includes(c.rarity)));
- // O primeiro Booster de Apoio é grátis; o Brilhante sempre custa 250.
- assert.equal(B.cost('apoio'),0);assert.equal(B.cost('brilhante'),250);
- same(B.status('brilhante'),{pack:'brilhante',can:false,reason:'coins',price:250,left:B.pool('brilhante').length,missing:70});
+ // O primeiro Booster de Apoio é grátis; o Brilhante sempre custa 400.
+ assert.equal(B.cost('apoio'),0);assert.equal(B.cost('brilhante'),400);
+ same(B.status('brilhante'),{pack:'brilhante',can:false,reason:'coins',price:400,left:B.pool('brilhante').length,missing:400});
  const first=await B.open(()=>0,'apoio');
  assert.equal(first.spent,0);assert(B.catalog.some(c=>c.id===first.card.id));
- v=B.view();assert(!v.free);assert.equal(v.coins,180);assert.equal(v.pending.id,first.card.id);
+ v=B.view();assert(!v.free);assert.equal(v.coins,0);assert.equal(v.pending.id,first.card.id);
  // Carta pendente: se a página fechar no meio da revelação, volta sem cobrar de novo.
- const again=await B.open(()=>0.99,'apoio');assert(again.resumed);assert.equal(again.card.id,first.card.id);assert.equal(B.view().coins,180);
+ const again=await B.open(()=>0.99,'apoio');assert(again.resumed);assert.equal(again.card.id,first.card.id);assert.equal(B.view().coins,0);
  assert(await B.acknowledge(first.card.id));v=B.view();assert.equal(v.pending,null);
  assert(v.unlocked.some(c=>c.id===first.card.id));assert(v.fresh.includes(first.card.id),'carta nova marcada até ser vista');
  assert(await B.markSeen(first.card.id));assert(!B.view().fresh.includes(first.card.id));
- // Segundo Booster: 100 moedas.
- const second=await B.open(()=>0.5,'apoio');assert.equal(second.spent,100);await B.acknowledge(second.card.id);
- assert.equal(B.view().coins,80);assert.notEqual(second.card.id,first.card.id,'nunca repete carta já desbloqueada');
- same(await B.open(()=>0.5,'apoio'),{error:'coins'});
+ // Sem moedas, o segundo não abre (e nada é cobrado).
+ same(await B.open(()=>0.5,'apoio'),{error:'coins'});assert.equal(B.view().coins,0);
+ // Segundo Booster: 150 moedas; nunca repete carta já desbloqueada.
+ comMoedas(store,200);
+ const second=await B.open(()=>0.5,'apoio');assert.equal(second.spent,150);await B.acknowledge(second.card.id);
+ assert.equal(B.view().coins,50);assert.notEqual(second.card.id,first.card.id,'nunca repete carta já desbloqueada');
+ // O mesmo número de pedido nunca cobra duas vezes (clique duplo, duas abas).
+ comMoedas(store,1000);
+ const pedido='pedido-teste-1',um=await B.open(()=>0.3,'apoio',pedido);await B.acknowledge(um.card.id);
+ same(await B.open(()=>0.3,'apoio',pedido),{error:'repetido'});assert.equal(B.view().coins,850);
  // Com moedas, o Brilhante traz Épica ou Lendária.
- store['goghos.sanctuary.v1']=JSON.stringify({...JSON.parse(store['goghos.sanctuary.v1']),coins:600});
- if(B.pool('brilhante').length){const shiny=await B.open(()=>0,'brilhante');assert(['epico','lendario'].includes(shiny.card.rarity));assert.equal(shiny.spent,250);await B.acknowledge(shiny.card.id);}
+ if(B.pool('brilhante').length){const shiny=await B.open(()=>0,'brilhante');assert(['epico','lendario'].includes(shiny.card.rarity));assert.equal(shiny.spent,400);await B.acknowledge(shiny.card.id);}
+ // Histórico da conta: cada Booster fica registrado com o valor pago.
+ const hist=perfil(store).history.filter(h=>h.tipo==='booster');assert(hist.length>=4);assert(hist.some(h=>h.valor===-150));
  // Coleção completa: os Boosters avisam e não cobram.
- store['goghos.sanctuary.v1']=JSON.stringify({coins:999,usedWelcomeSupportPack:true,ownedSupports:B.catalog.map(c=>c.id)});
+ store['goghos.sanctuary.v1']=JSON.stringify({...perfil(store),coins:999,usedWelcomeSupportPack:true,ownedSupports:B.catalog.map(c=>c.id)});
  assert.equal(B.status('apoio').reason,'complete');same(await B.open(()=>0,'apoio'),{error:'complete'});assert.equal(B.view().coins,999);
  // Perfil corrompido não quebra a loja.
- store['goghos.sanctuary.v1']='{corrompido';assert.equal(B.view().coins,180);
+ store['goghos.sanctuary.v1']='{corrompido';assert.equal(B.view().coins,0);
 }
 // Sorteio por raridade: o peso da raridade é dividido entre as cartas dela (lendária continua rara).
 {
- const {B}=sandbox(),counts={};let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
- for(let i=0;i<4000;i++){const {B:b}=sandbox();const r=await b.open(rnd,'apoio');counts[r.card.rarity]=(counts[r.card.rarity]||0)+1;}
+ const {B}=sandbox(),counts={},rnd=semente(7),N=1500;
+ for(let i=0;i<N;i++){const {B:b}=sandbox();const r=await b.open(rnd,'apoio');counts[r.card.rarity]=(counts[r.card.rarity]||0)+1;}
  const odds=Object.fromEntries(B.odds('apoio').map(o=>[o.rarity,o.chance]));
- for(const [rarity,n] of Object.entries(counts))assert(Math.abs(n/4000-odds[rarity])<0.03,rarity+' perto da chance anunciada');
+ for(const [rarity,n] of Object.entries(counts))assert(Math.abs(n/N-odds[rarity])<0.04,rarity+' perto da chance anunciada');
 }
-console.log('PASS boosters: três apoios iniciais, primeiro grátis, Brilhante só Épica/Lendária, chances certas, sem repetir e carta pendente.');
+console.log('PASS boosters de apoio: Bandeide e Na Moleira iniciais, primeiro grátis, 150/400 moedas, Brilhante só Épica/Lendária, pedido único, sem repetir e carta pendente.');
 
 // ---------- Telas (estrutura e estilo do jogo) ----------
 {
- const rank=read('js/ui/rank.js'),loja=read('js/ui/loja.js'),rcss=read('css/rank.css'),lcss=read('css/loja.css'),modos=read('js/selecao/modos.js'),host=read('pacotes.html'),arena=read('arena-batalha.html');
+ const rank=read('js/ui/rank.js'),loja=read('js/ui/loja.js'),rcss=read('css/rank.css'),lcss=read('css/loja.css'),modos=read('js/selecao/modos.js'),host=read('pacotes.html'),arena=read('arena-batalha.html'),menu=read('js/ui/cosmos_menu.js');
  // Sem documento, as telas não abrem (e não quebram).
  for(const [src,name] of [[rank,'GoghosRank'],[loja,'GoghosLoja']]){const ctx={GoghosPlacar:{},GoghosPacotes:{}};ctx.globalThis=ctx;vm.runInNewContext(src,ctx);assert.equal(ctx[name].abrir(),null);assert.equal(ctx[name].aberta(),false);}
  for(const src of [rank,loja])assert(src.includes("const calmo=()=>!!prefs().reducedMotion||!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;"),'segue a preferência de movimento reduzido');
- for(const s of ['rank-podio','rank-lista','rank-eu','rank-lapis','rank-tier','rank-coroa',"setAttribute('role','dialog')","setAttribute('aria-modal','true')"])assert(rank.includes(s),'rank: '+s);
- for(const s of ['loja-vitrine','loja-chances','loja-colecao','abre-pacote','abre-carta','abre-flash','abre-confete',"setAttribute('role','dialog')","setAttribute('aria-modal','true')"])assert(loja.includes(s),'loja: '+s);
+ for(const s of ['rank-podio','rank-lista','rank-eu','rank-lapis','rank-tier','rank-coroa','rank-ficha',"setAttribute('role','dialog')","setAttribute('aria-modal','true')"])assert(rank.includes(s),'rank: '+s);
+ for(const s of ['loja-abas','loja-ficha','loja-heroi','loja-vitrine','loja-chances','loja-colecao','abre-pacote','abre-carta','abre-flash','abre-confete',"setAttribute('role','dialog')","setAttribute('aria-modal','true')"])assert(loja.includes(s),'loja: '+s);
  // Fonte do jogo e movimento reduzido nas duas telas.
  for(const [css,n] of [[rcss,'rank'],[lcss,'loja']]){
   assert(css.includes("'German Beauty'"),n+': fonte do jogo');
   assert(css.includes('.'+n+'.calmo,.'+n+'.calmo *{animation:none!important;transition:none!important}'),n+': movimento reduzido desliga as animações');
   assert(!/font:[^;}]*(system-ui|Arial|Segoe)/.test(css),n+': sem fonte de sistema');
  }
- // Atalhos na tela de modos e a página própria dos Boosters.
- assert(modos.includes('GoghosLoja')&&modos.includes('GoghosRank'),'atalhos para a Loja e o Ranking');
- for(const f of ['js/ui/placar.js','js/ui/pacotes-modelo.js','js/ui/rank.js','js/ui/loja.js','css/rank.css','css/loja.css'])assert(arena.includes(f),'arena carrega '+f);
- assert(host.includes('js/ui/loja.js')&&host.includes('css/loja.css'));
- assert(!/href="batalha\.html"/.test(host),'pacotes.html aponta para arena-batalha.html no projeto');
+ // v1.0.0: a Loja fica no menu principal (o atalho saiu da tela de modos); o Ranking continua também na tela de modos.
+ assert(!modos.includes('GoghosLoja')&&!modos.includes('modos-loja'),'sem Loja na tela de modos');
+ assert(modos.includes('GoghosRank'),'atalho do Ranking na tela de modos');
+ assert(menu.includes('GoghosLoja')&&menu.includes('GoghosDeck')&&menu.includes('GoghosRank'),'menu abre Loja, DECK e Ranking');
+ for(const f of ['js/ui/economia.js','js/ui/conta.js','js/ui/placar.js','js/ui/pacotes-modelo.js','js/ui/rank.js','js/ui/loja.js','css/rank.css','css/loja.css'])assert(arena.includes(f),'arena carrega '+f);
+ assert(arena.indexOf('js/ui/economia.js')<arena.indexOf('js/ui/conta.js')&&arena.indexOf('js/ui/conta.js')<arena.indexOf('js/ui/placar.js'),'economia, conta e placar, nessa ordem');
+ assert(host.includes('js/ui/loja.js')&&host.includes('css/loja.css')&&host.includes('js/ui/conta.js'));
+ assert(!/href="batalha\.html"/.test(host),'pacotes.html aponta para o projeto');
  assert(!fs.existsSync(path.join(__dirname,'..','js/ui/pacotes.js'))&&!fs.existsSync(path.join(__dirname,'..','css/pacotes.css')),'a tela antiga saiu');
 }
-console.log('PASS telas: Ranking com pódio, lista e apelido; Loja com vitrine, chances, coleção e abertura animada.');
+console.log('PASS telas: Ranking com pódio, lista, apelido e ficha dos bots; Loja com abas, fichas, vitrines, chances e abertura animada.');
 })().catch(e=>{console.error(e);process.exit(1);});

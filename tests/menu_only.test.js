@@ -6,17 +6,21 @@ vm.createContext(context);
 for(const file of ['js/config.js','js/ui/cosmos_menu.js','js/ui/presentation_fx.js'])vm.runInContext(read(file),context);
 const G=context.GOGHOS,html=G.CosmosMenu.html(),index=read('index.html');
 assert.equal(G.CONFIG.version,JSON.parse(read('package.json')).version);
-assert.equal((html.match(/<button\b/g)||[]).length,0);
+// v1.0.0: os três atalhos do menu funcionam (Loja, DECK e Ranking abrem as próprias telas), então são botões de verdade;
+// o resto do menu continua sem botão, link ou favorito.
+assert.deepEqual([...html.matchAll(/<button type="button" class="cosmos-decor cosmos-shortcut cosmos-(\w+)[^"]*" style="[^"]*" aria-label="([^"]+)">/g)].map(m=>[m[1],m[2]]),
+ [['shop','Loja'],['deck','Deck'],['ranked','Ranking']]);
+assert.equal((html.match(/<button\b/g)||[]).length,3);
 assert.doesNotMatch(html,/data-cosmos-favorite|aria-haspopup|Favorito|Toque ou clique para trocar/);
 assert.doesNotMatch(html,/<a\b|data-act=|role="button"|tabindex="0"/);
 for(const label of ['Loja','Deck','Ranked','Play','GOGHOS'])assert(html.includes(label));
 for(const file of ['js/core/battle.js','js/core/arena_five.js','js/ui/arena_five.js','js/ui/shop.js','js/ui/visual_shell.js','js/ui/sanctuary.js','js/ui/ui.js','js/data/characters.js'])assert(!fs.existsSync(path.join(root,file)),file+' não deve acompanhar esta edição');
-for(const match of index.matchAll(/(?:src|href)="([^"]+)"/g))assert(fs.existsSync(path.join(root,match[1])),match[1]);
+for(const match of index.matchAll(/(?:src|href)="([^"]+)"/g))assert(fs.existsSync(path.join(root,match[1].split('?')[0])),match[1]);
 assert.doesNotMatch(read('js/ui/menu_shell.js'),/data-act|location\.|pushState|VictoryPresenter|addEventListener/);
 context.localStorage.getItem=key=>key==='goghos.menu-favorite.v036'?'sam':null;
 assert.match(G.CosmosMenu.html(),/character-0.webp/);
 assert(!fs.existsSync(path.join(root,'js/ui/favorite_picker.js')));
-console.log('OK menu sem seleção, botão ou preferência de favorito; arte fixa');
+console.log('OK menu sem seleção nem favorito; só os atalhos Loja, DECK e Ranking são botões; arte fixa');
 const assets=JSON.parse(read('tests/fixtures/presentation-assets.json'));
 for(const asset of assets){
  const bytes=fs.readFileSync(path.join(root,asset.path));

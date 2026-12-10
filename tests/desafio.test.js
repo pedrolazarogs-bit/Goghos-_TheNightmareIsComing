@@ -32,16 +32,22 @@ assert(!S.isMode('deus')&&!S.isMode(undefined));
  assert.equal(S.act(s,'blue-1',idx('Sam')),false,'só a vaga da vez escolhe');
  for(const [i,name] of ['Mike','Sam','Petra','Chama','Endrik'].entries())assert(S.act(s,'blue-'+i,idx(name)));
  assert.equal(s.phase,'done');assert.equal(S.current(s),null);
- assert.deepEqual(S.lineups(s),{blue:['Mike','Sam','Petra','Chama','Endrik'].map(idx),red:[boss],player:'blue-0',humans:['blue-0','blue-1','blue-2','blue-3','blue-4'],desafio:'zeneerian'});}
-// Os outros modos não mudam: 8 lugares, 16 passos, 4 contra 4.
-{const s=S.create(M.deck,{mode:'solo'});assert.equal(s.seats.length,8);assert.equal(s.order.length,16);assert.equal(s.desafio,undefined);assert.equal(s.boss,undefined);}
+ assert.deepEqual(S.lineups(s),{blue:['Mike','Sam','Petra','Chama','Endrik'].map(idx),red:[boss],player:'blue-0',humans:['blue-0','blue-1','blue-2','blue-3','blue-4'],desafio:'zeneerian',fila:'casual'});}
+// Os outros modos não mudam: 8 lugares, 4 contra 4. v1.0.0: o Casual (padrão) tem só as 8 escolhas; o Ranked, os 4
+// banimentos dos Líderes antes delas.
+{const s=S.create(M.deck,{mode:'solo'});assert.equal(s.seats.length,8);assert.equal(s.order.length,8);assert.equal(s.fila,'casual');assert.equal(s.desafio,undefined);assert.equal(s.boss,undefined);}
+// Sem os requisitos do Ranked (conta nova: 0 troféus, 3 personagens), o pedido de Ranked vira Casual (tests/ranked.test.js).
+{const s=S.create(M.deck,{mode:'solo',fila:'ranked'});assert.equal(s.seats.length,8);assert.equal(s.order.length,8);assert.equal(s.fila,'casual');}
 
 // Batalha: validação da escolha do desafio.
 const team=['Mike','Sam','Petra','Chama','Endrik'].map(idx);
 const choice=extra=>({blue:team,red:[boss],player:'blue-0',desafio:'zeneerian',...extra});
-for(const [bad,why] of [[{blue:team.slice(0,4)},'4 azuis'],[{blue:[...team.slice(0,4),team[0]]},'repetido'],[{blue:[...team.slice(0,4),idx('Zédia')]},'deus na equipe azul'],
+for(const [bad,why] of [[{blue:team.slice(0,4)},'4 azuis'],[{blue:[...team.slice(0,3),idx('Penxy'),idx('Penxy')]},'Penxy repetida (a Assombração é única)'],[{blue:[...team.slice(0,4),idx('Zédia')]},'deus na equipe azul'],
  [{red:[idx('Sarck')]},'outro chefe'],[{red:[boss,idx('Sarck')]},'dois vermelhos'],[{player:'blue-2'},'lugar do jogador'],[{desafio:'zedia'},'desafio desconhecido']]){
  const s=M.create();assert.equal(M.start(s,0,choice(bad)),false,why);assert.equal(s.phase,'ready',why);}
+// v1.0.0: com as coleções, um personagem pode se repetir quando a coleção de quem escolhe não tem outro (a conta nova tem 3
+// personagens e o desafio pede 5); só a Penxy nunca se repete.
+{const s=M.create();assert(M.start(s,0,choice({blue:['Mike','Stally','Elish','Mike','Stally'].map(idx)})),'repetição forçada pela coleção');}
 {const s=M.create();assert(M.start(s,0,choice()));
  assert.equal(s.desafio,'zeneerian');
  assert.deepEqual(s.cards.map(c=>[c.id,c.name,c.controller]),[...team.map((a,i)=>['blue-'+i,M.roster[a],'player']),['red-0','Zeneerian','bot']]);
@@ -159,7 +165,7 @@ const loseRound=(s,now,bossHp)=>{M.challengeBoss(s).hp=bossHp;for(const c of s.c
  assert(html.includes('aria-label="'+G.DESAFIO.nome+'"'));
  assert(html.includes('Desafio: Zeneerian')&&html.includes('Modo temporário'));
  assert(fs.existsSync(path.join(root,G.DESAFIO.arte)),'arte de Zeneerian');
- assert(html.indexOf('modo-desafio')>html.indexOf('modos-paineis')&&html.indexOf('modo-desafio')<html.indexOf('modos-bans'),'fora dos painéis');
+ assert(html.indexOf('modo-desafio')>html.indexOf('modos-paineis')&&html.indexOf('modo-desafio')<html.indexOf('modos-fila'),'fora dos painéis');
  const modos=read('js/selecao/modos.js');
  assert(/paineis\[\(Math\.max\(0,de\)\+\(event\.key==='ArrowRight'\?1:-1\)\+paineis\.length\)%paineis\.length\]/.test(modos),'esquerda e direita só nos três painéis');
  assert(/else if\(event\.key==='ArrowDown'\)para=desafio;/.test(modos),'seta para baixo vai ao desafio');}

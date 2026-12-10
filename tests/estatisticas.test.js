@@ -7,15 +7,20 @@ const root=path.join(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const M=require('../js/penxy/battle.js');
 const ctx={};ctx.window=ctx;ctx.globalThis=ctx;
-vm.runInNewContext(read('js/ui/estatisticas.js'),ctx);
+// v1.0.0: as recompensas vêm da economia central (js/ui/economia.js) pela conta (js/ui/conta.js).
+const store={};ctx.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
+for(const f of ['js/ui/economia.js','js/ui/conta.js','js/ui/estatisticas.js'])vm.runInNewContext(read(f),ctx);
 const E=ctx.GoghosEstatisticas;
 const copia=v=>JSON.parse(JSON.stringify(v));
 
-// Exemplo da referência: derrota, 0 abates, 420 de dano, 1:38, Tier D, aproveitamento ruim → +35 moedas, +11 XP, −35 troféus.
+// Exemplo da referência: derrota, 0 abates, 420 de dano, 1:38, Tier D, aproveitamento ruim. A arte de v0.90.0 trazia +35 moedas,
+// +11 XP e −35 troféus; na v1.0.0 a economia nova (moedas reduzidas, troféus do Casual mais leves) dá +26 moedas, +11 XP e
+// −9 troféus no Casual, e +32 moedas, +11 XP e −28 troféus no Ranked.
 const exemplo={dano:420,cura:0,abates:0,quedas:3,acoes:4,passes:0,rodadas:3,pontos:0,pontosRival:3,danoEquipe:1800,curaEquipe:0};
 assert.equal(E.desempenho(exemplo),30);
 assert.deepEqual(copia(E.tier(30)),{id:'D',min:25,nota:'RUIM'});
-assert.deepEqual(copia(E.recompensas(false,30)),{moedas:35,xp:11,trofeus:-35},'números impressos na referência');
+assert.deepEqual(copia(E.recompensas(false,30)),{moedas:26,xp:11,trofeus:-9},'Casual');
+assert.deepEqual(copia(E.recompensas(false,30,'ranked')),{moedas:32,xp:11,trofeus:-28},'Ranked');
 
 // Tiers da arte do autor, do melhor ao pior, cobrindo 0–100.
 assert.deepEqual(copia(E.TIERS.map(t=>t.id)),['SSS','SS','S','A','B','C','D','F']);
@@ -28,10 +33,15 @@ for(let d=0;d<=100;d++){
  if(d){const v0=E.recompensas(true,d-1),p0=E.recompensas(false,d-1);
   for(const k of ['moedas','xp','trofeus'])assert(v[k]>=v0[k]&&p[k]>=p0[k],k+' não cai com mais desempenho');}
 }
-assert.deepEqual(copia(E.recompensas(true,0)),{moedas:60,xp:25,trofeus:20});
-assert.deepEqual(copia(E.recompensas(true,100)),{moedas:150,xp:70,trofeus:40});
-assert.deepEqual(copia(E.recompensas(false,0)),{moedas:20,xp:5,trofeus:-45});
-assert.deepEqual(copia(E.recompensas(false,100)),{moedas:70,xp:25,trofeus:-12});
+// v1.0.0 (antes: vitória 60–150 moedas, +20 a +40 troféus; derrota 20–70 moedas, −45 a −12 troféus).
+assert.deepEqual(copia(E.recompensas(true,0)),{moedas:45,xp:25,trofeus:30});
+assert.deepEqual(copia(E.recompensas(true,100)),{moedas:105,xp:70,trofeus:55});
+assert.deepEqual(copia(E.recompensas(false,0)),{moedas:15,xp:5,trofeus:-12});
+assert.deepEqual(copia(E.recompensas(false,100)),{moedas:50,xp:25,trofeus:-2});
+assert.deepEqual(copia(E.recompensas(true,0,'ranked')),{moedas:56,xp:25,trofeus:20});
+assert.deepEqual(copia(E.recompensas(true,100,'ranked')),{moedas:131,xp:70,trofeus:40});
+assert.deepEqual(copia(E.recompensas(false,0,'ranked')),{moedas:19,xp:5,trofeus:-34});
+assert.deepEqual(copia(E.recompensas(false,100,'ranked')),{moedas:63,xp:25,trofeus:-14});
 // Cada parte do desempenho pesa: dano, abates, sobrevivência, ações e placar.
 const base={...exemplo};
 for(const [k,v] of [['dano',900],['abates',2],['quedas',1],['pontos',2]])assert(E.desempenho({...base,[k]:v})>E.desempenho(base),k);
@@ -92,7 +102,7 @@ for(const f of ['penxy','moeda','trofeu',...E.TIERS.map(t=>'tier-'+t.id.toLowerC
 
 // Integração: a arena carrega a tela antes da interface e a chama no fim da série; a vitória continua para a comemoração.
 const arena=read('arena-batalha.html'),ui=read('js/penxy/interface.js');
-for(const f of ['css/estatisticas.css?v=0.90.0','js/ui/estatisticas.js?v=0.99.13','js/penxy/interface.js?v=0.99.13','js/penxy/battle.js?v=0.99.13'])assert(arena.includes(f),f);
+for(const f of ['css/estatisticas.css?v=0.90.0','js/ui/estatisticas.js?v=1.0.0','js/penxy/interface.js?v=1.0.0','js/penxy/battle.js?v=1.0.0'])assert(arena.includes(f),f);
 assert(arena.indexOf('js/ui/estatisticas.js')<arena.indexOf('js/penxy/interface.js'));
 assert(arena.includes('data-menu="index.html?menu=1"'));
 assert(/stats\.resumo\(state,[\s\S]{0,160}stats\.mostrar\(summary/.test(ui),'interface abre a tela com o resumo da série');
@@ -102,9 +112,10 @@ assert(/function resetSeries\(aguardar\)\{window\.GoghosEstatisticas\?\.fechar\(
 const css=read('css/estatisticas.css'),js=read('js/ui/estatisticas.js');
 assert(/@media \(prefers-reduced-motion: ?reduce\)/.test(css));
 for(const n of ['est-titulo','est-tier','est-premio','est-moeda','est-onda','est-flutua'])assert(css.includes('@keyframes '+n),'animação '+n);
-assert(js.includes("const CHAVE='goghos.sanctuary.v1'"),'mesmo perfil do menu (moedas)');
+// v1.0.0: o perfil é o da conta central (a mesma chave goghos.sanctuary.v1 do menu, da Loja e do DECK).
+assert(js.includes('function lerPerfil(){return Conta().perfil();}')&&read('js/ui/conta.js').includes("const KEY='goghos.sanctuary.v1'"),'mesmo perfil do menu (moedas)');
 assert(!/new Audio\(|\.mp3|\.wav|\.ogg/.test(js),'sons sintetizados');
 assert(read('js/ui/cosmos_menu.js').includes('1+Math.floor(count(state.xp)/100)'),'menu mostra o nível pelo XP');
 const pack=read('scripts/package-arena-original.py');
 assert(pack.includes("'css/estatisticas.css','js/ui/estatisticas.js'")&&pack.includes('estatisticas-v090')&&pack.includes("z.writestr('vitoria.html'"),'ZIP leva a tela e a comemoração');
-console.log('ok estatísticas: exemplo da referência (D · +35 · +11 XP · −35), fórmulas, contadores do motor, resumo, artes e integração v0.90.0');
+console.log('ok estatísticas: exemplo da referência (D · Casual +26 · +11 XP · −9), fórmulas da economia v1.0.0, contadores do motor, resumo, artes e integração v0.90.0');

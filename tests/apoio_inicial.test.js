@@ -2,7 +2,9 @@
 // cada bot (Na Moleira ou Escudo Volátil) já entra armado no próprio personagem. Só valem apoios que funcionam e têm carta.
 const assert=require('node:assert/strict');
 // v0.99.13: só os apoios desbloqueados na coleção valem como inicial de quem joga; o perfil deste teste já tem a Papakill.
-const store={'goghos.sanctuary.v1':JSON.stringify({ownedSupports:['papakill']})};
+// v1.0.0: o perfil traz a versão dos dados (sem ela, o reset único da v1.0.0 zera a coleção antes da partida); a conta nova
+// começa só com Bandeide e Na Moleira, então este perfil já desbloqueou a Papakill e o Escudo Volátil.
+const store={'goghos.sanctuary.v1':JSON.stringify({dataVersion:1,reset:'v1.0.0',ownedSupports:['papakill','escudo-volatil']})};
 globalThis.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
 const M=require('../js/penxy/battle.js');
 const lineup={blue:[0,1,2,3],red:[4,5,7,8]};

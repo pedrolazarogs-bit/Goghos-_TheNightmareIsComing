@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const html=read('arena-batalha.html'),ui=read('js/penxy/interface.js');
-for(const f of ['js/penxy/fx_mike.js?v=0.80.0','js/penxy/ddx-fx.js?v=0.99.13','js/penxy/efeito-elysh.js?v=0.80.0','css/fx_mike.css?v=0.80.0'])assert(html.includes(f),f+' carregado');
+for(const f of ['js/penxy/fx_mike.js?v=0.80.0','js/penxy/ddx-fx.js?v=1.0.0','js/penxy/efeito-elysh.js?v=0.80.0','css/fx_mike.css?v=0.80.0'])assert(html.includes(f),f+' carregado');
 assert(html.indexOf('ddx-fx.js')<html.indexOf('interface.js')&&html.indexOf('efeito-elysh.js')<html.indexOf('interface.js'));
 // Mike v0.4.0, com a mira na moldura pintada da carta.
 const mike=read('js/penxy/fx_mike.js');assert.match(mike,/VERSION = '0\.4\.0'/);assert(mike.includes('m.frame ? {'));

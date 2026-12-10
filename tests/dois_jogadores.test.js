@@ -41,7 +41,8 @@ function battle(blue,red,player2){
  const got=s.supportRewards.slice(before);assert.deepEqual(got.map(r=>r.team).sort(),['blue','red'],'Uma carta para cada equipe');
  assert.deepEqual(['blue','red'].map((t,i)=>s.supports[t].filter(Boolean).length-hands[i]),[1,1],'Cada carta vai para a mão da própria equipe');}
 // 1 jogador: v0.99.12, os bots também compram do monte, então cada equipe recebe a sua carta.
-{const s=battle(['Endrik','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn']);
+// v1.0.0: a conta nova só tem Bandeide e Na Moleira no monte; sem fragmentos no sorteio, para o teste não depender da sorte.
+{const s=battle(['Endrik','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn']);s.montePesos={primordial:0};
  assert.deepEqual(s.humans,['blue-0']);let guard=0;const cycles=s.completedCycles;while(s.completedCycles===cycles&&guard++<20)M.pass(s,100+guard);
  assert.equal(s.supports.blue.filter(Boolean).length,1);assert(s.supports.red.filter(Boolean).length<=1);
  assert.deepEqual(s.draws.map(d=>d.team).sort(),['blue','red'],'uma carta do monte para cada equipe');}

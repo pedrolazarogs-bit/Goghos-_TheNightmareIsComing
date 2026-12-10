@@ -67,15 +67,25 @@ for(const q of ['mike','sam','nully','demonio-roxo','demonio-vermelho'])assert(h
 assert(!/espia/.test(html),'sem mascotes');
 assert(html.includes('class="sel-modo modos" role="dialog" aria-modal="true" aria-labelledby="modos-titulo"'));
 assert(html.includes('id="modos-titulo">Modo de jogo<'));
-assert(html.includes('<input type="checkbox" id="sel-sem-bans">'),'desmarcada por padrão');
-assert(M.markup(true).includes('<input type="checkbox" id="sel-sem-bans" checked>'),'marcada quando pedido');
-assert(html.includes('Pular banimentos'));
+// v1.0.0: no lugar de "Pular banimentos", a fila da partida. Casual (padrão, sem banimentos) ou Ranked (banimentos dos
+// Líderes); o Ranked fica visível, mas trancado com o progresso, enquanto a conta não tem troféus acima de 1.750 e 7 personagens.
+assert(!html.includes('sel-sem-bans')&&!html.includes('Pular banimentos'),'sem a caixa antiga');
+assert(html.includes('<div class="modos-fila" role="radiogroup" aria-label="Fila da partida: Casual ou Ranked">'));
+assert(html.includes('data-fila="casual" role="radio" aria-checked="true"')&&html.includes('data-fila="ranked" role="radio" aria-checked="false"'),'Casual por padrão');
+assert(M.markup('ranked').includes('data-fila="ranked" role="radio" aria-checked="true"'),'Ranked quando pedido e liberado');
+assert(!html.includes('modos-loja'),'a Loja saiu da tela de modos: fica no menu principal');
+ctx.GoghosConta={ranked:()=>({ok:false,trofeus:1200,precisaTrofeus:1751,personagens:7,precisaPersonagens:7,okTrofeus:false,okPersonagens:true})};
+{const bloqueado=G.markup('ranked');
+ assert(bloqueado.includes('data-fila="casual" role="radio" aria-checked="true"'),'sem os requisitos, o pedido de Ranked fica no Casual');
+ assert(bloqueado.includes('data-fila="ranked" role="radio" aria-checked="false" aria-disabled="true"'),'Ranked visível e trancado');
+ assert(bloqueado.includes('<span class="">Troféus: 1.200/1.751</span><span class="ok">Personagens desbloqueados: 7/7</span>'),'progresso dos dois requisitos');}
+delete ctx.GoghosConta;
 assert(html.includes('clip-path:polygon('),'face recortada no paralelogramo');
 assert.equal(M.markup(false),html,'o markup não sorteia nada (o sorteio é ao ligar)');
 
 // Integração: a seleção usa a tela nova e a CSS própria; as chaves da versão no HTML da arena.
 const tela=read('js/selecao/tela.js');
-assert(tela.includes('root.GoghosModos.markup(semBans)'));
+assert(tela.includes('root.GoghosModos.markup(fila)'));
 assert(tela.includes('root.GoghosModos.ligar(screen,'));
 assert(tela.includes('root.GoghosModos.sair(screen)'));
 const css=read('css/modos.css');
@@ -85,7 +95,7 @@ assert(!/\.espia|modos-balanca|modos-espia/.test(css),'regras dos mascotes remov
 assert(css.includes('.modo-char.vira{scale:-1 1}'),'extras espelhados');
 assert(!read('css/selecao.css').includes('.sel-modo-opcoes'),'regras antigas da pergunta removidas');
 const arena=read('arena-batalha.html');
-for(const f of ['css/selecao.css?v=0.99.13','css/modos.css?v=0.99.13','js/selecao/modos-sons.js?v=0.99.2','js/selecao/modos.js?v=0.99.13','js/selecao/tela.js?v=0.99.13'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=1.0.0','css/modos.css?v=1.0.0','js/selecao/modos-sons.js?v=0.99.2','js/selecao/modos.js?v=1.0.0','js/selecao/tela.js?v=1.0.0'])assert(arena.includes(f),f);
 assert(arena.indexOf('js/selecao/modos-sons.js')<arena.indexOf('js/selecao/modos.js')&&arena.indexOf('js/selecao/modos.js')<arena.indexOf('js/selecao/tela.js'),'sons, modos e tela, nessa ordem');
 assert(read('scripts/package-arena-original.py').includes("'css/modos.css'")&&read('scripts/package-arena-original.py').includes('modos-v089'),'ZIP leva a tela de modos');
 
@@ -104,9 +114,9 @@ assert(/getPreferences/.test(sons)&&/muted/.test(sons)&&/volume/.test(sons),'usa
 assert(!/new Audio\(|\.mp3|\.wav|\.ogg/.test(sons),'sem arquivos de áudio');
 assert(/addEventListener\('pointerdown',liberar/.test(sons)&&/addEventListener\('keydown',liberar/.test(sons),'libera o áudio no primeiro clique ou tecla');
 const modosJs=read('js/selecao/modos.js');
-for(const [n,onde] of [['passar','pointerenter'],['escolher','click'],['foco','para.focus()'],['caixa','change'],['passar-caixa','.modos-bans'],['troca','puf(v,novo)']]){
+for(const [n,onde] of [['passar','pointerenter'],['escolher','click'],['foco','para.focus()'],['caixa','aria-checked'],['passar-caixa',"b.addEventListener('pointerenter'"],['troca','puf(v,novo)']]){
  assert(modosJs.includes("som('"+n+"'"),'som '+n);
  const i=modosJs.indexOf("som('"+n+"'");assert(modosJs.lastIndexOf(onde,i)>i-260,'som '+n+' perto de '+onde);
 }
 assert(modosJs.includes('root.GoghosModosSons?.tocar('),'sem o módulo de sons, a tela funciona em silêncio');
-console.log('ok modos: painéis da referência, extras no lugar dos personagens com o corte escondido, markup, sons, integração e chaves v0.89.2');
+console.log('ok modos: painéis da referência, extras no lugar dos personagens com o corte escondido, fila Casual/Ranked (v1.0.0), markup, sons e integração');
