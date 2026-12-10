@@ -5,7 +5,7 @@
    molduras). Abrir um Booster leva à camada de abertura: rasgar o lacre, a carta sobe de costas, gira e mostra a raridade. */
 @font-face{font-family:'German Beauty';src:url('../assets/menu-v036/german_beauty.ttf') format('truetype');font-display:swap}
 .loja{position:fixed;inset:0;z-index:9000;overflow:hidden;color:#fff;font-family:'German Beauty',Georgia,serif;-webkit-user-select:none;user-select:none;
- --k:1;--mola:cubic-bezier(.2,1.35,.4,1);--tinta:#120a1e;--ouro:#ffd84a;--comum:#5aa8ff;--raro:#41e087;--epico:#b45cff;--mitico:#ff4d6d;--lendario:#ffd84a;--secreto:#7dffe0;
+ --k:1;--mola:cubic-bezier(.2,1.35,.4,1);--tinta:#120a1e;--ouro:#ffd84a;--inicial:#d9e1ee;--comum:#5aa8ff;--raro:#41e087;--epico:#b45cff;--mitico:#ff4d6d;--lendario:#ffd84a;--secreto:#7dffe0;
  background:#1b0f33;animation:loja-entra .35s ease-out both}
 .loja *{box-sizing:border-box}
 .loja [hidden]{display:none!important}
@@ -66,6 +66,7 @@
 .loja-chances li[data-r="mitico"]{--cor:#ff8197}.loja-chances li[data-r="secreto"]{--cor:linear-gradient(110deg,#7dffe0,#b9fff0,#9ac8ff,#7dffe0)}
 .loja-chances li[data-r="lendario"]{--cor:linear-gradient(110deg,#ff9ad5,#ffe27a,#8ff7c7,#9ac8ff)}
 .loja-chances li.zero{opacity:.32;filter:grayscale(1)}
+.loja-chances li small{display:block;margin-top:2px;font-size:13px;letter-spacing:.02em;opacity:.85}.loja-chances li.repete{opacity:.72}
 .loja-botao{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:330px;padding:14px 30px 10px;font-size:44px;line-height:1;color:var(--tinta);
  border:5px solid var(--tinta);border-radius:16px;background:linear-gradient(#ffe98f,#f5a93b);box-shadow:0 8px 0 var(--tinta),inset 0 4px 0 #ffffffa0;transform:skewX(-8deg);
  transition:transform .18s var(--mola),filter .18s}
@@ -246,7 +247,7 @@
 .trilha-rostos i img.carta{left:-40%;top:-12%;width:180%}
 .trilha-rostos i.tem{box-shadow:0 0 0 2px var(--cor),0 0 14px var(--cor)}
 .trilha-rostos i.tem img{opacity:1;filter:none}
-.trilha-rostos i[data-r="comum"]{--cor:var(--comum)}.trilha-rostos i[data-r="raro"]{--cor:var(--raro)}.trilha-rostos i[data-r="epico"]{--cor:var(--epico)}
+.trilha-rostos i[data-r="inicial"]{--cor:var(--inicial)}.trilha-rostos i[data-r="comum"]{--cor:var(--comum)}.trilha-rostos i[data-r="raro"]{--cor:var(--raro)}.trilha-rostos i[data-r="epico"]{--cor:var(--epico)}
 .trilha-rostos i[data-r="mitico"]{--cor:var(--mitico)}.trilha-rostos i[data-r="lendario"]{--cor:var(--lendario)}.trilha-rostos i[data-r="secreto"]{--cor:var(--secreto)}
 .trilha-rostos i.chegou{animation:loja-chegou .8s var(--mola)}
 .trilha-contagem{font-size:40px;font-weight:400;color:var(--ouro);text-shadow:0 4px 0 var(--tinta);white-space:nowrap}
@@ -254,6 +255,7 @@
 /* v1.0.0 · Personagens: ficha à esquerda, vitrine com filtros à direita */
 .loja-ficha{position:absolute;left:60px;top:256px;width:560px;height:794px;padding:18px 30px;border:6px solid var(--tinta);border-radius:26px;text-align:center;
  background:linear-gradient(180deg,#3a1d63ee,#22113ff2);box-shadow:0 12px 0 var(--tinta),0 0 46px color-mix(in srgb,var(--cor) 35%,transparent);animation:loja-vitrine .7s var(--mola) .15s both}
+.loja-ficha[data-r="inicial"],.loja-heroi[data-r="inicial"]{--cor:var(--inicial)}
 .loja-ficha[data-r="comum"],.loja-heroi[data-r="comum"],.cosm-item[data-r="comum"]{--cor:var(--comum)}
 .loja-ficha[data-r="raro"],.loja-heroi[data-r="raro"],.cosm-item[data-r="raro"]{--cor:var(--raro)}
 .loja-ficha[data-r="epico"],.loja-heroi[data-r="epico"],.cosm-item[data-r="epico"]{--cor:var(--epico)}
@@ -290,7 +292,7 @@
 .loja-filtro:hover,.loja-filtro:focus-visible{transform:skewX(-8deg) translateY(-2px);filter:brightness(1.2);outline:none}
 .loja-filtro:focus-visible{box-shadow:0 0 0 4px #fff}
 .loja-filtro[data-r]{box-shadow:inset 0 -5px 0 var(--cor)}
-.loja-filtro[data-r="comum"]{--cor:var(--comum)}.loja-filtro[data-r="raro"]{--cor:var(--raro)}.loja-filtro[data-r="epico"]{--cor:var(--epico)}
+.loja-filtro[data-r="inicial"]{--cor:var(--inicial)}.loja-filtro[data-r="comum"]{--cor:var(--comum)}.loja-filtro[data-r="raro"]{--cor:var(--raro)}.loja-filtro[data-r="epico"]{--cor:var(--epico)}
 .loja-filtro[data-r="mitico"]{--cor:var(--mitico)}.loja-filtro[data-r="lendario"]{--cor:var(--lendario)}.loja-filtro[data-r="secreto"]{--cor:var(--secreto)}
 .loja-filtro.ativo{color:var(--tinta);background:var(--cor,#ffe98f)}
 .loja-herois{display:grid;grid-template-columns:repeat(8,1fr);gap:12px 12px}

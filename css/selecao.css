@@ -209,6 +209,8 @@
 .sel-pick[data-status=ban] .sel-faixa:after{content:'';position:absolute;inset:0;clip-path:var(--wedge);background:linear-gradient(110deg,#ff3d5c99,#ff1f3f80)}
 .sel-pick[data-status=ban] .sel-stamp{left:2%;right:auto;top:6%;transform:rotate(-6deg);font-size:15cqw;color:#ff2a43;-webkit-text-stroke:1.5cqw #3a0008}
 .sel-pick[data-status=pick] .sel-faixa{opacity:.5;filter:grayscale(.7) brightness(.8)}
+/* v1.0.1: no Casual, o personagem já escolhido por outro lugar continua clicável para quem joga. */
+.sel-pick[data-status=pick].is-selectable .sel-faixa,.sel-pick[data-status=pick].is-selected .sel-faixa{opacity:.85;filter:grayscale(.2)}
 .sel-pick[data-status=pick] .sel-stamp{font-size:13cqw;color:#fff6b8;-webkit-text-stroke:1.3cqw #3d2c00;opacity:.95}
 .sel-pick[data-status=pick][data-team=red] .sel-stamp{-webkit-text-stroke-color:#5e000e}
 .sel-pick[data-status=pick][data-team=blue] .sel-stamp{-webkit-text-stroke-color:#0b3478}

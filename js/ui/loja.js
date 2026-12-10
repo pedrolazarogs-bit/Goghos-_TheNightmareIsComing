@@ -155,7 +155,7 @@ function abrir(op={}){
  const tela=doc.createElement('div');
  tela.className='loja'+(calmo()?' calmo':'');
  tela.setAttribute('role','dialog');tela.setAttribute('aria-modal','true');tela.setAttribute('aria-labelledby','loja-titulo');
- const filtrosRaridade='<button type="button" class="loja-filtro ativo" data-filtro-r="">Todas</button>'+RAR.map(r=>'<button type="button" class="loja-filtro" data-filtro-r="'+r.id+'" data-r="'+r.id+'">'+esc(r.nome)+'</button>').join('');
+ const filtrosRaridade='<button type="button" class="loja-filtro ativo" data-filtro-r="">Todas</button>'+RAR.filter(r=>herois.some(c=>c.raridade===r.id)).map(r=>'<button type="button" class="loja-filtro" data-filtro-r="'+r.id+'" data-r="'+r.id+'">'+esc(r.nome)+'</button>').join('');
  const filtrosSituacao='<button type="button" class="loja-filtro ativo" data-filtro-s="">Todos</button><button type="button" class="loja-filtro" data-filtro-s="bloqueado">Bloqueados</button><button type="button" class="loja-filtro" data-filtro-s="tem">Na coleção</button>';
  tela.innerHTML='<div class="loja-ceu" aria-hidden="true"></div><div class="loja-pontos" aria-hidden="true">'+estrelas(30)+'</div>'+
   '<div class="loja-palco">'+
@@ -281,7 +281,8 @@ function abrir(op={}){
    tem?'Disponível na seleção de personagens.':'Compra direta pelo preço da raridade '+info.nome+'. Ou tente a sorte nos Boosters.';
  }
  function renderChances(caixa,lista){
-  caixa.querySelector('.loja-chances').innerHTML=lista.map(o=>'<li data-r="'+o.rarity+'" class="'+(o.chance?'':'zero')+'"><b>'+(o.chance?pct(o.chance):'—')+'</b>'+esc(o.name)+'</li>').join('');
+  // v1.0.1: a raridade que já está completa na coleção mostra "repetida" (devolve moedas).
+  caixa.querySelector('.loja-chances').innerHTML=lista.map(o=>'<li data-r="'+o.rarity+'" class="'+(o.chance?'':'zero')+(o.repeat?' repete':'')+'"'+(o.repeat?' title="Todas as cartas desta raridade já são suas: vem uma repetida, que devolve '+o.refund+' moedas."':'')+'><b>'+(o.chance?pct(o.chance):'—')+'</b>'+esc(o.name)+(o.repeat?'<small>repetida +'+o.refund+'</small>':'')+'</li>').join('');
  }
  function renderBotao(caixa,st,nome,textos){
   const botao=caixa.querySelector('.loja-botao'),motivo=caixa.querySelector('.loja-motivo');
@@ -321,7 +322,7 @@ function abrir(op={}){
   for(const id of Object.keys(P.PACKS)){
    const caixa=tela.querySelector('.loja-vitrine[data-pack="'+id+'"]');
    renderChances(caixa,P.odds(id,v).filter(o=>id!=='brilhante'||P.ORDER.indexOf(o.rarity)>=P.ORDER.indexOf(P.PACKS[id].min)));
-   if(id==='apoio')caixa.querySelector('.loja-frase').textContent=v.free?'Qualquer raridade. O primeiro é grátis!':'Qualquer raridade, sempre uma carta nova.';
+   if(id==='apoio')caixa.querySelector('.loja-frase').textContent=v.free?'Qualquer raridade. O primeiro é grátis!':'Qualquer raridade. Carta repetida devolve moedas.';
    renderBotao(caixa,P.status(id,v),P.PACKS[id].name,{pendente:'Revelar carta',aviso:'Há uma carta aberta esperando a revelação.',
     vazio:'Você já tem todas as cartas Épicas e Lendárias.',completo:'Todos os apoios já estão na sua coleção.'});
   }
@@ -383,8 +384,9 @@ function abrir(op={}){
   return {tipo:'personagem',id:r.name,name:r.name,rarity:r.rarity,rarityName:C.raridadeInfo(r.rarity)?.nome||'',
    card:c?.carta||c?.arte,inteira:!c?.carta,description:c?(c.classe+(c.habilidade?' · '+c.habilidade:'')):'',duplicate:!!r.duplicate,refund:r.refund||0};
  }
- function itemApoio(card){
-  return {tipo:'apoio',id:card.id,name:card.name,rarity:card.rarity,rarityName:P.rarities[card.rarity]?.name||'',card:card.card,description:card.description};
+ function itemApoio(r){
+  const card=r.card;
+  return {tipo:'apoio',id:card.id,name:card.name,rarity:card.rarity,rarityName:P.rarities[card.rarity]?.name||'',card:card.card,description:card.description,duplicate:!!r.duplicate,refund:r.refund||0};
  }
  async function comprarApoio(id,botao){
   if(ocupado)return;
@@ -394,8 +396,8 @@ function abrir(op={}){
   let r;
   try{r=await P.open(Math.random,id,C.pedido());}catch{r={error:'storage'};}
   if(!r?.card){ocupado=false;render();tela.querySelector('.loja-vitrine[data-pack="'+id+'"] .loja-motivo').textContent=erroTexto(r?.error);som('erro');return;}
-  if(r.spent>0)gastou(r.spent,antes.coins);
-  await revelar(itemApoio(r.card),r.pack||id,!!r.resumed);
+  if(!r.resumed&&r.spent-(r.refund||0)!==0)gastou(r.spent-(r.refund||0),antes.coins);
+  await revelar(itemApoio(r),r.pack||id,!!r.resumed);
  }
  async function cosmetico(item,botao){
   if(ocupado)return;
@@ -421,7 +423,8 @@ function abrir(op={}){
   camada.className='loja-abre';camada.dataset.r=item.rarity;camada.dataset.tipo=item.tipo;
   camada.setAttribute('role','dialog');camada.setAttribute('aria-modal','true');
   camada.setAttribute('aria-label','Abertura do '+(P.PACKS[id]?.name||E.BOOSTERS_PERSONAGEM[id]?.nome||'Booster'));
-  const novo=item.tipo==='personagem'?(item.duplicate?'REPETIDO'+(item.refund?' · +'+nf.format(item.refund)+' moedas':''):'NOVO PERSONAGEM'):'NOVA CARTA';
+  const novo=item.tipo==='personagem'?(item.duplicate?'REPETIDO'+(item.refund?' · +'+nf.format(item.refund)+' moedas':''):'NOVO PERSONAGEM'):
+   item.duplicate?'REPETIDA'+(item.refund?' · +'+nf.format(item.refund)+' moedas':''):'NOVA CARTA';
   camada.innerHTML='<span class="abre-raios" aria-hidden="true"></span><span class="abre-flash" aria-hidden="true"></span>'+
    '<p class="abre-dica">Arraste no lacre para rasgar<small>ou toque no pacote</small></p>'+
    '<div class="abre-pacote" role="button" tabindex="0" aria-label="Rasgar o pacote">'+pacote(id)+'<span class="abre-seta" aria-hidden="true"></span></div>'+
@@ -467,7 +470,8 @@ function abrir(op={}){
   }
   camada.classList.add('revelada');
   som('revela',item.rarity);
-  aviso.textContent=(item.tipo==='personagem'?'Você desbloqueou ':'Você ganhou ')+item.name+', '+item.rarityName+'.';
+  aviso.textContent=item.duplicate?item.name+' ('+item.rarityName+') já é sua: carta repetida'+(item.refund?', +'+nf.format(item.refund)+' moedas':'')+'.':
+   (item.tipo==='personagem'?'Você desbloqueou ':'Você ganhou ')+item.name+', '+item.rarityName+'.';
   faiscas(faisca,EPICA.has(item.rarity)?'arco':COR[item.rarity],item.rarity==='comum'?22:item.rarity==='raro'?30:42,EPICA.has(item.rarity)?520:400);
   if(EPICA.has(item.rarity)){confete(camada.querySelector('.abre-confete'),item.rarity==='secreto'?110:70);setTimeout(()=>faiscas(faisca,'arco',30,600),500);}
   render();
@@ -602,7 +606,7 @@ function abrir(op={}){
    C.abrir(p.pendingCharacterPack.pack).then(r=>{if(r?.name)revelar(itemHeroi(r),r.pack||'basic',true);else{ocupado=false;render();}}).catch(()=>{ocupado=false;});
   }else if(P.view(p).pending){
    ocupado=true;aba('apoio');
-   P.open().then(r=>{if(r?.card)revelar(itemApoio(r.card),r.pack||'apoio',true);else{ocupado=false;render();}}).catch(()=>{ocupado=false;});
+   P.open().then(r=>{if(r?.card)revelar(itemApoio(r),r.pack||'apoio',true);else{ocupado=false;render();}}).catch(()=>{ocupado=false;});
   }
  };
  if(p0.pendingCharacterPack||P.view(p0).pending){ocupado=true;setTimeout(()=>{ocupado=false;retomar();},calmo()?0:500);}

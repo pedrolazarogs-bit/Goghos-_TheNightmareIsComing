@@ -1,3 +1,14 @@
+# v1.0.1
+
+- **Testes de unidade: 52 de 52 passam.**
+  - `conta_ranked`: lista de raridades do autor, os Iniciais sem preço e chances do Basic sem Comum (30:5). No Ranked, oito personagens diferentes; o bot só sai da coleção quando ela não tem opção livre.
+  - `placar_loja`: chances fixas do Booster de Apoio, repetida com devolução de moedas, revelação retomada, histórico com o valor líquido e 2000 Brilhantes perto de 15% de Lendária.
+  - `selecao`: no Casual, quem joga vê os personagens já escolhidos como opção e pode escolher o repetido; no Ranked não; os bots preferem livres.
+- **Checagens de navegador** (8301), todas passaram:
+  - `check-rank-loja`: filtros Inicial/Raro/Épico/Mítico/Lendário/Secreto, Sam Lendário a 12.500, Mike Inicial e compra do Unicorn (Raro, 1.500) uma vez. O Basic traz Raro ou Épico. As chances do Booster de Apoio (45/35/16/4, "Comum repetida +40") e do Brilhante (85/15) aparecem na loja.
+  - `check-sem-banimentos`: no Casual, quem joga escolhe por último um personagem já escolhido, e a batalha começa com ele repetido. No Ranked, nenhum personagem já escolhido é clicável, e a partida tem oito personagens diferentes.
+  - `check-selecao`.
+
 # v1.0.0
 
 - **Testes de unidade: 52 de 52 passam** (`npm test` agora inclui `conta_ranked` e `golpes_multiplos`).

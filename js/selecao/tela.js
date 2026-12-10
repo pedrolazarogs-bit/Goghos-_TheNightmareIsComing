@@ -427,7 +427,8 @@ function open(options){
  function previewIndex(t){
   if(!t)return null;
   const index=t.seat.controller==='bot'?eyed:(inspected??selected);
-  return index===null||index===undefined||S.statusOf(st,index)?null:index;
+  // v1.0.1: no Casual, um personagem já escolhido por outro lugar continua disponível para quem joga.
+  return index===null||index===undefined||S.statusOf(st,index)&&!S.optionsFor(st,t).includes(index)?null:index;
  }
  // Gema da vaga: vazia (?) até o apoio ser escolhido; pulsa enquanto quem joga escolhe e estoura ao receber o ícone.
  function syncGem(box,id,choosing){
@@ -780,7 +781,7 @@ function open(options){
   if(apoioStep){deadline=clock()+supportMs();render();return;}
   const kept=selected;
   startStep();
-  if(kept!==null&&playerTurn()&&!S.statusOf(st,kept)){selected=kept;render();}
+  if(kept!==null&&playerTurn()&&S.optionsFor(st).includes(kept)){selected=kept;render();}
  }
  function chooseMode(mode){
   // Também aceita trocar o modo antes da primeira ação da seleção (usado pelos testes e pelo endereço da página).

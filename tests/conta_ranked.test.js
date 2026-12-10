@@ -31,7 +31,14 @@ const salvo=store=>JSON.parse(store[KEY]);
  same(M.deck.map(c=>c.name).filter(n=>!(n in E.RARIDADE_DE)).sort(),['Zeneerian','Zédia']);
  for(const n of Object.keys(E.RARIDADE_DE))assert(M.deck.some(c=>c.name===n),n+' existe no baralho');
  for(const [n,r] of Object.entries(E.RARIDADE_DE))if(r==='secreto')assert.equal(E.PRECO_PERSONAGEM[r],30000,n);
- for(const n of E.INICIAL.personagens)assert.equal(E.RARIDADE_DE[n],'comum',n+': inicial comum');
+ for(const n of E.INICIAL.personagens)assert.equal(E.RARIDADE_DE[n],'inicial',n+': raridade Inicial');
+ // v1.0.1: lista de raridades do autor.
+ same(Object.fromEntries(['raro','epico','mitico','lendario','secreto'].map(r=>[r,Object.keys(E.RARIDADE_DE).filter(n=>E.RARIDADE_DE[n]===r).sort()])),{
+  raro:['DD-X','Eletric','Unicorn'],epico:['Jonh','Striker'],mitico:['Barn','Chama','Draktar','Endrik','Fonior','Sheriff'],
+  lendario:['Cavaleiro','Dashow Only','Linix','Nully','P.ULLYS','Penxy','Petra','Rayvilin','Rayyb','Sam','Sarck','Z-Zus'],
+  secreto:['Daztirry','Vaglar','Zuri']});
+ assert(!Object.values(E.RARIDADE_DE).includes('comum'),'nenhum personagem Comum na lista do autor');
+ assert.equal(E.PRECO_PERSONAGEM.inicial,undefined,'os Iniciais não têm preço');
  // Cosméticos: os iniciais são grátis; os outros, caros (faixa de um personagem Comum a um Mítico).
  for(const c of E.COSMETICOS)assert(c.inicial?c.preco===0:c.preco>=E.PRECO_PERSONAGEM.comum,c.id);
  assert.equal(new Set(E.COSMETICOS.map(c=>c.id)).size,E.COSMETICOS.length);
@@ -65,24 +72,24 @@ const salvo=store=>JSON.parse(store[KEY]);
 }
 // ---------- Personagens: compra direta, bloqueio e Boosters ----------
 {
- const {C,E,store}=conta({[KEY]:JSON.stringify({...V,coins:2000})});
+ const {C,E,store}=conta({[KEY]:JSON.stringify({...V,coins:2500})});
  assert(C.possuiPersonagem('Mike')&&!C.possuiPersonagem('Sam'),'só os iniciais começam liberados');
- same(C.statusPersonagem(C.perfil(),'Mike'),{nome:'Mike',can:false,reason:'owned',price:700});
+ same(C.statusPersonagem(C.perfil(),'Mike'),{nome:'Mike',can:false,reason:'owned',price:0});
  assert.equal(C.statusPersonagem(C.perfil(),'Zeneerian').reason,'invalid','deuses não estão à venda');
- same(C.statusPersonagem(C.perfil(),'Nully'),{nome:'Nully',can:false,reason:'coins',price:6500,missing:4500});
- const r=await C.comprar('Sam','pedido-sam');same(r,{name:'Sam',rarity:'comum',price:700});
- assert.equal(C.perfil().coins,1300);assert(C.possuiPersonagem('Sam'));
- same(await C.comprar('Sam','pedido-sam'),{error:'repetido'},'o mesmo pedido nunca cobra duas vezes');
- same(await C.comprar('Sam'),{error:'owned'});assert.equal(C.perfil().coins,1300);
- same(await C.comprar('Nully'),{error:'coins',missing:5200});assert.equal(C.perfil().coins,1300,'sem saldo: nada cobrado');
+ same(C.statusPersonagem(C.perfil(),'Nully'),{nome:'Nully',can:false,reason:'coins',price:12500,missing:10000});
+ const r=await C.comprar('Unicorn','pedido-uni');same(r,{name:'Unicorn',rarity:'raro',price:1500});
+ assert.equal(C.perfil().coins,1000);assert(C.possuiPersonagem('Unicorn'));
+ same(await C.comprar('Unicorn','pedido-uni'),{error:'repetido'},'o mesmo pedido nunca cobra duas vezes');
+ same(await C.comprar('Unicorn'),{error:'owned'});assert.equal(C.perfil().coins,1000);
+ same(await C.comprar('Nully'),{error:'coins',missing:11500});assert.equal(C.perfil().coins,1000,'sem saldo: nada cobrado');
  // Basic Booster: 1.000 moedas, só personagens ainda bloqueados de Comum a Épico.
  const b=await C.abrir('basic','pedido-b',()=>0);assert.equal(b.price,1000);assert(['comum','raro','epico'].includes(b.rarity));
- assert(!E.INICIAL.personagens.includes(b.name)&&b.name!=='Sam','não traz personagem já liberado');
- assert.equal(C.perfil().coins,300);assert(C.possuiPersonagem(b.name),'liberado já na compra');
+ assert(!E.INICIAL.personagens.includes(b.name)&&b.name!=='Unicorn','não traz personagem já liberado');
+ assert.equal(C.perfil().coins,0);assert(C.possuiPersonagem(b.name),'liberado já na compra');
  // Revelação pendente: abrir de novo retoma sem cobrar.
- const again=await C.abrir('basic','pedido-c',()=>0.9);assert(again.resumed);assert.equal(again.name,b.name);assert.equal(C.perfil().coins,300);
+ const again=await C.abrir('basic','pedido-c',()=>0.9);assert(again.resumed);assert.equal(again.name,b.name);assert.equal(C.perfil().coins,0);
  await C.confirmar(b.name);assert.equal(C.perfil().pendingCharacterPack,undefined);
- same(await C.abrir('basic','pedido-d'),{error:'coins',missing:700});
+ same(await C.abrir('basic','pedido-d'),{error:'coins',missing:1000});
  // Chances: só raridades com personagem ainda bloqueado; somam 1; o Ultimate tem 3% de Secreto.
  const ch=C.chancesBooster(C.perfil(),'ultimate');assert(Math.abs(ch.reduce((a,c)=>a+c.chance,0)-1)<1e-9);
  assert.equal(ch.find(c=>c.rarity==='secreto').chance,0.03);
@@ -90,10 +97,13 @@ const salvo=store=>JSON.parse(store[KEY]);
  store[KEY]=JSON.stringify({...salvo(store),coins:99999,characters:C.COLECAO});
  for(const pack of ['basic','premium','ultimate'])assert.equal(C.statusBooster(C.perfil(),pack).reason,'complete');
  same(await C.abrir('premium'),{error:'complete'});assert.equal(C.perfil().coins,99999);
- // Sorteio do Basic perto das chances da tabela (conta sem nenhum bloqueado a menos).
+ // Sorteio do Basic perto das chances mostradas na loja. Sem personagem Comum, os 65% do Comum se redistribuem entre
+ // Raro e Épico (30:5).
+ const vistas=Object.fromEntries(C.chancesBooster(C.nova(),'basic').map(c=>[c.rarity,c.chance]));
+ same(vistas.comum,0);assert(Math.abs(vistas.raro-30/35)<1e-9&&Math.abs(vistas.epico-5/35)<1e-9);
  const cont={},N=4000;let x=12345;const rnd=()=>(x=(x*16807)%2147483647)/2147483647;
  for(let i=0;i<N;i++){const a=C.nova();a.coins=1000;const o=C.abrirBooster(a,'basic',rnd);cont[o.rarity]=(cont[o.rarity]||0)+1;}
- for(const [rar,pct] of Object.entries(E.BOOSTERS_PERSONAGEM.basic.chances))assert(Math.abs((cont[rar]||0)/N-pct/100)<0.03,rar+' perto de '+pct+'%');
+ for(const [rar,ch] of Object.entries(vistas))assert(Math.abs((cont[rar]||0)/N-ch)<0.03,rar+' perto de '+ch);
 }
 // ---------- Cosméticos e monte de apoios ----------
 {
@@ -182,12 +192,20 @@ console.log('PASS conta: economia do autor, reset único (uma vez, preferências
    }
    const choice=S.botChoice(s);
    if(t.type==='ban'){assert(!seen.has(choice));seen.add(choice);}
-   else assert(S.availableFor(s,t.seat.id).includes(choice),'escolha dentro da coleção do lugar');
+   else{
+    assert(S.availableFor(s,t.seat.id).includes(choice),'escolha válida para o lugar');
+    // v1.0.1: no Ranked ninguém repete; o bot só sai da coleção quando ela não tem mais personagem livre.
+    const col=s.colecoes[t.seat.id],taken=Object.values(s.picks),livre=(col||[]).filter(i=>!s.bans.some(b=>b.index===i)&&!taken.includes(i));
+    assert(!taken.includes(choice),'Ranked: sem repetir');
+    if(col&&livre.length)assert(col.includes(choice),t.seat.id+': com opção livre na coleção, escolhe dela');
+    else if(col)assert.equal(t.seat.controller,'bot','só o bot sai da coleção');
+   }
    assert(S.act(s,t.seat.id,choice,'bot'));
   }
   assert.equal(s.bans.length,4);assert.equal(new Set(s.bans.map(b=>b.index)).size,4);
   same(s.bans.map(b=>b.seat).sort(),['blue-0','blue-0','red-0','red-0'],'2 banimentos por Líder');
-  for(const seat of s.seats)if(s.colecoes[seat.id])assert(s.colecoes[seat.id].includes(s.picks[seat.id]),seat.id+': personagem da coleção');
+  assert.equal(new Set(Object.values(s.picks)).size,8,'Ranked: oito personagens diferentes');
+  for(const seat of s.seats)if(s.colecoes[seat.id]&&seat.controller==='player')assert(s.colecoes[seat.id].includes(s.picks[seat.id]),seat.id+': quem joga escolhe da coleção');
   for(const b of s.bans)assert(!Object.values(s.picks).includes(b.index),'banido não entra');
   const l=S.lineups(s);assert.equal(l.fila,'ranked');
   const battle=M.create();assert(M.start(battle,0,l));assert.equal(battle.fila,'ranked');

@@ -235,7 +235,7 @@ const T=ctx.GoghosSelecaoTela;
 {
  const go=tela.match(/ function go\(\)\{[\s\S]*?\n \}\n/)[0];
  assert(go.includes('if(apoioStep){deadline=clock()+supportMs();render();return;}'),'apoio aberto segue aberto');
- assert(go.includes('const kept=selected;')&&go.includes('if(kept!==null&&playerTurn()&&!S.statusOf(st,kept)){selected=kept;render();}'),'a marcação continua');
+ assert(go.includes('const kept=selected;')&&go.includes('if(kept!==null&&playerTurn()&&S.optionsFor(st).includes(kept)){selected=kept;render();}'),'a marcação continua (v1.0.1: se ainda for uma opção da vez)');
  assert(go.indexOf('const kept=selected;')<go.indexOf('startStep();'),'guarda a marcação antes de recomeçar a vez');
 }
 // Efeitos e animações, com movimento reduzido desligando tudo.
@@ -254,7 +254,7 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=1.0.0','js/selecao/modelo.js?v=1.0.0','js/selecao/tela.js?v=1.0.0','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v1.0.0'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=1.0.1','js/selecao/modelo.js?v=1.0.1','js/selecao/tela.js?v=1.0.1','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v1.0.0'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');

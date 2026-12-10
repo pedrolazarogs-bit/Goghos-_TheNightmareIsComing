@@ -1,5 +1,28 @@
 # Histórico de versões
 
+## v1.0.1 — Raridades do autor, Booster de Apoio balanceado e personagem repetido no Casual
+
+- **Raridades dos personagens** (lista do autor, `js/ui/economia.js`):
+  - **Inicial** (nova raridade, sem preço e fora dos Boosters): Mike, Stally e Elish.
+  - **Raro:** DD-X, Eletric e Unicorn.
+  - **Épico:** Striker e Jonh.
+  - **Mítico:** Endrik, Barn, Chama, Fonior, Sheriff e Draktar.
+  - **Lendário:** P.ULLYS, Rayyb, Sam, Linix, Cavaleiro, Petra, Rayvilin, Nully, Z-Zus, Dashow Only, Sarck e Penxy.
+  - **Secreto:** Zuri, Daztirry e Vaglar.
+  - Os preços seguem a raridade (Raro 1.500 … Secreto 30.000).
+  - Nenhum personagem ficou Comum, então o filtro Comum sai da Loja e do DECK. O Basic Booster (65/30/5) passa a sortear Raro 86% e Épico 14%, e a loja mostra essas chances.
+- **Booster de Apoio balanceado:**
+  - **Antes:** pesos 55/26/14/5, redistribuídos só entre as raridades com carta bloqueada. Como as duas Comuns já vêm na conta e 4 das 7 cartas restantes são Lendárias, a conta nova via 11% de Lendária no de Apoio e 26% no Brilhante. Depois de 3 ou 4 pacotes só sobravam Lendárias (100%).
+  - **Agora:** as chances são fixas. Booster de Apoio: Comum 45, Raro 35, Épico 16, Lendário 4. Brilhante: Épico 85, Lendário 15.
+  - Quando a raridade sorteada já está completa, vem uma **carta repetida**, que devolve moedas: Comum 40, Raro 60, Épico 120, Lendário 200. A loja marca essa raridade como "repetida +N", e a abertura mostra "REPETIDA · +N moedas".
+  - O primeiro pacote, grátis, sempre traz carta nova.
+  - Em 10 Boosters de Apoio saem em média 0,45 Lendária; antes saíam as 4.
+- **Seleção — personagem repetido:**
+  - **Casual:** quem joga pode escolher um personagem que outro lugar já escolheu. A carta continua clicável, com a marca ESCOLHIDO. Os bots e a escolha automática do tempo esgotado continuam preferindo personagens livres.
+  - **Ranked:** ninguém repete. Um bot cuja coleção não tem mais personagem livre joga, só naquela partida, com um personagem livre de fora dela. Quem joga só repete se a coleção inteira dele já tiver sido escolhida, para a seleção não travar.
+  - A Penxy nunca se repete.
+- Chaves `?v=1.0.1` nos arquivos alterados; versão 1.0.1.
+
 ## v1.0.0 — Conta, Loja, DECK, Casual e Ranked, bots com conta própria e tributos sincronizados
 
 - **Conta central** (`js/ui/conta.js`) e **economia central** (`js/ui/economia.js`, só leitura):

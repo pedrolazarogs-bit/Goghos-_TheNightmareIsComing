@@ -4,9 +4,10 @@
 //  - Casual (padrão): sem banimentos. Ranked: só os dois Líderes banem, 2 cada (4 por partida), alternando as equipes;
 //    a equipe que bane por último escolhe primeiro (a mesma ideia da ordem anterior).
 //  - Cada lugar escolhe só entre os personagens da própria coleção (options.colecao: lugar → nomes; sem ela, todos).
-//  - Repetições: a regra original continua valendo sempre que possível (ninguém repete personagem). Se a coleção do lugar
-//    não tiver outra opção, vale o mesmo personagem na equipe adversária e, em último caso, na própria equipe. Penxy
-//    nunca se repete (a Assombração é única na partida).
+//  - Repetições (v1.0.1): no Casual, quem joga pode escolher um personagem que outro lugar já escolheu; os bots
+//    continuam preferindo personagens diferentes. No Ranked ninguém repete: o bot sem opção livre na coleção joga com
+//    um personagem livre de fora dela; só quem joga, se a coleção inteira já tiver sido escolhida, repete (da equipe
+//    adversária e, em último caso, da própria), para a seleção não travar. No Desafio, as 5 escolhas também não se repetem. Penxy nunca se repete (a Assombração é única).
 //  - Um banimento só vale se todos os lugares continuarem com pelo menos um personagem para escolher.
 //  - Bots: a experiência (options.experiencia: lugar → 0,2 a 1) define a qualidade da escolha e do banimento.
 (function(root){
@@ -180,15 +181,22 @@ function ownedFree(s,seatId){
  const own=s.colecoes?.[seatId];
  return (own||s.names.map((_,i)=>i)).filter(i=>!blocked(s,i));
 }
-// O que o lugar pode escolher agora: sem repetir ninguém; senão, repetindo só da equipe adversária; senão, da própria
-// equipe. Penxy nunca se repete.
-function availableFor(s,seatId){
+// O que o lugar pode escolher agora. Casual (v1.0.1): qualquer personagem da coleção, mesmo já escolhido por outro
+// lugar. Ranked, Desafio e os bots (strict): sem repetir ninguém; senão, repetindo só da equipe adversária; senão, da
+// própria equipe. Penxy nunca se repete.
+const allowsRepeats=s=>s.fila!=='ranked'&&!s.desafio;
+function availableFor(s,seatId,strict=false){
  const seat=seatIn(s,seatId);if(!seat)return [];
  const free=ownedFree(s,seatId),picked=Object.entries(s.picks);
  const takenBy=(i,filter)=>picked.some(([id,index])=>index===i&&filter(id));
+ if(!strict&&allowsRepeats(s))return free.filter(i=>!(isUnique(s,i)&&takenBy(i,()=>true)));
  const team=id=>seatIn(s,id)?.team;
+ // Ranked (v1.0.1): ninguém repete. Um bot cuja coleção já não tem personagem livre joga, só nesta partida, com um
+ // personagem livre de fora da coleção (as contas novas dos bots têm só 3 personagens).
+ const roster=s.fila==='ranked'&&seat.controller==='bot'&&!s.desafio?s.names.map((_,i)=>i).filter(i=>!blocked(s,i)&&!takenBy(i,()=>true)&&!GODS.includes(s.names[i])):[];
  const tiers=[
   free.filter(i=>!takenBy(i,()=>true)),
+  roster,
   free.filter(i=>!takenBy(i,id=>team(id)===seat.team)&&!(isUnique(s,i)&&takenBy(i,()=>true))),
   free.filter(i=>!(isUnique(s,i)&&takenBy(i,()=>true)))
  ];
@@ -244,7 +252,8 @@ function banScore(s,seat,index){
 // classes, respostas aos rivais e as coleções, e erra menos.
 function botChoice(s,random=Math.random){
  const turn=current(s);if(!turn)return null;
- const list=optionsFor(s,turn);if(!list.length)return null;
+ // Os bots (e a escolha automática do tempo esgotado) preferem personagens ainda livres, mesmo no Casual.
+ const list=turn.type==='ban'?banOptionsFor(s):availableFor(s,turn.seat.id,true);if(!list.length)return null;
  const skill=s.experiencia?.[turn.seat.id]??1;
  const raw=[...list].sort((a,b)=>s.power[b]-s.power[a]||a-b);
  let ranked;
@@ -260,7 +269,8 @@ function botChoice(s,random=Math.random){
 }
 // Tempo esgotado: o personagem é sorteado entre os que o lugar pode escolher (ou banir).
 function autoChoice(s,random=Math.random){
- const list=optionsFor(s);
+ const turn=current(s);if(!turn)return null;
+ const list=turn.type==='ban'?banOptionsFor(s):availableFor(s,turn.seat.id,true);
  return list.length?list[Math.min(list.length-1,Math.floor(random()*list.length))]:null;
 }
 function lineups(s){
@@ -274,7 +284,7 @@ function lineups(s){
  const second=seatsOf(s).find(seat=>seat.human===2);
  return {blue:team('blue'),red:team('red'),botProfiles:{...s.botProfiles},botSkill:skill,fila:s.fila||'casual',player:SEATS.find(seat=>seat.controller==='player').id,...(second?{player2:second.id}:{})};
 }
-const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,CHALLENGES,FILAS,UNIQUE,BANS_PER_LEADER,rankedModes:RANKED_MODES,isMode,challengeOf,AUTO_BANS,GODS,seatsFor,seatIn,seatById,power,drawOrder,validOrder,orderOf,queueOrder,position,create,current,statusOf,available,availableFor,banOptionsFor,optionsFor,act,botChoice,autoChoice,lineups,pickScore,banScore,
+const api=Object.freeze({TURN_MS,TEAM_SIZE,SEATS,ORDER,MODES,CHALLENGES,FILAS,UNIQUE,BANS_PER_LEADER,rankedModes:RANKED_MODES,isMode,challengeOf,AUTO_BANS,GODS,seatsFor,seatIn,seatById,power,drawOrder,validOrder,orderOf,queueOrder,position,create,current,statusOf,available,availableFor,allowsRepeats,banOptionsFor,optionsFor,act,botChoice,autoChoice,lineups,pickScore,banScore,
  playerSeat:()=>SEATS.find(seat=>seat.controller==='player')});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosSelecao=api;
 })(globalThis);

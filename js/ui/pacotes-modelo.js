@@ -8,7 +8,10 @@
    no meio da animação, a carta continua salva e é revelada na próxima visita, sem cobrar de novo.
    v1.0.0: conta nova começa só com Bandeide e Na Moleira; preços e pesos vêm de js/ui/economia.js (Booster de Apoio 150,
    Brilhante 400); o perfil passa pela conta (js/ui/conta.js: reset único, trava e número do pedido) e as mesmas regras
-   valem para as contas dos bots (statusFor/openFor sobre qualquer conta). */
+   valem para as contas dos bots (statusFor/openFor sobre qualquer conta).
+   v1.0.1: chances fixas por Booster (BOOSTERS_APOIO.chances). A raridade sorteada não sobe quando as cartas mais
+   comuns acabam: sem carta bloqueada dela, vem uma repetida dessa raridade, que devolve moedas (REPETIDA_APOIO). O
+   primeiro Booster, grátis, sempre traz carta nova. */
 (function(root){
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
@@ -20,7 +23,9 @@ const starters=Object.freeze([...E.INICIAL.apoios]);
 const ORDER=Object.freeze(['comum','raro','epico','lendario']);
 const NAMES={comum:'Comum',raro:'Raro',epico:'Épico',lendario:'Lendário'};
 const rarities=Object.freeze(Object.fromEntries(ORDER.map(id=>[id,Object.freeze({name:NAMES[id],weight:E.PESOS_APOIO[id]})])));
-const PACKS=Object.freeze(Object.fromEntries(Object.values(E.BOOSTERS_APOIO).map(p=>[p.id,Object.freeze({id:p.id,name:p.nome,price:p.preco,min:p.min,tagline:p.frase,free:!!p.primeiroGratis})])));
+const PACKS=Object.freeze(Object.fromEntries(Object.values(E.BOOSTERS_APOIO).map(p=>[p.id,Object.freeze({id:p.id,name:p.nome,price:p.preco,min:p.min,tagline:p.frase,free:!!p.primeiroGratis,
+ chances:Object.freeze(Object.fromEntries(ORDER.map(id=>[id,Math.max(0,Number(p.chances?.[id])||0)])))})])));
+const refundOf=rarity=>Math.max(0,Math.floor(Number(E.REPETIDA_APOIO?.[rarity])||0));
 const price=PACKS.apoio.price;
 const catalog=Object.freeze(supports.filter(card=>card.effect&&card.card&&Object.hasOwn(rarities,card.rarity)));
 const byId=new Map(catalog.map(card=>[card.id,card]));
@@ -44,12 +49,16 @@ function withProfileLock(action){return conta().comTrava(action);}
 const atLeast=(card,min)=>ORDER.indexOf(card.rarity)>=ORDER.indexOf(min);
 // Cartas que um Booster ainda pode trazer (só as bloqueadas, da raridade mínima do pacote para cima).
 function pool(pack,state=view()){return state.locked.filter(card=>atLeast(card,PACKS[pack]?.min||'comum'));}
-// Chance de cada raridade no próximo pacote, contando só as raridades que ainda têm carta bloqueada.
+// Chance de cada raridade no próximo pacote (v1.0.1): a da tabela do Booster, fixa. "repeat" marca a raridade que só
+// pode trazer carta repetida (todas as dela já estão na coleção). No primeiro Booster grátis a carta é sempre nova:
+// as chances se dividem só entre as raridades que ainda têm carta bloqueada.
+function guaranteed(pack,state){return !!(PACKS[pack]?.free&&state.free);}
 function odds(pack='apoio',state=view()){
- const cards=pool(pack,state),tiers=ORDER.filter(id=>cards.some(card=>card.rarity===id));
- const total=tiers.reduce((sum,id)=>sum+rarities[id].weight,0);
- return ORDER.map(id=>({rarity:id,name:rarities[id].name,cards:cards.filter(card=>card.rarity===id).length,
-  chance:total&&tiers.includes(id)?rarities[id].weight/total:0}));
+ const info=PACKS[pack]||PACKS.apoio,cards=pool(pack,state),novo=guaranteed(pack,state);
+ const tiers=ORDER.filter(id=>info.chances[id]>0&&(!novo||cards.some(card=>card.rarity===id)));
+ const total=tiers.reduce((sum,id)=>sum+info.chances[id],0);
+ return ORDER.map(id=>{const left=cards.filter(card=>card.rarity===id).length,chance=total&&tiers.includes(id)?info.chances[id]/total:0;
+  return {rarity:id,name:rarities[id].name,cards:left,chance,repeat:chance>0&&!left,refund:refundOf(id)};});
 }
 function cost(pack,state=view()){return PACKS[pack].free&&state.free?0:PACKS[pack].price;}
 // Situação de um Booster na loja: pode abrir, preço da vez e o motivo quando não pode.
@@ -63,25 +72,32 @@ function status(pack='apoio',state=view()){
  if(state.coins<price)return {pack,can:false,reason:'coins',price,left,missing:price-state.coins};
  return {pack,can:true,reason:'',price,left};
 }
-function roll(cards,random){
- const tiers=ORDER.map(id=>({weight:rarities[id].weight,cards:cards.filter(card=>card.rarity===id)})).filter(tier=>tier.cards.length>0);
- let ticket=random()*tiers.reduce((sum,tier)=>sum+tier.weight,0);
- const tier=tiers.find(item=>(ticket-=item.weight)<0)||tiers.at(-1);
- return tier.cards[Math.min(tier.cards.length-1,Math.floor(random()*tier.cards.length))];
+// Sorteia a raridade pelas chances do Booster e, dentro dela, uma carta bloqueada (ou uma repetida, se não houver).
+function roll(pack,state,random){
+ const list=odds(pack,state).filter(o=>o.chance>0);
+ let ticket=random()*list.reduce((sum,o)=>sum+o.chance,0);
+ const tier=list.find(o=>(ticket-=o.chance)<0)||list.at(-1);
+ const locked=pool(pack,state).filter(card=>card.rarity===tier.rarity);
+ const cards=locked.length?locked:catalog.filter(card=>card.rarity===tier.rarity);
+ const card=cards[Math.min(cards.length-1,Math.floor(random()*cards.length))];
+ return {card,repeat:!locked.length,refund:locked.length?0:refundOf(tier.rarity)};
 }
 // Abre um Booster numa conta qualquer (a de quem joga ou a de um bot): cobra, libera a carta e marca a revelação pendente.
 function openFor(profile,pack='apoio',random=Math.random){
  const state=view(profile);
- if(state.pending)return {card:state.pending,resumed:true,pack:profile.pendingSupportPackType||'apoio'};
+ if(state.pending){const refund=integer(profile.pendingSupportPackRefund,0);
+  return {card:state.pending,resumed:true,pack:profile.pendingSupportPackType||'apoio',duplicate:profile.pendingSupportPackRepeat===true,refund};}
  const situation=status(pack,state);
  if(!situation.can)return {error:situation.reason==='invalid'?'storage':situation.reason};
- const card=roll(pool(pack,state),random);
- profile.coins=state.coins-situation.price;
+ const {card,repeat,refund}=roll(pack,state,random);
+ profile.coins=state.coins-situation.price+refund;
  profile.usedWelcomeSupportPack=profile.usedWelcomeSupportPack===true||!!PACKS[pack].free;
- profile.ownedSupports=[...state.unlocked.map(item=>item.id),card.id];
+ profile.ownedSupports=repeat?state.unlocked.map(item=>item.id):[...state.unlocked.map(item=>item.id),card.id];
  profile.pendingSupportPack=card.id;profile.pendingSupportPackType=pack;
- conta().anotar(profile,'booster',PACKS[pack].name+': '+card.name+'.',{valor:-situation.price,item:card.name});
- return {card,pack,spent:situation.price};
+ if(repeat){profile.pendingSupportPackRepeat=true;profile.pendingSupportPackRefund=refund;}
+ else{delete profile.pendingSupportPackRepeat;delete profile.pendingSupportPackRefund;}
+ conta().anotar(profile,'booster',PACKS[pack].name+': '+card.name+(repeat?' (repetida, +'+refund+' moedas)':'')+'.',{valor:refund-situation.price,item:card.name});
+ return {card,pack,spent:situation.price,duplicate:repeat,refund};
 }
 async function open(random=Math.random,pack='apoio',order){
  if(typeof random==='string'){order=pack==='apoio'?undefined:pack;pack=random;random=Math.random;}
@@ -94,7 +110,7 @@ async function open(random=Math.random,pack='apoio',order){
 async function acknowledge(cardId){
  const result=await conta().transacao(null,profile=>{
   if(profile.pendingSupportPack!==cardId)return {ok:true};
-  delete profile.pendingSupportPack;delete profile.pendingSupportPackType;
+  delete profile.pendingSupportPack;delete profile.pendingSupportPackType;delete profile.pendingSupportPackRepeat;delete profile.pendingSupportPackRefund;
   return {ok:true};
  });
  return !!result?.ok;
@@ -108,6 +124,6 @@ async function markSeen(cardId){
  });
  return !!result?.ok;
 }
-const api=Object.freeze({price,PACKS,ORDER,rarities,catalog,starters,view,unlocked:()=>view().unlocked,pool,odds,status,cost,open,openFor,acknowledge,markSeen,withProfileLock});
+const api=Object.freeze({price,PACKS,ORDER,rarities,catalog,starters,view,unlocked:()=>view().unlocked,pool,odds,refundOf,status,cost,open,openFor,acknowledge,markSeen,withProfileLock});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosPacotes=api;
 })(globalThis);

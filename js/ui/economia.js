@@ -5,7 +5,7 @@
    Preços dos personagens e dos Boosters de personagem: tabela enviada pelo autor (v1.0.0).
      Comum 700 · Raro 1.500 · Épico 3.500 · Mítico 6.500 · Lendário 12.500 · Secreto 30.000
      Basic 1.000 (Comum–Épico) · Premium 4.500 (Raro–Lendário) · Ultimate 10.000 (Épico–Secreto), com as chances da tabela.
-   PENDENTE (aguardando o autor): a raridade de cada personagem (a lista abaixo é provisória) e a regra de compensação
+   PENDENTE (aguardando o autor): a regra de compensação
    por personagem repetido (por enquanto o Booster só traz personagens ainda bloqueados, como o Booster de apoio).
 
    Recompensas por partida (antes → agora). D = desempenho de 0 a 100 da tela de estatísticas.
@@ -34,6 +34,8 @@ const deepFreeze=value=>{if(value&&typeof value==='object'&&!Object.isFrozen(val
 const DADOS={versao:1,reset:'v1.0.0'};
 
 const RARIDADES_PERSONAGEM=[
+ // v1.0.1: Inicial são os três personagens que toda conta já tem (Mike, Stally e Elish); não são vendidos nem sorteados.
+ {id:'inicial',nome:'Inicial',cor:'#d9e1ee'},
  // Comum, Raro, Épico e Lendário com as mesmas cores das cartas de apoio (v0.99.13); Mítico e Secreto são novas.
  {id:'comum',nome:'Comum',cor:'#5aa8ff'},
  {id:'raro',nome:'Raro',cor:'#41e087'},
@@ -44,15 +46,17 @@ const RARIDADES_PERSONAGEM=[
 ];
 // Preço de compra direta de cada raridade (tabela do autor).
 const PRECO_PERSONAGEM={comum:700,raro:1500,epico:3500,mitico:6500,lendario:12500,secreto:30000};
-// Raridade de cada personagem colecionável (nomes da seleção). PROVISÓRIO: aguardando a lista do autor. Os deuses
-// (Zeneerian e Zédia) não entram na coleção: só chegam à batalha pelos 3 Fragmentos Primordiais.
+// Raridade de cada personagem colecionável (nomes da seleção): lista do autor (v1.0.1). Nenhum personagem é Comum
+// nesta lista, então o Basic Booster sorteia entre Raro e Épico (as chances se redistribuem). Os deuses (Zeneerian e
+// Zédia) não entram na coleção: só chegam à batalha pelos 3 Fragmentos Primordiais.
 const RARIDADE_DE={
- 'Mike':'comum','Stally':'comum','Elish':'comum','Sam':'comum','Striker':'comum','Rayyb':'comum','P.ULLYS':'comum','Endrik':'comum',
- 'Linix':'raro','Barn':'raro','Eletric':'raro','Jonh':'raro','DD-X':'raro','Zuri':'raro','Unicorn':'raro',
- 'Rayvilin':'epico','Chama':'epico','Fonior':'epico','Daztirry':'epico','Cavaleiro':'epico','Petra':'epico',
- 'Nully':'mitico','Vaglar':'mitico','Z-Zus':'mitico','Sheriff':'mitico',
- 'Draktar':'lendario','Dashow Only':'lendario','Sarck':'lendario',
- 'Penxy':'secreto'
+ 'Mike':'inicial','Elish':'inicial','Stally':'inicial',
+ 'DD-X':'raro','Eletric':'raro','Unicorn':'raro',
+ 'Striker':'epico','Jonh':'epico',
+ 'Endrik':'mitico','Barn':'mitico','Chama':'mitico','Fonior':'mitico','Sheriff':'mitico','Draktar':'mitico',
+ 'P.ULLYS':'lendario','Rayyb':'lendario','Sam':'lendario','Linix':'lendario','Cavaleiro':'lendario','Petra':'lendario',
+ 'Rayvilin':'lendario','Nully':'lendario','Z-Zus':'lendario','Dashow Only':'lendario','Sarck':'lendario','Penxy':'lendario',
+ 'Zuri':'secreto','Daztirry':'secreto','Vaglar':'secreto'
 };
 // Boosters de personagem: um personagem por Booster, com as chances da tabela do autor (em %).
 const BOOSTERS_PERSONAGEM={
@@ -66,11 +70,20 @@ const BOOSTERS_PERSONAGEM={
 const DUPLICADOS={permitir:false,reembolso:0};
 
 // Boosters de cartas de apoio (o sistema da v0.99.13, com preços novos).
+// v1.0.1 (balanceamento): chances FIXAS por Booster, em %. Antes (pesos 55/26/14/5) a chance se redistribuía entre as
+// raridades que ainda tinham carta bloqueada; como as duas Comuns já vêm na conta e 4 das 7 cartas restantes são
+// Lendárias, a conta nova via 11% de Lendária no de Apoio e 26% no Brilhante, e depois de 3 ou 4 pacotes só sobravam
+// Lendárias (100%). Agora a raridade sorteada segue a tabela: se ainda houver carta bloqueada dela, vem uma nova; se
+// não, vem uma carta repetida dessa raridade, que devolve moedas (REPETIDA_APOIO). O primeiro Booster (grátis) sempre
+// traz uma carta nova.
 const BOOSTERS_APOIO={
- apoio:{id:'apoio',nome:'Booster de Apoio',preco:150,min:'comum',frase:'Qualquer raridade. O primeiro é grátis.',primeiroGratis:true},
- brilhante:{id:'brilhante',nome:'Booster Brilhante',preco:400,min:'epico',frase:'Só cartas Épicas ou Lendárias.'}
+ apoio:{id:'apoio',nome:'Booster de Apoio',preco:150,min:'comum',chances:{comum:45,raro:35,epico:16,lendario:4},frase:'Qualquer raridade. O primeiro é grátis.',primeiroGratis:true},
+ brilhante:{id:'brilhante',nome:'Booster Brilhante',preco:400,min:'epico',chances:{epico:85,lendario:15},frase:'Só cartas Épicas ou Lendárias.'}
 };
-const PESOS_APOIO={comum:55,raro:26,epico:14,lendario:5};
+// Moedas devolvidas por carta de apoio repetida, por raridade.
+const REPETIDA_APOIO={comum:40,raro:60,epico:120,lendario:200};
+// Pesos de referência das raridades de apoio (os do Booster de Apoio).
+const PESOS_APOIO=BOOSTERS_APOIO.apoio.chances;
 
 // Cosméticos: títulos (aparecem no perfil do menu e no Ranking) e molduras (o quadro do perfil e do retrato no Ranking).
 // "Vigilante" e a moldura Clássica são de graça e já começam na conta.
@@ -114,6 +127,6 @@ const BOTS={
  chanceVitoriaMin:.25,chanceVitoriaMax:.75
 };
 
-const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,PESOS_APOIO,COSMETICOS,RECOMPENSAS,INICIAL,RANKED,BOTS});
+const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,RECOMPENSAS,INICIAL,RANKED,BOTS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosEconomia=api;
 })(globalThis);

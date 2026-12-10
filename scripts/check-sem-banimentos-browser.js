@@ -65,6 +65,31 @@ async function newPage(browser){
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   ?banimentos=0: oito escolhas da coleção e batalha sem banidos');
   }
+  // 2b) v1.0.1 · Casual: quem joga pode escolher um personagem que outro lugar já escolheu. Com o jogador escolhendo por
+  // último, os bots (contas novas: Mike, Stally e Elish) já pegaram personagens da coleção dele.
+  {
+   const {page,errors}=await newPage(browser);
+   const blue=['blue-0','blue-1','blue-3','blue-2'],red=['red-0','red-1','red-2','red-3'],F=['F','O','O','F','F','O','O','F'];
+   const k={F:0,O:0},q={F:blue,O:red},picks=F.map(t=>({type:'pick',seat:q[t][k[t]++]}));
+   const ordem=[...['O','F','O','F','O','F','O','F'].map((t,i)=>({type:'ban',seat:(t==='F'?blue:red)[Math.floor(i/2)]})),...picks];
+   await acelerarSelecao(page,{pensar:30,ordem});
+   await page.goto(com('jogadores=1&banimentos=0'));
+   await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.turn?.seat.controller==='player',null,{timeout:30000});
+   const repetiveis=await page.locator('.sel-pick[data-status="pick"].is-selectable').evaluateAll(b=>b.map(x=>x.getAttribute('aria-label').split(',')[0]));
+   assert(repetiveis.length>0,'algum personagem já escolhido continua escolhível');
+   assert(repetiveis.every(n=>['Mike','Stally','Elish'].includes(n)),'só da coleção: '+repetiveis);
+   const alvo=page.locator('.sel-pick[data-status="pick"].is-selectable').first(),nome=repetiveis[0];
+   assert.match(await alvo.getAttribute('aria-label'),/ainda pode ser escolhido por você/);
+   await alvo.click();
+   assert.equal(await page.evaluate(()=>GoghosSelecaoTela.snapshot().selected),Number(await alvo.getAttribute('data-index')));
+   await page.locator('#sel-confirm').click();
+   await concluirSelecao(page);
+   const b=await page.evaluate(()=>GoghosBattle.snapshot());
+   assert.equal(b.cards.find(c=>c.id==='blue-2').name,nome,'o jogador joga com o repetido');
+   assert(b.cards.filter(c=>c.name===nome).length>=2,nome+' aparece mais de uma vez na partida');
+   assert.deepEqual(errors,[]);await page.close();
+   console.log('ok   Casual: quem joga escolhe um personagem já escolhido ('+nome+') e a batalha começa com ele repetido');
+  }
   // 3) ?fila=ranked sem os requisitos: a seleção é Casual (conferido na lógica, não só na tela).
   {
    const {page}=await newPage(browser);
@@ -91,7 +116,11 @@ async function newPage(browser){
    assert.equal(s.fila,'ranked');assert.equal(s.turn.type,'ban');assert(s.turn.seat.leader,'o Líder bane');
    assert.match(await page.locator('#sel-phase').textContent(),/^RANKED · BANIMENTO DO LÍDER 1\/4/);
    await page.evaluate(()=>{window.GOGHOS_SELECAO_TESTE={pensar:40};});
+   // v1.0.1: no Ranked, um personagem já escolhido não pode ser escolhido de novo.
+   await page.waitForFunction(()=>{const t=GoghosSelecaoTela.snapshot()?.turn;return t?.type==='pick'&&t.seat.controller==='player';},null,{timeout:60000});
+   assert.equal(await page.locator('.sel-pick[data-status="pick"].is-selectable').count(),0,'Ranked: já escolhido não é escolhível');
    const r=await concluirSelecao(page,{personagem:['Chama','Sam','Linix','Elish']});
+   assert.equal(new Set(Object.values(r.picks)).size,8,'Ranked: oito personagens diferentes');
    assert.equal(r.bans.length,4,'4 banimentos');
    assert.deepEqual(r.bans.map(b=>b.seat).sort(),['blue-0','blue-0','red-0','red-0'],'2 por Líder');
    assert.equal(new Set(r.bans.map(b=>b.index)).size,4,'sem repetir');
@@ -102,6 +131,6 @@ async function newPage(browser){
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   Ranked: liberado com os requisitos, 4 banimentos só dos Líderes (2 cada), sem repetir, até a batalha');
   }
-  console.log('PASS Casual e Ranked: Casual sem banimentos por padrão, Ranked bloqueado com progresso e liberado com os requisitos (só os Líderes banem, 2 cada), cadeado na grade.');
+  console.log('PASS Casual e Ranked: Casual sem banimentos e com repetição para quem joga, Ranked bloqueado com progresso e liberado com os requisitos (só os Líderes banem, 2 cada), cadeado na grade.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

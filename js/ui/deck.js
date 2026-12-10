@@ -74,7 +74,7 @@ function abrir(op={}){
    // Personagens
    '<section class="loja-aba deck-aba" id="deck-painel-personagens" data-aba="personagens" role="tabpanel" aria-labelledby="deck-aba-personagens" hidden>'+ficha+
     '<div class="loja-mostruario deck-mostruario">'+
-     '<div class="loja-filtros"><div role="group" aria-label="Raridade">'+chips('fr',[['','Todas'],...C.RARIDADES.map(r=>[r.id,r.nome,r.id])])+'</div></div>'+
+     '<div class="loja-filtros"><div role="group" aria-label="Raridade">'+chips('fr',[['','Todas'],...C.RARIDADES.filter(r=>herois.some(c=>c.raridade===r.id)).map(r=>[r.id,r.nome,r.id])])+'</div></div>'+
      '<div class="loja-filtros"><div role="group" aria-label="Classe">'+chips('fc',[['','Todas'],...K.CLASSES.map(c=>[c,c])])+'</div>'+
       '<div role="group" aria-label="Ordem">'+chips('fo',[['raridade','Raridade'],['az','A–Z']],'raridade')+'</div></div>'+
      '<div class="loja-filtros"><div role="group" aria-label="Situação">'+chips('fs',[['','Todos'],['tem','Liberados'],['bloqueado','Bloqueados']])+'</div>'+

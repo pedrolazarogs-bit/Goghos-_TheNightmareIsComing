@@ -129,8 +129,12 @@ console.log('PASS placar: 20 bots com conta própria (reset único), progressão
  assert.equal(v.coins,0);assert(v.free);assert.equal(v.pending,null);
  same(v.unlocked.map(c=>c.id),['bandeide','na-moleira']);
  assert.equal(v.unlocked.length+v.locked.length,B.catalog.length);
- // Chances: só raridades que ainda têm carta bloqueada; somam 100%. O Brilhante só traz Épica ou Lendária.
+ // Chances: somam 100%. O Brilhante só traz Épica ou Lendária. v1.0.1: o primeiro (grátis) sempre traz carta nova, então
+ // as chances dele se dividem só entre as raridades com carta bloqueada (35:16:4); os outros seguem a tabela fixa.
  const sum=list=>list.reduce((a,o)=>a+o.chance,0);
+ const gratis=Object.fromEntries(B.odds('apoio').map(o=>[o.rarity,o.chance]));
+ assert.equal(gratis.comum,0);assert(Math.abs(gratis.lendario-4/55)<1e-9,'Lendária no grátis: 4/55');
+ same(B.odds('brilhante').filter(o=>o.chance).map(o=>[o.rarity,o.chance,o.repeat]),[['epico',0.85,false],['lendario',0.15,false]]);
  assert(Math.abs(sum(B.odds('apoio'))-1)<1e-9);assert(Math.abs(sum(B.odds('brilhante'))-1)<1e-9);
  assert(B.odds('brilhante').every(o=>['epico','lendario'].includes(o.rarity)||o.chance===0));
  assert(B.pool('brilhante').every(c=>['epico','lendario'].includes(c.rarity)));
@@ -147,14 +151,22 @@ console.log('PASS placar: 20 bots com conta própria (reset único), progressão
  assert(await B.markSeen(first.card.id));assert(!B.view().fresh.includes(first.card.id));
  // Sem moedas, o segundo não abre (e nada é cobrado).
  same(await B.open(()=>0.5,'apoio'),{error:'coins'});assert.equal(B.view().coins,0);
- // Segundo Booster: 150 moedas; nunca repete carta já desbloqueada.
+ // Segundo Booster: 150 moedas. Com 0.5 cai em Raro (45–80%), que ainda tem carta bloqueada: carta nova.
  comMoedas(store,200);
- const second=await B.open(()=>0.5,'apoio');assert.equal(second.spent,150);await B.acknowledge(second.card.id);
- assert.equal(B.view().coins,50);assert.notEqual(second.card.id,first.card.id,'nunca repete carta já desbloqueada');
- // O mesmo número de pedido nunca cobra duas vezes (clique duplo, duas abas).
+ const second=await B.open(()=>0.5,'apoio');assert.equal(second.spent,150);assert.equal(second.duplicate,false);await B.acknowledge(second.card.id);
+ assert.equal(B.view().coins,50);assert.notEqual(second.card.id,first.card.id,'carta nova é uma ainda bloqueada');assert.equal(second.card.rarity,'raro');
+ // v1.0.1: com 0.3 cai em Comum (0–45%); as duas Comuns já são da conta, então vem uma repetida, que devolve 40 moedas
+ // e não muda a coleção. O mesmo número de pedido nunca cobra duas vezes (clique duplo, duas abas).
  comMoedas(store,1000);
- const pedido='pedido-teste-1',um=await B.open(()=>0.3,'apoio',pedido);await B.acknowledge(um.card.id);
- same(await B.open(()=>0.3,'apoio',pedido),{error:'repetido'});assert.equal(B.view().coins,850);
+ const antesRep=B.view().unlocked.map(c=>c.id);
+ const pedido='pedido-teste-1',um=await B.open(()=>0.3,'apoio',pedido);
+ assert.equal(um.duplicate,true);assert.equal(um.refund,40);assert.equal(um.card.rarity,'comum');assert(antesRep.includes(um.card.id));
+ assert.equal(B.view().pending.id,um.card.id,'a repetida também espera a revelação');
+ const de_novo=await B.open(()=>0.9,'apoio');assert(de_novo.resumed&&de_novo.duplicate&&de_novo.refund===40,'a revelação retomada continua repetida');
+ await B.acknowledge(um.card.id);same(B.view().unlocked.map(c=>c.id),antesRep,'repetida não muda a coleção');
+ assert(!B.view().fresh.includes(um.card.id),'repetida não ganha o selo de nova');
+ same(await B.open(()=>0.3,'apoio',pedido),{error:'repetido'});assert.equal(B.view().coins,890);
+ assert(perfil(store).history.some(h=>h.tipo==='booster'&&h.valor===-110&&/repetida/.test(h.texto||h.descricao||JSON.stringify(h))),'histórico: repetida com o valor líquido');
  // Com moedas, o Brilhante traz Épica ou Lendária.
  if(B.pool('brilhante').length){const shiny=await B.open(()=>0,'brilhante');assert(['epico','lendario'].includes(shiny.card.rarity));assert.equal(shiny.spent,400);await B.acknowledge(shiny.card.id);}
  // Histórico da conta: cada Booster fica registrado com o valor pago.
@@ -172,7 +184,30 @@ console.log('PASS placar: 20 bots com conta própria (reset único), progressão
  const odds=Object.fromEntries(B.odds('apoio').map(o=>[o.rarity,o.chance]));
  for(const [rarity,n] of Object.entries(counts))assert(Math.abs(n/N-odds[rarity])<0.04,rarity+' perto da chance anunciada');
 }
-console.log('PASS boosters de apoio: Bandeide e Na Moleira iniciais, primeiro grátis, 150/400 moedas, Brilhante só Épica/Lendária, pedido único, sem repetir e carta pendente.');
+// v1.0.1 · Balanceamento: chances fixas. Mesmo com só Lendárias bloqueadas, a Lendária continua em 4% no de Apoio e 15%
+// no Brilhante; o resto vem repetido e devolve moedas (Comum 40, Raro 60, Épico 120).
+{
+ const {B,C,store}=sandbox();
+ const lendarias=B.catalog.filter(c=>c.rarity==='lendario').map(c=>c.id),outras=B.catalog.filter(c=>c.rarity!=='lendario').map(c=>c.id);
+ store['goghos.sanctuary.v1']=JSON.stringify({...C.nova(),coins:100000,usedWelcomeSupportPack:true,ownedSupports:outras});
+ const ap=Object.fromEntries(B.odds('apoio').map(o=>[o.rarity,o]));
+ same(['comum','raro','epico','lendario'].map(r=>[ap[r].chance,ap[r].repeat]),[[0.45,true],[0.35,true],[0.16,true],[0.04,false]]);
+ same([ap.comum.refund,ap.raro.refund,ap.epico.refund,ap.lendario.refund],[40,60,120,200]);
+ const br=Object.fromEntries(B.odds('brilhante').map(o=>[o.rarity,o.chance]));assert.equal(br.lendario,0.15);
+ // Sorteio de 2000 Brilhantes (cada um numa cópia dessa conta): ~15% Lendária nova, o resto Épica repetida (+120).
+ const rnd=semente(11),N=2000;let novas=0,devolvido=0;
+ for(let i=0;i<N;i++){
+  const p=JSON.parse(store['goghos.sanctuary.v1']);const r=B.openFor(p,'brilhante',rnd);
+  if(r.duplicate){assert.equal(r.card.rarity,'epico');devolvido+=r.refund;assert.equal(p.coins,100000-400+120);}
+  else{assert(lendarias.includes(r.card.id));novas++;assert(p.ownedSupports.includes(r.card.id));}
+ }
+ assert(Math.abs(novas/N-0.15)<0.025,'Lendária perto de 15%: '+novas/N);
+ assert.equal(devolvido,(N-novas)*120);
+ // Com a coleção completa, os Boosters continuam bloqueados (nada novo para tirar).
+ store['goghos.sanctuary.v1']=JSON.stringify({...perfil(store),ownedSupports:B.catalog.map(c=>c.id)});
+ assert.equal(B.status('apoio').reason,'complete');assert.equal(B.status('brilhante').reason,'complete');
+}
+console.log('PASS boosters de apoio: Bandeide e Na Moleira iniciais, primeiro grátis e sempre novo, 150/400 moedas, chances fixas (Lendária 4% e 15%), repetida devolve moedas, pedido único e carta pendente.');
 
 // ---------- Telas (estrutura e estilo do jogo) ----------
 {

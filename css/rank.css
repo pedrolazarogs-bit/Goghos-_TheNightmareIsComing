@@ -151,7 +151,7 @@
 .rank-ficha-herois span img{position:absolute;left:-10%;top:0;width:120%;height:auto}
 .rank-ficha-herois span img.carta{left:-25%;top:-10%;width:150%}
 .rank-ficha-herois b{position:absolute;left:0;right:0;bottom:0;padding:2px 2px 0;font-size:15px;font-weight:400;line-height:1.1;text-align:center;background:#140a26d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rank-ficha-herois [data-r="comum"]{--cor:#5aa8ff}.rank-ficha-herois [data-r="raro"]{--cor:#41e087}.rank-ficha-herois [data-r="epico"]{--cor:#b45cff}
+.rank-ficha-herois [data-r="inicial"]{--cor:#d9e1ee}.rank-ficha-herois [data-r="comum"]{--cor:#5aa8ff}.rank-ficha-herois [data-r="raro"]{--cor:#41e087}.rank-ficha-herois [data-r="epico"]{--cor:#b45cff}
 .rank-ficha-herois [data-r="mitico"]{--cor:#ff4d6d}.rank-ficha-herois [data-r="lendario"]{--cor:#ffd84a}.rank-ficha-herois [data-r="secreto"]{--cor:#7dffe0}
 .rank-ficha-apoios{margin:0;font-size:24px;color:#f0ddff}
 .rank-ficha-historico{max-height:200px;margin:0;padding:0;list-style:none;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b07ae8 transparent}

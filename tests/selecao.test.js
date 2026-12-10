@@ -144,3 +144,38 @@ store['goghos.sanctuary.v1']=JSON.stringify(elegivel);
 // A lista antiga continua aceitando o índice do personagem.
 const legacy=M.create();assert(M.start(legacy,0,M.roster.indexOf('Sam')));assert.equal(legacy.playerId,'blue-0');assert.equal(legacy.draft,undefined);
 console.log('PASS seleção: Casual sem banimentos, Ranked com 4 banimentos dos Líderes, escolhas, bots, tempo esgotado e equipes entregues à arena.');
+
+// v1.0.1 · Repetições: no Casual quem joga pode escolher um personagem já escolhido por outro lugar; os bots continuam
+// preferindo personagens livres. No Ranked ninguém repete enquanto houver outra opção. Penxy nunca se repete.
+{
+ const deck=require('../js/penxy/battle.js').deck;
+ const idx=n=>deck.findIndex(c=>c.name===n);
+ for(const fila of ['casual','ranked']){
+  for(let k=0;k<40;k++){
+   const st=S.create(deck,{mode:'solo',fila,random:Math.random});
+   // Avança bans e escolhas dos bots até a vez de quem joga.
+   while(S.current(st)&&S.current(st).seat.controller!=='player'){const t=S.current(st);assert(S.act(st,t.seat.id,S.botChoice(st),'bot'));}
+   const t=S.current(st);if(!t)continue;
+   const picked=Object.values(st.picks),opts=S.optionsFor(st,t);
+   const repeatable=picked.filter(i=>deck[i].name!=='Penxy');
+   if(fila==='casual'){
+    assert.equal(S.allowsRepeats(st),true);
+    for(const i of repeatable)if(!st.bans.some(b=>b.index===i)&&(!st.colecoes?.[t.seat.id]||st.colecoes[t.seat.id].includes(i)))assert(opts.includes(i),'Casual: '+deck[i].name+' já escolhido continua disponível para quem joga');
+    if(picked.includes(idx('Penxy')))assert(!opts.includes(idx('Penxy')),'Penxy nunca se repete');
+    if(repeatable.length&&opts.some(i=>picked.includes(i))){const rep=opts.find(i=>picked.includes(i));assert(S.act(st,t.seat.id,rep),'Casual: escolher o repetido é aceito');}
+   }else{
+    assert.equal(S.allowsRepeats(st),false);
+    const livres=opts.filter(i=>!picked.includes(i));
+    if(livres.length)assert(opts.every(i=>!picked.includes(i)),'Ranked: com opção livre, nenhum repetido');
+   }
+  }
+ }
+ // Bots no Casual: preferem personagens livres (sem repetir enquanto a coleção tiver outro).
+ for(let k=0;k<40;k++){
+  const st=S.create(deck,{mode:'solo',fila:'casual',random:Math.random});
+  while(S.current(st)){const t=S.current(st);const choice=t.seat.controller==='player'?S.autoChoice(st):S.botChoice(st);
+   if(t.seat.controller==='bot'){const livres=S.availableFor(st,t.seat.id,true).filter(i=>!Object.values(st.picks).includes(i));if(livres.length)assert(!Object.values(st.picks).includes(choice),'bot no Casual prefere personagem livre');}
+   assert(S.act(st,t.seat.id,choice,'bot'));}
+ }
+ console.log('PASS repetições: no Casual quem joga pode repetir um personagem já escolhido; no Ranked não; Penxy nunca se repete; bots preferem livres.');
+}

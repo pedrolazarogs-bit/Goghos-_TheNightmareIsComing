@@ -58,22 +58,27 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   const loja=page.locator('.loja[role=dialog]');await loja.waitFor();
   assert.equal(await page.locator('#loja-titulo').textContent(),'Loja');
   for(const aba of ['personagens','boosters','apoio','cosmeticos'])assert.equal(await page.locator('#loja-aba-'+aba).count(),1,'aba '+aba);
-  // Personagens: 29 na vitrine; Sam bloqueado a 700 moedas, sem saldo.
+  // Personagens: 29 na vitrine; v1.0.1: Sam é Lendário (12.500 moedas), bloqueado e sem saldo.
   assert.equal(await page.locator('.loja-heroi').count(),29);
+  const chips=await page.locator('.loja-filtro[data-filtro-r]').evaluateAll(b=>b.map(x=>x.textContent));
+  assert.deepEqual(chips,['Todas','Inicial','Raro','Épico','Mítico','Lendário','Secreto'],'filtros só com raridades que têm personagem: '+chips);
   await page.click('.loja-heroi[data-nome="Sam"]');
   const comprar=page.locator('.ficha-comprar');
-  assert.equal(await comprar.getAttribute('aria-disabled'),'true');assert.match(await comprar.textContent(),/700/);
-  assert.match(await page.locator('.ficha-motivo').textContent(),/Faltam 700 moedas/);
+  assert.equal(await page.locator('.loja-ficha .ficha-raridade').textContent(),'Lendário');
+  assert.equal(await comprar.getAttribute('aria-disabled'),'true');assert.match(await comprar.textContent(),/12\.500/);
+  assert.match(await page.locator('.ficha-motivo').textContent(),/Faltam 12\.500 moedas/);
   await comprar.click({force:true});assert.equal(await page.evaluate(()=>GoghosConta.possuiPersonagem('Sam')),false,'sem saldo, nada acontece');
   await page.click('.loja-heroi[data-nome="Mike"]');assert.match(await comprar.textContent(),/Personagem inicial/);
-  // Com moedas: compra direta (uma vez só, mesmo com clique duplo).
-  await darMoedas(page,2000);
-  await page.click('.loja-heroi[data-nome="Sam"]');
+  assert.equal(await page.locator('.loja-ficha .ficha-raridade').textContent(),'Inicial');
+  // Com moedas: compra direta do Unicorn (Raro, 1.500), uma vez só, mesmo com clique duplo.
+  await darMoedas(page,2800);
+  await page.click('.loja-heroi[data-nome="Unicorn"]');
+  assert.equal(await page.locator('.loja-ficha .ficha-raridade').textContent(),'Raro');
   assert.equal(await comprar.getAttribute('aria-disabled'),'false');
   await comprar.dblclick();
-  await page.waitForFunction(()=>GoghosConta.possuiPersonagem('Sam'));
+  await page.waitForFunction(()=>GoghosConta.possuiPersonagem('Unicorn'));
   await page.waitForTimeout(800);
-  assert.equal(await moedas(page),1300,'700 cobrados uma vez');
+  assert.equal(await moedas(page),1300,'1.500 cobrados uma vez');
   if(shots)await page.screenshot({path:shots+'-loja-personagens.png'});
   // Boosters de personagens: Basic 1.000, Premium 4.500, Ultimate 10.000.
   await page.click('#loja-aba-boosters');
@@ -87,7 +92,8 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   await page.locator('.abre-pacote').waitFor();await page.click('.abre-pacote');
   await page.locator('[data-guardar]').waitFor({state:'visible',timeout:15000});
   const ganho=await page.evaluate(()=>GoghosConta.perfil().pendingCharacterPack?.name);
-  assert(ganho&&!['Mike','Stally','Elish','Sam'].includes(ganho),'personagem novo: '+ganho);
+  assert(ganho&&!['Mike','Stally','Elish','Unicorn'].includes(ganho),'personagem novo: '+ganho);
+  assert(['raro','epico'].includes(await page.evaluate(n=>GoghosConta.raridade(n),ganho)),'Basic sem Comum na lista: Raro ou Épico');
   assert(await page.evaluate(n=>GoghosConta.possuiPersonagem(n),ganho),'na coleção desde a compra');
   if(shots)await page.screenshot({path:shots+'-loja-abre.png'});
   await page.click('[data-guardar]');
@@ -107,6 +113,12 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   await page.click('[data-guardar]');await page.locator('.loja-abre').waitFor({state:'detached',timeout:15000});
   assert.equal(await moedas(page),300,'grátis');assert.equal(await page.locator('.loja-contagem').textContent(),'3 / '+total);
   assert.match(await apoio.locator('.loja-botao').textContent(),/150/);
+  // v1.0.1: chances fixas; as Comuns já são da conta, então a Comum aparece como repetida (+40 moedas).
+  const linhas=await apoio.locator('.loja-chances li').evaluateAll(l=>l.map(x=>x.textContent));
+  assert.equal(linhas[0],'45%Comumrepetida +40','Comum repetida: '+linhas);
+  for(const [k,ini] of [[1,'35%Raro'],[2,'16%Épico'],[3,'4%Lendário']])assert(linhas[k].startsWith(ini),'chance fixa '+ini+': '+linhas);
+  const brilhoLinhas=await brilho.locator('.loja-chances li').evaluateAll(l=>l.map(x=>x.textContent));
+  assert(brilhoLinhas.length===2&&brilhoLinhas[0].startsWith('85%Épico')&&brilhoLinhas[1].startsWith('15%Lendário'),'Brilhante 85/15: '+brilhoLinhas);
   // Cosméticos: preços e equipar.
   await page.click('#loja-aba-cosmeticos');
   assert(await page.locator('.cosm-item').count()>=8);

@@ -28,7 +28,7 @@ const copia=v=>JSON.parse(JSON.stringify(v));
 // ——— Regras (funções puras sobre uma conta) ———
 function raridade(nome){return E.RARIDADE_DE[nome]||null;}
 function raridadeInfo(id){return RARIDADES.find(r=>r.id===id)||null;}
-function precoPersonagem(nome){const r=raridade(nome);return r?E.PRECO_PERSONAGEM[r]:null;}
+function precoPersonagem(nome){const r=raridade(nome);return r&&Number.isFinite(E.PRECO_PERSONAGEM[r])?E.PRECO_PERSONAGEM[r]:null;}
 function colecionavel(nome){return Object.prototype.hasOwnProperty.call(E.RARIDADE_DE,nome);}
 
 function equipadosIniciais(){
@@ -95,8 +95,9 @@ function possui(a,nome){return lista(a?.characters).includes(nome)||E.INICIAL.pe
 // Compra direta de um personagem.
 function statusPersonagem(a,nome){
  const preco=precoPersonagem(nome);
- if(preco===null)return {nome,can:false,reason:'invalid',price:0};
- if(possui(a,nome))return {nome,can:false,reason:'owned',price:preco};
+ // v1.0.1: os Iniciais (Mike, Stally e Elish) não têm preço; já estão em toda conta.
+ if(colecionavel(nome)&&possui(a,nome))return {nome,can:false,reason:'owned',price:preco??0};
+ if(preco===null||preco===undefined)return {nome,can:false,reason:'invalid',price:0};
  const coins=inteiro(a.coins);
  if(coins<preco)return {nome,can:false,reason:'coins',price:preco,missing:preco-coins};
  return {nome,can:true,reason:'',price:preco};
