@@ -42,7 +42,7 @@ function equipadosIniciais(){
  const out={};for(const c of INICIAIS_COSMETICOS)if(!out[c.tipo])out[c.tipo]=c.id;return out;
 }
 function nova(){
- return {dataVersion:E.DADOS.versao,reset:E.DADOS.reset,coins:0,xp:0,trophies:0,matches:0,wins:0,losses:0,
+ return {dataVersion:E.DADOS.versao,reset:E.DADOS.reset,coins:0,xp:0,trophies:0,rankedPoints:0,matches:0,wins:0,losses:0,
   characters:[...E.INICIAL.personagens],seenCharacters:[...E.INICIAL.personagens],
   ownedSupports:[...E.INICIAL.apoios],seenSupports:[...E.INICIAL.apoios],usedWelcomeSupportPack:false,
   cosmetics:{owned:INICIAIS_COSMETICOS.map(c=>c.id),equipped:equipadosIniciais()},
@@ -55,7 +55,7 @@ const niveisLista=v=>Array.isArray(v)?unicos(v.map(Number).filter(n=>Number.isIn
 function normalizar(p){
  const base=nova(),a=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
  const out={...a};
- for(const k of ['coins','xp','trophies','matches','wins','losses'])out[k]=inteiro(a[k]);
+ for(const k of ['coins','xp','trophies','rankedPoints','matches','wins','losses'])out[k]=inteiro(a[k]);
  out.dataVersion=a.dataVersion||base.dataVersion;out.reset=a.reset||base.reset;
  out.characters=unicos([...E.INICIAL.personagens,...lista(a.characters).filter(colecionavel)]);
  out.seenCharacters=unicos([...E.INICIAL.personagens,...lista(a.seenCharacters)]);
@@ -217,13 +217,28 @@ function trofeusPartida(fila,venceu,trofeus=0,destaque=null){
  // Arredonda o tamanho do ganho ou da perda (40,5 → 41 nos dois sentidos).
  return Math.sign(v)*Math.round(Math.abs(v))||0;
 }
+// v1.2.0: ranks do Ranked pelos pontos de Ranked (E.RANKS).
+const RANKS=E.RANKS;
+function rankDe(pontos){const n=inteiro(pontos);return [...RANKS.lista].reverse().find(r=>n>=r.min)||RANKS.lista[0];}
+function proximoRank(pontos){const n=inteiro(pontos);return RANKS.lista.find(r=>r.min>n)||null;}
+// Pontos de uma série Ranked: vitória +30 (MVP +5), derrota −20 (SVP perde 5 a menos). Fora do Ranked, nada.
+function pontosRanked(fila,venceu,destaque=null){
+ if(fila!=='ranked')return 0;const P=RANKS.pontos;
+ return venceu?P.vitoria+(destaque==='mvp'?P.mvp:0):-(P.derrota-(destaque==='svp'?P.svp:0));
+}
+function statusRank(a){
+ const pontos=inteiro(a?.rankedPoints),rank=rankDe(pontos),proximo=proximoRank(pontos);
+ return {pontos,rank,proximo,indice:RANKS.lista.indexOf(rank),falta:proximo?proximo.min-pontos:0,
+  fracao:proximo?Math.max(0,Math.min(1,(pontos-rank.min)/(proximo.min-rank.min))):1};
+}
 function recompensas(fila,venceu,d,{trofeus=0,destaque=null}={}){
  const regra=E.RECOMPENSAS[fila==='ranked'?'ranked':'casual'],r=venceu?regra.vitoria:regra.derrota;
  d=Math.min(100,Math.max(0,Math.round(+d||0)));
  const v=([b,k])=>b+k*d;
  // v1.1.1: a série não dá mais moedas (elas vêm das missões aleatórias); o campo fica em 0 para quem ainda o lê.
  return {moedas:0,xp:Math.round(v(r.xp)),trofeus:trofeusPartida(fila,venceu,trofeus,destaque),
-  patamar:patamar(trofeus).id,destaque:destaque==='mvp'&&venceu||destaque==='svp'&&!venceu?destaque:null};
+  patamar:patamar(trofeus).id,destaque:destaque==='mvp'&&venceu||destaque==='svp'&&!venceu?destaque:null,
+  ...(fila==='ranked'?{pontosRank:pontosRanked(fila,venceu,destaque)}:{})};
 }
 // Teto do Casual: os troféus do Casual sobem no máximo até o teto (o necessário para o Ranked); acima dele, ficam parados.
 function ajustarTrofeus(fila,atuais,trofeus){
@@ -241,8 +256,16 @@ function aplicarPartida(a,{venceu,recompensas:r,fila='casual',texto}={}){
  a.trophies=Math.max(0,inteiro(a.trophies)+(Number(r.trofeus)||0));
  a.matches=inteiro(a.matches)+1;
  if(venceu)a.wins=inteiro(a.wins)+1;else a.losses=inteiro(a.losses)+1;
- anotar(a,'partida',texto||((venceu?'Vitória':'Derrota')+' no '+(fila==='ranked'?'Ranked':'Casual')+': '+(r.trofeus>=0?'+':'')+r.trofeus+' troféus'+(inteiro(r.moedas)?', +'+inteiro(r.moedas)+' moedas':'')+'.'),
-  {valor:inteiro(r.moedas),trofeus:r.trofeus,fila,venceu:!!venceu});
+ // v1.2.0: só a série Ranked mexe nos pontos de Ranked (e no rank).
+ let rankTexto='';
+ if(fila==='ranked'){
+  const velho=inteiro(a.rankedPoints),antes=rankDe(velho),pedido=Number.isFinite(+r.pontosRank)?Math.trunc(+r.pontosRank):pontosRanked(fila,venceu,r.destaque);
+  a.rankedPoints=Math.max(0,velho+pedido);const delta=a.rankedPoints-velho;r.pontosRank=delta;
+  const depois=rankDe(a.rankedPoints);
+  rankTexto=' '+(delta>=0?'+':'')+delta+' pontos de Ranked'+(depois.id!==antes.id?(depois.min>antes.min?' (subiu para ':' (caiu para ')+depois.nome+')':'')+'.';
+ }
+ anotar(a,'partida',texto||((venceu?'Vitória':'Derrota')+' no '+(fila==='ranked'?'Ranked':'Casual')+': '+(r.trofeus>=0?'+':'')+r.trofeus+' troféus'+(inteiro(r.moedas)?', +'+inteiro(r.moedas)+' moedas':'')+'.'+rankTexto),
+  {valor:inteiro(r.moedas),trofeus:r.trofeus,fila,venceu:!!venceu,...(fila==='ranked'?{pontosRank:r.pontosRank,rank:rankDe(a.rankedPoints).id}:{})});
  return a;
 }
 // Ranked: troféus acima de 1.750 e pelo menos 7 personagens, os dois ao mesmo tempo.
@@ -515,12 +538,14 @@ const api=Object.freeze({
  KEY,COLECAO,RARIDADES,COSMETICOS,PASSE,raridade,raridadeInfo,precoPersonagem,colecionavel,exclusivo,
  nivelPasse,statusPasse,ganharXpPasse,resgatarPasse,resgatarTudoPasse,comprarPasse,contarMissoes,resgatarMissaoPasse:resgatarMissao,
  MISSOES,statusMissoes,previaMissoes,avancarMissoes,missoesBot,valorMissao,
+ RANKS,rankDe,proximoRank,pontosRanked,statusRank,
  nova,normalizar,possui,ajustarTrofeus,patamar,proximoPatamar,trofeusPartida,statusPersonagem,comprarPersonagem,candidatos,chancesBooster,statusBooster,abrirBooster,
  statusCosmetico,comprarCosmetico,equipar,desequipar,equipado,recompensas,aplicarPartida,statusRanked,anotar,apoiosAtivos,alternarApoio,MIN_MONTE,
  migrar,perfil:ler,pedido,registrarPartida,transacao,comTrava,
  personagens:()=>ler().characters,
  possuiPersonagem:nome=>possui(ler(),nome),
  ranked:()=>statusRanked(ler()),
+ rank:()=>statusRank(ler()),
  comprar:(nome,id=pedido())=>transacao(id,p=>comprarPersonagem(p,nome)),
  abrir:(pack,id=pedido(),random=Math.random)=>transacao(id,p=>abrirBooster(p,pack,random)),
  // A revelação terminou: o Booster sai do inventário (a carta já estava na coleção desde a compra).

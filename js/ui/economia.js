@@ -26,6 +26,8 @@
        a tabela já freia a subida (no Mestre, +10 na vitória e −28 na derrota). Moedas e XP continuam pelo desempenho.
      v1.1.1 · Pedido do autor: a série não dá mais moedas (só XP e troféus). As moedas vêm das missões aleatórias
        (MISSOES, abaixo): 3 ativas, pagas no fim da série em que completam. O Casual passou a fechar com 2 vitórias.
+   v1.2.0 · Pedido do autor: ranks do Ranked — Madeira, Ferro, Prata, Ouro, Rubi, Daly Master 1 e Daly Master 2
+       (RANKS, abaixo), pelos pontos de Ranked que só as séries Ranked dão e tiram.
 
    Boosters de apoio (antes → agora): Booster de Apoio 100 → 150 (o primeiro continua grátis); Brilhante 250 → 400.
    Cosméticos: até a v0.99.13 não havia cosmético à venda (o menu só contava "Visuais"). O catálogo da v1.0.0 nasce caro,
@@ -216,6 +218,17 @@ const TROFEUS={
 const INICIAL={personagens:['Mike','Stally','Elish'],apoios:['bandeide','na-moleira']};
 // Ranked: troféus acima de 1.750 e pelo menos 7 personagens, ao mesmo tempo. Banimentos só no Ranked: 2 por Líder.
 const RANKED={trofeusAcimaDe:1750,personagens:7,banimentosPorLider:2};
+// v1.2.0 · Ranks do Ranked (nomes e ordem do autor; os emblemas são desenho próprio, em assets/ranked-v120/).
+// Só as séries Ranked mexem nos pontos de Ranked: vitória +30 e derrota −20; o MVP ganha +5 e o SVP perde 5 a menos.
+// Os pontos não ficam negativos e o rank sobe ou cai com eles. Pontos e limites são balanceamento (não vieram de tabela).
+const RANKS={pontos:{vitoria:30,derrota:20,mvp:5,svp:5},lista:[
+ {id:'madeira',nome:'Madeira',min:0,cor:'#d99a5b',icone:'assets/ranked-v120/madeira.svg'},
+ {id:'ferro',nome:'Ferro',min:150,cor:'#a7b0bf',icone:'assets/ranked-v120/ferro.svg'},
+ {id:'prata',nome:'Prata',min:350,cor:'#e6ecf4',icone:'assets/ranked-v120/prata.svg'},
+ {id:'ouro',nome:'Ouro',min:600,cor:'#ffd84a',icone:'assets/ranked-v120/ouro.svg'},
+ {id:'rubi',nome:'Rubi',min:900,cor:'#ff3d63',icone:'assets/ranked-v120/rubi.svg'},
+ {id:'daly-master-1',nome:'Daly Master 1',min:1300,cor:'#c35cff',icone:'assets/ranked-v120/daly-master-1.svg'},
+ {id:'daly-master-2',nome:'Daly Master 2',min:1800,cor:'#ff9ad5',icone:'assets/ranked-v120/daly-master-2.svg'}]};
 
 // Bots: contas simuladas com a mesma regra de quem joga. Depois de cada série de quem joga, os bots que não estavam
 // nela também jogam uma série simulada (a mesma tabela de recompensas), e todos gastam as moedas como um jogador faria.
@@ -226,6 +239,6 @@ const BOTS={
  chanceVitoriaMin:.25,chanceVitoriaMax:.75
 };
 
-const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,PASSE,RECOMPENSAS,MISSOES,TROFEUS,INICIAL,RANKED,BOTS});
+const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,PASSE,RECOMPENSAS,MISSOES,TROFEUS,INICIAL,RANKED,RANKS,BOTS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosEconomia=api;
 })(globalThis);

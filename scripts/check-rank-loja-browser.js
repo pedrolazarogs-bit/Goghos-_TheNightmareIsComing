@@ -39,6 +39,18 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   assert.match(await page.locator('.rank-barra-texto').textContent(),/^Faltam \d+ troféus para o Tier D$/);
   await page.waitForFunction(()=>[...document.querySelectorAll('.rank img')].every(i=>i.complete));
   for(const i of await page.evaluate(()=>[...document.querySelectorAll('.rank img')].map(i=>({src:i.getAttribute('src'),ok:i.naturalWidth>0}))))assert(i.ok,'imagem do Ranking: '+i.src);
+  // v1.2.0: rank do Ranked em cada linha e no botão do título; o botão abre a escada dos 7 ranks.
+  assert.equal(await page.locator('.rank-linha .rank-rank img').count(),21,'rank em cada linha');
+  assert.equal(await page.locator('.rank-linha.voce .rank-rank img').getAttribute('src'),'assets/ranked-v120/madeira.svg','conta nova em Madeira');
+  await page.click('.rank-meu-rank');
+  await page.locator('.rank-escada').waitFor();
+  assert.deepEqual(await page.locator('.rank-degraus li b').allTextContents(),['Madeira','Ferro','Prata','Ouro','Rubi','Daly Master 1','Daly Master 2']);
+  assert.equal(await page.locator('.rank-degraus li.atual b').textContent(),'Madeira');
+  assert.match(await page.locator('.rank-escada-voce').textContent(),/Faltam 150 pontos para Ferro/);
+  await page.waitForFunction(()=>[...document.querySelectorAll('.rank-degraus img')].every(i=>i.complete&&i.naturalWidth>0));
+  if(shots)await page.screenshot({path:shots+'-ranks.png'});
+  await page.keyboard.press('Escape');await page.locator('.rank-escada').waitFor({state:'detached'});
+  assert.equal(await rank.count(),1,'Esc fecha só a escada');
   // Ficha de um bot: conta própria (começa do zero, com os iniciais).
   await page.locator('.rank-linha.bot').first().click();
   await page.locator('.rank-ficha').waitFor();
@@ -170,6 +182,6 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   await host.locator('.loja[role=dialog]').waitFor();
   assert.equal(await host.locator('[id^="loja-aba-"]').count(),4);
   assert.deepEqual(hostErrors,[]);
-  console.log('PASS Ranking, Loja e DECK pelo menu: conta nova, pódio e 21 linhas, apelido, 4 abas da Loja (compra direta uma vez só, Booster de personagem, apoio grátis, cosmético), DECK, modos sem Loja e pacotes.html.');
+  console.log('PASS Ranking, Loja e DECK pelo menu: conta nova, pódio e 21 linhas, rank em cada linha e escada dos 7 ranks, apelido, 4 abas da Loja (compra direta uma vez só, Booster de personagem, apoio grátis, cosmético), DECK, modos sem Loja e pacotes.html.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

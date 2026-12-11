@@ -90,6 +90,12 @@ function resumo(state,{ms=0,deck=[]}={}){
   const C=Conta(),m=C?.previaMissoes?.(C.perfil(),jogadores[0]);
   if(m){jogadores[0].missoes=m;jogadores[0].moedasMissoes=m.filter(x=>x.completa).reduce((s,x)=>s+x.moedas,0);}
  }catch{}
+ // v1.2.0: série Ranked mexe nos pontos de Ranked e no rank (Madeira … Daly Master 2) do dono da conta.
+ if(jogadores[0]&&fila==='ranked'&&Number.isFinite(jogadores[0].recompensas?.pontosRank))try{
+  const C=Conta(),antes=C.perfil().rankedPoints||0,depois=Math.max(0,antes+jogadores[0].recompensas.pontosRank);
+  const ra=C.rankDe(antes),rd=C.rankDe(depois);
+  jogadores[0].rank={antes:ra.id,depois:rd.id,nome:rd.nome,icone:rd.icone,pontos:depois,delta:depois-antes,mudou:ra.id===rd.id?null:(rd.min>ra.min?'subiu':'caiu')};
+ }catch{}
  const botMatch=state?.phase==='finished'&&state.winner?state.leaderboardMatch:null;
  const bots=botMatch?Object.entries(state.botProfiles||{}).filter(([id])=>!humanos.includes(id))
   .map(([id,botId])=>({...summarize(id,0),botId})):[];
@@ -174,6 +180,8 @@ function markup(dados,op){
  '</div>';
 }
 function nomePatamar(id){try{return (Conta()&&root.GoghosEconomia||require('./economia')).TROFEUS.patamares.find(p=>p.id===id)?.nome||'';}catch{return '';}}
+// v1.2.0: legenda do rank do Ranked depois da série.
+function legendaRank(k){return k.mudou==='subiu'?'Subiu para '+k.nome+'!':k.mudou==='caiu'?'Caiu para '+k.nome:k.nome+' · '+numero(k.pontos)+' pontos';}
 // v1.1.1: legenda das moedas — a missão que esta série completou ou, sem nenhuma, a mais perto de fechar.
 function legendaMissao(j){
  const m=Array.isArray(j?.missoes)?j.missoes:[];if(!m.length)return '';
@@ -197,6 +205,9 @@ function conteudo(tela,j,dados){
   '<li class="est-premio est-xp est-entra" style="--i:1" data-premio="xp" aria-label="+'+r.xp+' de XP"><b><i>+</i> <span data-contar="'+r.xp+'">'+numero(r.xp)+'</span></b><em>XP</em></li>'+
   '<li class="est-premio est-trofeus est-entra" style="--i:2" data-premio="trofeus" data-sinal="'+(r.trofeus<0?'menos':'mais')+'" aria-label="'+sinal(r.trofeus)+Math.abs(r.trofeus)+' troféus"><b><i>'+sinal(r.trofeus)+'</i> <span data-contar="'+Math.abs(r.trofeus)+'">'+numero(Math.abs(r.trofeus))+'</span></b><img src="'+BASE+'trofeu.webp" alt="">'+
    (r.patamar||j.destaque?'<small class="est-patamar">'+esc([nomePatamar(r.patamar),j.destaque==='mvp'?'MVP +15%':j.destaque==='svp'?'SVP +5%':'',dados.fila==='ranked'?'Ranked +35%':''].filter(Boolean).join(' · '))+'</small>':'')+'</li>'+
+  (j.rank?'<li class="est-premio est-rank est-entra" style="--i:4" data-premio="rank" data-rank="'+esc(j.rank.depois)+'" data-sinal="'+(j.rank.delta<0?'menos':'mais')+'"'+(j.rank.mudou?' data-mudou="'+j.rank.mudou+'"':'')+
+   ' aria-label="'+esc(sinal(j.rank.delta)+Math.abs(j.rank.delta)+' pontos de Ranked. '+legendaRank(j.rank))+'"><img src="'+esc(j.rank.icone)+'" alt=""><b><i>'+sinal(j.rank.delta)+'</i> <span data-contar="'+Math.abs(j.rank.delta)+'">'+numero(Math.abs(j.rank.delta))+'</span></b>'+
+   '<small class="est-patamar est-rank-legenda">'+esc(legendaRank(j.rank))+'</small></li>':'')+
   (j.destaque?'<li class="est-premio est-destaque est-entra" style="--i:3" data-premio="destaque" data-destaque="'+j.destaque+'" aria-label="'+(j.destaque==='mvp'?'MVP: melhor da equipe vencedora':'SVP: melhor da equipe derrotada')+'"><b>'+j.destaque.toUpperCase()+'</b></li>':'');
  tela.querySelector('.est-tier-lugar').innerHTML='<img class="est-tier-icone est-entra" src="'+BASE+'tier-'+j.tier.toLowerCase()+'.webp" alt="Tier '+j.tier+'"><i class="est-onda" aria-hidden="true"></i>';
  tela.querySelector('.est-arte-lugar').innerHTML=arte?'<div class="est-arte est-entra" data-tipo="'+arte.tipo+'" data-arte="'+esc(arte.chave||'carta')+'"'+(arte.flutua?' data-flutua=""':'')+(arte.corte?' data-corte=""':'')+'><img src="'+esc(arte.src)+'" alt="'+esc(arte.alt)+'" draggable="false"></div>':'';

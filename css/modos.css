@@ -197,3 +197,10 @@ body .sel .modos .modo-desafio:focus,body .sel .modos .modo-desafio:focus-visibl
 .sel .modos .modos-atalho-novo::after{content:'!';position:absolute;inset:0;display:grid;place-items:center;font:400 20px/1 'German Beauty',Georgia,serif;color:#fff;font-style:normal}
 .sel .modos .modos-atalho-novo[hidden]{display:none}
 @keyframes modos-atalho-pula{to{transform:skewX(8deg) translateY(-5px) scale(1.12)}}
+
+/* v1.2.0: emblema do rank do Ranked no botão Ranked (só quando liberado). */
+.sel .modos .modos-fila-op.ranked:has(.modos-rank-selo){padding-left:96px}
+.sel .modos .modos-rank-selo{position:absolute;left:-18px;top:50%;width:112px;height:112px;margin-top:-58px;object-fit:contain;transform:skewX(8deg);filter:drop-shadow(0 4px 0 #120a1e88);pointer-events:none}
+.sel .modos .modos-fila-op .modos-rank-nome{color:#ffe27a}
+.sel .modos .modos-fila-op.ranked[aria-checked=true] .modos-rank-nome{color:#5a1d00}
+.sel .modos .modos-fila:has(.modos-rank-selo) .modos-fila-aviso{left:640px}

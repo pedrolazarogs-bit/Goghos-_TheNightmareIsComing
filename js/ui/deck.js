@@ -280,6 +280,8 @@ function abrir(op={}){
  // ---------- Inventário ----------
  function renderInventario(p){
   const R=C.statusRanked(p),Pl=root.GoghosPlacar,tier=Pl?.tierOf?.(p.trophies);
+  // v1.2.0: rank do Ranked (Madeira … Daly Master 2) pelos pontos de Ranked.
+  const K=C.statusRank?C.statusRank(p):null;
   const total=p.wins+p.losses,taxa=total?Math.round(p.wins/total*100):0;
   const v=P.view(p);
   const blocos=[
@@ -294,7 +296,8 @@ function abrir(op={}){
    ['cosmeticos','Cosméticos',(p.cosmetics?.owned?.length||0)+' / '+C.COSMETICOS.length,'']
   ];
   tela.querySelector('.deck-numeros').innerHTML=blocos.map(([id,nome,valor,icone],i)=>'<div class="deck-numero" data-id="'+id+'" style="--i:'+i+'">'+icone+'<b>'+esc(valor)+'</b><span>'+esc(nome)+'</span></div>').join('')+
-   '<div class="deck-ranked'+(R.ok?' ok':'')+'"><b>'+(R.ok?'Ranked liberado':'Ranked bloqueado')+'</b><span>Troféus: '+nf.format(R.trofeus)+' / '+nf.format(R.precisaTrofeus)+' · Personagens: '+R.personagens+' / '+R.precisaPersonagens+'</span></div>';
+   (R.ok&&K?'<div class="deck-ranked ok"><img class="deck-ranked-rank" src="'+esc(K.rank.icone)+'" alt=""><b>Rank '+esc(K.rank.nome)+'</b><span>'+nf.format(K.pontos)+' pontos de Ranked'+(K.proximo?' · faltam '+nf.format(K.falta)+' para '+esc(K.proximo.nome):' · rank máximo')+'</span></div>':
+   '<div class="deck-ranked'+(R.ok?' ok':'')+'"><b>'+(R.ok?'Ranked liberado':'Ranked bloqueado')+'</b><span>Troféus: '+nf.format(R.trofeus)+' / '+nf.format(R.precisaTrofeus)+' · Personagens: '+R.personagens+' / '+R.precisaPersonagens+'</span></div>');
   const pend=[];
   if(p.pendingCharacterPack)pend.push(['boosters',E.BOOSTERS_PERSONAGEM[p.pendingCharacterPack.pack]?.nome||'Booster de personagem','Um personagem espera a revelação.']);
   if(v.pending)pend.push(['apoio',P.PACKS[p.pendingSupportPackType]?.name||'Booster de apoio','Uma carta de apoio espera a revelação.']);

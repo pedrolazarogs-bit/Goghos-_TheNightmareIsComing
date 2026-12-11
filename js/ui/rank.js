@@ -9,6 +9,9 @@ const ESTRELA='assets/menu-v036/star.webp',TROFEU='assets/estatisticas-v090/trof
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('pt-BR');
 let aberta=null;
+// v1.2.0: ranks do Ranked (Madeira … Daly Master 2), pelos pontos de Ranked de cada conta.
+const RANKS=()=>root.GoghosConta?.RANKS?.lista||root.GoghosEconomia?.RANKS?.lista||[];
+const rankPorId=id=>RANKS().find(r=>r.id===id)||RANKS()[0]||null;
 
 function prefs(){try{return root.GOGHOS?.PresentationFX?.getPreferences?.()||{};}catch{return {};}}
 const calmo=()=>!!prefs().reducedMotion||!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -63,13 +66,14 @@ function degrau(row,lugar){
   '<div class="rank-bloco"><b>'+lugar+'</b></div></div>';
 }
 function linha(row,i,P){
- const tier=P.TIERS.find(t=>t.id===row.tier)||P.TIERS[0];
+ const tier=P.TIERS.find(t=>t.id===row.tier)||P.TIERS[0],rk=rankPorId(row.rankId);
  // v1.0.0: a linha de um bot abre a ficha da conta dele (moedas, coleção, nível de jogo e histórico).
  return '<li class="rank-linha'+(row.human?' voce':' bot')+'" data-lugar="'+row.rank+'" data-id="'+esc(row.id)+'" style="--i:'+Math.min(i,16)+'"'+(row.human?'':' tabindex="0" role="button"')+' aria-label="'+
-  esc(row.rank+'º · '+row.name+(row.human?' (você)':'')+' · Tier '+row.tier+' · '+row.trophies+' troféus · '+row.wins+' vitórias e '+row.losses+' derrotas'+(row.human?'':' · ver a conta'))+'">'+
+  esc(row.rank+'º · '+row.name+(row.human?' (você)':'')+' · Tier '+row.tier+(rk?' · Rank '+rk.nome:'')+' · '+row.trophies+' troféus · '+row.wins+' vitórias e '+row.losses+' derrotas'+(row.human?'':' · ver a conta'))+'">'+
   '<span class="rank-pos"><span>'+row.rank+'</span></span>'+
   '<span class="rank-quem"><i><img src="'+esc(row.avatar)+'" alt=""></i><span>'+esc(row.name)+'</span>'+(row.human?'<em>VOCÊ</em>':'')+'</span>'+
   '<span class="rank-tier"><img src="'+tier.icon+'" alt="Tier '+tier.id+'"></span>'+
+  '<span class="rank-rank">'+(rk?'<img src="'+esc(rk.icone)+'" alt="Rank '+esc(rk.nome)+'" title="'+esc(rk.nome)+' · '+nf.format(row.rankedPoints||0)+' pontos">':'')+'</span>'+
   '<span class="rank-trofeu"><img src="'+TROFEU+'" alt="">'+nf.format(row.trophies)+'</span>'+
   '<span class="rank-v">'+nf.format(row.wins)+'</span><span class="rank-d">'+nf.format(row.losses)+'</span>'+
   '<span class="rank-pct">'+(row.winRate===null?'—':row.winRate+'%')+'</span></li>';
@@ -88,20 +92,48 @@ function painel(eu,total,P){
   '<p class="rank-barra-texto">'+(prox?'Faltam '+nf.format(falta)+' troféus para o Tier '+prox.id:'Tier máximo alcançado!')+'</p>';
 }
 
+// v1.2.0: selo do seu rank do Ranked (abre a escada com os 7 ranks).
+function selo(eu){
+ const rk=rankPorId(eu.rankId);if(!rk)return '';
+ return '<img src="'+esc(rk.icone)+'" alt=""><span><small>Seu rank no Ranked</small><b>'+esc(rk.nome)+'</b><em>'+nf.format(eu.rankedPoints||0)+' pontos</em></span>';
+}
+function escada(tela){
+ const C=root.GoghosConta,st=C?.rank?.();if(!st)return;
+ const P=C.RANKS.pontos,lista=RANKS();
+ const caixa=doc.createElement('div');caixa.className='rank-detalhe';
+ caixa.setAttribute('role','dialog');caixa.setAttribute('aria-modal','true');caixa.setAttribute('aria-labelledby','rank-escada-titulo');
+ caixa.innerHTML='<div class="rank-ficha rank-escada"><button type="button" class="rank-fechar" aria-label="Fechar">×</button>'+
+  '<h3 id="rank-escada-titulo">Ranks do Ranked</h3>'+
+  '<ol class="rank-degraus">'+lista.map((r,i)=>'<li class="'+(r.id===st.rank.id?'atual':i<st.indice?'feito':'')+'" style="--i:'+i+';--c:'+r.cor+'"'+(r.id===st.rank.id?' aria-current="true"':'')+'>'+
+   '<img src="'+esc(r.icone)+'" alt=""><b>'+esc(r.nome)+'</b><span>'+nf.format(r.min)+'+ pontos</span>'+(r.id===st.rank.id?'<em>VOCÊ</em>':'')+'</li>').join('')+'</ol>'+
+  '<div class="rank-escada-voce"><p><b>'+nf.format(st.pontos)+'</b> pontos de Ranked · '+esc(st.rank.nome)+'</p>'+
+   '<span class="rank-barra" role="progressbar" aria-label="Progresso até o próximo rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(st.fracao*100)+'"><i style="width:'+(st.fracao*100).toFixed(1)+'%"></i></span>'+
+   '<p>'+(st.proximo?'Faltam '+nf.format(st.falta)+' pontos para '+esc(st.proximo.nome)+'.':'Rank máximo: Daly Master 2!')+'</p></div>'+
+  '<p class="rank-ficha-nota">Só as séries Ranked mexem nos pontos: vitória +'+P.vitoria+' e derrota −'+P.derrota+'; o MVP ganha +'+P.mvp+' e o SVP perde '+P.svp+' a menos. Os pontos não ficam negativos, e o rank sobe ou cai com eles.</p>'+
+ '</div>';
+ tela.querySelector('.rank-palco').append(caixa);
+ som('coroa');
+ const origem=doc.activeElement;
+ const fecha=()=>{caixa.remove();try{origem?.focus?.({preventScroll:true});}catch{}};
+ caixa.querySelector('.rank-fechar').addEventListener('click',fecha);
+ caixa.addEventListener('click',e=>{if(e.target===caixa)fecha();});
+ caixa.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fecha();}});
+ caixa.querySelector('.rank-fechar').focus({preventScroll:true});
+}
 // Ficha da conta de um bot: tudo o que ele ganhou, comprou e jogou (js/ui/placar.js).
 function fichaBot(tela,row){
  const P=root.GoghosPlacar,C=root.GoghosConta,K=root.GoghosCatalogo,S=root.GoghosSupports||[];
- const tier=P.TIERS.find(t=>t.id===row.tier)||P.TIERS[0],total=C?.COLECAO?.length||29;
+ const tier=P.TIERS.find(t=>t.id===row.tier)||P.TIERS[0],total=C?.COLECAO?.length||29,rk=rankPorId(row.rankId);
  const nomeApoio=id=>S.find(c=>c.id===id)?.name||id;
  const quando=t=>{try{return new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});}catch{return '';}};
  const nivel=Math.round((row.skill||0)*100);
  const caixa=doc.createElement('div');caixa.className='rank-detalhe';
  caixa.setAttribute('role','dialog');caixa.setAttribute('aria-modal','true');caixa.setAttribute('aria-label','Conta de '+row.name);
  caixa.innerHTML='<div class="rank-ficha"><button type="button" class="rank-fechar" aria-label="Fechar">×</button>'+
-  '<header><div class="rank-avatar"><img src="'+esc(row.avatar)+'" alt=""></div><div><h3>'+esc(row.name)+'</h3><p>'+row.rank+'º lugar · Tier '+esc(tier.id)+(row.ranked?' · Ranked liberado':' · ainda no Casual')+'</p></div>'+
-   '<img class="rank-ficha-tier" src="'+tier.icon+'" alt="Tier '+esc(tier.id)+'"></header>'+
+  '<header><div class="rank-avatar"><img src="'+esc(row.avatar)+'" alt=""></div><div><h3>'+esc(row.name)+'</h3><p>'+row.rank+'º lugar · Tier '+esc(tier.id)+(row.ranked?' · Ranked liberado':' · ainda no Casual')+(rk?' · Rank '+esc(rk.nome):'')+'</p></div>'+
+   '<img class="rank-ficha-tier" src="'+tier.icon+'" alt="Tier '+esc(tier.id)+'">'+(rk?'<img class="rank-ficha-rank" src="'+esc(rk.icone)+'" alt="Rank '+esc(rk.nome)+'">':'')+'</header>'+
   '<ul class="rank-ficha-numeros">'+
-   [['Troféus',nf.format(row.trophies)],['Moedas',nf.format(row.coins||0)],['Vitórias / derrotas',row.wins+' / '+row.losses],['Vitórias',row.winRate===null?'—':row.winRate+'%'],
+   [['Troféus',nf.format(row.trophies)],['Pontos de Ranked',nf.format(row.rankedPoints||0)],['Moedas',nf.format(row.coins||0)],['Vitórias / derrotas',row.wins+' / '+row.losses],['Vitórias',row.winRate===null?'—':row.winRate+'%'],
     ['Séries',nf.format(row.matches||0)],['Nível de jogo',nivel+'%']].map(([n,v])=>'<li><b>'+esc(v)+'</b><span>'+esc(n)+'</span></li>').join('')+'</ul>'+
   '<p class="rank-ficha-nota">O nível de jogo só muda as decisões do bot na seleção e na batalha (mais jogadas pensadas); os atributos dos personagens são os mesmos de todos.</p>'+
   '<section><h4>Personagens · '+row.characters.length+' / '+total+'</h4><div class="rank-ficha-herois">'+
@@ -124,6 +156,9 @@ function montar(tela){
  palco.querySelector('.rank-podio').innerHTML=degrau(rows[1],2)+degrau(rows[0],1)+degrau(rows[2],3)+'<div class="rank-faiscas"></div>';
  palco.querySelector('.rank-lista').innerHTML=rows.map((r,i)=>linha(r,i,P)).join('');
  palco.querySelector('.rank-eu').innerHTML=painel(eu,rows.length,P);
+ const meu=palco.querySelector('.rank-meu-rank');
+ if(meu){const rk=rankPorId(eu.rankId);meu.innerHTML=selo(eu);meu.hidden=!rk;meu.dataset.rank=rk?.id||'';
+  meu.setAttribute('aria-label','Seu rank no Ranked: '+(rk?.nome||'')+', '+(eu.rankedPoints||0)+' pontos. Ver os ranks do Ranked');}
  for(const li of palco.querySelectorAll('.rank-linha.bot')){
   const abre=()=>{const r=rows.find(x=>x.id===li.dataset.id);if(r)fichaBot(tela,r);};
   li.addEventListener('click',abre);
@@ -181,11 +216,12 @@ function abrir(op={}){
    '<h2 class="rank-titulo" id="rank-titulo">Ranking</h2>'+
    '<p class="rank-sub">Temporada da arena · troféus das séries contra bots</p>'+
    '<button type="button" class="rank-voltar"><span>← Voltar</span></button>'+
+   '<button type="button" class="rank-meu-rank" hidden></button>'+
    '<div class="rank-podio" aria-label="Pódio"></div>'+
    '<section class="rank-eu" aria-label="Sua posição"></section>'+
-   '<section class="rank-lista-caixa" aria-label="Classificação completa"><div class="rank-cabeca" aria-hidden="true"><span>Pos.</span><span>Jogador</span><span>Tier</span><span>Troféus</span><span>V</span><span>D</span><span>Vitória</span></div>'+
+   '<section class="rank-lista-caixa" aria-label="Classificação completa"><div class="rank-cabeca" aria-hidden="true"><span>Pos.</span><span>Jogador</span><span>Tier</span><span>Rank</span><span>Troféus</span><span>V</span><span>D</span><span>Vitória</span></div>'+
     '<ol class="rank-lista" tabindex="0" aria-label="Classificação local"></ol></section>'+
-   '<p class="rank-dica">Casual sobe até 1.751 troféus; depois, só o Ranked. Toque num bot para ver a conta dele.</p>'+
+   '<p class="rank-dica">Casual sobe até 1.751 troféus; depois, só o Ranked. Toque num bot ou no seu rank para ver mais.</p>'+
   '</div>';
  doc.body.append(tela);
  escala(tela);
@@ -203,6 +239,7 @@ function abrir(op={}){
   if(calmo())fim();else{tela.classList.add('saindo');setTimeout(fim,260);}
  };
  tela.querySelector('.rank-voltar').addEventListener('click',fechar);
+ tela.querySelector('.rank-meu-rank').addEventListener('click',()=>escada(tela));
  tela.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!tela.querySelector('.rank-eu.editando,.rank-detalhe')){e.preventDefault();fechar();}
   else if(e.key==='Tab'){
@@ -218,5 +255,5 @@ function abrir(op={}){
  return aberta;
 }
 function fechar(){aberta?.fechar();}
-root.GoghosRank=Object.freeze({abrir,fechar,aberta:()=>!!aberta});
+root.GoghosRank=Object.freeze({abrir,fechar,aberta:()=>!!aberta,escada:()=>aberta&&escada(aberta.tela)});
 })(globalThis);

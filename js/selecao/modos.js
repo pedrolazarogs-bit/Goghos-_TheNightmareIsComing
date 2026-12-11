@@ -105,12 +105,20 @@ function progressoRanked(st=statusRanked()){
  return '<span class="'+(st.okTrofeus?'ok':'')+'">Troféus: '+numero(st.trofeus)+'/'+numero(st.precisaTrofeus)+'</span>'+
   '<span class="'+(st.okPersonagens?'ok':'')+'">Personagens desbloqueados: '+st.personagens+'/'+st.precisaPersonagens+'</span>';
 }
+// v1.2.0: com o Ranked liberado, o botão mostra o emblema e o rank do Ranked (Madeira … Daly Master 2).
+function rankInfo(){try{return root.GoghosConta?.rank?.()||null;}catch{return null;}}
+function reqRanked(st){
+ if(!st.ok)return progressoRanked(st);
+ const r=rankInfo();
+ return (r?'<span class="modos-rank-nome">'+r.rank.nome+' · '+numero(r.pontos)+' pontos</span>':'')+'<span>Banimentos dos Líderes · 2 cada</span>';
+}
+function seloRank(st){const r=st.ok?rankInfo():null;return r?'<img class="modos-rank-selo" src="'+r.rank.icone+'" alt="" data-rank="'+r.rank.id+'">':'';}
 function filaMarkup(fila){
  const st=statusRanked(),ranked=fila==='ranked'&&st.ok;
  return '<div class="modos-fila" role="radiogroup" aria-label="Fila da partida: Casual ou Ranked">'+
   '<button type="button" class="modos-fila-op casual" data-fila="casual" role="radio" aria-checked="'+!ranked+'"><b>Casual</b><small>Sem banimentos · troféus até o Ranked</small></button>'+
   '<button type="button" class="modos-fila-op ranked" data-fila="ranked" role="radio" aria-checked="'+ranked+'"'+(st.ok?'':' aria-disabled="true"')+'>'+
-   '<i class="modos-cadeado" aria-hidden="true"></i><b>Ranked</b><small class="modos-fila-req">'+(st.ok?'Banimentos dos Líderes · 2 cada':progressoRanked(st))+'</small></button>'+
+   '<i class="modos-cadeado" aria-hidden="true"></i>'+seloRank(st)+'<b>Ranked</b><small class="modos-fila-req">'+reqRanked(st)+'</small></button>'+
   '<p class="modos-fila-aviso" role="status" aria-live="polite"></p></div>';
 }
 function atualizaFila(tela){
@@ -118,7 +126,8 @@ function atualizaFila(tela){
  const st=statusRanked(),r=box.querySelector('[data-fila=ranked]');
  if(!st.ok&&tela.dataset.fila==='ranked')escolherFila(tela,'casual',false);
  r.toggleAttribute('aria-disabled',!st.ok);if(st.ok)r.removeAttribute('aria-disabled');else r.setAttribute('aria-disabled','true');
- r.querySelector('.modos-fila-req').innerHTML=st.ok?'Banimentos dos Líderes · 2 cada':progressoRanked(st);
+ r.querySelector('.modos-fila-req').innerHTML=reqRanked(st);
+ r.querySelector('.modos-rank-selo')?.remove();if(st.ok)r.querySelector('.modos-cadeado').insertAdjacentHTML('afterend',seloRank(st));
  box.dataset.bloqueado=st.ok?'':'1';
 }
 function escolherFila(tela,fila,tocar=true){

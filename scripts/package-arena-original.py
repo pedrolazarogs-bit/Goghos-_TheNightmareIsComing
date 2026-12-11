@@ -42,6 +42,8 @@ for folder in ['characters-v047','turn-order-v050']:
 files += ['js/ui/placar.js','js/ui/pacotes-modelo.js','js/ui/rank.js','js/ui/loja.js','css/rank.css','css/loja.css','assets/menu-v036/shop.webp']
 # v1.0.0: economia central, conta (reset único, coleção e compras) e catálogo de personagens da Loja; moldura dos cosméticos.
 files += ['js/ui/economia.js','js/ui/conta.js','js/ui/catalogo.js','assets/menu-v036/frame.webp']
+# v1.2.0: emblemas dos 7 ranks do Ranked (Ranking, escolha do modo e fim da série).
+files += [p.relative_to(root).as_posix() for p in sorted((root/'assets/ranked-v120').glob('*.svg'))]
 files = list(dict.fromkeys(files))
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out,'w',ZIP_DEFLATED) as z:

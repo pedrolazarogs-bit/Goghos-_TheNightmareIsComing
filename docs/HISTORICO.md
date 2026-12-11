@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## v1.2.0 — Ranks do Ranked: Madeira, Ferro, Prata, Ouro, Rubi, Daly Master 1 e Daly Master 2
+
+- **Emblemas** (`assets/ranked-v120/*.svg`, gerados por `scripts/gerar-emblemas-ranked.py`; prévia em `previa.webp`):
+  - seguem a referência do autor (moedas → pedras com moldura → pedras com asas), desenhados no estilo do jogo: contorno preto grosso, cores chapadas, sombra preta deslocada, brilhos brancos em diagonal e formas angulosas;
+  - **Madeira**, **Ferro** (rebites), **Prata** (crista e cravos de diamante) e **Ouro** (coroa) são moedas com a pedra em losango da Dalycoin; **Rubi** tem moldura de ouro em losango, rubi lapidado e espinhos; **Daly Master 1** tem moldura hexagonal, asas angulosas, pedra violeta e placa com 1 estrela; **Daly Master 2** tem estrela de 8 pontas, coroa, asas de cristal em arco-íris, pedra prismática e placa com 2 estrelas.
+- **Regras** (`js/ui/economia.js` → `RANKS`, `js/ui/conta.js`):
+  - pontos mínimos: Madeira 0 · Ferro 150 · Prata 350 · Ouro 600 · Rubi 900 · Daly Master 1 1.300 · Daly Master 2 1.800;
+  - só a série Ranked mexe nos pontos: vitória +30 (MVP +5), derrota −20 (o SVP perde 5 a menos); nunca abaixo de 0; o rank sobe e cai com os pontos;
+  - a conta ganha `rankedPoints` (conta antiga começa em 0, Madeira); o histórico registra "+30 pontos de Ranked (subiu para Ferro)";
+  - os bots ganham e perdem pontos nas séries Ranked (jogadas ou de fundo);
+  - os pontos e os patamares são balanceamento (não vieram de tabela do autor).
+- **Telas (computador):**
+  - **Ranking:** coluna Rank em cada linha; o seu emblema ao lado do título abre a escada dos 7 ranks (o atual brilha, os próximos ficam apagados), com a barra até o próximo e a regra dos pontos; a ficha do bot mostra o rank e os pontos;
+  - **Escolha do modo:** o botão Ranked mostra o seu emblema e "Rank · pontos";
+  - **Fim da série Ranked:** prêmio novo com o emblema, os pontos ganhos ou perdidos e "Subiu para…", "Caiu para…" ou "Rank · pontos";
+  - **DECK, aba Inventário:** com o Ranked liberado, mostra o emblema, o rank e quanto falta para o próximo.
+  - O celular não muda.
+- O ZIP da batalha leva os 7 emblemas. Chaves `?v=1.2.0` nos arquivos alterados; versão 1.2.0.
+
 ## v1.1.1 — Moedas por missões aleatórias, Casual com 2 vitórias e Menu direto do fim da partida
 
 - **Botão Menu do fim da partida vai direto ao menu** (`arena-batalha.html`, `vitoria.html`, `js/ui/menu_shell.js`):

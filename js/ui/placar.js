@@ -213,7 +213,7 @@ function register(summary){
 }
 const winRate=r=>r.wins+r.losses?Math.round(100*r.wins/(r.wins+r.losses)):null;
 function row(a){
- return {trophies:integer(a.trophies),wins:integer(a.wins),losses:integer(a.losses),coins:integer(a.coins),xp:integer(a.xp),matches:integer(a.matches),
+ return {trophies:integer(a.trophies),rankedPoints:integer(a.rankedPoints),wins:integer(a.wins),losses:integer(a.losses),coins:integer(a.coins),xp:integer(a.xp),matches:integer(a.matches),
   characters:[...a.characters],supports:[...a.ownedSupports],history:[...(a.history||[])].reverse()};
 }
 function standings(){
@@ -221,7 +221,9 @@ function standings(){
  const player={...row(me),id:'player',name:playerName(),avatar:PLAYER_AVATAR,human:true,title:C.equipado(me,'titulo')?.texto||'',frame:C.equipado(me,'moldura')?.id||''};
  return [player,...profiles.map(p=>{const a=account(data,p.id);return {...p,...row(a),skill:skillOf(a)};})]
   .sort((a,b)=>b.trophies-a.trophies||b.wins-a.wins||a.losses-b.losses||a.name.localeCompare(b.name,'pt-BR'))
-  .map((r,i)=>({...r,rank:i+1,tier:tierOf(r.trophies).id,winRate:winRate(r),ranked:C.statusRanked({trophies:r.trophies,characters:r.characters}).ok}));
+  .map((r,i)=>({...r,rank:i+1,tier:tierOf(r.trophies).id,winRate:winRate(r),ranked:C.statusRanked({trophies:r.trophies,characters:r.characters}).ok,
+   // v1.2.0: rank do Ranked (pelos pontos de Ranked da conta).
+   rankId:C.rankDe?.(r.rankedPoints)?.id||'madeira'}));
 }
 // Coleção de cada lugar de bot (nomes dos personagens e ids das cartas de apoio), para a seleção e a batalha.
 function collectionOf(id){const a=botAccount(id);return a?{characters:[...a.characters],supports:[...a.ownedSupports],skill:skillOf(a)}:null;}

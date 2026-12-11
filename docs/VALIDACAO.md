@@ -1,3 +1,19 @@
+# v1.2.0
+
+- **Testes de unidade: 54 de 54 passam** (`npm test` agora inclui `ranks`).
+  - `ranks` (novo):
+    - configuração: os 7 ranks na ordem do autor (Madeira, Ferro, Prata, Ouro, Rubi, Daly Master 1, Daly Master 2), patamares crescentes 0/150/350/600/900/1.300/1.800, só de leitura; cada emblema é um SVG fechado, com viewBox, contorno escuro, sem script nem link externo e com as tags equilibradas;
+    - regras: rank em cada limite (149 Madeira, 150 Ferro… 1.800 Daly Master 2), próximo rank, pontos por série (+30, MVP +35, −20, SVP −15; MVP só na vitória e SVP só na derrota; Casual 0), status com o que falta e a fração da barra;
+    - conta: campo novo normalizado; 140 → +30 "subiu para Ferro"; −15; −20 "caiu para Madeira"; com 8 pontos, a derrota leva a 0 e o histórico guarda −8; Casual não mexe nem com o campo forçado; `registrarPartida` Ranked com MVP (590 → 625), uma vez por série;
+    - bots: 12 vitórias Ranked levam a 360 (Prata); derrotas param em 0; o Ranking traz o `rankId` de cada linha; Casual não dá pontos;
+    - telas: Ranking, escolha do modo, fim da série e DECK têm o rank; o CSS do menu do celular não muda.
+  - `conta_ranked` e `estatisticas`: as recompensas do Ranked trazem `pontosRank`; chaves `?v=1.2.0`.
+  - `modos`: chaves `?v=1.2.0`.
+- **Checagens de navegador** (8301):
+  - `check-rank-loja`: **novo:** 21 linhas com o emblema do rank, conta nova em Madeira, a escada abre pelo emblema do título com os 7 ranks na ordem, Madeira atual, "Faltam 150 pontos para Ferro", imagens carregadas e o Esc fecha só a escada;
+  - `check-modos`, `check-estatisticas`, `check-passe`, `check-selecao`, `check-selecao-tela` e `check-dois-jogadores` passaram.
+- **Conferência visual (capturas a 1600×900):** Ranking com a coluna Rank e o emblema do título; escada dos 7 ranks; fim da série Ranked na vitória (+35, "Subiu para Ouro!") e na derrota (−15, "Ouro · 625 pontos"); botão Ranked com o emblema; DECK com "Rank Ouro · 640 pontos de Ranked · faltam 260 para Rubi".
+
 # v1.1.1
 
 - **Testes de unidade: 53 de 53 passam** (`npm test` agora inclui `missoes`).

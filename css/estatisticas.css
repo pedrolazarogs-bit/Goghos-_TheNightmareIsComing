@@ -127,3 +127,12 @@
 .est-destaque[data-destaque="mvp"]{color:#3a2200;background:linear-gradient(#fff3a3,#ffb52e);text-shadow:0 2px 0 #fff7}
 .est-destaque[data-destaque="svp"]{color:#1d2433;background:linear-gradient(#ffffff,#b9c6dc);text-shadow:0 2px 0 #fff7}
 .est-destaque b{gap:0}
+
+/* v1.2.0: rank do Ranked depois da série (emblema, pontos ganhos ou perdidos e o rank). */
+.est-rank{left:1030px;top:290px;font-size:70px;gap:4px}
+.est-rank img{width:132px;height:132px;margin:-26px 0 -26px -10px;filter:drop-shadow(0 6px 0 rgba(0,0,0,.2))}
+.est-rank[data-sinal="menos"] b{color:#ffb3b3}
+.est-rank-legenda{left:120px;font-size:26px;margin-top:0}
+.est-rank[data-mudou="subiu"] .est-rank-legenda{color:#ffe27a;font-size:30px}
+.est-rank[data-mudou="subiu"] img{animation:est-rank-sobe 1.1s calc(var(--t-premios) + 4 * var(--t-passoPremio)) cubic-bezier(.2,1.6,.4,1) both}
+@keyframes est-rank-sobe{0%{transform:scale(.2) rotate(-30deg);filter:brightness(3)}60%{transform:scale(1.25) rotate(6deg)}100%{transform:none}}

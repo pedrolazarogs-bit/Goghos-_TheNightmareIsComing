@@ -1,5 +1,13 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.2.0 — Ranks do Ranked: Madeira, Ferro, Prata, Ouro, Rubi, Daly Master 1 e Daly Master 2**
+
+**Ranks do Ranked.** O Ranked agora tem **7 ranks** com emblemas próprios do jogo (contorno preto grosso, cores chapadas, brilho branco e a pedra da Dalycoin): **Madeira** (0), **Ferro** (150), **Prata** (350), **Ouro** (600), **Rubi** (900), **Daly Master 1** (1.300) e **Daly Master 2** (1.800 pontos de Ranked). Os quatro primeiros são moedas; o Rubi ganha moldura de ouro e espinhos; os Daly Master ganham asas.
+
+**Pontos de Ranked.** Só a série Ranked mexe nos pontos: vitória **+30** (MVP **+35**), derrota **−20** (SVP **−15**). Os pontos nunca ficam negativos, e o rank sobe ou cai com eles. Os bots também ganham e perdem pontos nas séries Ranked deles. (Valores de balanceamento, não de tabela do autor.)
+
+**Onde aparece.** No **Ranking** (coluna Rank em cada linha, e o seu emblema ao lado do título abre a escada dos 7 ranks com o seu progresso), na **escolha do modo** (o botão Ranked mostra o seu emblema e os pontos), no **fim da série Ranked** (pontos ganhos ou perdidos, com "Subiu para…" ou "Caiu para…") e no **DECK**, aba Inventário. Só no computador; o celular não muda.
+
 **v1.1.1 — Moedas por missões aleatórias, Casual com 2 vitórias e Menu direto do fim da partida**
 
 **Moedas pelas missões.** A série não dá mais moedas. Você tem sempre **3 missões aleatórias** (no Passe, aba Missões, em cima): jogar 2 ou 4 séries, vencer 1 ou 3, fazer 3 ou 8 abates, causar 1.500 ou 4.000 de dano, ser MVP ou SVP, terminar com Tier A ou melhor. Cada uma vale de 40 a 100 moedas, paga sozinha ao fim da série que a completa e dá lugar a outra sorteada. A tela de estatísticas mostra as moedas das missões da série e qual missão fechou (ou a mais perto de fechar). Os bots também ganham moedas só por missões.
@@ -158,7 +166,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. No começo da vez dele, a arena pede o rival da **Assombração** (os bots escolhem o de menor vida). A fila de velocidade continua normalmente, mas os dois só podem atacar um ao outro, e ninguém de fora alcança os dois. O duelo termina com a queda de um dos dois; se Penxy vencer, escolhe outro alvo. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.1.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.2.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 
