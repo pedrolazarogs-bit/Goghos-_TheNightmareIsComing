@@ -268,11 +268,11 @@ function aplicarPartida(a,{venceu,recompensas:r,fila='casual',texto}={}){
   {valor:inteiro(r.moedas),trofeus:r.trofeus,fila,venceu:!!venceu,...(fila==='ranked'?{pontosRank:r.pontosRank,rank:rankDe(a.rankedPoints).id}:{})});
  return a;
 }
-// Ranked: troféus acima de 1.750 e pelo menos 7 personagens, os dois ao mesmo tempo.
+// Ranked: pelo menos 1.200 troféus e 7 personagens, os dois ao mesmo tempo (v1.2.1).
 function statusRanked(a){
  const trofeus=inteiro(a?.trophies),personagens=lista(a?.characters).filter(colecionavel).length;
- const precisaTrofeus=E.RANKED.trofeusAcimaDe+1,precisaPersonagens=E.RANKED.personagens;
- const okT=trofeus>E.RANKED.trofeusAcimaDe,okP=personagens>=precisaPersonagens;
+ const precisaTrofeus=E.RANKED.trofeus,precisaPersonagens=E.RANKED.personagens;
+ const okT=trofeus>=precisaTrofeus,okP=personagens>=precisaPersonagens;
  return {ok:okT&&okP,trofeus,precisaTrofeus,personagens,precisaPersonagens,okTrofeus:okT,okPersonagens:okP};
 }
 

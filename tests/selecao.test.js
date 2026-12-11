@@ -1,5 +1,5 @@
 // v1.0.0: Casual (padrão, sem banimentos) e Ranked (só os dois Líderes banem, 2 cada). O Ranked exige a conta com
-// troféus acima de 1.750 e 7 personagens: a conta de teste abaixo cumpre os dois (um armazenamento falso, antes dos módulos).
+// 1.200 troféus e 7 personagens (v1.2.1): a conta de teste abaixo cumpre os dois (um armazenamento falso, antes dos módulos).
 const assert=require('node:assert/strict');
 const store={};
 globalThis.localStorage={getItem:k=>Object.hasOwn(store,k)?store[k]:null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
@@ -135,8 +135,8 @@ for(const invalid of [{...base,player:'red-1'},{...base,player:'blue-4'},{...bas
 }
 {const ok=M.create();assert(M.start(ok,0,{...base,red:[0,9,11,12]}),'repetição permitida (Unicorn nas duas equipes)');}
 // Ranked sem os requisitos da conta: a série não começa (conferido também na lógica, não só na tela).
-store['goghos.sanctuary.v1']=JSON.stringify({...elegivel,trophies:1750});
-assert.equal(C.ranked().ok,false,'1.750 troféus não bastam (precisa passar de 1.750)');
+store['goghos.sanctuary.v1']=JSON.stringify({...elegivel,trophies:1199});
+assert.equal(C.ranked().ok,false,'1.199 troféus não bastam (precisa de 1.200)');
 {const b=M.create(),before=JSON.stringify(b);assert.equal(M.start(b,0,{...base,fila:'ranked'}),false);assert.equal(JSON.stringify(b),before);
  assert.equal(S.create(M.deck,{fila:'ranked'}).fila,'casual','a seleção vira Casual sem os requisitos');
  const c=M.create();assert(M.start(c,0,{...base,fila:'casual'}));assert.equal(c.fila,'casual');}

@@ -221,7 +221,7 @@ function abrir(op={}){
    '<section class="rank-eu" aria-label="Sua posição"></section>'+
    '<section class="rank-lista-caixa" aria-label="Classificação completa"><div class="rank-cabeca" aria-hidden="true"><span>Pos.</span><span>Jogador</span><span>Tier</span><span>Rank</span><span>Troféus</span><span>V</span><span>D</span><span>Vitória</span></div>'+
     '<ol class="rank-lista" tabindex="0" aria-label="Classificação local"></ol></section>'+
-   '<p class="rank-dica">Casual sobe até 1.751 troféus; depois, só o Ranked. Toque num bot ou no seu rank para ver mais.</p>'+
+   '<p class="rank-dica">Ranked a partir de 1.200 troféus e 7 personagens. Toque num bot ou no seu rank para ver mais.</p>'+
   '</div>';
  doc.body.append(tela);
  escala(tela);

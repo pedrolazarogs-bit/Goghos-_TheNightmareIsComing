@@ -68,17 +68,17 @@ assert(!/espia/.test(html),'sem mascotes');
 assert(html.includes('class="sel-modo modos" role="dialog" aria-modal="true" aria-labelledby="modos-titulo"'));
 assert(html.includes('id="modos-titulo">Modo de jogo<'));
 // v1.0.0: no lugar de "Pular banimentos", a fila da partida. Casual (padrão, sem banimentos) ou Ranked (banimentos dos
-// Líderes); o Ranked fica visível, mas trancado com o progresso, enquanto a conta não tem troféus acima de 1.750 e 7 personagens.
+// Líderes); o Ranked fica visível, mas trancado com o progresso, enquanto a conta não tem 1.200 troféus e 7 personagens (v1.2.1).
 assert(!html.includes('sel-sem-bans')&&!html.includes('Pular banimentos'),'sem a caixa antiga');
 assert(html.includes('<div class="modos-fila" role="radiogroup" aria-label="Fila da partida: Casual ou Ranked">'));
 assert(html.includes('data-fila="casual" role="radio" aria-checked="true"')&&html.includes('data-fila="ranked" role="radio" aria-checked="false"'),'Casual por padrão');
 assert(M.markup('ranked').includes('data-fila="ranked" role="radio" aria-checked="true"'),'Ranked quando pedido e liberado');
 assert(!html.includes('modos-loja'),'a Loja saiu da tela de modos: fica no menu principal');
-ctx.GoghosConta={ranked:()=>({ok:false,trofeus:1200,precisaTrofeus:1751,personagens:7,precisaPersonagens:7,okTrofeus:false,okPersonagens:true})};
+ctx.GoghosConta={ranked:()=>({ok:false,trofeus:900,precisaTrofeus:1200,personagens:7,precisaPersonagens:7,okTrofeus:false,okPersonagens:true})};
 {const bloqueado=G.markup('ranked');
  assert(bloqueado.includes('data-fila="casual" role="radio" aria-checked="true"'),'sem os requisitos, o pedido de Ranked fica no Casual');
  assert(bloqueado.includes('data-fila="ranked" role="radio" aria-checked="false" aria-disabled="true"'),'Ranked visível e trancado');
- assert(bloqueado.includes('<span class="">Troféus: 1.200/1.751</span><span class="ok">Personagens desbloqueados: 7/7</span>'),'progresso dos dois requisitos');}
+ assert(bloqueado.includes('<span class="">Troféus: 900/1.200</span><span class="ok">Personagens desbloqueados: 7/7</span>'),'progresso dos dois requisitos');}
 delete ctx.GoghosConta;
 assert(html.includes('clip-path:polygon('),'face recortada no paralelogramo');
 assert.equal(M.markup(false),html,'o markup não sorteia nada (o sorteio é ao ligar)');
@@ -95,7 +95,7 @@ assert(!/\.espia|modos-balanca|modos-espia/.test(css),'regras dos mascotes remov
 assert(css.includes('.modo-char.vira{scale:-1 1}'),'extras espelhados');
 assert(!read('css/selecao.css').includes('.sel-modo-opcoes'),'regras antigas da pergunta removidas');
 const arena=read('arena-batalha.html');
-for(const f of ['css/selecao.css?v=1.0.1','css/modos.css?v=1.2.0','js/selecao/modos-sons.js?v=0.99.2','js/selecao/modos.js?v=1.2.0','js/selecao/tela.js?v=1.1.0'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=1.0.1','css/modos.css?v=1.2.0','js/selecao/modos-sons.js?v=0.99.2','js/selecao/modos.js?v=1.2.1','js/selecao/tela.js?v=1.1.0'])assert(arena.includes(f),f);
 assert(arena.indexOf('js/selecao/modos-sons.js')<arena.indexOf('js/selecao/modos.js')&&arena.indexOf('js/selecao/modos.js')<arena.indexOf('js/selecao/tela.js'),'sons, modos e tela, nessa ordem');
 assert(read('scripts/package-arena-original.py').includes("'css/modos.css'")&&read('scripts/package-arena-original.py').includes('modos-v089'),'ZIP leva a tela de modos');
 

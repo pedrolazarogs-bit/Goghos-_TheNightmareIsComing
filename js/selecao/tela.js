@@ -226,7 +226,7 @@ function open(options){
  // Sem modo informado, a tela pergunta antes de começar (nos testes automatizados, segue com 1 jogador).
  const askMode=!S.isMode(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
  // v1.0.0: fila Casual (sem banimentos) ou Ranked (banimentos dos Líderes). Ranked só com os requisitos cumpridos
- // (troféus acima de 1.750 e 7 personagens), conferidos aqui e de novo ao começar.
+ // (1.200 troféus e 7 personagens), conferidos aqui e de novo ao começar.
  const Conta=root.GoghosConta,Placar=root.GoghosPlacar;
  const rankedOk=()=>!Conta||Conta.ranked().ok;
  let fila=options.fila==='ranked'&&options.banimentos!==false&&rankedOk()?'ranked':'casual';

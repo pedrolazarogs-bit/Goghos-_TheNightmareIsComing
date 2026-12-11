@@ -18,7 +18,7 @@ async function newPage(browser){
 (async()=>{
  const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
-  // 1) Conta nova: Casual marcado; Ranked visível, com cadeado e o progresso (0/1.751 troféus, 3/7 personagens).
+  // 1) Conta nova: Casual marcado; Ranked visível, com cadeado e o progresso (0/1.200 troféus, 3/7 personagens).
   {
    const {page,errors}=await newPage(browser);
    await page.goto(arena);
@@ -29,7 +29,7 @@ async function newPage(browser){
    assert.equal(await ranked.getAttribute('aria-disabled'),'true','Ranked bloqueado');
    assert(await ranked.isVisible(),'Ranked visível');
    const req=await ranked.locator('.modos-fila-req').textContent();
-   assert.match(req,/Troféus: 0\/1\.?751/);assert.match(req,/Personagens desbloqueados: 3\/7/);
+   assert.match(req,/Troféus: 0\/1\.?200/);assert.match(req,/Personagens desbloqueados: 3\/7/);
    await ranked.click({force:true});   // aria-disabled: o Playwright não clica sem force
    assert.equal(await ranked.getAttribute('aria-checked'),'false','não dá para marcar o Ranked bloqueado');
    assert.match(await page.locator('.modos-fila-aviso').textContent(),/^Ranked bloqueado: falta/);

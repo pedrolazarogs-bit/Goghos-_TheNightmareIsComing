@@ -1,5 +1,9 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.2.1 — Ranked liberado com 1.200 troféus**
+
+**Ranked com 1.200 troféus.** O Ranked agora libera com **1.200 troféus** (antes, mais de 1.750) e os mesmos **7 personagens**. A tela de modos, o DECK e o Ranking mostram o novo número.
+
 **v1.2.0 — Ranks do Ranked: Madeira, Ferro, Prata, Ouro, Rubi, Daly Master 1 e Daly Master 2**
 
 **Ranks do Ranked.** O Ranked agora tem **7 ranks** com emblemas próprios do jogo (contorno preto grosso, cores chapadas, brilho branco e a pedra da Dalycoin): **Madeira** (0), **Ferro** (150), **Prata** (350), **Ouro** (600), **Rubi** (900), **Daly Master 1** (1.300) e **Daly Master 2** (1.800 pontos de Ranked). Os quatro primeiros são moedas; o Rubi ganha moldura de ouro e espinhos; os Daly Master ganham asas.
@@ -32,7 +36,7 @@
 
 **DECK.** O botão Deck do menu mostra a coleção inteira em quatro abas: **Personagens** (liberados e bloqueados, com raridade, classe, vida, ataque, velocidade, habilidade e tributos, filtros e ordem), **Cartas de apoio** (o apoio inicial preferido e quais cartas entram no monte da partida, no mínimo 2), **Cosméticos** (equipar e desequipar) e **Inventário** (moedas, XP, troféus, partidas, requisitos do Ranked, Boosters esperando e o histórico da conta).
 
-**Casual e Ranked.** Na tela de modos, **Casual** vale sempre e não tem banimentos. **Ranked** fica à vista com cadeado e o progresso até você ter **mais de 1.750 troféus e 7 personagens**. No Ranked, só os dois Líderes banem, 2 cada, sem repetir. Os Líderes bots banem pensando nas coleções e nas classes dos rivais. A regra também é conferida ao começar a partida. Na seleção, os personagens que você não tem aparecem com cadeado e não podem ser escolhidos; só as suas cartas de apoio liberadas entram no jogo.
+**Casual e Ranked.** Na tela de modos, **Casual** vale sempre e não tem banimentos. **Ranked** fica à vista com cadeado e o progresso até você ter **1.200 troféus e 7 personagens** (desde a v1.2.1). No Ranked, só os dois Líderes banem, 2 cada, sem repetir. Os Líderes bots banem pensando nas coleções e nas classes dos rivais. A regra também é conferida ao começar a partida. Na seleção, os personagens que você não tem aparecem com cadeado e não podem ser escolhidos; só as suas cartas de apoio liberadas entram no jogo.
 
 **Moedas e troféus.** Desde a v1.1.1, as moedas vêm das missões aleatórias (acima), não da série. O XP continua pelo desempenho. Os troféus seguem a tabela do autor (v1.1.0, acima); o Casual não tem mais teto.
 
@@ -166,7 +170,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. No começo da vez dele, a arena pede o rival da **Assombração** (os bots escolhem o de menor vida). A fila de velocidade continua normalmente, mas os dois só podem atacar um ao outro, e ninguém de fora alcança os dois. O duelo termina com a queda de um dos dois; se Penxy vencer, escolhe outro alvo. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.2.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.2.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

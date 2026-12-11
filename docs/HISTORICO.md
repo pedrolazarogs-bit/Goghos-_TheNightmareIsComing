@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v1.2.1 — Ranked liberado com 1.200 troféus
+
+- **Requisito do Ranked** (pedido do autor; `js/ui/economia.js` → `RANKED`, `js/ui/conta.js`):
+  - o Ranked libera com **pelo menos 1.200 troféus** (antes, acima de 1.750, ou seja, 1.751) e os mesmos 7 personagens, os dois ao mesmo tempo;
+  - a configuração passa de `trofeusAcimaDe:1750` para `trofeus:1200` (com 1.200 já libera; com 1.199, não);
+  - a tela de modos mostra "Troféus: x/1.200", o DECK mostra "Troféus: x / 1.200" e a dica do Ranking diz "Ranked a partir de 1.200 troféus e 7 personagens"; o LEIA-ME do ZIP também;
+  - os bots seguem a mesma regra (entram no Ranked e são sorteados para ele com 1.200 troféus).
+- Chaves `?v=1.2.1` em `economia.js`, `conta.js`, `rank.js` e `modos.js`; versão 1.2.1.
+
 ## v1.2.0 — Ranks do Ranked: Madeira, Ferro, Prata, Ouro, Rubi, Daly Master 1 e Daly Master 2
 
 - **Emblemas** (`assets/ranked-v120/*.svg`, gerados por `scripts/gerar-emblemas-ranked.py`; prévia em `previa.webp`):

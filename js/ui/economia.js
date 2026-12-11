@@ -216,8 +216,9 @@ const TROFEUS={
 
 // Conta nova: 0 moedas, 0 troféus, os 3 personagens e as 2 cartas de apoio iniciais.
 const INICIAL={personagens:['Mike','Stally','Elish'],apoios:['bandeide','na-moleira']};
-// Ranked: troféus acima de 1.750 e pelo menos 7 personagens, ao mesmo tempo. Banimentos só no Ranked: 2 por Líder.
-const RANKED={trofeusAcimaDe:1750,personagens:7,banimentosPorLider:2};
+// Ranked: pelo menos 1.200 troféus (v1.2.1, pedido do autor; antes, acima de 1.750) e 7 personagens, ao mesmo tempo.
+// Banimentos só no Ranked: 2 por Líder.
+const RANKED={trofeus:1200,personagens:7,banimentosPorLider:2};
 // v1.2.0 · Ranks do Ranked (nomes e ordem do autor; os emblemas são desenho próprio, em assets/ranked-v120/).
 // Só as séries Ranked mexem nos pontos de Ranked: vitória +30 e derrota −20; o MVP ganha +5 e o SVP perde 5 a menos.
 // Os pontos não ficam negativos e o rank sobe ou cai com eles. Pontos e limites são balanceamento (não vieram de tabela).

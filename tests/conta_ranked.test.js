@@ -24,7 +24,7 @@ const salvo=store=>JSON.parse(store[KEY]);
  for(const b of Object.values(E.BOOSTERS_PERSONAGEM))assert.equal(Object.values(b.chances).reduce((a,n)=>a+n,0),100,b.id+': chances somam 100%');
  assert.equal(E.BOOSTERS_APOIO.apoio.preco,150);assert.equal(E.BOOSTERS_APOIO.brilhante.preco,400);
  same(E.INICIAL,{personagens:['Mike','Stally','Elish'],apoios:['bandeide','na-moleira']});
- same(E.RANKED,{trofeusAcimaDe:1750,personagens:7,banimentosPorLider:2});
+ same(E.RANKED,{trofeus:1200,personagens:7,banimentosPorLider:2});
  assert(Object.isFrozen(E.PRECO_PERSONAGEM)&&Object.isFrozen(E.RECOMPENSAS.casual.vitoria),'configuração só de leitura');
  // Todos os personagens da seleção (menos os deuses) têm raridade; os Secretos custam 30.000.
  const M=require('../js/penxy/battle.js');
@@ -169,18 +169,20 @@ const salvo=store=>JSON.parse(store[KEY]);
 }
 console.log('PASS conta: economia do autor, reset único (uma vez, preferências preservadas), compras por pedido, Boosters, cosméticos, monte de apoios, tabela de troféus (patamares, MVP/SVP, Ranked +35%) e a Unicorn exclusiva do Passe.');
 
-// ---------- Ranked: requisitos (troféus acima de 1.750 E 7 personagens) ----------
+// ---------- Ranked: requisitos (v1.2.1: pelo menos 1.200 troféus E 7 personagens) ----------
 {
  const {C}=conta();
  const sete=['Mike','Stally','Elish','Sam','Penxy','Nully','Eletric'];
  const st=(trophies,characters)=>C.statusRanked({trophies,characters});
- assert.equal(st(1751,sete).ok,true,'1.751 troféus e 7 personagens');
- assert.equal(st(1750,sete).ok,false,'1.750 não basta: precisa passar de 1.750');
- assert.equal(st(1751,sete.slice(0,6)).ok,false,'6 personagens não bastam');
+ assert.equal(st(1200,sete).ok,true,'1.200 troféus e 7 personagens');
+ assert.equal(st(1199,sete).ok,false,'1.199 não basta: precisa de 1.200');
+ assert.equal(st(1750,sete).ok,true,'o limite antigo (acima de 1.750) saiu');
+ assert.equal(st(1200,sete.slice(0,6)).ok,false,'6 personagens não bastam');
  assert.equal(st(0,C.COLECAO).ok,false,'só personagens não bastam');
  assert.equal(st(9999,['Mike','Stally','Elish']).ok,false,'só troféus não bastam');
- assert.equal(st(1751,[...sete.slice(0,6),'Zeneerian','Ninguém']).ok,false,'deus e nome inválido não contam');
- same(st(1200,sete.slice(0,4)),{ok:false,trofeus:1200,precisaTrofeus:1751,personagens:4,precisaPersonagens:7,okTrofeus:false,okPersonagens:false});
+ assert.equal(st(1200,[...sete.slice(0,6),'Zeneerian','Ninguém']).ok,false,'deus e nome inválido não contam');
+ same(st(1100,sete.slice(0,4)),{ok:false,trofeus:1100,precisaTrofeus:1200,personagens:4,precisaPersonagens:7,okTrofeus:false,okPersonagens:false});
+ same(st(1200,sete.slice(0,4)),{ok:false,trofeus:1200,precisaTrofeus:1200,personagens:4,precisaPersonagens:7,okTrofeus:true,okPersonagens:false});
  assert.equal(st(null,null).ok,false);assert.equal(C.ranked().ok,false,'conta nova: Ranked bloqueado');
 }
 // Seleção e batalha no Ranked (Node, armazenamento falso global antes dos módulos).
@@ -263,5 +265,5 @@ console.log('PASS conta: economia do autor, reset único (uma vez, preferências
  assert.equal(novato.botSkill['red-0'],0.2);
  for(const b of [novato,veterano]){const d=IA.decide(M,b,{now:10,skill:b.botSkill[M.current(b)?.id]});assert(['attack','skill','pass'].includes(d.kind));}
 }
-console.log('PASS ranked: troféus acima de 1.750 E 7 personagens (UI e lógica), 4 banimentos só dos Líderes bots, sem repetir, estratégicos e sem deixar lugar sem escolha.');
+console.log('PASS ranked: 1.200 troféus E 7 personagens (UI e lógica), 4 banimentos só dos Líderes bots, sem repetir, estratégicos e sem deixar lugar sem escolha.');
 })().catch(e=>{console.error(e);process.exit(1);});

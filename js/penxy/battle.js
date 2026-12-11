@@ -357,7 +357,7 @@ function start(s,now,choice){
  // Equipes vindas da tela de seleção: o jogador ocupa o lugar escolhido na equipe azul.
  const drafted=s.singlePlayer&&!!choice&&typeof choice==='object'&&!Array.isArray(choice)&&typeof choice.player==='string';
  const challenge=drafted&&choice.desafio!==undefined&&choice.desafio!==null;
- // O Ranked é conferido de novo na conta: sem os requisitos (troféus acima de 1.750 e 7 personagens), a série não começa.
+ // O Ranked é conferido de novo na conta: sem os requisitos (1.200 troféus e 7 personagens), a série não começa.
  if(drafted&&!challenge&&choice.fila==='ranked'&&conta()&&!conta().ranked().ok)return false;
  if(challenge){
   lineups=challengeLineups(choice);draft=choice.draft||null;

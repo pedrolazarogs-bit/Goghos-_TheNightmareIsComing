@@ -10,7 +10,7 @@
    v0.99.2: modo temporário Desafio: Zeneerian, num botão embaixo dos painéis (fora da referência): quem joga escolhe 5
    personagens e enfrenta Zeneerian sozinho.
    v1.0.0: CASUAL e RANKED no lugar de "Pular banimentos". Casual (sem banimentos) vale desde o primeiro acesso; o Ranked
-   (banimentos dos Líderes) fica à vista, com cadeado e o progresso dos dois requisitos, até a conta ter mais de 1.750
+   (banimentos dos Líderes) fica à vista, com cadeado e o progresso dos dois requisitos, até a conta ter 1.200
    troféus e 7 personagens. O Ranked vale para 1 Jogador e 2 Jogadores Coop; o VS local e o desafio são sempre Casual.
    A Loja saiu desta tela: tudo o que se compra fica na Loja do menu principal. */
 (function(root){
@@ -100,7 +100,7 @@ function ligarAtalhos(tela){
 }
 // v1.0.0 · Fila: CASUAL e RANKED. O Ranked mostra o progresso dos dois requisitos enquanto estiver bloqueado.
 const numero=n=>Math.max(0,Math.floor(+n||0)).toLocaleString('pt-BR');
-function statusRanked(){return root.GoghosConta?.ranked?.()||{ok:true,trofeus:0,precisaTrofeus:1751,personagens:0,precisaPersonagens:7,okTrofeus:true,okPersonagens:true};}
+function statusRanked(){return root.GoghosConta?.ranked?.()||{ok:true,trofeus:0,precisaTrofeus:1200,personagens:0,precisaPersonagens:7,okTrofeus:true,okPersonagens:true};}
 function progressoRanked(st=statusRanked()){
  return '<span class="'+(st.okTrofeus?'ok':'')+'">Troféus: '+numero(st.trofeus)+'/'+numero(st.precisaTrofeus)+'</span>'+
   '<span class="'+(st.okPersonagens?'ok':'')+'">Personagens desbloqueados: '+st.personagens+'/'+st.precisaPersonagens+'</span>';

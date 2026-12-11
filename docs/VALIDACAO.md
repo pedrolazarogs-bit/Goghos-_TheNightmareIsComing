@@ -1,3 +1,12 @@
+# v1.2.1
+
+- **Testes de unidade: 54 de 54 passam.**
+  - `conta_ranked`: `RANKED` = 1.200 troféus e 7 personagens; 1.200 e 7 libera; 1.199 não; 1.750 (o limite antigo) libera; 6 personagens não bastam; o status traz `precisaTrofeus` 1.200 e marca os troféus como cumpridos já com 1.200;
+  - `selecao`: com 1.199 troféus o Ranked não começa e a seleção vira Casual;
+  - `modos`: o cadeado mostra "Troféus: 900/1.200"; chave `?v=1.2.1`.
+- **Checagens de navegador** (8301): `check-sem-banimentos` (conta nova com "Troféus: 0/1.200"), `check-modos`, `check-rank-loja`, `check-selecao` e `check-estatisticas` (resultado registrado no commit).
+- ZIP: o LEIA-ME diz "Ranked (1.200 troféus e 7 personagens…)" e a `economia.js` do pacote traz a regra nova.
+
 # v1.2.0
 
 - **Testes de unidade: 54 de 54 passam** (`npm test` agora inclui `ranks`).
