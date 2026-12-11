@@ -9,7 +9,7 @@ assert(ray.includes('setTimeout(uma, 1500)')&&ray.includes("img.addEventListener
 assert(ui.includes('const ACTION_WATCHDOG_MS=45000;')&&ui.includes('watchAction(activeAction);'));
 assert(ui.includes('if(state.paused||dialog.open||document.hidden)return;'));
 // Chaves novas dos arquivos alterados.
-for(const f of ['efeito-rayvilin.js?v=1.0.0','js/penxy/battle.js?v=1.1.1','js/lab/battle.js?v=1.0.0','js/selecao/tela.js?v=1.1.0','js/selecao/modelo.js?v=1.0.1','interface.js?v=1.1.1','selecao.css?v=1.0.1','penxy-hud.css?v=0.99.4'])assert(html.includes(f),f);
+for(const f of ['efeito-rayvilin.js?v=1.0.0','js/penxy/battle.js?v=1.3.0','js/lab/battle.js?v=1.0.0','js/selecao/tela.js?v=1.3.0','js/selecao/modelo.js?v=1.0.1','interface.js?v=1.3.0','selecao.css?v=1.0.1','penxy-hud.css?v=0.99.4'])assert(html.includes(f),f);
 // Modo de 2 jogadores na interface: aviso de vez, marcas J1/J2, mão da equipe da vez e modo pelo endereço.
 assert(ui.includes('function announceSeat()')&&ui.includes("tag.className='seat-tag'")&&ui.includes('const team=M.handTeam(state),hand=state.supports[team]')&&ui.includes("params.get('jogadores')"));
 console.log('PASS v0.81.0: estátua da Rayvilin sem travar (arte da carta e tempo limite), proteção contra efeitos sem fim e interface de 2 jogadores.');

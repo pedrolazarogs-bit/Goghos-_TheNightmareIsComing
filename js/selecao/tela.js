@@ -152,7 +152,7 @@ const APOIO_CLASSE=Object.freeze({Tank:'escudo-volatil',Fighter:'na-moleira',Des
 const APOIO_BOT=Object.freeze(['boost','guard']);
 const RARIDADES=Object.freeze({comum:'Comum',raro:'Raro',epico:'Épico',lendario:'Lendário'});
 const supportMs=()=>testing().apoio??Math.round(turnMs()/2);
-// v1.0.0: só as cartas do monte de quem joga (desbloqueadas e não tiradas no DECK).
+// v1.0.0: só as cartas de quem joga. v1.3.0: só as do deck (as 3 escolhidas no DECK).
 function supportCatalog(){
  const all=root.GoghosPacotes.unlocked(),ativos=root.GoghosConta?.ativos?.();
  return Array.isArray(ativos)?all.filter(card=>ativos.includes(card.id)):all;
@@ -165,7 +165,8 @@ function supportInfo(id){
 function suggestedSupport(c,unlocked=supportCatalog(),favorite=root.GoghosConta?.perfil().favoriteSupport){
  const ok=id=>unlocked.some(s=>(s.id||s)===id);
  const ref=APOIO_REFERENCIA[c.name],byRole=APOIO_CLASSE[c.role];
- return ok(favorite)?favorite:ok(ref)?ref:ok(byRole)?byRole:'na-moleira';
+ // v1.3.0: sem Na Moleira no deck, a sugestão é a primeira carta do deck.
+ return ok(favorite)?favorite:ok(ref)?ref:ok(byRole)?byRole:ok('na-moleira')||!unlocked.length?'na-moleira':unlocked[0].id||unlocked[0];
 }
 // Bot: só cartas da coleção dele (ids); prefere as que agem sozinhas no começo (Na Moleira e Escudo Volátil).
 function botSupport(c,owned=['bandeide','na-moleira','escudo-volatil']){
@@ -632,7 +633,7 @@ function open(options){
   // Apoio inicial (v0.97.0): o bot leva o dele na hora; com o tempo esgotado, quem joga leva o sugerido; senão escolhe.
   // No desafio não há apoio inicial: as cartas chegam só do monte durante a batalha.
   const desafio=challenge(),picked=t.type==='pick',opensSupport=picked&&t.seat.controller==='player'&&how!=='tempo'&&!desafio;
-  if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index],root.GoghosPlacar?.collectionOf?.(t.seat.botId)?.supports||undefined);
+  if(picked&&t.seat.controller==='bot'){const col=root.GoghosPlacar?.collectionOf?.(t.seat.botId);apoios[t.seat.id]=botSupport(deck[index],col?.deck||col?.supports||undefined);}
   if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index],startingCards);
   const extra=picked&&how==='tempo'&&apoios[t.seat.id]?' Apoio: '+supportInfo(apoios[t.seat.id]).name+'.':'';
   if(desafio){const left=st.order.length-st.step;speak('blue',leader,(how==='tempo'?'Tempo esgotado! '+name+' foi escolhido para você.':name+' no time!')+(left?' Faltam '+left+'.':''),
@@ -664,14 +665,15 @@ function open(options){
   // Ranked confirmado de novo na hora de começar (a conta pode ter mudado em outra aba).
   if(st.fila==='ranked'&&!rankedOk()){speak('blue',leaderOf('blue').name,'O Ranked está bloqueado nesta conta.');return;}
   finished=true;
-  // v1.0.0: cartas de apoio de cada equipe e de cada lugar (coleções). A equipe de quem joga usa a coleção da conta.
+  // v1.0.0: cartas de apoio de cada equipe e de cada lugar. v1.3.0: só as do deck (3 cartas escolhidas no DECK, no máximo
+  // 1 Lendária). A equipe de quem joga usa o deck da conta; uma equipe só de bots usa o deck do Líder dela.
   const own=supportCatalog().map(card=>card.id),seatsSupports={human:own},pools={blue:[],red:[]};
   for(const seat of st.seats){
-   if(seat.controller==='bot'&&seat.botId)seatsSupports[seat.id]=root.GoghosPlacar?.collectionOf?.(seat.botId)?.supports||own;
+   if(seat.controller==='bot'&&seat.botId){const col=root.GoghosPlacar?.collectionOf?.(seat.botId);seatsSupports[seat.id]=col?.deck||col?.supports||own;}
   }
   for(const team of ['blue','red']){
-   const members=st.seats.filter(seat=>seat.team===team);
-   pools[team]=members.some(seat=>seat.controller==='player')?[...own]:[...new Set(members.flatMap(seat=>seatsSupports[seat.id]||[]))];
+   const members=st.seats.filter(seat=>seat.team===team),lider=members.find(seat=>seat.leader&&seatsSupports[seat.id])||members.find(seat=>seatsSupports[seat.id]);
+   pools[team]=members.some(seat=>seat.controller==='player')?[...own]:[...(lider?seatsSupports[lider.id]:own)];
   }
   result.apoiosPorEquipe=pools;result.apoiosLiberados=seatsSupports;
   // onStart pode devolver uma promessa (fade para a recarga); a seleção fica na tela até ela terminar.

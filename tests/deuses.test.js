@@ -156,7 +156,7 @@ const until=(s,cond,limit=200)=>{for(let k=0;k<limit&&!cond();k++){if(s.phase!==
 {
  const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
  const html=fs.readFileSync(path.join(root,'arena-batalha.html'),'utf8');
- for(const f of ['zeneerian-efeitos.js?v=0.88.0','zedia-efeitos.js?v=0.88.0','js/penxy/battle.js?v=1.1.1','interface.js?v=1.1.1','penxy-hud.css?v=0.99.4','arena-perspectiva.css?v=1.0.0'])assert(html.includes(f),f);
+ for(const f of ['zeneerian-efeitos.js?v=0.88.0','zedia-efeitos.js?v=0.88.0','js/penxy/battle.js?v=1.3.0','interface.js?v=1.3.0','penxy-hud.css?v=0.99.4','arena-perspectiva.css?v=1.0.0'])assert(html.includes(f),f);
  assert(html.indexOf('zedia-efeitos.js')<html.indexOf('interface.js'),'efeitos antes da interface');
  const css=fs.readFileSync(path.join(root,'css/arena-perspectiva.css'),'utf8');
  for(const t of ['blue','red'])assert(css.includes('.team.'+t+' .combat-card[data-depth="4"]'),'5ª posição da fila '+t);

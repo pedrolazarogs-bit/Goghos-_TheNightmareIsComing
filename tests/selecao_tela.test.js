@@ -61,7 +61,8 @@ assert(ctx.GoghosPacotes&&ctx.GoghosPlacar&&ctx.GoghosConta,'conta, coleção e 
 vm.runInNewContext(tela,ctx);
 const T=ctx.GoghosSelecaoTela;
 {
- assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','na-moleira','escudo-volatil','papakill'],'as quatro cartas que funcionam');
+ // v1.3.0: só as 3 do deck (sem deck salvo: as mais raras primeiro, no máximo 1 Lendária).
+ assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','escudo-volatil','papakill'],'as três cartas do deck');
  // Conta nova: só os dois apoios iniciais (Bandeide e Na Moleira); cartas bloqueadas não entram na escolha.
  store['goghos.sanctuary.v1']=perfil([]);
  assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','na-moleira'],'dois apoios iniciais');
@@ -70,12 +71,14 @@ const T=ctx.GoghosSelecaoTela;
  store['goghos.sanctuary.v1']=perfil(['escudo-volatil']);
  assert.deepEqual(T.supportCatalog().map(c=>c.id),['bandeide','na-moleira','escudo-volatil']);
  assert.equal(T.suggestedSupport({name:'Penxy',role:'Assassin',baseAtk:140}),'na-moleira');
- store['goghos.sanctuary.v1']=perfil(['escudo-volatil','papakill']);
+ // v1.3.0: deck salvo com Na Moleira, Escudo Volátil e Papakill (a Bandeide fica fora do deck).
+ store['goghos.sanctuary.v1']=JSON.stringify({dataVersion:1,reset:'v1.0.0',ownedSupports:['escudo-volatil','papakill'],supportDeck:['na-moleira','escudo-volatil','papakill']});
+ assert.deepEqual(T.supportCatalog().map(c=>c.id),['na-moleira','escudo-volatil','papakill'],'só as do deck');
  for(const c of T.supportCatalog())assert(fs.existsSync(path.join(__dirname,'..',c.card))&&fs.existsSync(path.join(__dirname,'..',c.icon)),c.id);
  const sug=(name,role,baseAtk=100)=>T.suggestedSupport({name,role,baseAtk}),bot=(name,role,baseAtk=100)=>T.botSupport({name,role,baseAtk});
  assert.equal(sug('Sheriff','Assassin'),'escudo-volatil');assert.equal(sug('Nully','Assassin'),'na-moleira');
  assert.equal(sug('Sam','Fighter'),'na-moleira','a Brisa da referência ainda não funciona: vale a classe');
- assert.equal(sug('Penxy','Assassin'),'papakill');assert.equal(sug('Elish','Suporte'),'bandeide');assert.equal(sug('Cavaleiro','Tank'),'escudo-volatil');
+ assert.equal(sug('Penxy','Assassin'),'papakill');assert.equal(sug('Elish','Suporte'),'na-moleira','Bandeide fora do deck: vale a Na Moleira');assert.equal(sug('Cavaleiro','Tank'),'escudo-volatil');
  assert.equal(sug('Chama','Mago'),'escudo-volatil');assert.equal(sug('Mike','Destroyer'),'na-moleira');
  assert.equal(bot('Penxy','Assassin'),'na-moleira','bot Assassin sem Papakill: Na Moleira');
  assert.equal(bot('Elish','Suporte'),'escudo-volatil','bot Suporte sem Bandeide: Escudo Volátil');
@@ -88,7 +91,13 @@ const T=ctx.GoghosSelecaoTela;
  // A gema vazia na vaga, o passo do apoio depois de travar o personagem e o envio para a batalha.
  assert(tela.includes('const GEM=\'<span class="sel-gema vazia" data-apoio=""><img alt="" draggable="false" hidden><b aria-hidden="true">?</b></span>\';'));
  // v1.0.0: o bot leva um apoio da coleção da conta dele (placar), não um apoio qualquer.
- assert(tela.includes("if(picked&&t.seat.controller==='bot')apoios[t.seat.id]=botSupport(deck[index],root.GoghosPlacar?.collectionOf?.(t.seat.botId)?.supports||undefined);"));
+ // v1.3.0: do deck do bot (as 3 cartas dele).
+ assert(tela.includes("if(picked&&t.seat.controller==='bot'){const col=root.GoghosPlacar?.collectionOf?.(t.seat.botId);apoios[t.seat.id]=botSupport(deck[index],col?.deck||col?.supports||undefined);}"));
+ store['goghos.sanctuary.v1']=JSON.stringify({dataVersion:1,reset:'v1.0.0',ownedSupports:['escudo-volatil','papakill','brisa'],supportDeck:['brisa','escudo-volatil','papakill']});
+ assert.equal(sug('Elish','Suporte'),'escudo-volatil','sem Bandeide nem Na Moleira no deck: a primeira carta do deck');
+ store['goghos.sanctuary.v1']=JSON.stringify({dataVersion:1,reset:'v1.0.0',ownedSupports:['escudo-volatil','papakill'],supportDeck:['bandeide','escudo-volatil','papakill']});
+ assert.equal(sug('Elish','Suporte'),'bandeide');
+ store['goghos.sanctuary.v1']=JSON.stringify({dataVersion:1,reset:'v1.0.0',ownedSupports:['escudo-volatil','papakill'],supportDeck:['na-moleira','escudo-volatil','papakill']});
  for(const c of battle.deck)assert(['bandeide','na-moleira'].includes(T.botSupport(c,['bandeide','na-moleira'])),c.name+': bot com conta nova usa só os apoios iniciais');
  assert(tela.includes("if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index],startingCards);"),'tempo esgotado: o sugerido (v0.99.2: menos no desafio, sem apoio inicial)');
  assert(tela.includes('if(opensSupport)openSupport(t.seat,index);else startStep();'));
@@ -254,7 +263,7 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=1.0.1','js/selecao/modelo.js?v=1.0.1','js/selecao/tela.js?v=1.1.0','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v1.0.0'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=1.0.1','js/selecao/modelo.js?v=1.0.1','js/selecao/tela.js?v=1.3.0','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v1.0.0'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');

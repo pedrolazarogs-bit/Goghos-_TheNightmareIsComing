@@ -117,7 +117,7 @@ for(const f of ['penxy','moeda','trofeu',...E.TIERS.map(t=>'tier-'+t.id.toLowerC
 
 // Integração: a arena carrega a tela antes da interface e a chama no fim da série; a vitória continua para a comemoração.
 const arena=read('arena-batalha.html'),ui=read('js/penxy/interface.js');
-for(const f of ['css/estatisticas.css?v=1.2.0','js/ui/estatisticas.js?v=1.2.0','js/penxy/interface.js?v=1.1.1','js/penxy/battle.js?v=1.1.1'])assert(arena.includes(f),f);
+for(const f of ['css/estatisticas.css?v=1.2.0','js/ui/estatisticas.js?v=1.2.0','js/penxy/interface.js?v=1.3.0','js/penxy/battle.js?v=1.3.0'])assert(arena.includes(f),f);
 assert(arena.indexOf('js/ui/estatisticas.js')<arena.indexOf('js/penxy/interface.js'));
 assert(arena.includes('data-menu="index.html?menu=1&amp;volta=1"'),'v1.1.1: o Menu volta direto ao menu, sem a abertura');
 assert(/stats\.resumo\(state,[\s\S]{0,160}stats\.mostrar\(summary/.test(ui),'interface abre a tela com o resumo da série');

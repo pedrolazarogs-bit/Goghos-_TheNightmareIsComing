@@ -163,6 +163,31 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   await page.click('#deck-aba-inventario');await page.waitForTimeout(300);
   assert.match(await deck.textContent(),/Ranked/);
   if(shots)await page.screenshot({path:shots+'-deck.png'});
+  // v1.3.0: aba Cartas de apoio — "Seu deck" com 3 vagas; troca em dois cliques; nunca 2 Lendárias no deck.
+  await page.evaluate(()=>{const p=GoghosConta.perfil();p.ownedSupports=[...new Set([...p.ownedSupports,'escudo-volatil','papakill','recruta'])];
+   p.supportDeck=['bandeide','escudo-volatil','papakill'];p.favoriteSupport=null;localStorage.setItem(GoghosConta.KEY,JSON.stringify(p));GoghosConta.avisar();});
+  await page.click('#deck-aba-apoios');await page.waitForTimeout(300);
+  const vagas=()=>page.locator('.deck-meu-carta[data-id]').evaluateAll(b=>b.map(x=>x.dataset.id));
+  assert.deepEqual(await vagas(),['bandeide','escudo-volatil','papakill'],'Seu deck: 3 vagas');
+  assert.match(await page.locator('.deck-meu-conta').textContent(),/3/);
+  assert.equal(await page.locator('.deck-apoios .deck-apoio.deck').count(),3,'selo DECK nas 3 cartas');
+  await page.click('.deck-apoios .deck-apoio[data-id="recruta"]');
+  assert.equal((await page.locator('.deck-ficha-apoio .deck-monte span').textContent()).trim(),'Pôr no deck');
+  await page.click('.deck-ficha-apoio .deck-monte');
+  assert.deepEqual(await page.locator('.deck-meu-carta.alvo').evaluateAll(b=>b.map(x=>x.dataset.id)),['papakill'],'Lendária só no lugar da Lendária');
+  await page.click('.deck-meu-carta[data-id="bandeide"]');
+  assert.match(await page.locator('.deck-motivo').textContent(),/Lendária/);
+  assert.deepEqual(await page.evaluate(()=>GoghosConta.perfil().supportDeck),['bandeide','escudo-volatil','papakill'],'recusa não mexe no deck');
+  await page.click('.deck-meu-carta[data-id="papakill"]');
+  await page.waitForFunction(()=>GoghosConta.perfil().supportDeck.includes('recruta'));
+  assert.deepEqual(await page.evaluate(()=>GoghosConta.perfil().supportDeck),['bandeide','escudo-volatil','recruta']);
+  assert.deepEqual(await vagas(),['bandeide','escudo-volatil','recruta']);
+  assert.match(await page.locator('.deck-motivo').textContent(),/Recruta entrou no deck no lugar de Papakill/);
+  // Trocar a partir do deck: Escudo Volátil sai, Papakill não pode entrar (já há uma Lendária); Esc cancela sem fechar.
+  await page.click('.deck-meu-carta[data-id="escudo-volatil"]');await page.click('.deck-ficha-apoio .deck-monte');
+  assert.equal(await page.locator('.deck-apoios .deck-apoio.alvo[data-id="papakill"]').count(),0);
+  await page.keyboard.press('Escape');assert.equal(await page.locator('.deck-apoios.trocando').count(),0);assert.equal(await deck.count(),1);
+  if(shots){await page.waitForTimeout(1500);await page.screenshot({path:shots+'-deck-apoios.png'});}
   await page.keyboard.press('Escape');await deck.waitFor({state:'detached'});
   assert.deepEqual(errors,[],'sem erros no console (menu)');
 

@@ -1,5 +1,9 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.3.0 — Deck de apoios: 3 cartas escolhidas no DECK**
+
+**Deck de apoios.** As cartas de apoio agora são escolhidas antes, no **DECK → Cartas de apoio**. Embaixo da ficha fica **"Seu deck"**, com **3 vagas**: escolha 3 das cartas que você tem. Para trocar, clique numa carta fora do deck e depois na que sai (ou o contrário); as cartas que podem entrar piscam. O deck aceita **no máximo 1 Lendária**: com uma Lendária no deck, outra só entra no lugar dela. Na partida, **só as 3 cartas do deck** saem no monte. **Cada carta vale 1 vez por rodada** (volta na rodada seguinte) e **a Lendária vale 1 vez por partida**. Se o monte sortear uma carta que já está na mão ou que já foi usada, a equipe não recebe carta nova naquele reset (a chance do Fragmento Primordial não muda). O apoio inicial da seleção também sai do deck. Os bots montam o deck deles com a mesma regra; numa equipe só de bots vale o deck do Líder. Contas antigas ganham o deck sozinhas: o apoio preferido primeiro, depois as cartas mais raras do monte antigo (1 Lendária só).
+
 **v1.2.1 — Ranked liberado com 1.200 troféus**
 
 **Ranked com 1.200 troféus.** O Ranked agora libera com **1.200 troféus** (antes, mais de 1.750) e os mesmos **7 personagens**. A tela de modos, o DECK e o Ranking mostram o novo número.
@@ -34,9 +38,9 @@
 
 **Loja (menu principal).** O botão Loja do menu abre quatro abas: **Personagens** (compra direta pela raridade: Comum 700, Raro 1.500, Épico 3.500, Mítico 6.500, Lendário 12.500 e Secreto 30.000 moedas), **Boosters de personagens** (Basic 1.000, Premium 4.500 e Ultimate 10.000, com as chances de cada raridade na vitrine), **Boosters de apoio** (Booster de Apoio 150, o primeiro grátis, e Brilhante 400) e **Cosméticos** (títulos e molduras do perfil). Os Boosters de personagem abrem com o mesmo ritual dos Boosters de apoio e só trazem personagens que você ainda não tem. Cada compra confere o saldo e nunca cobra duas vezes, mesmo com clique duplo ou duas abas. O atalho da Loja saiu da tela de modos.
 
-**DECK.** O botão Deck do menu mostra a coleção inteira em quatro abas: **Personagens** (liberados e bloqueados, com raridade, classe, vida, ataque, velocidade, habilidade e tributos, filtros e ordem), **Cartas de apoio** (o apoio inicial preferido e quais cartas entram no monte da partida, no mínimo 2), **Cosméticos** (equipar e desequipar) e **Inventário** (moedas, XP, troféus, partidas, requisitos do Ranked, Boosters esperando e o histórico da conta).
+**DECK.** O botão Deck do menu mostra a coleção inteira em quatro abas: **Personagens** (liberados e bloqueados, com raridade, classe, vida, ataque, velocidade, habilidade e tributos, filtros e ordem), **Cartas de apoio** (o deck de 3 cartas da partida, no máximo 1 Lendária, e o apoio inicial preferido, que precisa estar no deck; desde a v1.3.0), **Cosméticos** (equipar e desequipar) e **Inventário** (moedas, XP, troféus, partidas, requisitos do Ranked, Boosters esperando e o histórico da conta).
 
-**Casual e Ranked.** Na tela de modos, **Casual** vale sempre e não tem banimentos. **Ranked** fica à vista com cadeado e o progresso até você ter **1.200 troféus e 7 personagens** (desde a v1.2.1). No Ranked, só os dois Líderes banem, 2 cada, sem repetir. Os Líderes bots banem pensando nas coleções e nas classes dos rivais. A regra também é conferida ao começar a partida. Na seleção, os personagens que você não tem aparecem com cadeado e não podem ser escolhidos; só as suas cartas de apoio liberadas entram no jogo.
+**Casual e Ranked.** Na tela de modos, **Casual** vale sempre e não tem banimentos. **Ranked** fica à vista com cadeado e o progresso até você ter **1.200 troféus e 7 personagens** (desde a v1.2.1). No Ranked, só os dois Líderes banem, 2 cada, sem repetir. Os Líderes bots banem pensando nas coleções e nas classes dos rivais. A regra também é conferida ao começar a partida. Na seleção, os personagens que você não tem aparecem com cadeado e não podem ser escolhidos; só as 3 cartas de apoio do seu deck entram no jogo (v1.3.0).
 
 **Moedas e troféus.** Desde a v1.1.1, as moedas vêm das missões aleatórias (acima), não da série. O XP continua pelo desempenho. Os troféus seguem a tabela do autor (v1.1.0, acima); o Casual não tem mais teto.
 
@@ -170,7 +174,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. No começo da vez dele, a arena pede o rival da **Assombração** (os bots escolhem o de menor vida). A fila de velocidade continua normalmente, mas os dois só podem atacar um ao outro, e ninguém de fora alcança os dois. O duelo termina com a queda de um dos dois; se Penxy vencer, escolhe outro alvo. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.2.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.3.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

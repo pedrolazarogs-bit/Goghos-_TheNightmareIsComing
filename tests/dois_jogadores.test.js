@@ -34,7 +34,8 @@ function battle(blue,red,player2){
 {const s=battle(['Endrik','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn'],'red-2');
  for(let i=0;i<10;i++){const c=M.current(s);assert.equal(s.playerId,c.team==='red'?'red-2':'blue-0');assert.equal(M.handTeam(s),c.team);M.pass(s,10+i);}
  // Cada equipe com uma pessoa ganha a própria carta do monte no reset de velocidade (v0.91.0: só apoios no sorteio, para o teste).
- s.montePesos={primordial:0};
+ // v1.3.0: a carta que já está na mão não sai de novo; as mãos começam vazias para o sorteio ter sempre o que entregar.
+ s.montePesos={primordial:0};s.supports.blue=[null,null,null];s.supports.red=[null,null,null];
  const before=s.supportRewards.length,hands=['blue','red'].map(t=>s.supports[t].filter(Boolean).length);let guard=0;const cycles=s.completedCycles,drawn=s.draws.length;
  while(s.completedCycles===cycles&&guard++<20)M.pass(s,100+guard);
  assert.deepEqual(s.draws.slice(drawn).map(d=>d.team).sort(),['blue','red'],'Uma carta do monte para cada equipe');

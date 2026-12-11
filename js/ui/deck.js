@@ -4,8 +4,9 @@
        fôlego), habilidade, tributos de classe e o progresso da coleção. Filtros por raridade, classe e situação, em ordem
        de raridade ou de A a Z. Um bloqueado leva à Loja já com ele escolhido.
      · Cartas de apoio: liberadas e bloqueadas, com raridade, descrição e efeito, e a configuração das cartas usáveis:
-       o apoio inicial preferido (sugerido na seleção) e quais cartas liberadas entram no monte da partida (no mínimo 2).
-       A mão de apoios da partida continua com o limite próprio do combate (3 cartas).
+       o apoio inicial preferido (sugerido na seleção) e o deck. v1.3.0 (pedido do autor): quem joga escolhe 3 das
+       cartas que possui (no máximo 1 Lendária); só elas saem na partida, cada uma 1 vez por rodada e a Lendária
+       1 vez por partida. Com o deck cheio, "Pôr no deck" pede a carta que sai; "Trocar esta carta" pede a que entra.
      · Cosméticos: prévia do perfil, títulos e molduras da coleção com equipar e desequipar.
      · Inventário: moedas, XP, troféus, partidas, Ranked, Boosters esperando a revelação e o histórico da conta.
    Os dados vêm só da conta (js/ui/conta.js); nada aqui cria moedas ou itens. */
@@ -89,11 +90,12 @@ function abrir(op={}){
      '<p class="deck-estado"></p>'+
      '<div class="deck-acoes"><button type="button" class="loja-botao deck-monte"><span></span></button><button type="button" class="loja-botao deck-inicial"><span></span></button></div>'+
      '<button type="button" class="loja-botao deck-loja" hidden><span>Abrir Boosters na Loja</span></button>'+
-     '<p class="loja-motivo deck-motivo" role="status" aria-live="polite"></p></div>'+
+     '<p class="loja-motivo deck-motivo" role="status" aria-live="polite"></p>'+
+     '<div class="deck-meu" role="group" aria-labelledby="deck-meu-titulo"><div class="deck-meu-rotulo"><b id="deck-meu-titulo">Seu deck</b><span class="deck-meu-conta"></span><small>Máx. 1 Lendária</small></div><div class="deck-meu-cartas"></div></div></div>'+
     '<div class="loja-mostruario deck-mostruario">'+
      '<div class="loja-filtros"><div role="group" aria-label="Raridade">'+chips('ar',[['','Todas'],...ORDEM_APOIO.map(r=>[r,ROTULO_APOIO[r],r])])+'</div>'+
       '<div role="group" aria-label="Ordem">'+chips('ao',[['raridade','Raridade'],['az','A–Z']],'raridade')+'</div></div>'+
-     '<div class="loja-filtros"><div role="group" aria-label="Situação">'+chips('as',[['','Todas'],['monte','No monte'],['fora','Fora do monte'],['bloqueada','Bloqueadas']])+'</div></div>'+
+     '<div class="loja-filtros"><div role="group" aria-label="Situação">'+chips('as',[['','Todas'],['deck','No deck'],['fora','Fora do deck'],['bloqueada','Bloqueadas']])+'</div></div>'+
      '<p class="deck-regra"></p>'+
      '<div class="deck-apoios"></div><p class="loja-vazio deck-vazio-apoio" hidden>Nenhuma carta com esses filtros.</p>'+
     '</div></section>'+
@@ -113,7 +115,7 @@ function abrir(op={}){
  escala(tela);
  const redimensiona=()=>escala(tela);
  root.addEventListener('resize',redimensiona);
- let abaAtual=null,heroi=null,apoio=null,ocupado=false;
+ let abaAtual=null,heroi=null,apoio=null,ocupado=false,troca=null;
  const f={fr:'',fc:'',fo:'raridade',fs:'',ar:'',ao:'raridade',as:''};
  const perfil=()=>C.perfil();
 
@@ -179,24 +181,50 @@ function abrir(op={}){
   loja.dataset.passe=passe?'1':'';loja.querySelector('span').textContent=passe?'Ver o Passe S1':'Ver na Loja';
  }
 
- // ---------- Cartas de apoio ----------
+ // ---------- Cartas de apoio (v1.3.0: deck de 3 cartas, no máximo 1 Lendária) ----------
+ const DECK_MAX=C.DECK_APOIOS||3,MAX_LEND=C.MAX_LENDARIAS||1;
+ const cartaDe=id=>apoios.find(x=>x.id===id);
+ const lendaria=id=>cartaDe(id)?.rarity==='lendario';
  function estadoApoio(p,id){
   if(!P.view(p).unlocked.some(c=>c.id===id))return 'bloqueada';
-  return C.apoiosAtivos(p).includes(id)?'monte':'fora';
+  return C.apoiosAtivos(p).includes(id)?'deck':'fora';
+ }
+ // O deck depois da troca (entra no lugar de sai; sem sai, entra na vaga) respeita o máximo de Lendárias?
+ function trocaValida(p,entra,sai){
+  const deck=C.apoiosAtivos(p);
+  if(!sai&&deck.length>=DECK_MAX)return false;
+  const novo=sai?deck.map(id=>id===sai?entra:id):[...deck,entra];
+  return novo.filter(lendaria).length<=MAX_LEND;
+ }
+ // Cartas que completam a troca em andamento (as que piscam).
+ function alvosTroca(p){
+  if(!troca)return [];
+  const deck=C.apoiosAtivos(p);
+  if(troca.modo==='entra')return deck.filter(id=>trocaValida(p,troca.id,id));
+  return P.view(p).unlocked.map(c=>c.id).filter(id=>!deck.includes(id)&&trocaValida(p,id,troca.id));
  }
  function renderApoios(p){
+  if(troca&&(troca.modo==='entra'?estadoApoio(p,troca.id)!=='fora':estadoApoio(p,troca.id)!=='deck'))troca=null;
+  const alvos=alvosTroca(p);
   let lista=apoios.filter(c=>(!f.ar||c.rarity===f.ar)&&(!f.as||estadoApoio(p,c.id)===f.as));
   lista=[...lista].sort(f.ao==='az'?(a,b)=>a.name.localeCompare(b.name,'pt-BR'):(a,b)=>ORDEM_APOIO.indexOf(a.rarity)-ORDEM_APOIO.indexOf(b.rarity)||a.name.localeCompare(b.name,'pt-BR'));
   const grade=tela.querySelector('.deck-apoios');
-  grade.innerHTML=lista.map((c,i)=>{const st=estadoApoio(p,c.id),fav=p.favoriteSupport===c.id;
-   return '<button type="button" class="deck-apoio colecao-carta '+st+(fav?' favorito':'')+(c.id===apoio?' escolhido':'')+'" data-id="'+esc(c.id)+'" data-r="'+esc(c.rarity)+'" style="--i:'+i+'" aria-pressed="'+(c.id===apoio)+'" aria-label="'+esc((st==='bloqueada'?'Carta bloqueada':c.name)+' · '+ROTULO_APOIO[c.rarity]+(st==='monte'?' · no monte':st==='fora'?' · fora do monte':'')+(fav?' · apoio inicial':''))+'">'+
+  grade.classList.toggle('trocando',!!troca);
+  grade.innerHTML=lista.map((c,i)=>{const st=estadoApoio(p,c.id),fav=p.favoriteSupport===c.id,alvo=alvos.includes(c.id),movendo=troca?.id===c.id;
+   return '<button type="button" class="deck-apoio colecao-carta '+st+(fav?' favorito':'')+(c.id===apoio?' escolhido':'')+(alvo?' alvo':'')+(movendo?' movendo':'')+'" data-id="'+esc(c.id)+'" data-r="'+esc(c.rarity)+'" style="--i:'+i+'" aria-pressed="'+(c.id===apoio)+'" aria-label="'+esc((st==='bloqueada'?'Carta bloqueada':c.name)+' · '+ROTULO_APOIO[c.rarity]+(st==='deck'?' · no deck':st==='fora'?' · fora do deck':'')+(fav?' · apoio inicial':'')+(alvo?(troca.modo==='entra'?' · tocar para tirar do deck':' · tocar para pôr no deck'):''))+'">'+
     '<span class="colecao-moldura"><img src="'+esc(c.card)+'" alt="" draggable="false"></span><span class="colecao-nome">'+(st==='bloqueada'?'???':esc(c.name))+'</span>'+
-    (fav?'<span class="deck-selo-inicial">INICIAL</span>':'')+(st==='fora'?'<span class="deck-selo-fora">FORA</span>':'')+'</button>';}).join('');
-  for(const b of grade.querySelectorAll('.deck-apoio'))b.addEventListener('click',()=>{if(apoio===b.dataset.id)return;apoio=b.dataset.id;som('toque');trocou('.deck-ficha-apoio');renderApoios(perfil());});
+    (st==='deck'?'<span class="deck-selo-deck">DECK</span>':'')+(fav?'<span class="deck-selo-inicial">INICIAL</span>':'')+'</button>';}).join('');
+  for(const b of grade.querySelectorAll('.deck-apoio'))b.addEventListener('click',()=>tocarApoio(b.dataset.id));
   tela.querySelector('.deck-vazio-apoio').hidden=lista.length>0;
-  const ativos=C.apoiosAtivos(p).length,liberadas=P.view(p).unlocked.length;
-  tela.querySelector('.deck-regra').textContent='No monte: '+ativos+' de '+liberadas+' cartas liberadas (mínimo '+C.MIN_MONTE+'). Coleção: '+liberadas+' / '+apoios.length+
-   '. Na partida, a mão de apoios continua com no máximo '+MAO_APOIOS+' cartas.';
+  const deck=C.apoiosAtivos(p),liberadas=P.view(p).unlocked.length;
+  tela.querySelector('.deck-regra').textContent='Deck: '+deck.length+' de '+DECK_MAX+' (máx. '+MAX_LEND+' Lendária). Na partida, cada carta vale 1 vez por rodada; a Lendária, 1 vez por partida. Coleção: '+liberadas+' / '+apoios.length+'.';
+  // Seu deck: as 3 vagas no pé da ficha.
+  tela.querySelector('.deck-meu-conta').textContent=deck.length+'/'+DECK_MAX;
+  const vagas=tela.querySelector('.deck-meu-cartas');
+  vagas.innerHTML=Array.from({length:DECK_MAX},(_,i)=>{const id=deck[i],c=cartaDe(id);
+   if(!c)return '<span class="deck-meu-carta vazia" aria-label="Vaga livre"><b>+</b></span>';
+   return '<button type="button" class="deck-meu-carta'+(alvos.includes(id)?' alvo':'')+(troca?.id===id?' movendo':'')+(id===apoio?' escolhido':'')+'" data-id="'+esc(id)+'" data-r="'+esc(c.rarity)+'" style="--i:'+i+'" aria-label="'+esc(c.name+' · '+ROTULO_APOIO[c.rarity]+(alvos.includes(id)?' · tocar para tirar do deck':''))+'"><img src="'+esc(c.card)+'" alt="" draggable="false"><span>'+esc(c.name)+'</span></button>';}).join('');
+  for(const b of vagas.querySelectorAll('button.deck-meu-carta'))b.addEventListener('click',()=>tocarApoio(b.dataset.id));
   fichaApoio(p);
  }
  function fichaApoio(p){
@@ -207,31 +235,61 @@ function abrir(op={}){
   caixa.querySelector('.ficha-raridade').textContent=ROTULO_APOIO[c.rarity]||'';
   caixa.querySelector('.ficha-nome').textContent=st==='bloqueada'?'???':c.name;
   caixa.querySelector('.deck-apoio-texto').textContent=st==='bloqueada'?'Abra Boosters de apoio para descobrir esta carta.':c.description;
-  caixa.querySelector('.deck-estado').textContent=st==='bloqueada'?'Bloqueada · não entra no monte.':st==='monte'?'No monte da partida'+(fav?' · apoio inicial preferido.':'.'):'Fora do monte · não sai na partida.';
-  const monte=caixa.querySelector('.deck-monte'),inicial=caixa.querySelector('.deck-inicial'),loja=caixa.querySelector('.deck-loja');
+  const uso=c.rarity==='lendario'?'Lendária: 1 vez por partida.':'1 vez por rodada.';
+  caixa.querySelector('.deck-estado').textContent=st==='bloqueada'?'Bloqueada · não entra no deck.':st==='deck'?'No seu deck · '+uso+(fav?' Apoio inicial preferido.':''):'Fora do deck · não sai na partida.';
+  const botao=caixa.querySelector('.deck-monte'),inicial=caixa.querySelector('.deck-inicial'),loja=caixa.querySelector('.deck-loja');
   caixa.querySelector('.deck-acoes').hidden=st==='bloqueada';loja.hidden=st!=='bloqueada'||!root.GoghosLoja;
-  monte.querySelector('span').textContent=st==='monte'?'Tirar do monte':'Pôr no monte';
-  const ultimo=st==='monte'&&C.apoiosAtivos(p).length<=C.MIN_MONTE;
-  monte.classList.toggle('indisponivel',ultimo);monte.setAttribute('aria-disabled',String(ultimo));
+  const movendo=troca?.id===c.id;
+  botao.querySelector('span').textContent=movendo?'Cancelar troca':st==='deck'?'Trocar esta carta':'Pôr no deck';
+  // Sem outra carta que possa entrar no lugar, a troca fica indisponível.
+  const semSaida=!movendo&&st==='deck'&&!P.view(p).unlocked.some(x=>!C.apoiosAtivos(p).includes(x.id)&&trocaValida(p,x.id,c.id));
+  botao.classList.toggle('indisponivel',semSaida);botao.classList.toggle('marcado',movendo);botao.setAttribute('aria-disabled',String(semSaida));
   inicial.querySelector('span').textContent=fav?'✔ Apoio inicial':'Usar como inicial';
-  const podeInicial=st==='monte'&&!fav;
+  const podeInicial=st==='deck'&&!fav;
   inicial.classList.toggle('indisponivel',!podeInicial&&!fav);inicial.classList.toggle('marcado',fav);inicial.setAttribute('aria-disabled',String(!podeInicial&&!fav));
   inicial.setAttribute('aria-label',fav?'Deixar de usar '+c.name+' como apoio inicial preferido':'Usar '+c.name+' como apoio inicial preferido');
  }
- async function alternarMonte(botao){
+ const nega=botao=>{som('erro');if(!botao)return;botao.classList.remove('nega');void botao.offsetWidth;botao.classList.add('nega');};
+ async function trocar(entra,sai){
+  const motivo=tela.querySelector('.deck-motivo');
+  ocupado=true;const r=await C.trocarApoio(entra,sai);ocupado=false;troca=null;
+  if(r?.error){nega(tela.querySelector('.deck-monte'));motivo.textContent=r.error==='lendaria'?'Só '+MAX_LEND+' carta Lendária no deck.':r.error==='cheio'?'O deck já tem '+DECK_MAX+' cartas: escolha qual sai.':'Não foi possível salvar.';render();return;}
+  som('equipa');motivo.textContent=sai?cartaDe(entra).name+' entrou no deck no lugar de '+cartaDe(sai).name+'.':cartaDe(entra).name+' entrou no deck.';
+  apoio=entra;trocou('.deck-ficha-apoio');render();
+ }
+ // Toque numa carta (coleção ou vaga do deck): completa a troca em andamento ou mostra a carta na ficha.
+ function tocarApoio(id){
+  if(ocupado)return;
+  const p=perfil(),motivo=tela.querySelector('.deck-motivo');
+  if(troca&&id!==troca.id){
+   if(alvosTroca(p).includes(id)){if(troca.modo==='entra')trocar(troca.id,id);else trocar(id,troca.id);return;}
+   const st=estadoApoio(p,id),quer=troca.modo==='entra'?'deck':'fora';
+   if(st===quer){nega();motivo.textContent='Só '+MAX_LEND+' carta Lendária no deck: escolha outra.';return;}
+   troca=null;motivo.textContent='';
+  }
+  if(apoio===id){renderApoios(p);return;}
+  apoio=id;som('toque');trocou('.deck-ficha-apoio');renderApoios(p);
+ }
+ function alternarMonte(botao){
   if(ocupado)return;
   const p=perfil(),c=apoios.find(x=>x.id===apoio),st=estadoApoio(p,c.id),motivo=tela.querySelector('.deck-motivo');
   if(st==='bloqueada')return;
-  ocupado=true;const r=await C.usarApoio(c.id,st!=='monte');ocupado=false;
-  if(r?.error){som('erro');botao.classList.remove('nega');void botao.offsetWidth;botao.classList.add('nega');
-   motivo.textContent=r.error==='minimo'?'O monte precisa de pelo menos '+C.MIN_MONTE+' cartas.':'Não foi possível salvar.';return;}
-  som(st==='monte'?'tira':'equipa');motivo.textContent=st==='monte'?c.name+' saiu do monte.':c.name+' voltou ao monte.';
-  render();
+  if(troca?.id===c.id){troca=null;som('tira');motivo.textContent='Troca cancelada.';renderApoios(p);return;}
+  const deck=C.apoiosAtivos(p);
+  if(st==='fora'){
+   if(deck.length<DECK_MAX){if(trocaValida(p,c.id,null))trocar(c.id,null);else{troca={modo:'entra',id:c.id};motivo.textContent='Só '+MAX_LEND+' Lendária no deck: toque na Lendária que sai.';som('toque');renderApoios(p);}return;}
+   troca={modo:'entra',id:c.id};som('toque');
+   motivo.textContent=alvosTroca(p).length===1&&lendaria(c.id)?'Só '+MAX_LEND+' Lendária no deck: toque em '+cartaDe(alvosTroca(p)[0]).name+' para trocar.':'Toque na carta do deck que sai para '+c.name+' entrar.';
+   renderApoios(p);return;
+  }
+  if(botao.classList.contains('indisponivel')){nega(botao);motivo.textContent='Nenhuma outra carta da coleção pode entrar no lugar de '+c.name+'.';return;}
+  troca={modo:'sai',id:c.id};som('toque');motivo.textContent='Toque na carta da coleção que entra no lugar de '+c.name+'.';
+  renderApoios(p);
  }
  async function alternarInicial(botao){
   if(ocupado)return;
   const p=perfil(),c=apoios.find(x=>x.id===apoio),fav=p.favoriteSupport===c.id,motivo=tela.querySelector('.deck-motivo');
-  if(!fav&&estadoApoio(p,c.id)!=='monte'){som('erro');botao.classList.remove('nega');void botao.offsetWidth;botao.classList.add('nega');motivo.textContent='Só uma carta do monte pode ser o apoio inicial.';return;}
+  if(!fav&&estadoApoio(p,c.id)!=='deck'){nega(botao);motivo.textContent='Só uma carta do deck pode ser o apoio inicial.';return;}
   ocupado=true;const r=await C.apoioFavorito(fav?null:c.id);ocupado=false;
   if(r?.error){som('erro');motivo.textContent='Não foi possível salvar.';return;}
   som(fav?'tira':'equipa');motivo.textContent=fav?'Sem apoio inicial preferido: a seleção sugere pela classe.':c.name+' será sugerido como apoio inicial na seleção.';
@@ -344,7 +402,7 @@ function abrir(op={}){
  tela.querySelector('.loja-voltar').addEventListener('click',fechar);
  tela.addEventListener('keydown',e=>{
   if(root.GoghosLoja?.aberta?.())return;
-  if(e.key==='Escape'){e.preventDefault();fechar();}
+  if(e.key==='Escape'){e.preventDefault();if(troca){troca=null;som('tira');tela.querySelector('.deck-motivo').textContent='Troca cancelada.';renderApoios(perfil());}else fechar();}
   else if(e.key==='Tab'){
    const itens=[...tela.querySelectorAll('button,[tabindex="0"]')].filter(el=>el.offsetParent!==null);
    if(itens.length){const i=itens.indexOf(doc.activeElement),alvo=e.shiftKey?(i<=0?itens.at(-1):null):(i===itens.length-1||i<0?itens[0]:null);if(alvo){e.preventDefault();alvo.focus();}}

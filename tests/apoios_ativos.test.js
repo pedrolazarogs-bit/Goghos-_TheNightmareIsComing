@@ -111,6 +111,6 @@ assert(ui.includes('new ResizeObserver(')&&ui.includes('badgeResize?.observe(hos
 for(const rule of ['.support-badges{position:absolute','.support-badges[data-side=left] .support-badge{left:11%}','@keyframes sb-entra','@keyframes sb-sai','@keyframes sb-balanca','.combat-card.dead .support-badges{display:none}','body.reduced .sb-gem'])assert(css.includes(rule),rule);
 assert(/@media\(prefers-reduced-motion:reduce\)\{\.sb-gem/.test(css),'sem animação para quem reduz movimento');
 const arena=read('arena-batalha.html');
-for(const f of ['js/penxy/battle.js?v=1.1.1','js/penxy/interface.js?v=1.1.1','css/penxy-hud.css?v=0.99.4'])assert(arena.includes(f),f);
+for(const f of ['js/penxy/battle.js?v=1.3.0','js/penxy/interface.js?v=1.3.0','css/penxy-hud.css?v=0.99.4'])assert(arena.includes(f),f);
 assert(arena.includes('Arena 4×4 · v1.0.0'));
 console.log('ok apoios ativos: ícone 3D da carta armada no personagem (Na Moleira e Escudo), um por efeito, some ao gastar; azul à direita e vermelho à esquerda');

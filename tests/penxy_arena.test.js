@@ -89,11 +89,15 @@ assert.equal(full.completedCycles,4);
 for(const team of ['blue','red']){
  const draws=full.draws.filter(d=>d.team===team),supportDraws=draws.filter(d=>d.type==='apoio');
  assert.equal(draws.length,4,'cada equipe compra uma carta por reset');
- // Um Fragmento Primordial raro pode sair no lugar de um apoio.
- assert.equal(full.supports[team].filter(Boolean).length,Math.min(3,supportDraws.length));
- assert.equal(supportDraws.filter(d=>!d.placed).length,Math.max(0,supportDraws.length-3));
+ // Um Fragmento Primordial raro pode sair no lugar de um apoio. v1.3.0: só saem as 3 cartas do deck e a que já está na
+ // mão não entra de novo (nada entra naquele reset); a mão nunca passa de 3 nem repete carta.
+ const hand=full.supports[team].filter(Boolean).map(x=>x.id);
+ assert.equal(hand.length,supportDraws.filter(d=>d.placed).length);
+ assert(hand.length<=3&&new Set(hand).size===hand.length,'mão sem cartas repetidas');
+ assert(supportDraws.length<=3||hand.length===3||supportDraws.some(d=>!d.placed),'sobra carta só com mão cheia ou carta repetida');
 }
 assert.equal(M.pendingSupportReward(full),null);
-if(full.draws.filter(d=>d.team==='blue'&&d.type==='apoio').length>3)assert(full.events.some(e=>/mão de apoios cheia \(3\/3\); a carta não entra e continua no monte/.test(e.text)));
+// Carta sorteada que não entra: o registro diz por quê (mão cheia ou carta repetida/bloqueada no deck).
+if(full.draws.some(d=>d.team==='blue'&&d.type==='apoio'&&!d.placed))assert(full.events.some(e=>/mão de apoios cheia \(3\/3\); a carta não entra e continua no monte|nenhuma carta nova neste reset/.test(e.text)));
 assert(M.pass(full,33));
 console.log('PASS arena: hierarquia, limite de tempo, apoio por ciclo, mão cheia e ataque após apoio.');

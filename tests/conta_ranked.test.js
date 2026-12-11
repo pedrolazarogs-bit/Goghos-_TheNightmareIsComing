@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const plain=v=>JSON.parse(JSON.stringify(v)),same=(a,b,m)=>assert.deepEqual(plain(a),plain(b),m);
-const CODIGO=['js/ui/economia.js','js/ui/conta.js'].map(f=>[f,read(f)]);
+const CODIGO=['js/lab/supports.js','js/ui/economia.js','js/ui/conta.js'].map(f=>[f,read(f)]);
 function conta(initial={},extra={}){
  const store={...initial};
  const localStorage={getItem:k=>Object.hasOwn(store,k)?store[k]:null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}};
@@ -111,7 +111,7 @@ const salvo=store=>JSON.parse(store[KEY]);
  for(let i=0;i<N;i++){const a=C.nova();a.coins=1000;const o=C.abrirBooster(a,'basic',rnd);cont[o.rarity]=(cont[o.rarity]||0)+1;}
  for(const [rar,ch] of Object.entries(vistas))assert(Math.abs((cont[rar]||0)/N-ch)<0.03,rar+' perto de '+ch);
 }
-// ---------- Cosméticos e monte de apoios ----------
+// ---------- Cosméticos e deck de apoios ----------
 {
  const {C,store}=conta({[KEY]:JSON.stringify({...V,coins:2000,ownedSupports:['escudo-volatil','papakill']})});
  assert.equal(C.equipado(C.perfil(),'titulo').id,'titulo-vigilante');
@@ -121,16 +121,16 @@ const salvo=store=>JSON.parse(store[KEY]);
  assert((await C.equiparVisual('titulo-cacador')).id);assert.equal(C.equipado(C.perfil(),'titulo').id,'titulo-cacador');
  await C.desequiparVisual('titulo');assert.equal(C.equipado(C.perfil(),'titulo'),null);
  same(await C.comprarVisual('moldura-prisma'),{error:'coins',missing:6400});
- // Monte: só cartas desbloqueadas; pelo menos 2 continuam ativas; a favorita sai junto.
- same(C.ativos(),['bandeide','na-moleira','escudo-volatil','papakill']);
- same(await C.usarApoio('trevo',false),{error:'locked'});
- assert((await C.apoioFavorito('papakill')).ok);
- assert((await C.usarApoio('papakill',false)).ok);assert.equal(C.perfil().favoriteSupport,null);
- assert((await C.usarApoio('bandeide',false)).ok);
- same(await C.usarApoio('na-moleira',false),{error:'minimo'});same(C.ativos(),['na-moleira','escudo-volatil']);
- same(await C.apoioFavorito('papakill'),{error:'locked'},'carta fora do monte não vira favorita');
- assert((await C.usarApoio('papakill',true)).ok);same(C.ativos(),['na-moleira','escudo-volatil','papakill']);
- assert(salvo(store).supportsOff.includes('bandeide'));
+ // v1.3.0 · Deck de apoios: 3 cartas da coleção (conta sem deck salvo: as mais raras primeiro, no máximo 1 Lendária).
+ same(C.ativos(),['papakill','escudo-volatil','bandeide']);
+ same(await C.usarApoio('trevo',true),{error:'locked'});
+ same(await C.trocarApoio('na-moleira'),{error:'cheio'},'deck cheio: escolha qual carta sai');
+ same(await C.trocarApoio('na-moleira','papakill'),{ok:true,deck:['na-moleira','escudo-volatil','bandeide']});
+ same(salvo(store).supportDeck,['na-moleira','escudo-volatil','bandeide']);assert(!('supportsOff' in salvo(store)));
+ same(await C.apoioFavorito('papakill'),{error:'locked'},'carta fora do deck não vira favorita');
+ assert((await C.apoioFavorito('escudo-volatil')).ok);
+ assert((await C.trocarApoio('papakill','escudo-volatil')).ok);assert.equal(C.perfil().favoriteSupport,null,'a favorita sai junto');
+ same(await C.usarApoio('papakill',false),{error:'minimo'},'tirar sem pôr outra no lugar não vale');
 }
 // ---------- Recompensas e tabela de troféus do autor (v1.1.0) ----------
 {

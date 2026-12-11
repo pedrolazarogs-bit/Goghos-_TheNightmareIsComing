@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## v1.3.0 — Deck de apoios: 3 cartas escolhidas no DECK
+
+- **Pedido do autor:** as cartas de apoio são escolhidas antes, na área DECK; o jogador escolhe 3 das que possui e, na partida, só elas saem; cada uma pode ser usada 1 vez por rodada; as Lendárias, 1 vez por partida; o deck não pode ter 2 ou mais Lendárias.
+- **Conta** (`js/ui/conta.js`):
+  - campo novo `supportDeck` (até 3 cartas, sem repetir, só cartas da coleção com efeito; a Máscara, ainda sem efeito, fica fora); `DECK_APOIOS=3`, `MAX_LENDARIAS=1`;
+  - conta nova: as duas iniciais (Bandeide e Na Moleira); carta nova com vaga entra sozinha;
+  - conta antiga: o deck sai do monte antigo (`supportsOff` deixa de existir): o apoio preferido primeiro, depois as cartas mais raras (Lendária, Épica, Rara, Comum), com 1 Lendária só;
+  - `trocarApoioDeck(conta,entra,sai)` / `GoghosConta.trocarApoio(entra,sai)`: recusa carta bloqueada (`locked`), troca com carta fora do deck (`no-deck`/`fora`), deck cheio sem dizer quem sai (`cheio`) e a 2ª Lendária (`lendaria`); se a preferida sai, a preferência é limpa;
+  - o apoio inicial preferido precisa estar no deck; `usarApoio` (antigo "pôr/tirar do monte") continua por compatibilidade, mas não deixa o deck com menos cartas.
+- **Partida** (`js/penxy/battle.js`, `js/selecao/tela.js`):
+  - o monte de cada equipe tem só as cartas do deck (mais os Fragmentos Primordiais); equipe com pessoa usa o deck da conta; equipe só de bots, o deck do Líder bot; cada bot sugere o apoio inicial do próprio deck;
+  - `s.supportUses[equipe]` guarda as cartas usadas na rodada e as Lendárias usadas na partida; a rodada nova limpa só as da rodada;
+  - carta usada na rodada, Lendária já usada ou carta que já está na mão não pode ser usada nem entra de novo; se o monte sortear uma delas, a equipe não recebe carta nova naquele reset e o registro diz por quê (os pesos do sorteio não mudam);
+  - `supportReason` explica o bloqueio ("Esta carta já foi usada nesta rodada: volta na próxima." / "Carta Lendária: só pode ser usada 1 vez por partida."), e a IA respeita o mesmo motivo.
+- **DECK** (`js/ui/deck.js`, `css/deck.css`): aba Cartas de apoio com a faixa **"Seu deck"** (3 vagas, "Máx. 1 Lendária") embaixo da ficha; selo DECK nas cartas escolhidas; filtros Todas / No deck / Fora do deck / Bloqueadas; troca em dois cliques (as cartas que podem entrar ou sair pulsam; Esc ou "Cancelar troca" desfaz).
+- **Textos:** a mão de apoios diz "1 vez por rodada" ou "Lendária: 1 vez por partida"; dica nova no carregamento.
+- Chaves `?v=1.3.0` em `conta.js`, `placar.js`, `deck.js`, `deck.css`, `selecao/tela.js`, `penxy/battle.js`, `penxy/interface.js` e `recarregamento.js`; versão 1.3.0.
+
 ## v1.2.1 — Ranked liberado com 1.200 troféus
 
 - **Requisito do Ranked** (pedido do autor; `js/ui/economia.js` → `RANKED`, `js/ui/conta.js`):

@@ -40,7 +40,7 @@ const semente=s=>()=>(s=(s*16807)%2147483647)/2147483647;
   same([a.trophies,a.coins,a.matches,a.wins,a.losses],[0,0,0,0,0],p.id);
   same(a.characters,['Mike','Stally','Elish'],p.id);same(a.ownedSupports,['bandeide','na-moleira'],p.id);
   assert.equal(P.botSkill(p.id),0.2,'nível de jogo inicial');
-  same(P.collectionOf(p.id),{characters:['Mike','Stally','Elish'],supports:['bandeide','na-moleira'],skill:0.2});
+  same(P.collectionOf(p.id),{characters:['Mike','Stally','Elish'],supports:['bandeide','na-moleira'],deck:['bandeide','na-moleira'],skill:0.2});
  }
  const bots=JSON.parse(store['goghos.bots.v1']);
  same([bots.dataVersion,bots.reset],[E.DADOS.versao,E.DADOS.reset],'versão dos dados gravada: o reset não se repete');

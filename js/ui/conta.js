@@ -12,7 +12,10 @@
      são funções sobre uma conta qualquer: as contas simuladas dos bots (js/ui/placar.js) usam exatamente as mesmas.
    - v1.1.0: Passe da Temporada 1 (E.PASSE). O XP da partida de quem joga também soma no Passe; o Premium é comprado com
      moedas (com número de pedido, como as outras compras) e libera a trilha Premium. A personagem da temporada (Unicorn)
-     é exclusiva do Passe Premium: não tem preço, não sai em Booster e os bots não a compram. */
+     é exclusiva do Passe Premium: não tem preço, não sai em Booster e os bots não a compram.
+   - v1.3.0: deck de apoios (pedido do autor). No DECK, quem joga escolhe 3 das cartas de apoio que possui (no máximo
+     1 Lendária); só elas saem na partida. O deck substitui o antigo monte (supportsOff): contas antigas montam o deck a
+     partir do monte que tinham (a preferida primeiro, depois as mais raras). Os bots montam o deles da mesma forma. */
 (function(root){
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
@@ -22,7 +25,11 @@ const RARIDADES=E.RARIDADES_PERSONAGEM,ORDEM=RARIDADES.map(r=>r.id);
 const COLECAO=Object.freeze(Object.keys(E.RARIDADE_DE));
 const COSMETICOS=E.COSMETICOS,cosmeticoPorId=new Map(COSMETICOS.map(c=>[c.id,c]));
 const INICIAIS_COSMETICOS=COSMETICOS.filter(c=>c.inicial);
-const MIN_MONTE=2;
+const MIN_MONTE=2;   // antigo mínimo do monte (até a v1.2.1); fica exportado só para compatibilidade
+// v1.3.0 · Deck de apoios: 3 cartas, no máximo 1 Lendária. O catálogo de apoios (js/lab/supports.js) é lido na hora,
+// porque no navegador ele carrega depois deste arquivo.
+const DECK_APOIOS=3,MAX_LENDARIAS=1,ORDEM_APOIO=['lendario','epico','raro','comum'];
+const cartasApoio=()=>{try{return isNode?require('../lab/supports'):(root.GoghosSupports||null);}catch{return null;}};
 const PASSE=E.PASSE;
 // Personagens exclusivos de um Passe (nome → id do Passe): só chegam pela trilha Premium dele.
 const EXCLUSIVOS=new Map(PASSE?[[PASSE.personagem,PASSE.id]]:[]);
@@ -46,7 +53,7 @@ function nova(){
   characters:[...E.INICIAL.personagens],seenCharacters:[...E.INICIAL.personagens],
   ownedSupports:[...E.INICIAL.apoios],seenSupports:[...E.INICIAL.apoios],usedWelcomeSupportPack:false,
   cosmetics:{owned:INICIAIS_COSMETICOS.map(c=>c.id),equipped:equipadosIniciais()},
-  favoriteSupport:null,supportsOff:[],history:[],purchases:[],series:[],pass:passeNovo(),quests:questsNovas()};
+  favoriteSupport:null,supportDeck:[...E.INICIAL.apoios],history:[],purchases:[],series:[],pass:passeNovo(),quests:questsNovas()};
 }
 function passeNovo(){return {season:PASSE?.id||'',xp:0,premium:false,claimed:{gratis:[],premium:[]},counters:{},missions:[]};}
 const CONTADORES=['series','vitorias','ranked','mvp','destaques','personagem'];
@@ -72,10 +79,11 @@ function normalizar(p){
  }
  for(const [tipo,id] of Object.entries(equipadosIniciais()))if(!(tipo in equipped))equipped[tipo]=id;
  out.cosmetics={owned,equipped};
- // Cartas de apoio que quem joga tirou do monte no DECK (só desbloqueadas; ao menos MIN_MONTE continuam no monte).
- out.supportsOff=unicos(lista(a.supportsOff).filter(id=>out.ownedSupports.includes(id)));
- if(out.ownedSupports.length-out.supportsOff.length<MIN_MONTE)out.supportsOff=out.supportsOff.slice(0,Math.max(0,out.ownedSupports.length-MIN_MONTE));
- out.favoriteSupport=out.ownedSupports.includes(a.favoriteSupport)&&!out.supportsOff.includes(a.favoriteSupport)?a.favoriteSupport:null;
+ // v1.3.0: deck de apoios (3 cartas, no máximo 1 Lendária). Conta antiga: o deck sai do monte que ela tinha.
+ // Sem o catálogo carregado (ainda), o deck salvo fica como está e nada é migrado nem apagado.
+ if(cartasApoio()){out.supportDeck=deckApoios(a);delete out.supportsOff;}
+ else if(Array.isArray(a.supportDeck))out.supportDeck=lista(a.supportDeck).filter(id=>out.ownedSupports.includes(id)).slice(0,DECK_APOIOS);
+ out.favoriteSupport=apoiosAtivos(out).includes(a.favoriteSupport)?a.favoriteSupport:null;
  out.history=Array.isArray(a.history)?a.history.slice(-60):[];
  out.purchases=lista(a.purchases).slice(-80);
  out.series=lista(a.series).slice(-60);
@@ -92,19 +100,54 @@ function anotar(a,tipo,texto,extra={}){
  (a.history||(a.history=[])).push({t:Date.now(),tipo,texto,...extra});
  const max=extra.max||60;if(a.history.length>max)a.history=a.history.slice(-max);
 }
-// Cartas de apoio usáveis na partida: as desbloqueadas menos as que ficaram fora do monte no DECK.
-function apoiosAtivos(a){const off=lista(a?.supportsOff);return unicos([...E.INICIAL.apoios,...lista(a?.ownedSupports)]).filter(id=>!off.includes(id));}
-function alternarApoio(a,id,ativo){
- if(!lista(a.ownedSupports).includes(id))return {error:'locked'};
- const off=new Set(lista(a.supportsOff));
- if(ativo)off.delete(id);
- else{
-  if(off.has(id))return {ok:true};
-  if(apoiosAtivos(a).length-1<MIN_MONTE)return {error:'minimo'};
-  off.add(id);if(a.favoriteSupport===id)a.favoriteSupport=null;
+// ——— Deck de apoios (v1.3.0) ———
+function cartaApoio(id){return cartasApoio()?.find(c=>c.id===id)||null;}
+// Só entram no deck as cartas que já funcionam na batalha (com efeito e carta).
+function apoioUsavel(id){const c=cartaApoio(id);return !!(c&&c.effect&&c.card);}
+function lendaria(id){return cartaApoio(id)?.rarity==='lendario';}
+function apoiosDaColecao(a){return unicos([...E.INICIAL.apoios,...lista(a?.ownedSupports)]).filter(apoioUsavel);}
+const porRaridade=ids=>[...ids].sort((x,y)=>ORDEM_APOIO.indexOf(cartaApoio(x)?.rarity)-ORDEM_APOIO.indexOf(cartaApoio(y)?.rarity));
+// Deck válido de uma conta: as cartas escolhidas (da coleção, sem repetir, até 3, no máximo 1 Lendária). Com vaga (coleção
+// pequena ou carta nova), completa com as outras da coleção: a preferida primeiro, depois as mais raras.
+function deckApoios(a){
+ const owned=apoiosDaColecao(a),deck=[];
+ let escolhidas=lista(a?.supportDeck);
+ if(!Array.isArray(a?.supportDeck)){
+  // Conta antiga (até a v1.2.1): parte do monte que ela tinha (as cartas que não estavam fora dele).
+  const off=lista(a?.supportsOff);
+  escolhidas=[a?.favoriteSupport,...porRaridade(owned.filter(id=>!off.includes(id)))].filter(Boolean);
  }
- a.supportsOff=[...off];
- return {ok:true};
+ const por=id=>{if(deck.length<DECK_APOIOS&&owned.includes(id)&&!deck.includes(id)&&!(lendaria(id)&&deck.some(lendaria)))deck.push(id);};
+ escolhidas.forEach(por);
+ if(deck.length<DECK_APOIOS){if(a?.favoriteSupport)por(a.favoriteSupport);porRaridade(owned).forEach(por);}
+ return deck;
+}
+// Cartas de apoio usáveis na partida: as do deck.
+function apoiosAtivos(a){
+ if(cartasApoio())return deckApoios(a);
+ const off=lista(a?.supportsOff);
+ return (Array.isArray(a?.supportDeck)?lista(a.supportDeck):unicos([...E.INICIAL.apoios,...lista(a?.ownedSupports)]).filter(id=>!off.includes(id))).slice(0,DECK_APOIOS);
+}
+// Troca no deck: `entra` (da coleção) toma o lugar de `sai` (do deck). Com vaga, `sai` pode ficar vazio.
+function trocarApoioDeck(a,entra,sai=null){
+ const deck=deckApoios(a);
+ if(!apoiosDaColecao(a).includes(entra))return {error:'locked'};
+ if(deck.includes(entra))return {error:'no-deck'};
+ if(sai!==null&&!deck.includes(sai))return {error:'fora'};
+ if(sai===null&&deck.length>=DECK_APOIOS)return {error:'cheio'};
+ const novo=sai===null?[...deck,entra]:deck.map(id=>id===sai?entra:id);
+ if(novo.filter(lendaria).length>MAX_LENDARIAS)return {error:'lendaria'};
+ a.supportDeck=novo;delete a.supportsOff;
+ if(a.favoriteSupport&&!novo.includes(a.favoriteSupport))a.favoriteSupport=null;
+ return {ok:true,deck:[...novo]};
+}
+// Compatibilidade (até a v1.2.1, "pôr/tirar do monte"): pôr uma carta só entra com vaga; tirar não deixa o deck menor
+// que o possível (a carta volta na hora): use trocarApoioDeck.
+function alternarApoio(a,id,ativo){
+ if(!lista(a.ownedSupports).includes(id)&&!E.INICIAL.apoios.includes(id))return {error:'locked'};
+ const deck=deckApoios(a);
+ if(ativo)return deck.includes(id)?{ok:true}:trocarApoioDeck(a,id,null);
+ return deck.includes(id)?{error:'minimo'}:{ok:true};
 }
 function possui(a,nome){return lista(a?.characters).includes(nome)||E.INICIAL.personagens.includes(nome);}
 
@@ -541,6 +584,7 @@ const api=Object.freeze({
  RANKS,rankDe,proximoRank,pontosRanked,statusRank,
  nova,normalizar,possui,ajustarTrofeus,patamar,proximoPatamar,trofeusPartida,statusPersonagem,comprarPersonagem,candidatos,chancesBooster,statusBooster,abrirBooster,
  statusCosmetico,comprarCosmetico,equipar,desequipar,equipado,recompensas,aplicarPartida,statusRanked,anotar,apoiosAtivos,alternarApoio,MIN_MONTE,
+ DECK_APOIOS,MAX_LENDARIAS,deckApoios,trocarApoioDeck,apoioUsavel,
  migrar,perfil:ler,pedido,registrarPartida,transacao,comTrava,
  personagens:()=>ler().characters,
  possuiPersonagem:nome=>possui(ler(),nome),
@@ -563,6 +607,8 @@ const api=Object.freeze({
  apoioFavorito:id=>transacao(null,p=>{if(id!==null&&!apoiosAtivos(p).includes(id))return {error:'locked'};p.favoriteSupport=id;return {ok:true};}),
  ativos:()=>apoiosAtivos(ler()),
  usarApoio:(id,ativo)=>transacao(null,p=>alternarApoio(p,id,ativo)),
+ trocarApoio:(entra,sai=null)=>transacao(null,p=>trocarApoioDeck(p,entra,sai)),
+ deck:()=>apoiosAtivos(ler()),
  avisar
 });
 if(isNode)module.exports=api;else root.GoghosConta=api;

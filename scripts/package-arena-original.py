@@ -52,7 +52,7 @@ with ZipFile(out,'w',ZIP_DEFLATED) as z:
     z.writestr('pacotes.html',(root/'pacotes.html').read_text().replace('href="arena-batalha.html"','href="batalha.html"').replace("'arena-batalha.html'","'batalha.html'"))
     z.writestr('vitoria.html',(root/'vitoria.html').read_text().replace("'arena-batalha.html'","'batalha.html'").replace('index.html?menu=1&amp;volta=1','batalha.html').replace('index.html?menu=1&volta=1','batalha.html'))
     for name in files:z.write(root/name,name)
-    z.writestr('LEIA-ME.txt','GOGHOS v'+version+'\nExtraia a pasta inteira e abra batalha.html. Escolha Casual (sem banimentos) ou Ranked (1.200 troféus e 7 personagens; só os Líderes banem), escolha o seu personagem e clique em Iniciar batalha.\nA Loja (personagens, Boosters e cosméticos) fica em pacotes.html.\n')
+    z.writestr('LEIA-ME.txt','GOGHOS v'+version+'\nExtraia a pasta inteira e abra batalha.html. Escolha Casual (sem banimentos) ou Ranked (1.200 troféus e 7 personagens; só os Líderes banem), escolha o seu personagem e clique em Iniciar batalha.\nNa partida saem só as 3 cartas de apoio do seu deck: cada uma 1 vez por rodada; a Lendária, 1 vez por partida (máx. 1 Lendária no deck). Aqui o deck se monta sozinho com as suas cartas; no jogo completo, troque no DECK.\nA Loja (personagens, Boosters e cosméticos) fica em pacotes.html.\n')
     # Confere se tudo o que as páginas carregam está no pacote.
     names=set(z.namelist())
     for page in ('batalha.html','pacotes.html'):

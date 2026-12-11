@@ -226,7 +226,8 @@ function standings(){
    rankId:C.rankDe?.(r.rankedPoints)?.id||'madeira'}));
 }
 // Coleção de cada lugar de bot (nomes dos personagens e ids das cartas de apoio), para a seleção e a batalha.
-function collectionOf(id){const a=botAccount(id);return a?{characters:[...a.characters],supports:[...a.ownedSupports],skill:skillOf(a)}:null;}
+// v1.3.0: deck = as 3 cartas de apoio que o bot leva para a partida (no máximo 1 Lendária), montado como o de quem joga.
+function collectionOf(id){const a=botAccount(id);return a?{characters:[...a.characters],supports:[...a.ownedSupports],deck:C.apoiosAtivos(a),skill:skillOf(a)}:null;}
 const api=Object.freeze({profiles,profile,playerName,nickname,setNickname,draw,matchId,register,commit,standings,tierOf,nextTier,TIERS,PLAYER_AVATAR,
  botAccount,botSkill,collectionOf,skillOf,spend,backgroundSeries,read});
 if(isNode)module.exports=api;else root.GoghosPlacar=api;

@@ -1055,7 +1055,8 @@ function renderHand(){
   button.dataset.status=slot?.status||'empty';
   button.setAttribute('aria-pressed',String(selectedSupport===index));
   button.classList.toggle('support-ready',!busy&&!pending&&supportTargets(index).length>0);
-  button.setAttribute('aria-label',(pending?'Trocar ':'Apoio ')+(index+1)+' · '+(card?.name||'vazio'));
+  // v1.3.0: cada carta do deck vale 1 vez por rodada; a Lendária, 1 vez por partida.
+  button.setAttribute('aria-label',(pending?'Trocar ':'Apoio ')+(index+1)+' · '+(card?.name||'vazio')+(card?(card.rarity==='lendario'?' · Lendária: 1 vez por partida':' · 1 vez por rodada'):''));
  });
  const targets=selectedSupport===null?[]:supportTargets(selectedSupport);
  for(const c of state.cards)cardElement(c.id)?.classList.toggle('support-target',targets.includes(c));
@@ -1069,7 +1070,7 @@ function renderHand(){
   offer.hidden=false;offer.firstElementChild.textContent=supportById(pending.id).name+' · Mão cheia. Clique no apoio que deseja trocar.';
  }else if(latest.claimed&&receipts[team]!==latest.uid){
   receipts[team]=latest.uid;clearTimeout(receiptTimer);offer.hidden=false;
-  offer.firstElementChild.textContent='+ '+supportById(latest.id).name+(latest.rarity?' · '+(M.RARITIES.find(r=>r.id===latest.rarity)?.name||''):'');
+  offer.firstElementChild.textContent='+ '+supportById(latest.id).name+(latest.rarity?' · '+(M.RARITIES.find(r=>r.id===latest.rarity)?.name||''):'')+(latest.rarity==='lendario'?' · 1 vez por partida':'');
   receiptTimer=setTimeout(()=>{if(!M.pendingSupportReward(state))offer.hidden=true;},5000);
  }else if(latest.discarded)offer.hidden=true;
 }

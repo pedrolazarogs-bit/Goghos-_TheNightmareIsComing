@@ -58,28 +58,37 @@ assert.deepEqual(rarity,{bandeide:'comum','na-moleira':'comum','escudo-volatil':
  const s=battle();s.montePesos={primordial:0};
  const blueDraw=()=>s.draws.filter(x=>x.team==='blue').at(-1);
  assert.equal(s.cycleRewards,false,'a arena não usa mais o sorteio de apoios do laboratório');
- for(let r=1;r<=3;r++){
+ // v1.3.0: a carta que já está na mão não entra de novo (nada entra naquele reset, e o registro explica); a mão enche
+ // com cartas diferentes.
+ const semCarta=()=>s.events.some(e=>/nenhuma carta nova neste reset/.test(e.text));
+ for(let r=1,guard=0;s.supports.blue.filter(Boolean).length<3;r++){
+  assert(++guard<40,'a mão enche');
+  const antes=s.supports.blue.filter(Boolean).length;
   reset(s);
   assert.equal(s.draws.length,2*r,'uma carta por reset para cada equipe');
   assert.deepEqual(s.draws.slice(-2).map(x=>x.team).sort(),['blue','red']);
   const d=blueDraw();
-  assert.equal(d.team,'blue');assert.equal(d.type,'apoio');assert(d.placed);
-  assert.equal(s.supports.blue.filter(Boolean).length,r,'a carta entra na mão de apoios');
-  assert(s.events.some(e=>/carta do monte recebida no reset da contagem de velocidade/.test(e.text)));
+  assert.equal(d.team,'blue');assert.equal(d.type,'apoio');
+  if(d.placed){
+   assert.equal(s.supports.blue.filter(Boolean).length,antes+1,'a carta entra na mão de apoios');
+   assert(s.events.some(e=>/carta do monte recebida no reset da contagem de velocidade/.test(e.text)));
+  }else{assert(s.supports.blue.some(x=>x&&x.id===d.id),'só não entra a carta que já está na mão');assert(semCarta());}
  }
+ const ids=s.supports.blue.map(x=>x.id);assert.equal(new Set(ids).size,3,'3 cartas diferentes na mão');
  assert(s.supports.red.filter(Boolean).length<=3,'a mão dos bots também tem 3 vagas');
  // Mão de apoios cheia (3/3): a carta sorteada não entra, sem pergunta nem troca, e a mão fica igual.
- const hand=JSON.stringify(s.supports.blue),rewards=s.supportRewards.length;
+ const hand=JSON.stringify(s.supports.blue),rewards=s.supportRewards.filter(r=>r.team==='blue').length;
  reset(s);
  const d=blueDraw();
  assert.equal(d.type,'apoio');assert.equal(d.placed,false);
  assert.equal(JSON.stringify(s.supports.blue),hand,'mão preservada');
- assert.equal(s.supportRewards.length,rewards,'nenhuma carta oferecida');
+ assert.equal(s.supportRewards.filter(r=>r.team==='blue').length,rewards,'nenhuma carta oferecida');
  assert.equal(M.pendingSupportReward(s),null,'sem pergunta de troca');
  assert(s.events.some(e=>/mão de apoios cheia \(3\/3\); a carta não entra e continua no monte/.test(e.text)));
- // Com um apoio gasto, a vaga volta a valer.
+ // Com um apoio gasto, a vaga volta a valer (a carta gasta pode sair de novo; as 2 ainda na mão, não).
  s.supports.blue[1].status='spent';
- reset(s);assert(blueDraw().placed);assert.equal(s.supports.blue[1].status,'ready');
+ for(let guard=0;!blueDraw().placed||s.supports.blue[1].status!=='ready';guard++){assert(guard<40,'a vaga volta a valer');reset(s);}
+ assert.equal(s.supports.blue[1].status,'ready');
  // A regra antiga (só com os 4 personagens em campo) saiu: o monte entrega mesmo com um aliado caído.
  s.supports.blue=[null,null,null];s.cards.find(c=>c.id==='blue-1').hp=0;
  reset(s);assert(blueDraw().placed,'carta mesmo com 3 personagens em campo');
@@ -148,5 +157,5 @@ assert(ui.includes("'Fragmentos '+n+'/'+M.FRAGMENTS:'Invocações esgotadas')+' 
 assert(!/voltam ao vazio/.test(ui)&&!/junto com as cartas de apoio/.test(ui));
 assert(css.includes('#fragment-tray[data-count="2"] .fragment-slot{width:45px;height:71px}'));
 const arena=read('arena-batalha.html');
-for(const f of ['js/penxy/battle.js?v=1.1.1','js/penxy/interface.js?v=1.1.1','js/penxy/profiles.js?v=1.0.0','js/lab/supports.js?v=1.0.0','css/penxy-hud.css?v=0.99.4'])assert(arena.includes(f),f);
+for(const f of ['js/penxy/battle.js?v=1.3.0','js/penxy/interface.js?v=1.3.0','js/penxy/profiles.js?v=1.0.0','js/lab/supports.js?v=1.0.0','css/penxy-hud.css?v=0.99.4'])assert(arena.includes(f),f);
 console.log('ok monte: raridades (Fragmento a mais rara), uma carta por reset, mão de apoios 3 e linha inferior 5 sem troca, fragmentos e deus, 2 jogadores e Elish cura só aliados');

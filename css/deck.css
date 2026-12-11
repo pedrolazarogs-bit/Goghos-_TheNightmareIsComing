@@ -38,7 +38,7 @@
 .deck-inicial.marcado{background:linear-gradient(#a8ffb8,#36c76b)}
 .deck-motivo{min-height:26px;margin-top:10px;font-size:21px;color:var(--ouro)}
 .deck-regra{margin:0 0 12px;font-size:21px;line-height:1.15;color:#e6c8ff}
-.deck-apoios{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 18px;height:520px;overflow-y:auto;padding:8px 6px;scrollbar-width:thin;scrollbar-color:#ffd84a #24123f}
+.deck-apoios{display:grid;grid-template-columns:repeat(5,1fr);gap:16px 18px;height:520px;overflow-y:auto;padding:16px 6px 8px;scrollbar-width:thin;scrollbar-color:#ffd84a #24123f}
 .deck-apoio{animation-delay:calc(.1s + var(--i) * .04s)!important}
 .deck-apoio[data-r="comum"]{--cor:var(--comum)}.deck-apoio[data-r="raro"]{--cor:var(--raro)}.deck-apoio[data-r="epico"]{--cor:var(--epico)}.deck-apoio[data-r="lendario"]{--cor:var(--lendario)}
 .deck-apoio.bloqueada .colecao-moldura img{filter:brightness(0) saturate(0);opacity:.6}
@@ -111,3 +111,33 @@
 .deck-historico li[data-tipo="partida"] span::before{content:'⚔ '}
 .deck-historico li[data-tipo="compra"] span::before,.deck-historico li[data-tipo="booster"] span::before{content:'🛒 '}
 .deck-historico li[data-tipo="reset"] span::before{content:'↺ '}
+
+/* v1.3.0 · Deck de apoios (pedido do autor): 3 cartas escolhidas, no máximo 1 Lendária. A ficha encolhe a carta grande
+   para caber "Seu deck" (as 3 vagas) no pé; na troca, as cartas que completam a troca pulsam em dourado. */
+.deck-ficha-apoio .deck-carta{width:192px;height:256px}
+.deck-ficha-apoio .ficha-nome{font-size:44px}
+.deck-meu{position:absolute;left:24px;right:24px;bottom:20px;display:flex;align-items:center;gap:14px;padding:10px 14px;border:4px solid var(--tinta);border-radius:16px;background:linear-gradient(#2a1550,#170b30);box-shadow:inset 0 0 0 2px #ffffff14,0 6px 0 #0008}
+.deck-meu-rotulo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:118px;text-align:left}
+.deck-meu-rotulo b{font-size:26px;font-weight:400;line-height:1;color:var(--ouro);text-shadow:0 3px 0 var(--tinta)}
+.deck-meu-conta{font-size:40px;line-height:1;color:#fff;text-shadow:0 3px 0 var(--tinta)}
+.deck-meu-rotulo small{font-size:16px;line-height:1;color:#e6c8ff}
+.deck-meu-cartas{display:flex;flex:1;justify-content:space-around;gap:10px}
+.deck-meu-carta{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:96px;padding:0;border:0;background:none;color:#fff;font:inherit;cursor:pointer;animation:loja-pop .35s var(--mola) both;animation-delay:calc(var(--i,0) * .06s)}
+.deck-meu-carta img{width:72px;height:96px;object-fit:cover;border:4px solid var(--tinta);border-radius:10px;background:#140a26;box-shadow:0 4px 0 var(--tinta),0 0 14px var(--cor,#fff4);transition:transform .2s var(--mola)}
+.deck-meu-carta span{max-width:96px;overflow:hidden;font-size:15px;line-height:1;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 2px 0 var(--tinta)}
+.deck-meu-carta[data-r="comum"]{--cor:var(--comum)}.deck-meu-carta[data-r="raro"]{--cor:var(--raro)}.deck-meu-carta[data-r="epico"]{--cor:var(--epico)}.deck-meu-carta[data-r="lendario"]{--cor:var(--lendario)}
+.deck-meu-carta:hover img,.deck-meu-carta:focus-visible img{transform:translateY(-5px) rotate(-3deg)}
+.deck-meu-carta.escolhido img{box-shadow:0 4px 0 var(--tinta),0 0 0 4px var(--ouro),0 0 18px var(--cor)}
+.deck-meu-carta.vazia{justify-content:center;height:96px;margin-bottom:18px;width:72px;border:4px dashed #ffffff40;border-radius:10px;cursor:default;animation:none}
+.deck-meu-carta.vazia b{font-size:44px;font-weight:400;color:#ffffff55}
+.deck-selo-deck{position:absolute;left:4px;top:-10px;z-index:2;padding:4px 10px 0;font-size:18px;color:var(--tinta);background:var(--ouro);border:3px solid var(--tinta);border-radius:8px;transform:rotate(-8deg)}
+.deck-apoio.deck .colecao-moldura{box-shadow:0 6px 0 var(--tinta),0 0 0 3px var(--ouro),0 0 18px var(--cor)}
+/* Troca em andamento: a carta que vai trocar pisca e as que completam a troca pulsam. */
+.deck-apoios.trocando .deck-apoio:not(.alvo):not(.movendo){opacity:.45}
+.deck-apoio.alvo .colecao-moldura,.deck-meu-carta.alvo img{animation:deck-alvo 1s ease-in-out infinite}
+.deck-apoio.movendo .colecao-moldura,.deck-meu-carta.movendo img{outline:5px dashed var(--ouro);outline-offset:4px}
+.deck-monte.marcado{background:linear-gradient(#ffd0d8,#ff6f88)}
+@keyframes deck-alvo{0%,100%{box-shadow:0 6px 0 var(--tinta),0 0 0 4px var(--ouro),0 0 10px var(--ouro);transform:translateY(0)}50%{box-shadow:0 6px 0 var(--tinta),0 0 0 6px #fff,0 0 30px var(--ouro);transform:translateY(-6px)}}
+.calmo .deck-apoio.alvo .colecao-moldura,.calmo .deck-meu-carta.alvo img{animation:none;box-shadow:0 6px 0 var(--tinta),0 0 0 5px var(--ouro)}
+.calmo .deck-meu-carta{animation:none}
+.deck-apoio.alvo .colecao-moldura{opacity:1;filter:none}

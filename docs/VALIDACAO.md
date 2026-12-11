@@ -1,3 +1,22 @@
+# v1.3.0
+
+- **Testes de unidade: 55 de 55 passam** (`npm test` agora inclui `deck_apoios`).
+  - `deck_apoios` (novo):
+    - conta: `DECK_APOIOS` 3 e `MAX_LENDARIAS` 1; conta nova com Bandeide e Na Moleira; conta antiga migra do monte (preferida primeiro, depois a mais rara, 1 Lendária só); todo deck normalizado tem 3 cartas diferentes, da coleção, sem Máscara e com no máximo 1 Lendária; a 2ª Lendária sai e a vaga completa; carta nova com vaga entra sozinha;
+    - troca: `locked` (carta que não tem ou sem efeito), `no-deck`, `fora`, `cheio` e `lendaria` sem mexer no deck; Lendária no lugar da Lendária; a preferida que sai é limpa; pela API salva `supportDeck` na conta, sem `supportsOff`; carta fora do deck não vira preferida; tirar sem pôr outra (`minimo`) e pôr com o deck cheio (`cheio`) são recusados;
+    - bots: deck do bot com tudo (Papakill, Sortudo, Escudo Volátil), só com Lendárias (1 Lendária + as iniciais) e com deck salvo inválido; depois de 30 séries com compras, todo bot segue com até 3 cartas da coleção e no máximo 1 Lendária;
+    - batalha: o monte da equipe azul tem só o deck e o da vermelha o deck do Líder bot; o apoio inicial vai para a mão e não sai outra cópia; Bandeide usada fica bloqueada na rodada ("Esta carta já foi usada nesta rodada: volta na próxima.") e não ativa de novo; Papakill fica bloqueada até o fim da partida ("Carta Lendária: só pode ser usada 1 vez por partida."); a rodada nova libera a Bandeide e mantém a Lendária bloqueada; com as 3 do deck bloqueadas, 6 resets não entregam nada e o registro diz "nenhuma carta nova neste reset"; a chance do Fragmento não muda; na rodada nova volta a sair carta do deck, nunca a Lendária usada; a IA usa o mesmo motivo;
+    - telas: seleção (deck do Líder para equipe só de bots; cada bot com o próprio deck), DECK ("Seu deck", "Máx. 1 Lendária", troca, sem "monte"), CSS, dica do carregamento e texto da mão de apoios.
+  - `monte`, `penxy_arena` e `dois_jogadores`: a mão enche com cartas diferentes (a carta repetida não entra e o registro explica); a mão cheia continua sem troca; "nenhuma carta oferecida" conta só a equipe azul.
+  - `ia`: o teste dos apoios dos bots escolhe cartas que estão na fila (a Escrita Mortal do Vaglar podia tirar o rival da fila no início, por sorteio; falhava também antes desta versão).
+  - `conta_ranked`, `placar_loja` e `selecao_tela`: deck de 3 no lugar do monte; chaves `?v=1.3.0`.
+- **Checagens de navegador** (8301):
+  - `check-rank-loja`: **novo:** DECK → Cartas de apoio com "Seu deck" (3 vagas, 3/3) e o selo DECK nas 3 cartas; Recruta mostra "Pôr no deck" e só a Papakill pulsa como alvo; tocar na Bandeide recusa ("Lendária") sem mexer no deck; tocar na Papakill troca e salva `supportDeck` = Bandeide, Escudo Volátil, Recruta ("Recruta entrou no deck no lugar de Papakill"); trocando o Escudo Volátil, a Papakill não é oferecida; o Esc cancela a troca sem fechar o DECK;
+  - `check-monte` (carta por reset, mão cheia sem troca, fragmento e Elish), `check-apoios-ativos`, `check-selecao`, `check-selecao-tela` (apoio inicial marcado, levado e com tempo esgotado), `check-dois-jogadores`, `check-estatisticas`, `check-modos` e `check-sem-banimentos` passaram.
+  - `check-supports` (bancada antiga da v0.55, porta 8000 e `/usr/bin/chromium`) não foi rodado.
+- **Conferência visual (1600×900):** aba Cartas de apoio com a faixa "Seu deck" embaixo da ficha, sem texto sobreposto nas 9 cartas (vendo e trocando); cartas fora do deck esmaecidas e as do deck com o selo dourado.
+- ZIP: `arena-original-v1.3.0.zip` com o LEIA-ME da regra nova (o deck se monta sozinho no pacote, que não tem o DECK).
+
 # v1.2.1
 
 - **Testes de unidade: 54 de 54 passam.**

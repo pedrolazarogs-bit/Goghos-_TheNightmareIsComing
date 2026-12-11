@@ -84,9 +84,25 @@ function advance(s,now){
 // (só 3 na série; com o deus em campo, eles estão fundidos nele).
 // v1.0.0: cada equipe compra só as cartas de apoio da própria coleção (s.supportPools: equipe → ids; a de quem joga é a
 // coleção da conta; a dos bots, a soma das coleções deles). Sem a lista, o monte tem todas as cartas que funcionam.
+// v1.3.0 · Deck de apoios (pedido do autor): a lista da equipe é o deck (as 3 cartas escolhidas no DECK, no máximo 1
+// Lendária). Cada carta vale 1 vez por rodada; a Lendária, 1 vez por partida (a série inteira). Uma carta que já está na
+// mão, que já foi usada nesta rodada ou (Lendária) nesta partida continua contando no sorteio, mas, se sair, a equipe
+// não recebe nada naquele reset: assim a chance dos Fragmentos Primordiais não muda por causa das cartas bloqueadas.
+function supportUses(s,team){const all=s.supportUses||(s.supportUses={});return all[team]||(all[team]={round:[],match:[]});}
+function supportBlocked(s,team,id){
+ const used=s.supportUses?.[team],card=rules.supportCards.find(c=>c.id===id);
+ if(card?.rarity==='lendario'&&used?.match.includes(id))return 'Carta Lendária: só pode ser usada 1 vez por partida.';
+ if(used?.round.includes(id))return 'Esta carta já foi usada nesta rodada: volta na próxima.';
+ return '';
+}
+function inHand(s,team,id){return !!s.supports?.[team]?.some(slot=>slot&&slot.id===id&&slot.status!=='spent');}
 function monte(s,team){
  const pool=team&&Array.isArray(s.supportPools?.[team])?new Set(s.supportPools[team]):null;
- const cards=rules.supportCards.filter(c=>c.effect&&c.card&&c.rarity&&(!s.desafio||c.effect!=='recruit')&&(!pool||pool.has(c.id))).map(c=>({type:'apoio',id:c.id,name:c.name,rarity:c.rarity}));
+ const cards=rules.supportCards.filter(c=>c.effect&&c.card&&c.rarity&&(!s.desafio||c.effect!=='recruit')&&(!pool||pool.has(c.id))).map(c=>{
+  const card={type:'apoio',id:c.id,name:c.name,rarity:c.rarity};
+  const blocked=team?supportBlocked(s,team,c.id)||(inHand(s,team,c.id)?'A carta já está na mão de apoios.':''):'';
+  return blocked?{...card,blocked}:card;
+ });
  const f=s.fragments,free=f&&!s.god&&!s.godChoice?Math.max(0,f.void):0;
  for(let i=0;i<free;i++)cards.push({...FRAGMENT_CARD});
  return cards;
@@ -133,7 +149,9 @@ function drawCycleCards(s,now){
   const card=drawCard(s,humanTeams.includes(team),team);if(!card)continue;
   const rarity=RARITIES.find(r=>r.id===card.rarity)?.name||'';
   const draw={uid:(s.drawSequence=(s.drawSequence||0)+1),team,type:card.type,id:card.id,name:card.name,rarity:card.rarity,round:s.round,cycle:s.speedCycle-1,placed:false};
-  if(card.type==='apoio'){
+  if(card.type==='apoio'&&card.blocked&&freeSupportSlot(s,team)>=0){
+   record(s,'monte',card.name+' ('+rarity+')'+label+': '+card.blocked.replace(/\.$/,'')+'; nenhuma carta nova neste reset.',now);
+  }else if(card.type==='apoio'){
    if(freeSupportSlot(s,team)>=0){
     const reward={uid:++s.rewardSequence,id:card.id,team,round:s.round,cycle:s.speedCycle-1,seen:false,claimed:false,discarded:false,rarity:card.rarity};
     s.supportRewards.push(reward);
@@ -280,6 +298,8 @@ function setupRound(s,now,nextRound=false){
  s.haunt=null;s.hauntPicker=null;s.markRequests=[];s.pendingTurn=null;
  s.cards=['blue','red'].flatMap(team=>s.lineups[team].map((art,i)=>makeCard(s,team,i,art)));
  s.supportEffects=s.supportEffects.filter(e=>!e.roundScoped);
+ // v1.3.0: na rodada nova, as cartas do deck voltam a valer (menos a Lendária já usada na partida).
+ if(nextRound&&s.supportUses)for(const used of Object.values(s.supportUses))used.round=[];
  if(kept!==undefined){const boss=challengeBoss(s);if(boss)boss.hp=Math.max(1,Math.min(boss.maxHp,kept));}
  s.openingMarks=s.cards.filter(c=>['hunt','stone','book'].includes(c.skill)).map(c=>requestMark(s,c,now)).filter(Boolean);
  sortQueue(s);s.lastStrike=[];s.blockedTurn='';s.draw=false;
@@ -1168,6 +1188,8 @@ function supportReason(s,i,id,owner=rules.player(s)){
  if(id&&!sameWorld(s,current(s),byId(s,id)))return 'O alvo está em outra dimensão.';
  const slot=supportSlot(s,i,owner);
  if(owner?.controller==='bot'&&slot?.starting)return 'Apoio inicial reservado ao jogador.';
+ const blocked=slot?.status==='ready'&&owner&&supportBlocked(s,owner.team,slot.id);
+ if(blocked)return blocked;
  const reason=rules.supportReason(s,i,id,state=>supportTurnReason(state,owner),supportTargets,owner);
  const card=handSupport(s,i,owner);
  if(reason.startsWith('Este apoio precisa')&&['brisa','lucky','last-chance','copy-life','recruit'].includes(card?.effect))return card.description;
@@ -1183,6 +1205,9 @@ function activateSupport(s,i,id,now,owner=rules.player(s)){
  },state=>supportTurnReason(state,owner),supportTargets,(effect,target)=>applyExtraSupport(s,slot,effect,target,owner,now),owner);
  if(result){
   (s.lastSupportTurnByTeam||={})[owner.team]=activationTurn;
+  // v1.3.0: a carta fica usada nesta rodada; a Lendária, na partida inteira.
+  const used=supportUses(s,owner.team),card=rules.supportCards.find(c=>c.id===result.supportId);
+  used.round.push(result.supportId);if(card?.rarity==='lendario')used.match.push(result.supportId);
   const target=byId(s,id);
   recordHeal(s,target,result.healed);
   updateWear(target);if(!current(s)?.hp&&s.phase==='active')advance(s,now);
@@ -1199,6 +1224,6 @@ function continueRound(s,now){
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

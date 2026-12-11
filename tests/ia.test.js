@@ -49,7 +49,9 @@ const nameOf=(s,d)=>s.cards.find(c=>c.id===d.target)?.name;
 {const s=M.create();assert(M.start(s,0,idx('Sam')));s.markRequests=[];s.hauntPicker=null;
  const slot=id=>({id,instanceId:'t-'+id,status:'ready',targetId:null});
  for(const team of ['blue','red']){s.supports[team]=[slot('bandeide'),null,null];for(const c of s.cards.filter(c=>c.team===team))c.hp=Math.max(1,c.maxHp-120);}
- const ally=s.cards.find(c=>c.team==='blue'&&c.controller==='bot'&&c.hp>0),foe=s.cards.find(c=>c.team==='red'&&c.hp>0);
+ // v1.3.0: só cartas na fila (a Escrita Mortal do Vaglar pode tirar um rival da fila logo no início, por sorteio).
+ const naFila=c=>c.hp>0&&s.order.includes(c.id);
+ const ally=s.cards.find(c=>c.team==='blue'&&c.controller==='bot'&&naFila(c)),foe=s.cards.find(c=>c.team==='red'&&naFila(c));
  turnOf(s,ally);assert.equal(IA.chooseSupport(M,s),null,'o bot aliado não usa a mão de quem joga');
  turnOf(s,foe);const pick=IA.chooseSupport(M,s);assert(pick&&pick.card.id==='bandeide','o bot rival usa a própria mão');
  assert.equal(s.cards.find(c=>c.id===pick.target).team,'red');}
