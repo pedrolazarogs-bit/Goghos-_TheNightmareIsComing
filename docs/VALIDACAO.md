@@ -11,7 +11,7 @@
   - `modos`: chaves `?v=1.2.0`.
 - **Checagens de navegador** (8301):
   - `check-rank-loja`: **novo:** 21 linhas com o emblema do rank, conta nova em Madeira, a escada abre pelo emblema do título com os 7 ranks na ordem, Madeira atual, "Faltam 150 pontos para Ferro", imagens carregadas e o Esc fecha só a escada;
-  - `check-modos`, `check-estatisticas`, `check-passe`, `check-selecao`, `check-selecao-tela` e `check-dois-jogadores` passaram.
+  - `check-modos`, `check-estatisticas`, `check-passe`, `check-selecao`, `check-selecao-tela`, `check-dois-jogadores`, `check-rodadas`, `check-desafio`, `check-deuses`, `check-sem-banimentos` e `check-ordem-selecao` passaram.
 - **Conferência visual (capturas a 1600×900):** Ranking com a coluna Rank e o emblema do título; escada dos 7 ranks; fim da série Ranked na vitória (+35, "Subiu para Ouro!") e na derrota (−15, "Ouro · 625 pontos"); botão Ranked com o emblema; DECK com "Rank Ouro · 640 pontos de Ranked · faltam 260 para Rubi".
 
 # v1.1.1
