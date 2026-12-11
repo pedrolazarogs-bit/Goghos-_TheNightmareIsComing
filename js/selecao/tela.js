@@ -334,7 +334,7 @@ function open(options){
    '<div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div><div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+(c.breath??'—')+'</dd></div></dl>'+
    (c.description?'<p>'+esc(c.description)+'</p>':'')+
    '<p class="sel-info-apoio"><img src="'+esc(apoio.icon)+'" alt=""><span><b>'+(chosen?'Apoio inicial: ':'Apoio sugerido: ')+esc(apoio.name)+'</b> '+esc(apoio.description)+'</span></p>'+
-   (lockedForPlayer(index)?'<p class="sel-info-bloqueado"><b>Bloqueado</b> na sua coleção'+(root.GoghosConta?.precoPersonagem(c.name)?' · '+root.GoghosConta.precoPersonagem(c.name).toLocaleString('pt-BR')+' moedas na Loja':'')+'</p>':'');
+   (lockedForPlayer(index)?'<p class="sel-info-bloqueado"><b>Bloqueado</b> na sua coleção'+(root.GoghosConta?.exclusivo?.(c.name)?' · exclusivo do Passe S1 (Premium)':root.GoghosConta?.precoPersonagem(c.name)?' · '+root.GoghosConta.precoPersonagem(c.name).toLocaleString('pt-BR')+' moedas na Loja':'')+'</p>':'');
  }
  function lockedForPlayer(index){const own=ownedByPlayer();return !!own&&!own.has(index)&&!S.GODS.includes(deck[index].name);}
  // Detalhes do personagem sobre a faixa apontada (ou a selecionada), sem sair da tela.
@@ -552,7 +552,7 @@ function open(options){
    button.classList.toggle('is-hint',playerTurn()&&hint===index&&selected!==index&&can);
    button.setAttribute('aria-pressed',String(selected===index));
    button.querySelector('.sel-stamp').textContent=status?(status.type==='boss'?'CHEFE':status.type==='god'?'DEUS':status.type==='ban'?'BANNED':'ESCOLHIDO'):locked?'BLOQUEADO':'';
-   button.querySelector('.sel-owner').textContent=status?(status.type==='boss'?'desafio':status.type==='god'?'3 fragmentos':status.seat.name):locked?'na Loja':'';
+   button.querySelector('.sel-owner').textContent=status?(status.type==='boss'?'desafio':status.type==='god'?'3 fragmentos':status.seat.name):locked?(root.GoghosConta?.exclusivo?.(c.name)?'Passe S1':'na Loja'):'';
    button.dataset.team=status?status.seat.team:'';
    button.setAttribute('aria-label',c.name+(status?(status.type==='boss'?', chefe do desafio: você enfrenta este personagem':status.type==='god'?', deus: só entra na batalha com os 3 Fragmentos Primordiais':(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name):locked?', bloqueado na sua coleção':', disponível')+(can&&status?', ainda pode ser escolhido por você':'')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&can?', sugerido pelo Líder':''));
   });
@@ -706,7 +706,7 @@ function open(options){
   const button=event.target.closest('.sel-pick');
   if(!button)return;
   const index=Number(button.dataset.index);
-  if(playerTurn()&&lockedForPlayer(index)){inspected=index;speak(turn().seat.team,voice(turn().seat.team),deck[index].name+' está bloqueado na sua coleção. Libere na Loja do menu!');som('sel-marcar');render();return;}
+  if(playerTurn()&&lockedForPlayer(index)){inspected=index;speak(turn().seat.team,voice(turn().seat.team),deck[index].name+(root.GoghosConta?.exclusivo?.(deck[index].name)?' é exclusiva do Passe S1! Libere no Passe Premium do menu.':' está bloqueado na sua coleção. Libere na Loja do menu!'));som('sel-marcar');render();return;}
   if(!playerTurn()||!S.optionsFor(st).includes(index)){inspected=index;render();return;}
   if(selected===index){perform(index,'jogador');return;}
   selected=index;inspected=null;som('sel-marcar');render();

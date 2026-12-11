@@ -14,34 +14,36 @@ const E=ctx.GoghosEstatisticas;
 const copia=v=>JSON.parse(JSON.stringify(v));
 
 // Exemplo da referência: derrota, 0 abates, 420 de dano, 1:38, Tier D, aproveitamento ruim. A arte de v0.90.0 trazia +35 moedas,
-// +11 XP e −35 troféus; na v1.0.0 a economia nova (moedas reduzidas, troféus do Casual mais leves) dá +26 moedas, +11 XP e
-// −9 troféus no Casual, e +32 moedas, +11 XP e −28 troféus no Ranked.
+// +11 XP e −35 troféus; na v1.0.0 a economia nova dava +26 moedas, +11 XP e −9 troféus no Casual. v1.1.0: os troféus vêm da
+// tabela do autor (patamar de troféus): no Iniciante, −2 no Casual e −3 no Ranked; no Pro (600), −24 e −32.
 const exemplo={dano:420,cura:0,abates:0,quedas:3,acoes:4,passes:0,rodadas:3,pontos:0,pontosRival:3,danoEquipe:1800,curaEquipe:0};
 assert.equal(E.desempenho(exemplo),30);
 assert.deepEqual(copia(E.tier(30)),{id:'D',min:25,nota:'RUIM'});
-assert.deepEqual(copia(E.recompensas(false,30)),{moedas:26,xp:11,trofeus:-9},'Casual');
-assert.deepEqual(copia(E.recompensas(false,30,'ranked')),{moedas:32,xp:11,trofeus:-28},'Ranked');
+assert.deepEqual(copia(E.recompensas(false,30)),{moedas:26,xp:11,trofeus:-2,patamar:'iniciante',destaque:null},'Casual');
+assert.deepEqual(copia(E.recompensas(false,30,'ranked')),{moedas:32,xp:11,trofeus:-3,patamar:'iniciante',destaque:null},'Ranked');
+assert.equal(E.recompensas(false,30,'casual',{trofeus:600}).trofeus,-24);assert.equal(E.recompensas(false,30,'ranked',{trofeus:600}).trofeus,-32);
 
 // Tiers da arte do autor, do melhor ao pior, cobrindo 0–100.
 assert.deepEqual(copia(E.TIERS.map(t=>t.id)),['SSS','SS','S','A','B','C','D','F']);
 assert.equal(E.tier(100).id,'SSS');assert.equal(E.tier(0).id,'F');
 for(let d=1;d<=100;d++)assert(E.TIERS.findIndex(t=>t.id===E.tier(d).id)<=E.TIERS.findIndex(t=>t.id===E.tier(d-1).id),'Tier não piora com mais desempenho');
-// As recompensas crescem por igual com o desempenho; vitória sempre rende mais que derrota; derrota sempre tira troféus.
-for(let d=0;d<=100;d++){
- const v=E.recompensas(true,d),p=E.recompensas(false,d);
+// Moedas e XP crescem por igual com o desempenho; vitória sempre rende mais que derrota; derrota sempre tira troféus
+// (v1.1.0: os troféus não dependem do desempenho, só do patamar).
+for(const t of [0,150,300,600,1200,2400])for(let d=0;d<=100;d++){
+ const v=E.recompensas(true,d,'casual',{trofeus:t}),p=E.recompensas(false,d,'casual',{trofeus:t});
  assert(v.moedas>p.moedas&&v.xp>p.xp&&v.trofeus>0&&p.trofeus<0,'vitória > derrota em '+d);
  if(d){const v0=E.recompensas(true,d-1),p0=E.recompensas(false,d-1);
-  for(const k of ['moedas','xp','trofeus'])assert(v[k]>=v0[k]&&p[k]>=p0[k],k+' não cai com mais desempenho');}
+  for(const k of ['moedas','xp'])assert(v[k]>=v0[k]&&p[k]>=p0[k],k+' não cai com mais desempenho');}
 }
-// v1.0.0 (antes: vitória 60–150 moedas, +20 a +40 troféus; derrota 20–70 moedas, −45 a −12 troféus).
-assert.deepEqual(copia(E.recompensas(true,0)),{moedas:45,xp:25,trofeus:30});
-assert.deepEqual(copia(E.recompensas(true,100)),{moedas:105,xp:70,trofeus:55});
-assert.deepEqual(copia(E.recompensas(false,0)),{moedas:15,xp:5,trofeus:-12});
-assert.deepEqual(copia(E.recompensas(false,100)),{moedas:50,xp:25,trofeus:-2});
-assert.deepEqual(copia(E.recompensas(true,0,'ranked')),{moedas:56,xp:25,trofeus:20});
-assert.deepEqual(copia(E.recompensas(true,100,'ranked')),{moedas:131,xp:70,trofeus:40});
-assert.deepEqual(copia(E.recompensas(false,0,'ranked')),{moedas:19,xp:5,trofeus:-34});
-assert.deepEqual(copia(E.recompensas(false,100,'ranked')),{moedas:63,xp:25,trofeus:-14});
+const so=(r)=>[r.moedas,r.xp,r.trofeus];
+assert.deepEqual(so(E.recompensas(true,0)),[45,25,30]);
+assert.deepEqual(so(E.recompensas(true,100)),[105,70,30]);
+assert.deepEqual(so(E.recompensas(false,0)),[15,5,-2]);
+assert.deepEqual(so(E.recompensas(false,100)),[50,25,-2]);
+assert.deepEqual(so(E.recompensas(true,0,'ranked')),[56,25,41]);
+assert.deepEqual(so(E.recompensas(true,100,'ranked',{trofeus:1200,destaque:'mvp'})),[131,70,16]);
+assert.deepEqual(so(E.recompensas(false,0,'ranked',{trofeus:2400})),[19,5,-41]);
+assert.deepEqual(so(E.recompensas(false,100,'ranked',{trofeus:2400,destaque:'svp'})),[63,25,-38]);
 // Cada parte do desempenho pesa: dano, abates, sobrevivência, ações e placar.
 const base={...exemplo};
 for(const [k,v] of [['dano',900],['abates',2],['quedas',1],['pontos',2]])assert(E.desempenho({...base,[k]:v})>E.desempenho(base),k);
@@ -78,7 +80,11 @@ for(let k=0;k<3;k++){
  assert.equal(r.jogadores.length,1);
  const j=r.jogadores[0];
  assert.equal(j.nome,'Sam');assert.equal(j.venceu,s.winner==='blue');assert.equal(j.abates,st['blue-0'].kills);assert.equal(j.dano,st['blue-0'].damage);
- assert.deepEqual(j.recompensas,copia(E.recompensas(j.venceu,j.desempenho)));assert.equal(j.tier,E.tier(j.desempenho).id);
+ assert.deepEqual(j.recompensas,copia(E.recompensas(j.venceu,j.desempenho,'casual',{trofeus:0,destaque:j.destaque})));assert.equal(j.tier,E.tier(j.desempenho).id);
+ // v1.1.0: MVP é o melhor desempenho da equipe vencedora; SVP, o da derrotada.
+ const vencedor=s.winner,perdedor=vencedor==='blue'?'red':'blue';
+ assert(r.mvp.startsWith(vencedor+'-')&&r.svp.startsWith(perdedor+'-'),'MVP na equipe vencedora, SVP na derrotada');
+ assert.equal(j.destaque,r.mvp==='blue-0'?'mvp':r.svp==='blue-0'?'svp':null);
  assert.deepEqual(j.placar,[s.score.blue,s.score.red]);
 }
 // Passar a vez por escolha conta; ataques e habilidades contam só quando valem.
@@ -93,6 +99,9 @@ for(let k=0;k<3;k++){
   stats:{'blue-0':{damage:300,kills:1,falls:3,attacks:5},'red-1':{damage:900,kills:4,falls:1,attacks:6},'red-0':{damage:200}}};
  const r=copia(E.resumo(s,{ms:60000,deck:copia(M.deck)}));
  assert.deepEqual(r.jogadores.map(j=>[j.assento,j.venceu,j.nome]),[[1,false,M.deck[0].name],[2,true,M.deck[5].name]]);
+ // red-1 é o melhor da equipe vencedora (MVP, +15%: 30 → 35 troféus); blue-0, o único da derrotada (SVP).
+ assert.deepEqual([r.mvp,r.svp],['red-1','blue-0']);
+ assert.deepEqual(r.jogadores.map(j=>[j.destaque,j.recompensas.trofeus]),[['svp',-2],['mvp',35]]);
 }
 
 // Artes: recortes do autor para quem tem (o Penxy veio da referência); os outros mostram a carta.
@@ -102,7 +111,7 @@ for(const f of ['penxy','moeda','trofeu',...E.TIERS.map(t=>'tier-'+t.id.toLowerC
 
 // Integração: a arena carrega a tela antes da interface e a chama no fim da série; a vitória continua para a comemoração.
 const arena=read('arena-batalha.html'),ui=read('js/penxy/interface.js');
-for(const f of ['css/estatisticas.css?v=0.90.0','js/ui/estatisticas.js?v=1.0.0','js/penxy/interface.js?v=1.0.0','js/penxy/battle.js?v=1.0.0'])assert(arena.includes(f),f);
+for(const f of ['css/estatisticas.css?v=1.1.0','js/ui/estatisticas.js?v=1.1.0','js/penxy/interface.js?v=1.0.0','js/penxy/battle.js?v=1.0.0'])assert(arena.includes(f),f);
 assert(arena.indexOf('js/ui/estatisticas.js')<arena.indexOf('js/penxy/interface.js'));
 assert(arena.includes('data-menu="index.html?menu=1"'));
 assert(/stats\.resumo\(state,[\s\S]{0,160}stats\.mostrar\(summary/.test(ui),'interface abre a tela com o resumo da série');
@@ -115,7 +124,7 @@ for(const n of ['est-titulo','est-tier','est-premio','est-moeda','est-onda','est
 // v1.0.0: o perfil é o da conta central (a mesma chave goghos.sanctuary.v1 do menu, da Loja e do DECK).
 assert(js.includes('function lerPerfil(){return Conta().perfil();}')&&read('js/ui/conta.js').includes("const KEY='goghos.sanctuary.v1'"),'mesmo perfil do menu (moedas)');
 assert(!/new Audio\(|\.mp3|\.wav|\.ogg/.test(js),'sons sintetizados');
-assert(read('js/ui/cosmos_menu.js').includes('1+Math.floor(count(state.xp)/100)'),'menu mostra o nível pelo XP');
+assert(read('js/ui/cosmos_menu.js').includes('nivel:1+Math.floor(xp/100)'),'menu mostra o nível pelo XP');
 const pack=read('scripts/package-arena-original.py');
 assert(pack.includes("'css/estatisticas.css','js/ui/estatisticas.js'")&&pack.includes('estatisticas-v090')&&pack.includes("z.writestr('vitoria.html'"),'ZIP leva a tela e a comemoração');
 console.log('ok estatísticas: exemplo da referência (D · Casual +26 · +11 XP · −9), fórmulas da economia v1.0.0, contadores do motor, resumo, artes e integração v0.90.0');

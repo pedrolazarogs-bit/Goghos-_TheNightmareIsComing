@@ -105,7 +105,8 @@ function preferred(a,id,list){
 }
 function spend(a,id,random=Math.random){
  const bought=[],reserve=integer(E.BOTS.reservaMinima);
- const locked=()=>C.COLECAO.filter(n=>!C.possui(a,n));
+ // v1.1.0: só os que têm preço (a Unicorn, exclusiva do Passe, fica de fora; o Passe é só de quem joga).
+ const locked=()=>C.COLECAO.filter(n=>!C.possui(a,n)&&Number.isFinite(C.precoPersonagem(n)));
  const P=packs();
  for(let guard=0;guard<4;guard++){
   const coins=integer(a.coins)-reserve,owned=a.characters.length;
@@ -142,7 +143,9 @@ function backgroundSeries(a,random=Math.random){
  const collection=Math.min(1,a.characters.length/14),level=Math.min(1,integer(a.trophies)/2400);
  const chance=Math.min(E.BOTS.chanceVitoriaMax,Math.max(E.BOTS.chanceVitoriaMin,.5+.28*(skillOf(a)-.45)+.18*(collection-.35)-.22*(level-.3)));
  const won=random()<chance,d=won?45+Math.round(random()*40):20+Math.round(random()*40);
- C.aplicarPartida(a,{venceu:won,recompensas:C.recompensas(fila,won,d),fila,texto:(won?'Vitória':'Derrota')+' numa série '+(fila==='ranked'?'Ranked':'Casual')+' de fundo.'});
+ // v1.1.0: troféus pelo patamar do bot; numa série de fundo, o bot é o destaque da equipe dele uma vez em quatro.
+ const destaque=random()<.25?(won?'mvp':'svp'):null;
+ C.aplicarPartida(a,{venceu:won,recompensas:C.recompensas(fila,won,d,{trofeus:a.trophies,destaque}),fila,texto:(won?'Vitória':'Derrota')+' numa série '+(fila==='ranked'?'Ranked':'Casual')+' de fundo.'});
  return won;
 }
 function draw(seats,random=Math.random,assigned={},options={}){
@@ -181,7 +184,9 @@ function commit(summary,random=Math.random){
   if(!byId.has(bot.botId)||played.has(bot.botId))continue;
   played.add(bot.botId);
   const a=account(data,bot.botId);
-  C.aplicarPartida(a,{venceu:!!bot.venceu,recompensas:bot.recompensas||C.recompensas(fila,!!bot.venceu,bot.desempenho),fila});
+  // v1.1.0: os troféus saem do patamar da conta do bot (e do MVP/SVP da partida).
+  const r=bot.recompensas||C.recompensas(fila,!!bot.venceu,bot.desempenho);
+  C.aplicarPartida(a,{venceu:!!bot.venceu,recompensas:{...r,trofeus:C.trofeusPartida(fila,!!bot.venceu,a.trophies,bot.destaque||r.destaque||null)},fila});
   spend(a,bot.botId,random);
   data.bots[bot.botId]=a;
  }

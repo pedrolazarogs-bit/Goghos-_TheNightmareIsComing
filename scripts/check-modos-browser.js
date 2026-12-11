@@ -13,7 +13,7 @@ async function newPage(browser,options={},init={}){
  await page.addInitScript(o=>Object.assign(window,o),{GOGHOS_MODOS_FIXO:true,...init});
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+ page.on('console',m=>{if(m.type()==='error'&&!/\/favicon\.ico$/.test(m.location().url||''))errors.push(m.text());}); // o favicon do servidor de teste não é do jogo
  page.on('requestfailed',r=>errors.push('falhou: '+r.url()));
  return {page,errors};
 }

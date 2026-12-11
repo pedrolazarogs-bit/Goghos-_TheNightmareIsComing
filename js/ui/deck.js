@@ -127,6 +127,11 @@ function abrir(op={}){
   const L=root.GoghosLoja;if(!L)return;
   som('toque');L.abrir({...extra,aoFechar:()=>{render();tela.querySelector('.loja-voltar')?.focus({preventScroll:true});}});
  }
+ // v1.1.0: a Unicorn e os cosméticos da temporada vêm do Passe S1.
+ function abrirPasse(){
+  const Ps=root.GoghosPasse;if(!Ps)return;
+  som('toque');Ps.abrir({aoFechar:()=>{render();tela.querySelector('.loja-voltar')?.focus({preventScroll:true});}});
+ }
 
  // ---------- Personagens ----------
  function tile(c,i){
@@ -167,8 +172,11 @@ function abrir(op={}){
   caixa.querySelector('.st-folego').textContent=c.folego??'—';
   caixa.querySelector('.ficha-habilidade').textContent=c.descricao;
   caixa.querySelector('.deck-tributos').innerHTML=c.tributos.map(t=>'<li>'+esc(t)+'</li>').join('')||'<li>Sem tributo de classe.</li>';
-  caixa.querySelector('.deck-estado').textContent=tem?(c.inicial?'Personagem inicial · liberado na seleção.':'Liberado · disponível na seleção.'):'Bloqueado · '+nf.format(c.preco)+' moedas na Loja ou nos Boosters de personagens.';
-  const loja=caixa.querySelector('.deck-loja');loja.hidden=tem||!root.GoghosLoja;
+  const passe=!tem&&!!C.exclusivo?.(c.nome);
+  caixa.querySelector('.deck-estado').textContent=tem?(c.inicial?'Personagem inicial · liberado na seleção.':'Liberado · disponível na seleção.'):
+   passe?'Bloqueado · exclusiva do Passe da Temporada 1 (trilha Premium).':'Bloqueado · '+nf.format(c.preco)+' moedas na Loja ou nos Boosters de personagens.';
+  const loja=caixa.querySelector('.deck-loja');loja.hidden=tem||!(passe?root.GoghosPasse:root.GoghosLoja);
+  loja.dataset.passe=passe?'1':'';loja.querySelector('span').textContent=passe?'Ver o Passe S1':'Ver na Loja';
  }
 
  // ---------- Cartas de apoio ----------
@@ -245,19 +253,20 @@ function abrir(op={}){
      const previa=tipo==='titulo'?'<span class="cosm-previa cosm-titulo"><b>'+esc(c.texto)+'</b></span>':
       '<span class="cosm-previa cosm-moldura'+(c.prisma?' prisma':'')+'" style="--filtro:'+esc(c.filtro)+';--brilho:'+esc(c.brilho)+'"><img src="'+MOLDURA+'" alt="" draggable="false"><i>G</i></span>';
      return '<article class="cosm-item deck-cosm'+(tem?' tem':' bloqueado')+(eq?' equipado':'')+'" data-id="'+esc(c.id)+'" data-r="'+esc(c.raridade)+'" style="--i:'+i+'">'+previa+
-      '<h4>'+esc(c.nome)+'</h4><p class="cosm-estado">'+(eq?'Equipado':tem?'Na coleção':'Bloqueado · '+nf.format(c.preco)+' moedas')+'</p>'+
-      '<button type="button" class="loja-botao cosm-botao" data-acao="'+(eq?'tirar':tem?'equipar':'loja')+'"><span>'+(eq?'Desequipar':tem?'Equipar':'Ver na Loja')+'</span></button></article>';}).join('')+
+      '<h4>'+esc(c.nome)+'</h4><p class="cosm-estado">'+(eq?'Equipado':tem?'Na coleção':c.passe?'Bloqueado · Passe da Temporada 1':'Bloqueado · '+nf.format(c.preco)+' moedas')+'</p>'+
+      '<button type="button" class="loja-botao cosm-botao" data-acao="'+(eq?'tirar':tem?'equipar':c.passe?'passe':'loja')+'"><span>'+(eq?'Desequipar':tem?'Equipar':c.passe?'Ver o Passe':'Ver na Loja')+'</span></button></article>';}).join('')+
    '</div></section>';}).join('');
   for(const item of tela.querySelectorAll('.deck-cosm')){
    const botao=item.querySelector('.cosm-botao');
    botao.addEventListener('click',()=>cosmetico(item.dataset.id,botao.dataset.acao));
-   if(!root.GoghosLoja&&botao.dataset.acao==='loja')botao.hidden=true;
+   if(!root.GoghosLoja&&botao.dataset.acao==='loja'||!root.GoghosPasse&&botao.dataset.acao==='passe')botao.hidden=true;
   }
  }
  async function cosmetico(id,acao){
   if(ocupado)return;
   const c=C.COSMETICOS.find(x=>x.id===id),motivo=tela.querySelector('.deck-cosm-motivo');
   if(acao==='loja'){abrirLoja({aba:'cosmeticos'});return;}
+  if(acao==='passe'){abrirPasse();return;}
   ocupado=true;
   const r=acao==='tirar'?await C.desequiparVisual(c.tipo):await C.equiparVisual(c.id);
   ocupado=false;
@@ -317,7 +326,7 @@ function abrir(op={}){
    const p=perfil();if(k.startsWith('a'))renderApoios(p);else renderPersonagens(p);
   }));
  }
- tela.querySelector('#deck-painel-personagens .deck-loja').addEventListener('click',()=>abrirLoja({aba:'personagens',personagem:heroi}));
+ tela.querySelector('#deck-painel-personagens .deck-loja').addEventListener('click',e=>e.currentTarget.dataset.passe?abrirPasse():abrirLoja({aba:'personagens',personagem:heroi}));
  tela.querySelector('.deck-ficha-apoio .deck-loja').addEventListener('click',()=>abrirLoja({aba:'apoio'}));
  tela.querySelector('.deck-monte').addEventListener('click',e=>alternarMonte(e.currentTarget));
  tela.querySelector('.deck-inicial').addEventListener('click',e=>alternarInicial(e.currentTarget));

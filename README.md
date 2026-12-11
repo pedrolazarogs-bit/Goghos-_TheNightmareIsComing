@@ -1,6 +1,14 @@
 # GOGHOS — The Nightmare Is Coming
 
-**v1.0.0 — Conta, Loja, DECK, Casual e Ranked, bots com conta própria e tributos de combate sincronizados**
+**v1.1.0 — Passe da Temporada 1 (Unicorn), menu repaginado e tabela de troféus do autor**
+
+**Passe da Temporada 1 — Sonho de Unicórnio.** No computador, o botão **S1** do menu abre o Passe: 30 níveis numa trilha horizontal, com a fileira **Premium** em cima e a **Grátis** embaixo. O XP de cada partida sobe o Passe (80 XP por nível), e as 8 missões dão XP extra. O **Premium custa 2.400 moedas** e entrega a **Unicorn na hora**, com títulos, molduras, cartas de apoio e moedas pela trilha. A trilha Grátis tem 1.600 moedas, um título, uma moldura e três cartas. Os cosméticos do Passe são exclusivos, e o que você já tem vira moedas.
+
+**Unicorn só pelo Passe.** A Unicorn continua Rara, mas não é vendida na Loja, não cai nos Boosters e os bots não a compram: só sai pelo Passe Premium.
+
+**Troféus pela tabela do autor.** Cada série dá ou tira troféus conforme o patamar: Iniciante (0–149) +30/−2, Lutador (150–299) +28/−10, Habilidoso (300–599) +24/−18, Pro (600–1199) +18/−24, Mestre (1200–2399) +10/−28 e Intocável (2400+) +2/−30. O **MVP** (melhor da equipe vencedora) ganha 15% a mais; o **SVP** (melhor da equipe derrotada) perde 5% a menos; o **Ranked** vale 35% a mais no ganho e na perda. A tela de estatísticas mostra o patamar e o selo MVP ou SVP.
+
+**Menu repaginado (computador).** Perfil com avatar, nível e barra de XP; troféus com o patamar; o S1 com a placa do Passe e o nível; o atalho novo **Personagens** (abre o DECK na coleção); avisos de recompensas e Boosters pendentes; painel do personagem com novo brilho e um filete de arco-íris. No celular, o menu continua como antes.
 
 **Recomeço.** Ao abrir a v1.0.0 pela primeira vez, a progressão volta ao zero uma única vez: 0 moedas, 0 troféus, os personagens **Mike, Stally e Elish** e as cartas de apoio **Bandeide e Na Moleira**. Som, movimento e apelido continuam como estavam. O reset não se repete ao recarregar nem nas próximas atualizações.
 
@@ -10,7 +18,7 @@
 
 **Casual e Ranked.** Na tela de modos, **Casual** vale sempre e não tem banimentos. **Ranked** fica à vista com cadeado e o progresso até você ter **mais de 1.750 troféus e 7 personagens**. No Ranked, só os dois Líderes banem, 2 cada, sem repetir. Os Líderes bots banem pensando nas coleções e nas classes dos rivais. A regra também é conferida ao começar a partida. Na seleção, os personagens que você não tem aparecem com cadeado e não podem ser escolhidos; só as suas cartas de apoio liberadas entram no jogo.
 
-**Moedas e troféus.** As partidas dão menos moedas que antes (vitória Casual com desempenho 50: +75 moedas; antes +105). O Casual perde poucos troféus na derrota e leva no máximo até 1.751; acima disso, só o Ranked mexe nos troféus. O Ranked dá 25% a mais de moedas e tem ganho e perda parecidos.
+**Moedas e troféus.** As partidas dão menos moedas que antes (vitória Casual com desempenho 50: +75 moedas; antes +105). Os troféus seguem a tabela do autor (v1.1.0, acima); o Casual não tem mais teto. O Ranked dá 25% a mais de moedas e tem ganho e perda parecidos.
 
 **Bots com conta própria.** Os 20 bots do Ranking têm conta salva, como a sua: moedas, troféus, vitórias, derrotas, personagens e apoios. Começam do zero, jogam, ganham moedas e compram personagens e Boosters como uma pessoa faria. Um bot experiente escolhe, bane e joga melhor; a vida, o dano e os dados são os mesmos para todos.
 
@@ -142,7 +150,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. No começo da vez dele, a arena pede o rival da **Assombração** (os bots escolhem o de menor vida). A fila de velocidade continua normalmente, mas os dois só podem atacar um ao outro, e ninguém de fora alcança os dois. O duelo termina com a queda de um dos dois; se Penxy vencer, escolhe outro alvo. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.0.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.1.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

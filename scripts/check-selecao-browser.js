@@ -61,7 +61,9 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   assert.equal(await page.locator('.sel-pick.is-hint').getAttribute('data-index'),String(hinted));
   assert.equal(await page.locator('.sel-pick.is-eyed').count(),0);
   assert(['Mike','Stally','Elish'].includes(await page.evaluate(i=>GoghosSelecaoTela.snapshot().names[i],hinted)),'a sugestão é da coleção');
-  const locked=page.locator('.sel-pick.is-locked').first();
+  // v1.1.0: a Unicorn (exclusiva do Passe S1) tem aviso próprio; aqui vale um bloqueado comum.
+  const lockedIndex=await page.evaluate(()=>{const n=GoghosSelecaoTela.snapshot().names;return [...document.querySelectorAll('.sel-pick.is-locked')].map(b=>b.dataset.index).find(i=>n[i]!=='Unicorn');});
+  const locked=page.locator('.sel-pick[data-index="'+lockedIndex+'"]');
   await locked.click();
   assert.equal(await page.evaluate(()=>GoghosSelecaoTela.snapshot().selected),null,'bloqueado não é selecionado');
   assert.match(await page.locator('#sel-say').textContent(),/está bloqueado na sua coleção/);

@@ -1,4 +1,4 @@
-/* GOGHOS · Configuração central da economia e da progressão (v1.0.0).
+/* GOGHOS · Configuração central da economia e da progressão (v1.0.0; Passe da Temporada 1 na v1.1.0).
    Todos os preços, recompensas, chances e requisitos do jogo ficam aqui. Os outros módulos (conta, loja, boosters,
    estatísticas, ranking e bots) só leem estes valores; para rebalancear, mude este arquivo.
 
@@ -21,10 +21,20 @@
        vitória  moedas (45 + 0,6·D)·1,25  · XP 25 + 0,45·D · troféus +(20 + D/5)
        derrota  moedas (15 + 0,35·D)·1,25 · XP 5 + 0,2·D  · troféus −(34 − D/5)
      Com D = 50: vitória Casual +75 moedas (antes +105); derrota Casual +33 moedas (antes +45).
+     v1.1.0 · Troféus pela tabela do autor (TROFEUS, abaixo): o ganho e a perda dependem só do patamar de troféus de quem
+       joga, não mais do desempenho. MVP +15% e SVP +5%; Ranked +35% de ganho e de perda. O teto do Casual (1.751) saiu:
+       a tabela já freia a subida (no Mestre, +10 na vitória e −28 na derrota). Moedas e XP continuam pelo desempenho.
 
    Boosters de apoio (antes → agora): Booster de Apoio 100 → 150 (o primeiro continua grátis); Brilhante 250 → 400.
    Cosméticos: até a v0.99.13 não havia cosmético à venda (o menu só contava "Visuais"). O catálogo da v1.0.0 nasce caro,
-   na faixa de preço de um personagem Comum a Mítico, para não competir com a coleção de personagens. */
+   na faixa de preço de um personagem Comum a Mítico, para não competir com a coleção de personagens.
+
+   v1.1.0 · Passe da Temporada 1 ("Sonho de Unicórnio", botão S1 do menu). Valores de balanceamento meus (PASSE, abaixo),
+   até o autor mandar a tabela dele: Premium 2.400 moedas; 30 níveis; o nível sobe a cada 80 XP do Passe, e o XP do Passe
+   é o mesmo XP da partida (com D = 50, uma vitória dá ~47 e uma derrota ~15). A trilha grátis devolve 1.600 moedas e a
+   Premium 4.060, além de títulos e molduras exclusivos e cartas de apoio. Unicorn é a personagem da temporada: só chega
+   pelo Passe Premium (nível 1, junto com a compra). Ela sai da compra direta, dos Boosters e das compras dos bots; quem
+   já tinha a Unicorn continua com ela e recebe moedas no lugar dela. */
 (function(root){
 'use strict';
 const deepFreeze=value=>{if(value&&typeof value==='object'&&!Object.isFrozen(value)){Object.freeze(value);for(const v of Object.values(value))deepFreeze(v);}return value;};
@@ -51,7 +61,7 @@ const PRECO_PERSONAGEM={comum:700,raro:1500,epico:3500,mitico:6500,lendario:1250
 // Zédia) não entram na coleção: só chegam à batalha pelos 3 Fragmentos Primordiais.
 const RARIDADE_DE={
  'Mike':'inicial','Elish':'inicial','Stally':'inicial',
- 'DD-X':'raro','Eletric':'raro','Unicorn':'raro',
+ 'DD-X':'raro','Eletric':'raro','Unicorn':'raro',          // Unicorn: exclusiva do Passe da Temporada 1 (PASSE)
  'Striker':'epico','Jonh':'epico',
  'Endrik':'mitico','Barn':'mitico','Chama':'mitico','Fonior':'mitico','Sheriff':'mitico','Draktar':'mitico',
  'P.ULLYS':'lendario','Rayyb':'lendario','Sam':'lendario','Linix':'lendario','Cavaleiro':'lendario','Petra':'lendario',
@@ -96,21 +106,86 @@ const COSMETICOS=[
  {id:'moldura-dourada',tipo:'moldura',nome:'Moldura Dourada',raridade:'raro',preco:1600,filtro:'sepia(1) saturate(3.2) brightness(1.08) hue-rotate(-8deg)',brilho:'#ffd34a'},
  {id:'moldura-sangue',tipo:'moldura',nome:'Moldura de Sangue',raridade:'epico',preco:2800,filtro:'sepia(1) saturate(5) hue-rotate(-40deg) brightness(.92)',brilho:'#ff3150'},
  {id:'moldura-abissal',tipo:'moldura',nome:'Moldura Abissal',raridade:'mitico',preco:4800,filtro:'sepia(1) saturate(4) hue-rotate(205deg) brightness(.9)',brilho:'#5d7bff'},
- {id:'moldura-prisma',tipo:'moldura',nome:'Moldura Prisma',raridade:'lendario',preco:7500,filtro:'saturate(2.2) hue-rotate(140deg) brightness(1.1)',brilho:'#7dffe0',prisma:true}
+ {id:'moldura-prisma',tipo:'moldura',nome:'Moldura Prisma',raridade:'lendario',preco:7500,filtro:'saturate(2.2) hue-rotate(140deg) brightness(1.1)',brilho:'#7dffe0',prisma:true},
+ // v1.1.0: exclusivos do Passe da Temporada 1 (passe:'s1'). Não têm preço: não aparecem na Loja, só chegam pelo Passe.
+ {id:'titulo-sonhador',tipo:'titulo',nome:'Sonhador',raridade:'raro',preco:null,passe:'s1',texto:'Sonhador'},
+ {id:'titulo-arco-iris',tipo:'titulo',nome:'Arco-Íris Noturno',raridade:'epico',preco:null,passe:'s1',texto:'Arco-Íris Noturno'},
+ {id:'titulo-unicornio',tipo:'titulo',nome:'Guardião do Unicórnio',raridade:'lendario',preco:null,passe:'s1',texto:'Guardião do Unicórnio'},
+ {id:'moldura-nuvem',tipo:'moldura',nome:'Moldura de Nuvem',raridade:'raro',preco:null,passe:'s1',filtro:'saturate(.45) brightness(1.35) hue-rotate(190deg)',brilho:'#bfe3ff'},
+ {id:'moldura-algodao',tipo:'moldura',nome:'Moldura Algodão-Doce',raridade:'epico',preco:null,passe:'s1',filtro:'sepia(1) saturate(3.4) hue-rotate(275deg) brightness(1.18)',brilho:'#ff9ad5'},
+ {id:'moldura-arco-iris',tipo:'moldura',nome:'Moldura Arco-Íris',raridade:'lendario',preco:null,passe:'s1',filtro:'sepia(1) saturate(4) hue-rotate(300deg) brightness(1.12)',brilho:'#ffd1f4',prisma:true}
 ];
 
-// Recompensas: base + por·D, arredondado. ranked.moedas multiplica as moedas do Casual.
+// v1.1.0 · Passe da Temporada 1. Nível 1 com 0 XP; cada nível seguinte custa xpPorNivel de XP do Passe (o XP da partida
+// de quem joga). A trilha grátis é de todos; a Premium (precoPremium moedas) libera a outra trilha inteira, inclusive os
+// níveis já alcançados. Tipos de recompensa: moedas (valor), cosmetico (id), apoio (id; se já for da coleção, vira
+// senaoMoedas) e personagem (nome; idem). "personagem" é o exclusivo da temporada.
+const PASSE={
+ id:'s1',temporada:1,nome:'Sonho de Unicórnio',personagem:'Unicorn',
+ precoPremium:2400,niveis:30,xpPorNivel:80,
+ // Missões da temporada: contam as séries de quem joga e, completas, dão XP do Passe (resgate na aba Missões).
+ // conta: series | vitorias | ranked | mvp (MVP) | destaques (MVP ou SVP) | personagem (séries com a personagem da temporada).
+ missoes:[
+  {id:'jogar-5',texto:'Jogue 5 séries',conta:'series',meta:5,xp:60},
+  {id:'vencer-3',texto:'Vença 3 séries',conta:'vitorias',meta:3,xp:80},
+  {id:'destaque-1',texto:'Seja MVP ou SVP de uma partida',conta:'destaques',meta:1,xp:60},
+  {id:'unicorn-3',texto:'Jogue 3 séries com a Unicorn',conta:'personagem',meta:3,xp:100},
+  {id:'jogar-15',texto:'Jogue 15 séries',conta:'series',meta:15,xp:120},
+  {id:'ranked-3',texto:'Jogue 3 séries no Ranked',conta:'ranked',meta:3,xp:120},
+  {id:'mvp-5',texto:'Seja MVP 5 vezes',conta:'mvp',meta:5,xp:150},
+  {id:'vencer-10',texto:'Vença 10 séries',conta:'vitorias',meta:10,xp:160}
+ ],
+ gratis:[
+  {nivel:1,tipo:'moedas',valor:100},{nivel:3,tipo:'moedas',valor:100},{nivel:5,tipo:'cosmetico',id:'titulo-sonhador'},
+  {nivel:7,tipo:'moedas',valor:120},{nivel:9,tipo:'apoio',id:'brisa',senaoMoedas:150},{nivel:11,tipo:'moedas',valor:120},
+  {nivel:13,tipo:'moedas',valor:150},{nivel:15,tipo:'cosmetico',id:'moldura-nuvem'},{nivel:17,tipo:'moedas',valor:150},
+  {nivel:19,tipo:'apoio',id:'escudo-volatil',senaoMoedas:150},{nivel:21,tipo:'moedas',valor:180},{nivel:23,tipo:'moedas',valor:180},
+  {nivel:25,tipo:'apoio',id:'papakill',senaoMoedas:300},{nivel:27,tipo:'moedas',valor:200},{nivel:30,tipo:'moedas',valor:300}
+ ],
+ premium:[
+  {nivel:1,tipo:'personagem',nome:'Unicorn',senaoMoedas:1500},{nivel:2,tipo:'moedas',valor:100},{nivel:3,tipo:'moedas',valor:100},
+  {nivel:4,tipo:'moedas',valor:120},{nivel:5,tipo:'apoio',id:'sortudo',senaoMoedas:250},{nivel:6,tipo:'cosmetico',id:'titulo-arco-iris'},
+  {nivel:7,tipo:'moedas',valor:120},{nivel:8,tipo:'moedas',valor:120},{nivel:9,tipo:'moedas',valor:150},
+  {nivel:10,tipo:'apoio',id:'recruta',senaoMoedas:300},{nivel:11,tipo:'moedas',valor:150},{nivel:12,tipo:'cosmetico',id:'moldura-algodao'},
+  {nivel:13,tipo:'moedas',valor:150},{nivel:14,tipo:'moedas',valor:150},{nivel:15,tipo:'moedas',valor:180},
+  {nivel:16,tipo:'moedas',valor:180},{nivel:17,tipo:'moedas',valor:180},{nivel:18,tipo:'moedas',valor:200},
+  {nivel:19,tipo:'moedas',valor:200},{nivel:20,tipo:'cosmetico',id:'titulo-unicornio'},{nivel:21,tipo:'moedas',valor:200},
+  {nivel:22,tipo:'apoio',id:'uma-maozinha',senaoMoedas:300},{nivel:23,tipo:'moedas',valor:220},{nivel:24,tipo:'moedas',valor:220},
+  {nivel:25,tipo:'moedas',valor:220},{nivel:26,tipo:'moedas',valor:250},{nivel:27,tipo:'moedas',valor:250},
+  {nivel:28,tipo:'moedas',valor:300},{nivel:29,tipo:'moedas',valor:300},{nivel:30,tipo:'cosmetico',id:'moldura-arco-iris'}
+ ]
+};
+
+// Recompensas: base + por·D, arredondado. ranked.multiplicadorMoedas multiplica as moedas do Casual. Os troféus vêm da
+// tabela TROFEUS (v1.1.0).
 const RECOMPENSAS={
  casual:{
-  vitoria:{moedas:[45,.6],xp:[25,.45],trofeus:[30,.25]},
-  derrota:{moedas:[15,.35],xp:[5,.2],trofeus:[-12,.1],trofeusMinimo:2},
-  tetoTrofeus:1751
+  vitoria:{moedas:[45,.6],xp:[25,.45]},
+  derrota:{moedas:[15,.35],xp:[5,.2]},
+  tetoTrofeus:0                 // 0 = sem teto (a v1.0.0 parava o Casual em 1.751)
  },
  ranked:{
-  vitoria:{moedas:[45,.6],xp:[25,.45],trofeus:[20,.2]},
-  derrota:{moedas:[15,.35],xp:[5,.2],trofeus:[-34,.2],trofeusMinimo:0},
+  vitoria:{moedas:[45,.6],xp:[25,.45]},
+  derrota:{moedas:[15,.35],xp:[5,.2]},
   multiplicadorMoedas:1.25
  }
+};
+// v1.1.0 · Tabela de troféus do autor: troféus ganhos (vitória) e perdidos (derrota) em cada partida, pelo patamar de
+// troféus de quem joga antes da partida. Nos limites da tabela ("0 a 150", "150 a 300"…), o número do limite já é do
+// patamar de cima (150 troféus = Lutador).
+//   MVP (o melhor da equipe vencedora): +15% de troféus na vitória.
+//   SVP (o melhor da equipe derrotada): +5%, ou seja, perde 5% menos troféus na derrota.
+//   Ranked: +35% de ganho e de perda (depois do MVP/SVP). Arredondamento no fim.
+const TROFEUS={
+ patamares:[
+  {id:'iniciante',nome:'Iniciante',min:0,vitoria:30,derrota:2},
+  {id:'lutador',nome:'Lutador',min:150,vitoria:28,derrota:10},
+  {id:'habilidoso',nome:'Habilidoso',min:300,vitoria:24,derrota:18},
+  {id:'pro',nome:'Pro',min:600,vitoria:18,derrota:24},
+  {id:'mestre',nome:'Mestre',min:1200,vitoria:10,derrota:28},
+  {id:'intocavel',nome:'Intocável',min:2400,vitoria:2,derrota:30}
+ ],
+ mvp:.15,svp:.05,ranked:.35
 };
 
 // Conta nova: 0 moedas, 0 troféus, os 3 personagens e as 2 cartas de apoio iniciais.
@@ -127,6 +202,6 @@ const BOTS={
  chanceVitoriaMin:.25,chanceVitoriaMax:.75
 };
 
-const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,RECOMPENSAS,INICIAL,RANKED,BOTS});
+const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,PASSE,RECOMPENSAS,TROFEUS,INICIAL,RANKED,BOTS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosEconomia=api;
 })(globalThis);

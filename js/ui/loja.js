@@ -11,6 +11,8 @@
        a revelação só confirma (se a página fechar no meio, ele é revelado na próxima visita, sem cobrar de novo).
      · Boosters de apoio: os Boosters de Apoio e Brilhante da v0.99.13, com a coleção de apoios.
      · Cosméticos: títulos e molduras do perfil do menu, com prévia, compra e equipar.
+   v1.1.0: a Unicorn é exclusiva do Passe da Temporada 1: na Loja ela aparece com o selo "Passe S1" e o botão leva ao
+   Passe; os cosméticos do Passe não ficam à venda.
    Cada compra confere o saldo, recusa repetidos e passa pela conta (js/ui/conta.js) com um número de pedido: o mesmo
    pedido nunca cobra duas vezes, mesmo com duas abas abertas. Sem movimento reduzido, tudo acontece direto. */
 (function(root){
@@ -195,7 +197,7 @@ function abrir(op={}){
    '<section class="loja-aba" id="loja-painel-cosmeticos" data-aba="cosmeticos" role="tabpanel" aria-labelledby="loja-aba-cosmeticos" hidden>'+
     [['titulo','Títulos','Aparecem no seu perfil do menu e no ranking.'],['moldura','Molduras','Mudam a moldura do seu perfil no menu e no ranking.']].map(([tipo,nome,frase])=>
      '<section class="loja-cosmeticos" data-tipo="'+tipo+'"><header><h3>'+nome+'</h3><p>'+frase+'</p></header><div class="cosm-lista">'+
-      C.COSMETICOS.filter(c=>c.tipo===tipo).map((c,i)=>'<article class="cosm-item" data-id="'+esc(c.id)+'" data-r="'+esc(c.raridade)+'" style="--i:'+i+'">'+previaCosmetico(c)+
+      C.COSMETICOS.filter(c=>c.tipo===tipo&&!c.passe).map((c,i)=>'<article class="cosm-item" data-id="'+esc(c.id)+'" data-r="'+esc(c.raridade)+'" style="--i:'+i+'">'+previaCosmetico(c)+
        '<span class="cosm-raridade">'+esc(C.raridadeInfo(c.raridade)?.nome||'')+'</span><h4>'+esc(c.nome)+'</h4><p class="cosm-estado"></p>'+
        '<button type="button" class="loja-botao cosm-botao"><span></span></button></article>').join('')+
      '</div></section>').join('')+
@@ -251,8 +253,10 @@ function abrir(op={}){
    const c=K.porNome(b.dataset.nome),sit=situacaoHeroi(p,c),st=C.statusPersonagem(p,c.nome);
    b.classList.toggle('tem',sit!=='bloqueado');b.classList.toggle('caro',sit==='bloqueado'&&st.reason==='coins');
    b.classList.toggle('escolhido',escolhido===c.nome);b.setAttribute('aria-pressed',String(escolhido===c.nome));
-   b.querySelector('.heroi-preco').innerHTML=sit==='inicial'?'INICIAL':sit==='tem'?'✔ LIBERADO':moedas(c.preco);
-   b.setAttribute('aria-label',c.nome+' · '+C.raridadeInfo(c.raridade).nome+' · '+(sit==='bloqueado'?'bloqueado, '+c.preco+' moedas':'na coleção'));
+   const passe=st.reason==='passe';
+   b.classList.toggle('do-passe',passe);
+   b.querySelector('.heroi-preco').innerHTML=sit==='inicial'?'INICIAL':sit==='tem'?'✔ LIBERADO':passe?'PASSE S1':moedas(c.preco);
+   b.setAttribute('aria-label',c.nome+' · '+C.raridadeInfo(c.raridade).nome+' · '+(sit==='bloqueado'?(passe?'exclusiva do Passe da Temporada 1':'bloqueado, '+c.preco+' moedas'):'na coleção'));
    const mostra=(!filtroR||c.raridade===filtroR)&&(!filtroS||(filtroS==='tem'?sit!=='bloqueado':sit==='bloqueado'));
    b.hidden=!mostra;if(mostra)visiveis++;
   }
@@ -273,12 +277,14 @@ function abrir(op={}){
   caixa.querySelector('.st-folego').textContent=c.folego??'—';
   caixa.querySelector('.ficha-habilidade').textContent=c.descricao;
   const botao=caixa.querySelector('.ficha-comprar'),motivo=caixa.querySelector('.ficha-motivo');
-  const tem=st.reason==='owned';
-  botao.classList.toggle('indisponivel',!st.can);botao.setAttribute('aria-disabled',String(!st.can));
-  botao.querySelector('span').innerHTML=tem?(c.inicial?'Personagem inicial':'✔ Na coleção'):moedas(st.price);
-  botao.setAttribute('aria-label',tem?c.nome+' já está na sua coleção':'Comprar '+c.nome+' por '+st.price+' moedas');
+  const tem=st.reason==='owned',passe=st.reason==='passe'&&!!root.GoghosPasse;
+  caixa.classList.toggle('do-passe',st.reason==='passe');
+  botao.classList.toggle('indisponivel',!st.can&&!passe);botao.classList.toggle('ver-passe',passe);botao.setAttribute('aria-disabled',String(!st.can&&!passe));
+  botao.querySelector('span').innerHTML=tem?(c.inicial?'Personagem inicial':'✔ Na coleção'):st.reason==='passe'?(passe?'Ver o Passe S1':'Passe S1 · no menu'):moedas(st.price);
+  botao.setAttribute('aria-label',tem?c.nome+' já está na sua coleção':st.reason==='passe'?c.nome+' é exclusiva do Passe da Temporada 1'+(passe?': abrir o Passe':' (Passe no menu principal)'):'Comprar '+c.nome+' por '+st.price+' moedas');
   motivo.textContent=st.reason==='coins'?'Faltam '+nf.format(st.missing)+' moedas. Vença séries para ganhar mais.':
-   tem?'Disponível na seleção de personagens.':'Compra direta pelo preço da raridade '+info.nome+'. Ou tente a sorte nos Boosters.';
+   tem?'Disponível na seleção de personagens.':st.reason==='passe'?'Personagem da Temporada 1: só chega pelo Passe Premium (não está à venda nem nos Boosters).':
+   'Compra direta pelo preço da raridade '+info.nome+'. Ou tente a sorte nos Boosters.';
  }
  function renderChances(caixa,lista){
   // v1.0.1: a raridade que já está completa na coleção mostra "repetida" (devolve moedas).
@@ -351,6 +357,7 @@ function abrir(op={}){
  async function comprarHeroi(botao){
   if(ocupado)return;
   const c=K.porNome(escolhido)||herois[0],antes=perfil(),st=C.statusPersonagem(antes,c.nome);
+  if(st.reason==='passe'&&root.GoghosPasse){som('toque');root.GoghosPasse.abrir({aoFechar:()=>{if(tela.isConnected)render();}});return;}
   if(!st.can){recusa(botao,st.reason);return;}
   ocupado=true;botao.setAttribute('aria-busy','true');
   let r;

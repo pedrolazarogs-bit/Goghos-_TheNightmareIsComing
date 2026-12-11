@@ -1,0 +1,95 @@
+/* GOGHOS · Menu principal repaginado (v1.1.0). Carregado depois de css/cosmos_menu.css: mesma composição aprovada
+   (painel do personagem à esquerda, logo e Play à direita), com acabamento novo:
+   - painel em degradê roxo com pontinhos, raios e a borda nas cores da temporada (o chifre da Unicorn);
+   - perfil com avatar, apelido, título equipado, nível e barra de XP;
+   - troféus e patamar (tabela do autor) ao lado das moedas;
+   - S1 virou o botão do Passe da Temporada 1, com o nível e a barra do Passe;
+   - Personagens, Deck e Loja numa base comum, com contagem e aviso.
+   Só no computador: no celular (retrato ou paisagem sem mouse) o menu continua exatamente como na v1.0.1. */
+
+/* Fora do computador, nada do repaginado aparece (os botões novos ficam fora da tela e do Tab). */
+.cosmos-menu .cosmos-panel-deco,.cosmos-menu .cosmos-divider-arco,.cosmos-menu .cosmos-trophies,.cosmos-menu .cosmos-dock,.cosmos-menu .cosmos-passe,.cosmos-menu .cosmos-personagens,
+.cosmos-menu .cosmos-alerta,.cosmos-menu .cosmos-profile-avatar,.cosmos-menu .cosmos-profile-name,.cosmos-menu .cosmos-profile-level,.cosmos-menu .cosmos-profile-xp{display:none}
+
+/* Computador (composição aprovada). */
+@media (min-width:900px) and (orientation:landscape) and (hover:hover) and (pointer:fine){
+ .cosmos-menu .cosmos-panel-deco,.cosmos-menu .cosmos-passe{display:block}
+ .cosmos-menu .cosmos-divider-arco{display:inline}
+ .cosmos-menu .cosmos-trophies{display:flex}
+ .cosmos-menu .cosmos-personagens{display:flex}
+ .cosmos-menu .cosmos-panel-deco{position:absolute;inset:0;pointer-events:none}
+ .cosmos-menu .cosmos-panel-pontos{position:absolute;inset:0;background:radial-gradient(#ffffff2e 2.6px,transparent 3.2px) 0 0/28px 28px;
+  -webkit-mask:linear-gradient(160deg,#000 0,#0008 40%,transparent 75%);mask:linear-gradient(160deg,#000 0,#0008 40%,transparent 75%)}
+ .cosmos-menu .cosmos-panel-raios{position:absolute;left:-600px;top:-500px;width:2000px;height:2000px;border-radius:50%;opacity:.35;
+  background:repeating-conic-gradient(from 0deg,#ffffff30 0 5deg,transparent 5deg 15deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 60%);mask:radial-gradient(circle,#000 8%,transparent 60%);
+  animation:cosmos-spin 120s linear infinite}
+ .cosmos-menu .cosmos-divider-arco{opacity:.95}
+ .cosmos-menu .cosmos-trophies{left:1272px;top:14px;height:68px;z-index:7;display:flex;align-items:center;gap:10px;padding:0 26px 0 6px;
+  background:linear-gradient(#24143ef0,#0f0820f0);border:5px solid #000;border-radius:14px;transform:skewX(-14deg);box-shadow:0 6px 0 #0007}
+ .cosmos-menu .cosmos-trophies>*{transform:skewX(14deg)}
+ .cosmos-menu .cosmos-trophies>img{width:74px;height:auto;margin-top:-10px;filter:drop-shadow(0 4px 0 #0008)}
+ .cosmos-menu .cosmos-trophies>b{font-weight:400;font-size:44px;line-height:1;padding-top:4px;color:#fff}
+ .cosmos-menu .cosmos-trophies>small{font-size:24px;line-height:1;padding-top:6px;color:#ffe27a}
+ .cosmos-menu .cosmos-trophies>small:empty{display:none}
+ .cosmos-menu .cosmos-alerta{position:absolute;right:18px;top:-6px;min-width:46px;height:46px;padding:4px 10px 0;display:grid;place-items:center;font-style:normal;font-size:30px;line-height:1;color:#fff;
+  background:#ff4d6d;border:5px solid #000;border-radius:24px;box-shadow:0 4px 0 #0008;z-index:2;animation:cosmos-alerta .8s ease-in-out infinite alternate}
+ .cosmos-menu .cosmos-alerta[hidden]{display:none}
+ @keyframes cosmos-alerta{to{translate:0 -7px}}
+ .cosmos-menu .cosmos-personagens{left:1040px;top:205px;height:200px}
+ .cosmos-menu .cosmos-personagens>img{width:130px;height:141px;object-fit:contain}
+ .cosmos-menu .cosmos-personagens-conta{position:absolute;left:0;right:0;top:34px;font-weight:400;font-size:34px;line-height:1;color:#fff;-webkit-text-stroke:6px #000;paint-order:stroke fill;pointer-events:none}
+ .cosmos-menu .cosmos-personagens>span{font-size:36px}
+ /* Botão do Passe (S1). */
+ .cosmos-menu .cosmos-passe{left:26px;top:770px;width:640px;height:280px;z-index:6;display:block;text-align:left}
+ .cosmos-menu .cosmos-passe-selo{position:absolute;left:0;top:0;width:230px;filter:drop-shadow(0 8px 0 #0007);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+ .cosmos-menu .cosmos-passe-selo>img{width:230px;height:auto;transform:rotate(-8deg)}
+ .cosmos-menu .cosmos-passe-selo>b{position:absolute;left:44px;top:26px;font-weight:400;font-size:124px;line-height:1;color:#000;transform:rotate(-8deg)}
+ .cosmos-menu .cosmos-passe-info{position:absolute;left:196px;top:118px;width:420px;padding:14px 22px 16px 46px;display:flex;flex-direction:column;gap:6px;
+  background:linear-gradient(160deg,#3b1a66f2,#1e0f38f2);border:6px solid #000;border-radius:18px;box-shadow:0 8px 0 #0008,0 0 30px #ff9ad540;transform:skewX(-8deg)}
+ .cosmos-menu .cosmos-passe-info>*{transform:skewX(8deg)}
+ .cosmos-menu .cosmos-passe-info small{font-size:22px;line-height:1;color:#ff9ad5;text-shadow:0 2px 0 #000}
+ .cosmos-menu .cosmos-passe-info strong{font-weight:400;font-size:40px;line-height:1;color:#fff;text-shadow:0 4px 0 #000}
+ .cosmos-menu .cosmos-passe-barra{position:relative;display:block;height:38px;margin-top:4px;border:5px solid #000;border-radius:20px;overflow:hidden;background:#140a26}
+ .cosmos-menu .cosmos-passe-barra>i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--passe,0) * 100%);min-width:12px;background:linear-gradient(90deg,#ff9ad5,#ffe27a,#8ff7c7,#9ac8ff,#d6b3ff)}
+ .cosmos-menu .cosmos-passe-barra>em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.3em;padding-top:3px;font-style:normal;font-size:26px;line-height:1;color:#fff;-webkit-text-stroke:5px #000;paint-order:stroke fill}
+ .cosmos-menu .cosmos-passe-barra b{font-weight:400}
+ .cosmos-menu .cosmos-passe-alerta{left:178px;right:auto;top:-4px}
+ .cosmos-menu button.cosmos-passe:hover .cosmos-passe-selo{transform:rotate(-4deg) scale(1.06)}
+ .cosmos-menu button.cosmos-passe:hover .cosmos-passe-info{filter:brightness(1.15)}
+ .cosmos-menu button.cosmos-passe:focus-visible .cosmos-passe-info{box-shadow:0 8px 0 #0008,0 0 0 6px #fff39a}
+ .cosmos-menu .cosmos-panel-boundary{fill:url(#cosmos-panel-v110)}
+ .cosmos-menu .cosmos-character-layer:before{background:radial-gradient(circle at 50% 42%,#fff4fb 0,#ffd0ee 26%,#c9b6f2 52%,#9a82e6 70%,#7d63d6 100%);
+  box-shadow:inset 0 0 0 14px #ffffff30,0 0 80px #ff9ad566}
+ /* Perfil: avatar, apelido, título equipado, nível e XP. */
+ .cosmos-menu .cosmos-profile{left:30px;top:24px;width:600px;height:170px}
+ .cosmos-menu .cosmos-profile:before{width:132px;height:132px;border-radius:14px}
+ .cosmos-menu .cosmos-profile-avatar{display:block;position:absolute;left:9px;top:9px;width:132px;height:132px;overflow:hidden;border-radius:6px;background:linear-gradient(#ffd6f0,#c9b6f2)}
+ .cosmos-menu .cosmos-profile-avatar>img{position:absolute;left:50%;top:0;width:auto;height:200%;max-width:none;transform:translateX(-50%)}
+ .cosmos-menu .cosmos-profile.cosmos-prisma .cosmos-profile-avatar{animation:cosmos-prisma-borda 4s linear infinite}
+ .cosmos-menu .cosmos-profile-name{display:block;position:absolute;left:176px;top:4px;max-width:420px;font-size:52px;line-height:1.05;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;-webkit-text-stroke:7px #000;paint-order:stroke fill;text-shadow:0 5px 0 #0008}
+ .cosmos-menu .cosmos-profile>strong{left:176px;top:66px;width:auto;max-width:420px;padding:6px 18px 2px;font-size:30px;line-height:1.1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:#ffe27a;background:#000000a8;border:4px solid #000;border-radius:12px;transform:skewX(-8deg)}
+ .cosmos-menu .cosmos-profile>strong:empty{display:none}
+ .cosmos-menu .cosmos-profile-level{display:block;position:absolute;left:108px;top:104px;width:64px;height:64px;color:#000;text-align:center;background:#fff;border:6px solid #000;border-radius:50%;box-shadow:0 4px 0 #0008}
+ .cosmos-menu .cosmos-profile-level small{position:absolute;left:-12px;top:-14px;width:34px;height:34px;padding-top:5px;font-size:18px;line-height:1;background:#ffe27a;border:4px solid #000;border-radius:50%;transform:rotate(-15deg)}
+ .cosmos-menu .cosmos-profile-level b{display:block;padding-top:6px;font-weight:400;font-size:38px;line-height:1}
+ .cosmos-menu .cosmos-profile-xp{display:block;position:absolute;left:180px;top:122px;width:300px;height:24px;border:5px solid #000;border-radius:14px;overflow:hidden;background:#140a26}
+ .cosmos-menu .cosmos-profile-xp>i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--xp,0) * 100%);background:linear-gradient(90deg,#8ff7c7,#9ac8ff)}
+ /* Base dos atalhos de baixo. */
+ .cosmos-menu .cosmos-dock{display:block;left:690px;top:930px;width:660px;height:140px;z-index:3;pointer-events:none;border:6px solid #000;border-radius:26px;transform:skewX(-10deg);
+  background:linear-gradient(180deg,#ffffff38,#ffffff0d 60%),linear-gradient(90deg,#ff9ad533,#9ac8ff33);box-shadow:0 8px 0 #0006,inset 0 4px 0 #ffffff40;backdrop-filter:blur(4px)}
+ .cosmos-menu .cosmos-personagens{left:700px;top:858px;width:196px;height:212px}
+ .cosmos-menu .cosmos-personagens>img{width:156px;height:170px}
+ .cosmos-menu .cosmos-personagens-conta{top:40px;font-size:38px}
+ .cosmos-menu .cosmos-personagens>span{font-size:36px;margin-top:-6px}
+ .cosmos-menu .cosmos-shortcuts>.cosmos-deck>span,.cosmos-menu .cosmos-shortcuts>.cosmos-shop>span{font-size:44px}
+ .cosmos-menu .cosmos-shop .cosmos-alerta{right:6px;top:2px}
+ /* Troféus ao lado das moedas. */
+ .cosmos-menu .cosmos-trophies{left:1272px;top:14px}
+ /* Ranked: brilho do troféu. */
+ .cosmos-menu .cosmos-ranked>img{filter:drop-shadow(0 0 22px #ffe27a88)}
+ /* Modo: placa em vez de texto solto. */
+ .cosmos-menu .cosmos-mode{left:1350px;top:752px;width:auto;height:auto;padding:8px 28px 4px 18px;background:#00000080;border:5px solid #000;border-radius:18px;transform:skewX(-8deg);box-shadow:0 6px 0 #0007}
+ .cosmos-menu .cosmos-mode>strong{display:inline-block;transform:skewX(8deg)}
+}
+.cosmos-menu.cosmos-reduced .cosmos-panel-raios,.cosmos-menu.cosmos-reduced .cosmos-alerta{animation:none}

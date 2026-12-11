@@ -313,6 +313,9 @@
 .heroi-preco img{width:20px;height:20px}
 .loja-heroi.tem .heroi-preco{color:#fff;background:#2f8a52}
 .loja-heroi.caro .heroi-preco{background:#c9a27a;color:#3a2410}
+/* v1.1.0: Unicorn, exclusiva do Passe da Temporada 1 (não se compra na Loja). Classe do-passe: .passe é a tela do Passe. */
+.loja-heroi.do-passe .heroi-preco{color:#fff;font-size:17px;text-shadow:0 2px 0 var(--tinta);background:linear-gradient(90deg,#ff7ac8,#ffb35c,#ffe66b,#7ef0a8,#6cc8ff,#b48cff)}
+.ficha-comprar.ver-passe{background:linear-gradient(90deg,#ff7ac8,#b48cff 50%,#6cc8ff);color:#fff;text-shadow:0 2px 0 var(--tinta)}
 .loja-heroi.chegou{animation:loja-chegou .8s var(--mola)}
 .loja-vazio{margin:80px 0 0;font-size:34px;text-align:center;color:#e6c8ff}
 

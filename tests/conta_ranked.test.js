@@ -40,7 +40,8 @@ const salvo=store=>JSON.parse(store[KEY]);
  assert(!Object.values(E.RARIDADE_DE).includes('comum'),'nenhum personagem Comum na lista do autor');
  assert.equal(E.PRECO_PERSONAGEM.inicial,undefined,'os Iniciais não têm preço');
  // Cosméticos: os iniciais são grátis; os outros, caros (faixa de um personagem Comum a um Mítico).
- for(const c of E.COSMETICOS)assert(c.inicial?c.preco===0:c.preco>=E.PRECO_PERSONAGEM.comum,c.id);
+ // v1.1.0: os do Passe da Temporada 1 não têm preço (só chegam pelo Passe).
+ for(const c of E.COSMETICOS)assert(c.inicial?c.preco===0:c.passe?c.preco===null&&c.passe==='s1':c.preco>=E.PRECO_PERSONAGEM.comum,c.id);
  assert.equal(new Set(E.COSMETICOS.map(c=>c.id)).size,E.COSMETICOS.length);
 }
 // ---------- Reset único da v1.0.0 ----------
@@ -77,14 +78,19 @@ const salvo=store=>JSON.parse(store[KEY]);
  same(C.statusPersonagem(C.perfil(),'Mike'),{nome:'Mike',can:false,reason:'owned',price:0});
  assert.equal(C.statusPersonagem(C.perfil(),'Zeneerian').reason,'invalid','deuses não estão à venda');
  same(C.statusPersonagem(C.perfil(),'Nully'),{nome:'Nully',can:false,reason:'coins',price:12500,missing:10000});
- const r=await C.comprar('Unicorn','pedido-uni');same(r,{name:'Unicorn',rarity:'raro',price:1500});
- assert.equal(C.perfil().coins,1000);assert(C.possuiPersonagem('Unicorn'));
- same(await C.comprar('Unicorn','pedido-uni'),{error:'repetido'},'o mesmo pedido nunca cobra duas vezes');
- same(await C.comprar('Unicorn'),{error:'owned'});assert.equal(C.perfil().coins,1000);
+ // v1.1.0: a Unicorn é exclusiva do Passe Premium da Temporada 1: não tem preço nem compra direta.
+ same(C.statusPersonagem(C.perfil(),'Unicorn'),{nome:'Unicorn',can:false,reason:'passe',price:0,passe:'s1'});
+ assert.equal(C.precoPersonagem('Unicorn'),null);assert.equal(C.exclusivo('Unicorn'),'s1');
+ same(await C.comprar('Unicorn','pedido-x'),{error:'passe',missing:undefined});assert.equal(C.perfil().coins,2500);
+ const r=await C.comprar('DD-X','pedido-ddx');same(r,{name:'DD-X',rarity:'raro',price:1500});
+ assert.equal(C.perfil().coins,1000);assert(C.possuiPersonagem('DD-X'));
+ same(await C.comprar('DD-X','pedido-ddx'),{error:'repetido'},'o mesmo pedido nunca cobra duas vezes');
+ same(await C.comprar('DD-X'),{error:'owned'});assert.equal(C.perfil().coins,1000);
  same(await C.comprar('Nully'),{error:'coins',missing:11500});assert.equal(C.perfil().coins,1000,'sem saldo: nada cobrado');
  // Basic Booster: 1.000 moedas, só personagens ainda bloqueados de Comum a Épico.
  const b=await C.abrir('basic','pedido-b',()=>0);assert.equal(b.price,1000);assert(['comum','raro','epico'].includes(b.rarity));
- assert(!E.INICIAL.personagens.includes(b.name)&&b.name!=='Unicorn','não traz personagem já liberado');
+ assert(!E.INICIAL.personagens.includes(b.name)&&b.name!=='DD-X','não traz personagem já liberado');
+ assert(!C.candidatos(C.perfil(),'basic').includes('Unicorn'),'a Unicorn (exclusiva do Passe) não sai em Booster');
  assert.equal(C.perfil().coins,0);assert(C.possuiPersonagem(b.name),'liberado já na compra');
  // Revelação pendente: abrir de novo retoma sem cobrar.
  const again=await C.abrir('basic','pedido-c',()=>0.9);assert(again.resumed);assert.equal(again.name,b.name);assert.equal(C.perfil().coins,0);
@@ -126,29 +132,42 @@ const salvo=store=>JSON.parse(store[KEY]);
  assert((await C.usarApoio('papakill',true)).ok);same(C.ativos(),['na-moleira','escudo-volatil','papakill']);
  assert(salvo(store).supportsOff.includes('bandeide'));
 }
-// ---------- Recompensas e teto do Casual ----------
+// ---------- Recompensas e tabela de troféus do autor (v1.1.0) ----------
 {
- const {C}=conta({[KEY]:JSON.stringify({...V,trophies:1740})});
- same(C.recompensas('casual',true,50),{moedas:75,xp:48,trofeus:43});
- same(C.recompensas('casual',false,50),{moedas:33,xp:15,trofeus:-7});
- same(C.recompensas('casual',false,100),{moedas:50,xp:25,trofeus:-2},'o Casual sempre perde ao menos 2');
- same(C.recompensas('ranked',true,50),{moedas:94,xp:48,trofeus:30});
- same(C.recompensas('ranked',false,50),{moedas:41,xp:15,trofeus:-24});
- same(C.recompensas('ranked',false,0),{moedas:19,xp:5,trofeus:-34});
- // Teto: o Casual leva no máximo a 1.751 (o mínimo do Ranked); acima disso, só o Ranked mexe nos troféus.
- await C.registrarPartida('s1',{venceu:true,recompensas:C.recompensas('casual',true,50)},'casual');
- assert.equal(C.perfil().trophies,1751);
- await C.registrarPartida('s2',{venceu:true,recompensas:C.recompensas('casual',true,50)},'casual');
- assert.equal(C.perfil().trophies,1751,'Casual acima do teto não soma');
+ const {C,E}=conta({[KEY]:JSON.stringify({...V,trophies:1740})});
+ // Tabela: patamar → +vitória / −derrota.
+ same(E.TROFEUS.patamares.map(p=>[p.nome,p.min,p.vitoria,p.derrota]),[
+  ['Iniciante',0,30,2],['Lutador',150,28,10],['Habilidoso',300,24,18],['Pro',600,18,24],['Mestre',1200,10,28],['Intocável',2400,2,30]]);
+ same([E.TROFEUS.mvp,E.TROFEUS.svp,E.TROFEUS.ranked],[.15,.05,.35]);
+ const pat=t=>C.patamar(t).nome;
+ same([0,149,150,299,300,599,600,1199,1200,2399,2400,9000].map(pat),['Iniciante','Iniciante','Lutador','Lutador','Habilidoso','Habilidoso','Pro','Pro','Mestre','Mestre','Intocável','Intocável'],'o limite já é do patamar de cima');
+ const T=(f,v,t,d)=>C.trofeusPartida(f,v,t,d);
+ same([T('casual',true,0),T('casual',false,0),T('casual',true,150),T('casual',false,150),T('casual',true,300),T('casual',false,300)],[30,-2,28,-10,24,-18]);
+ same([T('casual',true,600),T('casual',false,600),T('casual',true,1200),T('casual',false,1200),T('casual',true,2400),T('casual',false,2400)],[18,-24,10,-28,2,-30]);
+ // MVP (melhor da equipe vencedora) +15%; SVP (melhor da derrotada) perde 5% menos; o destaque do outro resultado não vale.
+ same([T('casual',true,0,'mvp'),T('casual',true,600,'mvp'),T('casual',false,600,'svp'),T('casual',false,1200,'svp')],[35,21,-23,-27]);
+ same([T('casual',false,600,'mvp'),T('casual',true,600,'svp')],[-24,18]);
+ // Ranked: +35% de ganho e de perda.
+ same([T('ranked',true,0),T('ranked',false,0),T('ranked',true,600),T('ranked',false,600),T('ranked',true,1200,'mvp'),T('ranked',false,2400,'svp')],[41,-3,24,-32,16,-38]);
+ // Moedas e XP continuam pelo desempenho; os troféus vêm do patamar.
+ same(C.recompensas('casual',true,50,{trofeus:1740}),{moedas:75,xp:48,trofeus:10,patamar:'mestre',destaque:null});
+ same(C.recompensas('casual',false,50,{trofeus:1740,destaque:'svp'}),{moedas:33,xp:15,trofeus:-27,patamar:'mestre',destaque:'svp'});
+ same(C.recompensas('ranked',true,50,{trofeus:1740,destaque:'mvp'}),{moedas:94,xp:48,trofeus:16,patamar:'mestre',destaque:'mvp'});
+ same(C.recompensas('ranked',false,0),{moedas:19,xp:5,trofeus:-3,patamar:'iniciante',destaque:null});
+ // Sem teto no Casual (a tabela já freia): 1.740 + 10 + 10 = 1.760.
+ await C.registrarPartida('s1',{venceu:true,recompensas:C.recompensas('casual',true,50,{trofeus:C.perfil().trophies})},'casual');
+ assert.equal(C.perfil().trophies,1750);
+ await C.registrarPartida('s2',{venceu:true,recompensas:C.recompensas('casual',true,50,{trofeus:C.perfil().trophies})},'casual');
+ assert.equal(C.perfil().trophies,1760,'o Casual passa de 1.751');
  await C.registrarPartida('s2',{venceu:true,recompensas:{trofeus:30,moedas:90}},'ranked');
  assert.equal(C.perfil().matches,2,'a mesma série conta uma vez só');
- await C.registrarPartida('s3',{venceu:true,recompensas:C.recompensas('ranked',true,50)},'ranked');
- assert.equal(C.perfil().trophies,1781,'o Ranked passa do teto');
+ await C.registrarPartida('s3',{venceu:true,recompensas:C.recompensas('ranked',true,50,{trofeus:C.perfil().trophies})},'ranked');
+ assert.equal(C.perfil().trophies,1774,'Ranked no Mestre: +10 × 1,35');
  await C.registrarPartida('s4',{venceu:false,recompensas:{trofeus:-5000,moedas:0}},'ranked');
  assert.equal(C.perfil().trophies,0,'troféus nunca ficam negativos');
  same([C.perfil().wins,C.perfil().losses,C.perfil().matches],[3,1,4]);
 }
-console.log('PASS conta: economia do autor, reset único (uma vez, preferências preservadas), compras por pedido, Boosters, cosméticos, monte de apoios e teto do Casual.');
+console.log('PASS conta: economia do autor, reset único (uma vez, preferências preservadas), compras por pedido, Boosters, cosméticos, monte de apoios, tabela de troféus (patamares, MVP/SVP, Ranked +35%) e a Unicorn exclusiva do Passe.');
 
 // ---------- Ranked: requisitos (troféus acima de 1.750 E 7 personagens) ----------
 {

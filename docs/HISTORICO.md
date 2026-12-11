@@ -1,5 +1,33 @@
 # Histórico de versões
 
+## v1.1.0 — Passe da Temporada 1 (Unicorn), menu repaginado e tabela de troféus do autor
+
+- **Passe da Temporada 1 — "Sonho de Unicórnio"** (`js/ui/passe.js`, `css/passe.css`; regras em `js/ui/economia.js` e `js/ui/conta.js`):
+  - abre pelo botão **S1** do menu no computador. A tela é própria do jogo (inspirada na referência, sem copiar): céu de algodão-doce, arte inteira da Unicorn com halo de arco-íris, trilha horizontal de 30 níveis com a fileira **Premium** em cima e a **Grátis** embaixo, régua de progresso, selo de nível, barra de XP, abas **Recompensas** e **Missões**, carteira, setas, roda do mouse, arrasto e teclado;
+  - **30 níveis, 80 XP por nível** (2.320 XP até o 30). O XP de cada partida (o mesmo do perfil) sobe o Passe; as **8 missões** somam mais 850 XP (jogar 5 e 15 séries, vencer 3 e 10, ser MVP/SVP 1 vez, MVP 5 vezes, 3 séries com a Unicorn, 3 séries no Ranked);
+  - **Premium: 2.400 moedas**, compra com confirmação (dois cliques), cobrada uma vez (número de pedido). A **Unicorn chega na hora** com uma revelação (raios e confete), e os níveis já alcançados da trilha Premium ficam liberados;
+  - **trilha Grátis:** 1.600 moedas, título Sonhador, Moldura de Nuvem e as cartas Brisa, Escudo Volátil e Papakill;
+  - **trilha Premium:** Unicorn (nível 1), 4.060 moedas, títulos Arco-Íris Noturno e Guardião do Unicórnio, Moldura Algodão-Doce, Moldura Arco-Íris (nível 30) e as cartas Sortudo, Recruta e Uma mãozinha;
+  - os 6 cosméticos do Passe são exclusivos (não aparecem à venda). Carta ou personagem que já era seu vira moedas (a Unicorn repetida vale 1.500);
+  - "Resgatar tudo", aviso de recompensas pendentes no botão S1 e nas abas, sons sintetizados, Esc fecha e o foco fica preso na tela.
+- **Unicorn só pelo Passe pago:**
+  - continua **Rara** (lista do autor), mas sai da compra direta da Loja: a vitrine mostra "PASSE S1" e a ficha leva ao Passe;
+  - não cai em nenhum Booster de personagem, e a coleção completa de um Booster não conta com ela;
+  - os bots nunca a compram (o Passe é só de quem joga);
+  - na seleção, a carta bloqueada diz "exclusiva do Passe S1"; no DECK, a ficha leva ao Passe.
+- **Tabela de troféus do autor** (troféus ganhos e perdidos por série):
+  - Iniciante (0–149) +30/−2 · Lutador (150–299) +28/−10 · Habilidoso (300–599) +24/−18 · Pro (600–1199) +18/−24 · Mestre (1200–2399) +10/−28 · Intocável (2400+) +2/−30. No limite vale o patamar de cima (150 já é Lutador);
+  - **MVP +15%** (o melhor desempenho da equipe vencedora ganha 15% a mais) e **SVP +5%** (o melhor da equipe derrotada perde 5% a menos);
+  - **Ranked +35%** no ganho e na perda;
+  - os troféus não dependem mais do desempenho, e o teto de troféus do Casual (1.751) saiu, porque a tabela já freia a subida;
+  - a tela de estatísticas mostra o patamar, o selo **MVP** (dourado) ou **SVP** (prata) e os bônus aplicados. Os bots usam a mesma tabela, com os próprios troféus.
+- **Menu principal repaginado, só no computador** (`js/ui/cosmos_menu.js`, `css/menu-v110.css`; no celular, em retrato ou paisagem, o menu continua exatamente como na v1.0.1):
+  - perfil com avatar, apelido, nível e barra de XP; pílula de troféus com o patamar;
+  - botão S1 virou o atalho do Passe, com a placa "Sonho de Unicórnio", a barra do nível e o aviso de pendentes;
+  - novo atalho **Personagens** (abre o DECK na aba de personagens, com a contagem N/29); Loja com aviso de Booster grátis ou pendente; Deck abre nos apoios;
+  - painel do personagem com novo degradê, raios e pontos, e um filete de arco-íris no divisor.
+- Chaves `?v=1.1.0` nos arquivos alterados; versão 1.1.0.
+
 ## v1.0.1 — Raridades do autor, Booster de Apoio balanceado e personagem repetido no Casual
 
 - **Raridades dos personagens** (lista do autor, `js/ui/economia.js`):

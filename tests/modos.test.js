@@ -95,7 +95,7 @@ assert(!/\.espia|modos-balanca|modos-espia/.test(css),'regras dos mascotes remov
 assert(css.includes('.modo-char.vira{scale:-1 1}'),'extras espelhados');
 assert(!read('css/selecao.css').includes('.sel-modo-opcoes'),'regras antigas da pergunta removidas');
 const arena=read('arena-batalha.html');
-for(const f of ['css/selecao.css?v=1.0.1','css/modos.css?v=1.0.0','js/selecao/modos-sons.js?v=0.99.2','js/selecao/modos.js?v=1.0.0','js/selecao/tela.js?v=1.0.1'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=1.0.1','css/modos.css?v=1.0.0','js/selecao/modos-sons.js?v=0.99.2','js/selecao/modos.js?v=1.0.0','js/selecao/tela.js?v=1.1.0'])assert(arena.includes(f),f);
 assert(arena.indexOf('js/selecao/modos-sons.js')<arena.indexOf('js/selecao/modos.js')&&arena.indexOf('js/selecao/modos.js')<arena.indexOf('js/selecao/tela.js'),'sons, modos e tela, nessa ordem');
 assert(read('scripts/package-arena-original.py').includes("'css/modos.css'")&&read('scripts/package-arena-original.py').includes('modos-v089'),'ZIP leva a tela de modos');
 

@@ -70,13 +70,25 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   await comprar.click({force:true});assert.equal(await page.evaluate(()=>GoghosConta.possuiPersonagem('Sam')),false,'sem saldo, nada acontece');
   await page.click('.loja-heroi[data-nome="Mike"]');assert.match(await comprar.textContent(),/Personagem inicial/);
   assert.equal(await page.locator('.loja-ficha .ficha-raridade').textContent(),'Inicial');
-  // Com moedas: compra direta do Unicorn (Raro, 1.500), uma vez só, mesmo com clique duplo.
+  // v1.1.0: Unicorn é exclusiva do Passe da Temporada 1. Mesmo com moedas, a Loja não vende: o botão abre o Passe.
   await darMoedas(page,2800);
-  await page.click('.loja-heroi[data-nome="Unicorn"]');
+  const uni=page.locator('.loja-heroi[data-nome="Unicorn"]');
+  assert(/\bdo-passe\b/.test(await uni.getAttribute('class')),'vitrine marca a Unicorn como do Passe');assert.equal((await uni.locator('.heroi-preco').textContent()).trim(),'PASSE S1');
+  await uni.click();
+  assert.equal(await page.locator('.loja-ficha .ficha-raridade').textContent(),'Raro');
+  assert.match(await comprar.textContent(),/Ver o Passe S1/);
+  assert.match(await page.locator('.ficha-motivo').textContent(),/só chega pelo Passe Premium/);
+  await comprar.click();
+  await page.locator('.passe[role=dialog]').waitFor();
+  assert.equal(await page.evaluate(()=>GoghosConta.possuiPersonagem('Unicorn')),false,'abrir o Passe não dá a Unicorn');
+  await page.click('.passe-voltar');await page.locator('.passe[role=dialog]').waitFor({state:'detached',timeout:5000});
+  assert.equal(await moedas(page),2800,'nada cobrado');
+  // Com moedas: compra direta do DD-X (Raro, 1.500), uma vez só, mesmo com clique duplo.
+  await page.click('.loja-heroi[data-nome="DD-X"]');
   assert.equal(await page.locator('.loja-ficha .ficha-raridade').textContent(),'Raro');
   assert.equal(await comprar.getAttribute('aria-disabled'),'false');
   await comprar.dblclick();
-  await page.waitForFunction(()=>GoghosConta.possuiPersonagem('Unicorn'));
+  await page.waitForFunction(()=>GoghosConta.possuiPersonagem('DD-X'));
   await page.waitForTimeout(800);
   assert.equal(await moedas(page),1300,'1.500 cobrados uma vez');
   if(shots)await page.screenshot({path:shots+'-loja-personagens.png'});
@@ -92,7 +104,7 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   await page.locator('.abre-pacote').waitFor();await page.click('.abre-pacote');
   await page.locator('[data-guardar]').waitFor({state:'visible',timeout:15000});
   const ganho=await page.evaluate(()=>GoghosConta.perfil().pendingCharacterPack?.name);
-  assert(ganho&&!['Mike','Stally','Elish','Unicorn'].includes(ganho),'personagem novo: '+ganho);
+  assert(ganho&&!['Mike','Stally','Elish','Unicorn','DD-X'].includes(ganho),'personagem novo: '+ganho);
   assert(['raro','epico'].includes(await page.evaluate(n=>GoghosConta.raridade(n),ganho)),'Basic sem Comum na lista: Raro ou Épico');
   assert(await page.evaluate(n=>GoghosConta.possuiPersonagem(n),ganho),'na coleção desde a compra');
   if(shots)await page.screenshot({path:shots+'-loja-abre.png'});

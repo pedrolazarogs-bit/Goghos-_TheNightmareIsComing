@@ -9,7 +9,10 @@
    - Compras: a conta é relida dentro de uma trava (navigator.locks, quando o navegador tem), o saldo é conferido antes
      de cobrar, nada é cobrado se a gravação falhar e cada pedido tem um número: o mesmo pedido nunca é cobrado duas vezes.
    - As regras (comprar personagem, abrir Booster, comprar e equipar cosméticos, somar a partida, requisitos do Ranked)
-     são funções sobre uma conta qualquer: as contas simuladas dos bots (js/ui/placar.js) usam exatamente as mesmas. */
+     são funções sobre uma conta qualquer: as contas simuladas dos bots (js/ui/placar.js) usam exatamente as mesmas.
+   - v1.1.0: Passe da Temporada 1 (E.PASSE). O XP da partida de quem joga também soma no Passe; o Premium é comprado com
+     moedas (com número de pedido, como as outras compras) e libera a trilha Premium. A personagem da temporada (Unicorn)
+     é exclusiva do Passe Premium: não tem preço, não sai em Booster e os bots não a compram. */
 (function(root){
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
@@ -20,6 +23,9 @@ const COLECAO=Object.freeze(Object.keys(E.RARIDADE_DE));
 const COSMETICOS=E.COSMETICOS,cosmeticoPorId=new Map(COSMETICOS.map(c=>[c.id,c]));
 const INICIAIS_COSMETICOS=COSMETICOS.filter(c=>c.inicial);
 const MIN_MONTE=2;
+const PASSE=E.PASSE;
+// Personagens exclusivos de um Passe (nome → id do Passe): só chegam pela trilha Premium dele.
+const EXCLUSIVOS=new Map(PASSE?[[PASSE.personagem,PASSE.id]]:[]);
 const inteiro=v=>{const n=Number(v);return Number.isFinite(n)?Math.max(0,Math.floor(n)):0;};
 const lista=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):[];
 const unicos=v=>[...new Set(v)];
@@ -28,7 +34,8 @@ const copia=v=>JSON.parse(JSON.stringify(v));
 // ——— Regras (funções puras sobre uma conta) ———
 function raridade(nome){return E.RARIDADE_DE[nome]||null;}
 function raridadeInfo(id){return RARIDADES.find(r=>r.id===id)||null;}
-function precoPersonagem(nome){const r=raridade(nome);return r&&Number.isFinite(E.PRECO_PERSONAGEM[r])?E.PRECO_PERSONAGEM[r]:null;}
+function exclusivo(nome){return EXCLUSIVOS.get(nome)||null;}
+function precoPersonagem(nome){if(exclusivo(nome))return null;const r=raridade(nome);return r&&Number.isFinite(E.PRECO_PERSONAGEM[r])?E.PRECO_PERSONAGEM[r]:null;}
 function colecionavel(nome){return Object.prototype.hasOwnProperty.call(E.RARIDADE_DE,nome);}
 
 function equipadosIniciais(){
@@ -39,8 +46,11 @@ function nova(){
   characters:[...E.INICIAL.personagens],seenCharacters:[...E.INICIAL.personagens],
   ownedSupports:[...E.INICIAL.apoios],seenSupports:[...E.INICIAL.apoios],usedWelcomeSupportPack:false,
   cosmetics:{owned:INICIAIS_COSMETICOS.map(c=>c.id),equipped:equipadosIniciais()},
-  favoriteSupport:null,supportsOff:[],history:[],purchases:[],series:[]};
+  favoriteSupport:null,supportsOff:[],history:[],purchases:[],series:[],pass:passeNovo()};
 }
+function passeNovo(){return {season:PASSE?.id||'',xp:0,premium:false,claimed:{gratis:[],premium:[]},counters:{},missions:[]};}
+const CONTADORES=['series','vitorias','ranked','mvp','destaques','personagem'];
+const niveisLista=v=>Array.isArray(v)?unicos(v.map(Number).filter(n=>Number.isInteger(n)&&n>0)):[];
 // Conta normalizada: campos que faltam ganham o valor inicial e os iniciais nunca saem da coleção.
 function normalizar(p){
  const base=nova(),a=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
@@ -69,6 +79,11 @@ function normalizar(p){
  out.history=Array.isArray(a.history)?a.history.slice(-60):[];
  out.purchases=lista(a.purchases).slice(-80);
  out.series=lista(a.series).slice(-60);
+ // Passe: o progresso vale para a temporada atual; numa temporada nova, o Passe recomeça (o que já foi resgatado fica).
+ const ps=a.pass&&typeof a.pass==='object'?a.pass:null;
+ out.pass=ps&&ps.season===base.pass.season?{season:ps.season,xp:inteiro(ps.xp),premium:ps.premium===true,
+  claimed:{gratis:niveisLista(ps.claimed?.gratis),premium:niveisLista(ps.claimed?.premium)},
+  counters:Object.fromEntries(CONTADORES.map(k=>[k,inteiro(ps.counters?.[k])])),missions:unicos(lista(ps.missions))}:base.pass;
  if(a.pendingCharacterPack&&!out.characters.includes(a.pendingCharacterPack.name)&&!a.pendingCharacterPack.duplicate)delete out.pendingCharacterPack;
  return out;
 }
@@ -97,6 +112,8 @@ function statusPersonagem(a,nome){
  const preco=precoPersonagem(nome);
  // v1.0.1: os Iniciais (Mike, Stally e Elish) não têm preço; já estão em toda conta.
  if(colecionavel(nome)&&possui(a,nome))return {nome,can:false,reason:'owned',price:preco??0};
+ // v1.1.0: exclusivo do Passe (Unicorn): não se compra; vem na trilha Premium.
+ if(exclusivo(nome))return {nome,can:false,reason:'passe',price:0,passe:exclusivo(nome)};
  if(preco===null||preco===undefined)return {nome,can:false,reason:'invalid',price:0};
  const coins=inteiro(a.coins);
  if(coins<preco)return {nome,can:false,reason:'coins',price:preco,missing:preco-coins};
@@ -113,7 +130,7 @@ function comprarPersonagem(a,nome){
 // Boosters de personagem: candidatos, chances por raridade e abertura.
 function candidatos(a,pack){
  const info=E.BOOSTERS_PERSONAGEM[pack];if(!info)return [];
- return COLECAO.filter(nome=>(info.chances[raridade(nome)]||0)>0&&(E.DUPLICADOS.permitir||!possui(a,nome)));
+ return COLECAO.filter(nome=>!exclusivo(nome)&&(info.chances[raridade(nome)]||0)>0&&(E.DUPLICADOS.permitir||!possui(a,nome)));
 }
 function chancesBooster(a,pack){
  const info=E.BOOSTERS_PERSONAGEM[pack];if(!info)return [];
@@ -127,7 +144,7 @@ function statusBooster(a,pack){
  if(!info)return {pack,can:false,reason:'invalid',price:0};
  if(a.pendingCharacterPack)return {pack,can:true,reason:'pending',price:0};
  const left=candidatos(a,pack).length,price=info.preco;
- if(!left)return {pack,can:false,reason:COLECAO.every(n=>possui(a,n))?'complete':'empty',price,left};
+ if(!left)return {pack,can:false,reason:COLECAO.filter(n=>!exclusivo(n)).every(n=>possui(a,n))?'complete':'empty',price,left};
  const coins=inteiro(a.coins);
  if(coins<price)return {pack,can:false,reason:'coins',price,left,missing:price-coins};
  return {pack,can:true,reason:'',price,left};
@@ -156,7 +173,8 @@ function abrirBooster(a,pack,random=Math.random){
 function statusCosmetico(a,id){
  const c=cosmeticoPorId.get(id);
  if(!c)return {id,can:false,reason:'invalid',price:0};
- if(lista(a.cosmetics?.owned).includes(id))return {id,can:false,reason:'owned',price:c.preco};
+ if(lista(a.cosmetics?.owned).includes(id))return {id,can:false,reason:'owned',price:c.preco??0};
+ if(c.passe||!Number.isFinite(c.preco))return {id,can:false,reason:'passe',price:0,passe:c.passe||null};
  const coins=inteiro(a.coins);
  if(coins<c.preco)return {id,can:false,reason:'coins',price:c.preco,missing:c.preco-coins};
  return {id,can:true,reason:'',price:c.preco};
@@ -184,13 +202,26 @@ function desequipar(a,tipo){
 function equipado(a,tipo){const id=a?.cosmetics?.equipped?.[tipo];return id?cosmeticoPorId.get(id)||null:null;}
 
 // Recompensas da partida (desempenho D de 0 a 100) e o registro na conta.
-function recompensas(fila,venceu,d){
+// v1.1.0: patamar de troféus da tabela do autor (E.TROFEUS).
+function patamar(trofeus){const n=inteiro(trofeus);return [...E.TROFEUS.patamares].reverse().find(p=>n>=p.min)||E.TROFEUS.patamares[0];}
+function proximoPatamar(trofeus){const n=inteiro(trofeus);return E.TROFEUS.patamares.find(p=>p.min>n)||null;}
+// Troféus da partida: o valor do patamar, +15% para o MVP (vitória), 5% a menos de perda para o SVP (derrota) e +35%
+// de ganho e de perda no Ranked.
+function trofeusPartida(fila,venceu,trofeus=0,destaque=null){
+ const T=E.TROFEUS,p=patamar(trofeus);
+ let v=venceu?p.vitoria:-p.derrota;
+ if(venceu&&destaque==='mvp')v*=1+T.mvp;
+ if(!venceu&&destaque==='svp')v*=1-T.svp;
+ if(fila==='ranked')v*=1+T.ranked;
+ // Arredonda o tamanho do ganho ou da perda (40,5 → 41 nos dois sentidos).
+ return Math.sign(v)*Math.round(Math.abs(v))||0;
+}
+function recompensas(fila,venceu,d,{trofeus=0,destaque=null}={}){
  const regra=E.RECOMPENSAS[fila==='ranked'?'ranked':'casual'],r=venceu?regra.vitoria:regra.derrota;
  d=Math.min(100,Math.max(0,Math.round(+d||0)));
  const v=([b,k])=>b+k*d,mult=regra.multiplicadorMoedas||1;
- let trofeus=Math.round(v(r.trofeus));
- if(!venceu)trofeus=-Math.max(r.trofeusMinimo||0,-trofeus);
- return {moedas:Math.round(v(r.moedas)*mult),xp:Math.round(v(r.xp)),trofeus};
+ return {moedas:Math.round(v(r.moedas)*mult),xp:Math.round(v(r.xp)),trofeus:trofeusPartida(fila,venceu,trofeus,destaque),
+  patamar:patamar(trofeus).id,destaque:destaque==='mvp'&&venceu||destaque==='svp'&&!venceu?destaque:null};
 }
 // Teto do Casual: os troféus do Casual sobem no máximo até o teto (o necessário para o Ranked); acima dele, ficam parados.
 function ajustarTrofeus(fila,atuais,trofeus){
@@ -218,6 +249,115 @@ function statusRanked(a){
  const precisaTrofeus=E.RANKED.trofeusAcimaDe+1,precisaPersonagens=E.RANKED.personagens;
  const okT=trofeus>E.RANKED.trofeusAcimaDe,okP=personagens>=precisaPersonagens;
  return {ok:okT&&okP,trofeus,precisaTrofeus,personagens,precisaPersonagens,okTrofeus:okT,okPersonagens:okP};
+}
+
+// ——— Passe da temporada (v1.1.0) ———
+function nivelPasse(xp){
+ if(!PASSE)return 0;
+ return Math.min(PASSE.niveis,1+Math.floor(inteiro(xp)/PASSE.xpPorNivel));
+}
+function apoioInfo(id){try{const S=isNode?require('../lab/supports'):root.GoghosSupports;return Array.isArray(S)?S.find(c=>c.id===id)||null:null;}catch{return null;}}
+const apoioNome=id=>apoioInfo(id)?.name||id;
+function recompensaPasse(trilha,nivel){return (PASSE?.[trilha]||[]).find(r=>r.nivel===nivel)||null;}
+function itemPasse(r){
+ if(!r)return null;
+ if(r.tipo==='moedas')return {tipo:'moedas',valor:inteiro(r.valor),nome:inteiro(r.valor)+' moedas'};
+ if(r.tipo==='cosmetico'){const c=cosmeticoPorId.get(r.id);return c?{tipo:'cosmetico',id:c.id,nome:c.nome,cosmetico:c,raridade:c.raridade}:null;}
+ if(r.tipo==='apoio')return {tipo:'apoio',id:r.id,nome:apoioNome(r.id),raridade:apoioInfo(r.id)?.rarity||null,senaoMoedas:inteiro(r.senaoMoedas)};
+ if(r.tipo==='personagem')return {tipo:'personagem',nome:r.nome,raridade:raridade(r.nome),senaoMoedas:inteiro(r.senaoMoedas)};
+ return null;
+}
+// Situação de cada recompensa: alcançada (nível), resgatada e se pode resgatar agora.
+function statusPasse(a){
+ if(!PASSE)return null;
+ const ps=a?.pass?.season===PASSE.id?a.pass:passeNovo();
+ const xp=inteiro(ps.xp),nivel=nivelPasse(xp),max=PASSE.niveis,premium=ps.premium===true;
+ const noNivel=nivel>=max?PASSE.xpPorNivel:xp-(nivel-1)*PASSE.xpPorNivel;
+ const recompensas=[];
+ for(const trilha of ['gratis','premium'])for(const r of PASSE[trilha]){
+  const resgatado=niveisLista(ps.claimed?.[trilha]).includes(r.nivel),alcancado=nivel>=r.nivel,travado=trilha==='premium'&&!premium;
+  recompensas.push({trilha,nivel:r.nivel,...itemPasse(r),alcancado,resgatado,travado,pode:alcancado&&!resgatado&&!travado});
+ }
+ const coins=inteiro(a?.coins),feitas=lista(ps.missions);
+ const missoes=(PASSE.missoes||[]).map(m=>{const progresso=Math.min(m.meta,inteiro(ps.counters?.[m.conta])),resgatada=feitas.includes(m.id);
+  return {...m,progresso,completa:progresso>=m.meta,resgatada,pode:progresso>=m.meta&&!resgatada};});
+ return {id:PASSE.id,temporada:PASSE.temporada,nome:PASSE.nome,personagem:PASSE.personagem,xp,nivel,max,missoes,missoesPendentes:missoes.filter(m=>m.pode).length,
+  xpPorNivel:PASSE.xpPorNivel,xpNoNivel:noNivel,falta:nivel>=max?0:PASSE.xpPorNivel-noNivel,premium,preco:PASSE.precoPremium,
+  podeComprar:!premium&&coins>=PASSE.precoPremium,faltamMoedas:premium?0:Math.max(0,PASSE.precoPremium-coins),
+  recompensas,pendentes:recompensas.filter(r=>r.pode).length};
+}
+function ganharXpPasse(a,xp){
+ if(!PASSE)return 0;
+ if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
+ const antes=nivelPasse(a.pass.xp);
+ a.pass.xp=inteiro(a.pass.xp)+Math.max(0,inteiro(xp));
+ return nivelPasse(a.pass.xp)-antes;
+}
+// Entrega uma recompensa do Passe na conta (já conferida). Carta ou personagem que já está na coleção vira moedas.
+function entregarPasse(a,trilha,r){
+ const item=itemPasse(r),out={trilha,nivel:r.nivel,...item,moedas:0};
+ if(item.tipo==='moedas'){a.coins=inteiro(a.coins)+item.valor;out.moedas=item.valor;}
+ else if(item.tipo==='cosmetico'){a.cosmetics={owned:unicos([...lista(a.cosmetics?.owned),item.id]),equipped:{...(a.cosmetics?.equipped||{})}};}
+ else if(item.tipo==='apoio'){
+  if(lista(a.ownedSupports).includes(item.id)){a.coins=inteiro(a.coins)+item.senaoMoedas;out.moedas=item.senaoMoedas;out.repetido=true;}
+  else a.ownedSupports=unicos([...lista(a.ownedSupports),item.id]);
+ }else if(item.tipo==='personagem'){
+  if(possui(a,item.nome)){a.coins=inteiro(a.coins)+item.senaoMoedas;out.moedas=item.senaoMoedas;out.repetido=true;}
+  else a.characters=unicos([...lista(a.characters),item.nome]);
+ }
+ const claimed=a.pass.claimed||(a.pass.claimed={gratis:[],premium:[]});
+ claimed[trilha]=unicos([...niveisLista(claimed[trilha]),r.nivel]);
+ anotar(a,'passe','Passe S'+PASSE.temporada+' · nível '+r.nivel+(trilha==='premium'?' Premium':'')+': '+(item.tipo==='moedas'?item.valor+' moedas':item.nome)+
+  (out.repetido?' (já era seu, +'+out.moedas+' moedas)':'')+'.',{valor:out.moedas||undefined,item:item.nome});
+ return out;
+}
+function resgatarPasse(a,nivel,trilha){
+ if(!PASSE||!['gratis','premium'].includes(trilha))return {error:'invalid'};
+ const r=recompensaPasse(trilha,Number(nivel));if(!r||!itemPasse(r))return {error:'invalid'};
+ const st=statusPasse(a).recompensas.find(x=>x.trilha===trilha&&x.nivel===r.nivel);
+ if(st.resgatado)return {error:'resgatado'};
+ if(st.travado)return {error:'premium'};
+ if(!st.alcancado)return {error:'nivel'};
+ if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
+ return entregarPasse(a,trilha,r);
+}
+// Missões: a série de quem joga soma nos contadores do Passe.
+function contarMissoes(a,{venceu,fila,destaque,nome}={}){
+ if(!PASSE)return;
+ if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
+ const c=a.pass.counters||(a.pass.counters={});
+ const soma=k=>{c[k]=inteiro(c[k])+1;};
+ soma('series');if(venceu)soma('vitorias');if(fila==='ranked')soma('ranked');
+ if(destaque==='mvp')soma('mvp');if(destaque==='mvp'||destaque==='svp')soma('destaques');
+ if(nome&&nome===PASSE.personagem)soma('personagem');
+}
+function resgatarMissao(a,id){
+ const st=statusPasse(a);if(!st)return {error:'invalid'};
+ const m=st.missoes.find(x=>x.id===id);if(!m)return {error:'invalid'};
+ if(m.resgatada)return {error:'resgatado'};
+ if(!m.completa)return {error:'incompleta'};
+ if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
+ a.pass.missions=unicos([...lista(a.pass.missions),id]);
+ const niveis=ganharXpPasse(a,m.xp);
+ anotar(a,'passe','Missão do Passe: '+m.texto+' (+'+m.xp+' XP do Passe).');
+ return {id,xp:m.xp,niveis,nivel:nivelPasse(a.pass.xp)};
+}
+function resgatarTudoPasse(a){
+ const st=statusPasse(a);if(!st)return {error:'invalid'};
+ const itens=st.recompensas.filter(r=>r.pode).map(r=>resgatarPasse(a,r.nivel,r.trilha)).filter(r=>!r.error);
+ if(!itens.length)return {error:'nada'};
+ return {itens,moedas:itens.reduce((s,r)=>s+(r.moedas||0),0)};
+}
+// Compra do Premium. O exclusivo da temporada (nível 1 da trilha Premium) chega junto com a compra.
+function comprarPasse(a){
+ const st=statusPasse(a);if(!st)return {error:'invalid'};
+ if(st.premium)return {error:'owned'};
+ if(!st.podeComprar)return {error:'coins',missing:st.faltamMoedas};
+ if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
+ a.coins=inteiro(a.coins)-st.preco;a.pass.premium=true;
+ anotar(a,'compra','Passe Premium da Temporada '+PASSE.temporada+' comprado por '+st.preco+' moedas.',{valor:-st.preco,item:'Passe S'+PASSE.temporada});
+ const exclusivos=PASSE.premium.filter(r=>r.tipo==='personagem'&&r.nivel<=st.nivel&&!niveisLista(a.pass.claimed?.premium).includes(r.nivel)).map(r=>entregarPasse(a,'premium',r));
+ return {price:st.preco,premium:true,exclusivos};
 }
 
 // ——— Perfil de quem joga, salvo neste navegador ———
@@ -274,14 +414,18 @@ function registrarPartida(serie,jogador,fila='casual'){
  return transacao(null,p=>{
   if(serie&&p.series.includes(serie))return {error:'repetido'};
   aplicarPartida(p,{venceu:jogador.venceu,recompensas:jogador.recompensas,fila});
+  // v1.1.0: o XP da partida também sobe o Passe da temporada (só de quem joga; os bots não têm Passe).
+  const niveisPasse=ganharXpPasse(p,jogador.recompensas.xp);
+  contarMissoes(p,{venceu:jogador.venceu,fila,destaque:jogador.destaque||jogador.recompensas.destaque||null,nome:jogador.nome});
   if(serie){p.series.push(serie);if(p.series.length>60)p.series=p.series.slice(-60);}
-  return {perfil:p};
+  return {perfil:p,niveisPasse};
  });
 }
 
 const api=Object.freeze({
- KEY,COLECAO,RARIDADES,COSMETICOS,raridade,raridadeInfo,precoPersonagem,colecionavel,
- nova,normalizar,possui,ajustarTrofeus,statusPersonagem,comprarPersonagem,candidatos,chancesBooster,statusBooster,abrirBooster,
+ KEY,COLECAO,RARIDADES,COSMETICOS,PASSE,raridade,raridadeInfo,precoPersonagem,colecionavel,exclusivo,
+ nivelPasse,statusPasse,ganharXpPasse,resgatarPasse,resgatarTudoPasse,comprarPasse,contarMissoes,resgatarMissaoPasse:resgatarMissao,
+ nova,normalizar,possui,ajustarTrofeus,patamar,proximoPatamar,trofeusPartida,statusPersonagem,comprarPersonagem,candidatos,chancesBooster,statusBooster,abrirBooster,
  statusCosmetico,comprarCosmetico,equipar,desequipar,equipado,recompensas,aplicarPartida,statusRanked,anotar,apoiosAtivos,alternarApoio,MIN_MONTE,
  migrar,perfil:ler,pedido,registrarPartida,transacao,comTrava,
  personagens:()=>ler().characters,
@@ -295,6 +439,11 @@ const api=Object.freeze({
  comprarVisual:(cid,id=pedido())=>transacao(id,p=>comprarCosmetico(p,cid)),
  equiparVisual:cid=>transacao(null,p=>equipar(p,cid)),
  desequiparVisual:tipo=>transacao(null,p=>desequipar(p,tipo)),
+ passe:()=>statusPasse(ler()),
+ comprarPremium:(id=pedido())=>transacao(id,p=>comprarPasse(p)),
+ resgatar:(nivel,trilha)=>transacao(null,p=>resgatarPasse(p,nivel,trilha)),
+ resgatarTudo:()=>transacao(null,p=>resgatarTudoPasse(p)),
+ resgatarMissao:id=>transacao(null,p=>resgatarMissao(p,id)),
  apoioFavorito:id=>transacao(null,p=>{if(id!==null&&!apoiosAtivos(p).includes(id))return {error:'locked'};p.favoriteSupport=id;return {ok:true};}),
  ativos:()=>apoiosAtivos(ler()),
  usarApoio:(id,ativo)=>transacao(null,p=>alternarApoio(p,id,ativo)),

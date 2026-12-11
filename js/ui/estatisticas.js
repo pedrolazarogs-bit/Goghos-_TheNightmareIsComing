@@ -14,7 +14,10 @@
    As moedas, o XP, os troféus e as partidas ficam no perfil salvo no navegador (o mesmo contador de moedas do menu).
    v1.0.0: as recompensas vêm de js/ui/economia.js e dependem da fila (Casual ou Ranked; o desafio conta como Casual) e a
    conta (js/ui/conta.js) soma moedas, XP, troféus, partidas, vitórias e derrotas uma vez por série. O Casual leva os
-   troféus no máximo até o teto do Ranked (a tela já mostra o valor que entra na conta). */
+   troféus no máximo até o teto do Ranked (a tela já mostra o valor que entra na conta).
+   v1.1.0: troféus pela tabela do autor (patamar de troféus de quem joga; js/ui/economia.js). Em cada partida, o melhor
+   desempenho da equipe vencedora é o MVP (+15% de troféus) e o melhor da derrotada é o SVP (perde 5% menos); a tela
+   mostra o patamar e o selo de MVP ou SVP ao lado dos troféus. */
 (function(root){
 'use strict';
 const BASE='assets/estatisticas-v090/';
@@ -50,32 +53,43 @@ function desempenho(e){
 }
 function tier(d){return TIERS.find(t=>d>=t.min)||TIERS[TIERS.length-1];}
 const Conta=()=>root.GoghosConta||(typeof module!=='undefined'&&module.exports?require('./conta'):null);
-function recompensas(venceu,d,fila='casual'){return Conta().recompensas(fila,venceu,d);}
+function recompensas(venceu,d,fila='casual',extra={}){return Conta().recompensas(fila,venceu,d,extra);}
 // Resumo da série para cada jogador humano (com dois jogadores, um para cada). deck: perfis das cartas (nome e imagem).
 function resumo(state,{ms=0,deck=[]}={}){
  const stats=state?.stats||{},equipe=id=>String(id).split('-')[0];
  const humanos=(state?.humans?.length?state.humans:[state?.playerId]).filter(Boolean);
  const soma=(time,k)=>Object.entries(stats).filter(([id])=>equipe(id)===time).reduce((s,[,v])=>s+(+v[k]||0),0);
  const rodadas=Math.max(1,inteiro(state?.round)||1);
- const summarize=(id,i)=>{
-  const time=equipe(id),rival=time==='blue'?'red':'blue',st=stats[id]||{},slot=+String(id).split('-')[1];
-  const carta=state.cards?.find(c=>c.id===id),perfil=deck[state.lineups?.[time]?.[slot]??carta?.art]||{};
-  const venceu=state.winner===time,pontos=state.score?.[time]||0,contra=state.score?.[rival]||0;
-  const entrada={dano:st.damage||0,cura:st.healing||0,abates:st.kills||0,quedas:st.falls||0,acoes:(st.attacks||0)+(st.skills||0),passes:st.passes||0,
-   rodadas,pontos,pontosRival:contra,danoEquipe:soma(time,'damage'),curaEquipe:soma(time,'healing')};
-  const d=desempenho(entrada),t=tier(d);
-  return {id,assento:i+1,time,nome:perfil.name||carta?.name||'—',imagem:perfil.image||null,venceu,abates:entrada.abates,dano:entrada.dano,
-   cura:entrada.cura,desempenho:d,tier:t.id,aproveitamento:t.nota,recompensas:recompensas(venceu,d,fila),placar:[pontos,contra],ms};
+ const entradaDe=id=>{
+  const time=equipe(id),rival=time==='blue'?'red':'blue',st=stats[id]||{};
+  return {dano:st.damage||0,cura:st.healing||0,abates:st.kills||0,quedas:st.falls||0,acoes:(st.attacks||0)+(st.skills||0),passes:st.passes||0,
+   rodadas,pontos:state.score?.[time]||0,pontosRival:state.score?.[rival]||0,danoEquipe:soma(time,'damage'),curaEquipe:soma(time,'healing')};
  };
+ // v1.1.0: MVP (melhor da equipe vencedora) e SVP (melhor da derrotada), pelo desempenho; empate fica com quem causou
+ // mais dano. Sem vencedor, não há destaque.
+ const ids=[...new Set([...Object.keys(stats),...(state?.cards||[]).map(c=>c.id)])].filter(id=>/^(blue|red)-\d+$/.test(String(id)));
+ const melhor=time=>ids.filter(id=>equipe(id)===time).map(id=>({id,d:desempenho(entradaDe(id)),dano:+stats[id]?.damage||0}))
+  .sort((a,b)=>b.d-a.d||b.dano-a.dano||String(a.id).localeCompare(String(b.id)))[0]?.id||null;
+ const vencedor=state?.winner==='blue'||state?.winner==='red'?state.winner:null;
+ const mvp=vencedor?melhor(vencedor):null,svp=vencedor?melhor(vencedor==='blue'?'red':'blue'):null;
+ const destaqueDe=id=>id===mvp?'mvp':id===svp?'svp':null;
  const fila=state?.fila==='ranked'?'ranked':'casual';
- const jogadores=humanos.map(summarize);
- // O troféu mostrado para o dono da conta é o que entra nela (teto do Casual).
- if(jogadores[0]){const c=Conta();const atuais=c?.perfil().trophies??0;jogadores[0].recompensas={...jogadores[0].recompensas,trofeus:c?c.ajustarTrofeus(fila,atuais,jogadores[0].recompensas.trofeus):jogadores[0].recompensas.trofeus};}
+ // O dono da conta (primeiro jogador) usa o patamar de troféus da conta; os outros, o patamar inicial.
+ const trofeusDe=i=>{if(i!==0)return 0;try{return Conta()?.perfil().trophies??0;}catch{return 0;}};
+ const summarize=(id,i,trofeus=0)=>{
+  const time=equipe(id),slot=+String(id).split('-')[1];
+  const carta=state.cards?.find(c=>c.id===id),perfil=deck[state.lineups?.[time]?.[slot]??carta?.art]||{};
+  const venceu=state.winner===time,entrada=entradaDe(id);
+  const d=desempenho(entrada),t=tier(d),destaque=destaqueDe(id);
+  return {id,assento:i+1,time,nome:perfil.name||carta?.name||'—',imagem:perfil.image||null,venceu,abates:entrada.abates,dano:entrada.dano,
+   cura:entrada.cura,desempenho:d,tier:t.id,aproveitamento:t.nota,destaque,recompensas:recompensas(venceu,d,fila,{trofeus,destaque}),placar:[entrada.pontos,entrada.pontosRival],ms};
+ };
+ const jogadores=humanos.map((id,i)=>summarize(id,i,trofeusDe(i)));
  const botMatch=state?.phase==='finished'&&state.winner?state.leaderboardMatch:null;
  const bots=botMatch?Object.entries(state.botProfiles||{}).filter(([id])=>!humanos.includes(id))
   .map(([id,botId])=>({...summarize(id,0),botId})):[];
 
- return {jogadores,bots,botMatch,ms,fila,serie:botMatch||[state?.startedAt,state?.lineups?.blue,state?.lineups?.red,state?.endedAt].join('|')};
+ return {jogadores,bots,botMatch,ms,fila,mvp,svp,serie:botMatch||[state?.startedAt,state?.lineups?.blue,state?.lineups?.red,state?.endedAt].join('|')};
 }
 
 // Perfil salvo: a conta soma as recompensas uma vez por série (o primeiro jogador é o dono do perfil neste aparelho).
@@ -154,6 +168,7 @@ function markup(dados,op){
   '<div class="est-acoes est-entra"></div>'+
  '</div>';
 }
+function nomePatamar(id){try{return (Conta()&&root.GoghosEconomia||require('./economia')).TROFEUS.patamares.find(p=>p.id===id)?.nome||'';}catch{return '';}}
 function conteudo(tela,j,dados){
  const r=j.recompensas,palco=tela.querySelector('.est-palco'),arte=arteDe(j);
  tela.dataset.resultado=j.venceu?'vitoria':'derrota';tela.dataset.tier=j.tier.toLowerCase();tela.dataset.jogador=String(j.assento);
@@ -165,7 +180,9 @@ function conteudo(tela,j,dados){
  tela.querySelector('.est-premios').innerHTML=
   '<li class="est-premio est-moedas est-entra" style="--i:0" data-premio="moedas" aria-label="'+sinal(r.moedas)+Math.abs(r.moedas)+' moedas"><b><i>+</i> <span data-contar="'+r.moedas+'">'+numero(r.moedas)+'</span></b><img src="'+BASE+'moeda.webp" alt=""></li>'+
   '<li class="est-premio est-xp est-entra" style="--i:1" data-premio="xp" aria-label="+'+r.xp+' de XP"><b><i>+</i> <span data-contar="'+r.xp+'">'+numero(r.xp)+'</span></b><em>XP</em></li>'+
-  '<li class="est-premio est-trofeus est-entra" style="--i:2" data-premio="trofeus" data-sinal="'+(r.trofeus<0?'menos':'mais')+'" aria-label="'+sinal(r.trofeus)+Math.abs(r.trofeus)+' troféus"><b><i>'+sinal(r.trofeus)+'</i> <span data-contar="'+Math.abs(r.trofeus)+'">'+numero(Math.abs(r.trofeus))+'</span></b><img src="'+BASE+'trofeu.webp" alt=""></li>';
+  '<li class="est-premio est-trofeus est-entra" style="--i:2" data-premio="trofeus" data-sinal="'+(r.trofeus<0?'menos':'mais')+'" aria-label="'+sinal(r.trofeus)+Math.abs(r.trofeus)+' troféus"><b><i>'+sinal(r.trofeus)+'</i> <span data-contar="'+Math.abs(r.trofeus)+'">'+numero(Math.abs(r.trofeus))+'</span></b><img src="'+BASE+'trofeu.webp" alt="">'+
+   (r.patamar||j.destaque?'<small class="est-patamar">'+esc([nomePatamar(r.patamar),j.destaque==='mvp'?'MVP +15%':j.destaque==='svp'?'SVP +5%':'',dados.fila==='ranked'?'Ranked +35%':''].filter(Boolean).join(' · '))+'</small>':'')+'</li>'+
+  (j.destaque?'<li class="est-premio est-destaque est-entra" style="--i:3" data-premio="destaque" data-destaque="'+j.destaque+'" aria-label="'+(j.destaque==='mvp'?'MVP: melhor da equipe vencedora':'SVP: melhor da equipe derrotada')+'"><b>'+j.destaque.toUpperCase()+'</b></li>':'');
  tela.querySelector('.est-tier-lugar').innerHTML='<img class="est-tier-icone est-entra" src="'+BASE+'tier-'+j.tier.toLowerCase()+'.webp" alt="Tier '+j.tier+'"><i class="est-onda" aria-hidden="true"></i>';
  tela.querySelector('.est-arte-lugar').innerHTML=arte?'<div class="est-arte est-entra" data-tipo="'+arte.tipo+'" data-arte="'+esc(arte.chave||'carta')+'"'+(arte.flutua?' data-flutua=""':'')+(arte.corte?' data-corte=""':'')+'><img src="'+esc(arte.src)+'" alt="'+esc(arte.alt)+'" draggable="false"></div>':'';
  for(const b of tela.querySelectorAll('.est-quem-botao'))b.setAttribute('aria-pressed',String(+b.dataset.jogador===j.assento-1));

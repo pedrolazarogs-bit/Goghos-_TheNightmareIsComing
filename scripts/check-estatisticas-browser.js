@@ -52,9 +52,11 @@ const leitura=page=>page.evaluate(()=>{const t=document.querySelector('.est');re
    assert.deepEqual(v.linhas.slice(0,2),['Abates: 3','Dano: '+st.damage]);
    assert.match(v.linhas[2],/^Aproveitamento: (LENDÁRIO|INCRÍVEL|EXCELENTE|ÓTIMO|BOM|REGULAR|RUIM|PÉSSIMO)$/);
    assert.match(v.linhas[3],/^Tempo total em batalha: \d+:\d\d$/);
-   const j=v.estado.jogador,esperado=await page.evaluate(d=>GoghosEstatisticas.recompensas(true,d),j.desempenho);
+   // v1.1.0: troféus pela tabela do autor; sozinho na equipe vencedora, quem joga é o MVP (+15%).
+   const j=v.estado.jogador,esperado=await page.evaluate(([d,destaque])=>GoghosEstatisticas.recompensas(true,d,'casual',{trofeus:0,destaque}),[j.desempenho,j.destaque]);
+   assert.equal(j.destaque,'mvp','MVP: melhor da equipe vencedora');
    assert.deepEqual(j.recompensas,esperado);
-   assert.deepEqual(v.premios,[['moedas','+'+esperado.moedas],['xp','+'+esperado.xp],['trofeus','+'+esperado.trofeus]]);
+   assert.deepEqual(v.premios,[['moedas','+'+esperado.moedas],['xp','+'+esperado.xp],['trofeus','+'+esperado.trofeus],['destaque','MVP']]);
    assert.equal(v.tier,'Tier '+j.tier);assert.match(v.tierSrc,new RegExp('tier-'+j.tier.toLowerCase()+'\\.webp$'));
    assert.equal(v.arte,'assets/modos-v089/sam.webp','arte recortada do Sam');
    assert.deepEqual(v.botoes,['Continuar']);assert.equal(v.foco,'Continuar','o foco vai para o botão no fim da entrada');
@@ -78,9 +80,10 @@ const leitura=page=>page.evaluate(()=>{const t=document.querySelector('.est');re
    const v=await leitura(page),s=await page.evaluate(()=>GoghosBattle.snapshot());
    assert.equal(s.winner,'red');assert.equal(v.titulo,'DERROTA');
    const j=v.estado.jogador;assert.equal(j.venceu,false);
-   const r=await page.evaluate(d=>GoghosEstatisticas.recompensas(false,d),j.desempenho);
+   const r=await page.evaluate(([d,destaque])=>GoghosEstatisticas.recompensas(false,d,'casual',{trofeus:10,destaque}),[j.desempenho,j.destaque]);
    assert(r.trofeus<0,'derrota tira troféus');
-   assert.deepEqual(v.premios,[['moedas','+'+r.moedas],['xp','+'+r.xp],['trofeus','-'+Math.abs(r.trofeus)]]);
+   assert.deepEqual(v.premios,[['moedas','+'+r.moedas],['xp','+'+r.xp],['trofeus','-'+Math.abs(r.trofeus)],...(j.destaque?[['destaque',j.destaque.toUpperCase()]]:[])]);
+   assert(j.destaque===null||j.destaque==='svp','na derrota só pode ser SVP');
    assert.deepEqual(v.botoes,zip?['Jogar de novo']:['Jogar de novo','Menu']);
    assert(v.estado.sons.includes('derrota'));
    const perfil=await page.evaluate(()=>JSON.parse(localStorage.getItem('goghos.sanctuary.v1')));

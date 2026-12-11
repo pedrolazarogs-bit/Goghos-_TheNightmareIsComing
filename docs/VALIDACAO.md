@@ -1,3 +1,31 @@
+# v1.1.0
+
+- **Testes de unidade: 52 de 52 passam** (`npm test` agora inclui `passe`).
+  - `passe` (novo):
+    - configuração da Temporada 1: 30 níveis, 80 XP por nível, Premium a 2.400; toda recompensa existe (cosmético do Passe sem preço, carta da coleção ou a Unicorn); moedas 1.600 (Grátis) e 4.060 (Premium);
+    - a Unicorn fica sem preço; a Loja recusa a compra; nenhum Booster a sorteia em 40 sementes; 6 bots com 999.999 moedas compram outros personagens e nunca ela;
+    - conta nova e normalização: o Passe de outra temporada recomeça;
+    - resgates: travado, nível, inválido, repetido; resgatar tudo; histórico; cosmético do Passe equipável e não vendável;
+    - compra do Premium: a Unicorn chega na hora; os níveis alcançados ficam liberados; o pedido repetido não cobra; faltando 1 moeda, recusa;
+    - repetidos viram moedas (Unicorn 1.500, Brisa 150);
+    - partidas: o XP sobe o Passe e cada série conta nas missões uma vez só (MVP, SVP, Ranked, Unicorn);
+    - o menu repaginado só vale no computador: fora dele, a única regra do CSS esconde os elementos novos, e o Deck do celular abre como antes.
+  - `conta_ranked`: a tabela de troféus do autor (patamares, limites 150/300/600/1200/2400, MVP +15%, SVP −5% na perda, Ranked +35%, sem teto no Casual) e a Unicorn exclusiva.
+  - `estatisticas`: MVP é o melhor da equipe vencedora, SVP o melhor da derrotada, com as recompensas da tabela.
+  - `menu_only`: 5 botões (Passe S1, Personagens, Loja, Deck, Ranking).
+- **Checagens de navegador** (8301), todas passaram:
+  - `check-passe` (novo):
+    - menu do computador com os 5 atalhos; Personagens abre o DECK nos personagens, e Deck nos apoios;
+    - no Passe: 30 níveis; sem moedas, o Premium é recusado com aviso; o nível 1 Grátis dá 100 moedas;
+    - Premium: o primeiro clique só confirma, e o segundo cobra 2.400 uma vez e revela "Unicorn é sua!";
+    - resgatar tudo (Grátis 3 e 5, Premium 1 a 5); a missão MVP/SVP dá +60 XP; Esc fecha; o menu mostra o nível novo e 4/29 personagens;
+    - celular em retrato e paisagem igual à v1.0.1: só Loja, Deck e Ranked, sem troféus nem perfil novo, e a arte do Deck de antes.
+  - `check-rank-loja`: a Unicorn aparece como "PASSE S1"; com 2.800 moedas a ficha mostra "Ver o Passe S1" e abre o Passe sem cobrar; a compra direta passou a ser a do DD-X (Raro, 1.500), uma vez só.
+  - `check-estatisticas`: o vencedor sozinho é o MVP (+15%), com o selo na tela; na derrota, o SVP só aparece para o melhor da equipe derrotada.
+  - `check-selecao`: o aviso de bloqueado comum; a Unicorn tem aviso próprio do Passe.
+  - `check-modos`: ignora só o `favicon.ico` do servidor de teste.
+  - `check-sem-banimentos`.
+
 # v1.0.1
 
 - **Testes de unidade: 52 de 52 passam.**
