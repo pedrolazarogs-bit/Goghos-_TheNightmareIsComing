@@ -196,6 +196,24 @@
 .passe-missao.feita .passe-missao-botao{background:linear-gradient(#b8ffd9,#41e087);filter:none}
 .passe-missao.pegou{animation:passe-pegou .6s var(--mola)}
 .passe-dica-missoes{position:absolute;left:40px;top:1004px}
+/* v1.1.1: missões aleatórias de moedas (3 por vez, pagas sozinhas ao fim da série) acima das missões do Passe, que ficam mais baixas. */
+.passe-moedas-missoes{position:absolute;left:40px;top:384px;width:1840px;display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.passe-moeda-missao{position:relative;height:108px;display:grid;grid-template-columns:124px 1fr;align-items:center;column-gap:18px;padding:10px 22px 10px 12px;
+ background:linear-gradient(#5a3a10,#2c1a08);border:5px solid var(--tinta);border-radius:20px;box-shadow:0 7px 0 var(--tinta),inset 0 0 0 3px #ffd75e55;transform:skewX(-4deg)}
+.passe-moeda-missao>*{transform:skewX(4deg)}
+.passe-moeda-valor{display:flex;flex-direction:column;align-items:center;justify-content:center;height:84px;border:4px solid var(--tinta);border-radius:16px;background:linear-gradient(#fff6b8,#ffc93c)}
+.passe-moeda-valor img{width:40px;height:auto}
+.passe-moeda-valor b{font-weight:400;font-size:34px;line-height:1;color:var(--tinta)}
+.passe-moeda-missao small{display:block;font-size:20px;line-height:1;color:#ffd75e;text-shadow:0 2px 0 var(--tinta)}
+.passe-moeda-missao h3{margin:2px 0 6px;font-weight:400;font-size:30px;line-height:1.05;color:#fff;white-space:nowrap;text-shadow:0 3px 0 var(--tinta)}
+.passe-moeda-missao .passe-missao-barra{height:30px}
+.passe.com-moedas .passe-missoes{top:522px;gap:12px 30px}
+.passe.com-moedas .passe-missao{height:98px;grid-template-columns:96px 1fr 210px;padding:8px 22px 8px 12px}
+.passe.com-moedas .passe-missao-xp{width:88px;height:78px;font-size:22px}
+.passe.com-moedas .passe-missao-xp b{font-size:36px}
+.passe.com-moedas .passe-missao h3{font-size:30px}
+.passe.com-moedas .passe-missao-barra{height:30px}
+.passe.com-moedas .passe-missao-botao{height:62px;font-size:28px}
 
 /* Aviso */
 .passe-aviso{position:absolute;left:50%;top:372px;z-index:6;margin:0;padding:12px 34px 8px;max-width:1200px;font-size:34px;line-height:1.1;text-align:center;color:#fff;background:#12081fe6;border:5px solid var(--tinta);border-radius:18px;

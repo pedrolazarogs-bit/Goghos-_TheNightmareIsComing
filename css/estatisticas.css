@@ -121,6 +121,8 @@
 @media (prefers-reduced-motion:reduce){.est,.est *{animation:none!important;transition:none!important}}
 /* v1.1.0: patamar de troféus da tabela do autor e selo de MVP (melhor da equipe vencedora) ou SVP (melhor da derrotada). */
 .est-patamar{position:absolute;left:4px;top:100%;margin-top:6px;font-size:30px;line-height:1.1;color:#fff6d8;white-space:nowrap;text-shadow:0 3px 0 rgba(8,26,84,.55)}
+/* v1.1.1: legenda das moedas (missão aleatória concluída ou a mais perto de fechar). */
+.est-missao{font-size:26px;margin-top:4px}
 .est-destaque{left:1080px;top:640px;padding:10px 26px 4px;font-size:68px;border:6px solid #120a1e;border-radius:18px;transform:rotate(-8deg);box-shadow:0 8px 0 #120a1e}
 .est-destaque[data-destaque="mvp"]{color:#3a2200;background:linear-gradient(#fff3a3,#ffb52e);text-shadow:0 2px 0 #fff7}
 .est-destaque[data-destaque="svp"]{color:#1d2433;background:linear-gradient(#ffffff,#b9c6dc);text-shadow:0 2px 0 #fff7}

@@ -85,6 +85,11 @@ function resumo(state,{ms=0,deck=[]}={}){
    cura:entrada.cura,desempenho:d,tier:t.id,aproveitamento:t.nota,destaque,recompensas:recompensas(venceu,d,fila,{trofeus,destaque}),placar:[entrada.pontos,entrada.pontosRival],ms};
  };
  const jogadores=humanos.map((id,i)=>summarize(id,i,trofeusDe(i)));
+ // v1.1.1: a série não dá moedas; elas vêm das missões aleatórias da conta (do dono da conta, o primeiro jogador).
+ if(jogadores[0])try{
+  const C=Conta(),m=C?.previaMissoes?.(C.perfil(),jogadores[0]);
+  if(m){jogadores[0].missoes=m;jogadores[0].moedasMissoes=m.filter(x=>x.completa).reduce((s,x)=>s+x.moedas,0);}
+ }catch{}
  const botMatch=state?.phase==='finished'&&state.winner?state.leaderboardMatch:null;
  const bots=botMatch?Object.entries(state.botProfiles||{}).filter(([id])=>!humanos.includes(id))
   .map(([id,botId])=>({...summarize(id,0),botId})):[];
@@ -169,6 +174,15 @@ function markup(dados,op){
  '</div>';
 }
 function nomePatamar(id){try{return (Conta()&&root.GoghosEconomia||require('./economia')).TROFEUS.patamares.find(p=>p.id===id)?.nome||'';}catch{return '';}}
+// v1.1.1: legenda das moedas — a missão que esta série completou ou, sem nenhuma, a mais perto de fechar.
+function legendaMissao(j){
+ const m=Array.isArray(j?.missoes)?j.missoes:[];if(!m.length)return '';
+ const feitas=m.filter(x=>x.completa);
+ if(feitas.length===1)return 'Missão: '+feitas[0].texto;
+ if(feitas.length>1)return feitas.length+' missões concluídas';
+ const p=[...m].sort((a,b)=>b.progresso/b.meta-a.progresso/a.meta)[0];
+ return 'Missão: '+p.texto+' · '+numero(p.progresso)+'/'+numero(p.meta);
+}
 function conteudo(tela,j,dados){
  const r=j.recompensas,palco=tela.querySelector('.est-palco'),arte=arteDe(j);
  tela.dataset.resultado=j.venceu?'vitoria':'derrota';tela.dataset.tier=j.tier.toLowerCase();tela.dataset.jogador=String(j.assento);
@@ -176,9 +190,10 @@ function conteudo(tela,j,dados){
  tela.querySelector('.est-titulo').setAttribute('aria-label',(j.venceu?'Vitória':'Derrota')+(dados.jogadores.length>1?' de '+playerLabel(j.assento)+' com '+j.nome:' com '+j.nome));
  const linhas=[['Abates',j.abates,true],['Dano',j.dano,true],['Aproveitamento',j.aproveitamento],['Tempo total em batalha',relogio(j.ms)]];
  tela.querySelector('.est-numeros').innerHTML=linhas.map(([rot,v,conta],i)=>'<p class="est-linha est-entra" style="--i:'+i+'" data-linha="'+i+'"><span>'+esc(rot)+':</span> <b'+(conta?' data-contar="'+v+'"':'')+'>'+esc(conta?numero(v):v)+'</b></p>').join('');
- const sinal=v=>v<0?'-':'+';
+ const sinal=v=>v<0?'-':'+',moedas=inteiro(j.moedasMissoes),missao=legendaMissao(j);
  tela.querySelector('.est-premios').innerHTML=
-  '<li class="est-premio est-moedas est-entra" style="--i:0" data-premio="moedas" aria-label="'+sinal(r.moedas)+Math.abs(r.moedas)+' moedas"><b><i>+</i> <span data-contar="'+r.moedas+'">'+numero(r.moedas)+'</span></b><img src="'+BASE+'moeda.webp" alt=""></li>'+
+  '<li class="est-premio est-moedas est-entra" style="--i:0" data-premio="moedas" aria-label="+'+moedas+' moedas'+(missao?'. '+esc(missao):'')+'"><b><i>+</i> <span data-contar="'+moedas+'">'+numero(moedas)+'</span></b><img src="'+BASE+'moeda.webp" alt="">'+
+   (missao?'<small class="est-patamar est-missao">'+esc(missao)+'</small>':'')+'</li>'+
   '<li class="est-premio est-xp est-entra" style="--i:1" data-premio="xp" aria-label="+'+r.xp+' de XP"><b><i>+</i> <span data-contar="'+r.xp+'">'+numero(r.xp)+'</span></b><em>XP</em></li>'+
   '<li class="est-premio est-trofeus est-entra" style="--i:2" data-premio="trofeus" data-sinal="'+(r.trofeus<0?'menos':'mais')+'" aria-label="'+sinal(r.trofeus)+Math.abs(r.trofeus)+' troféus"><b><i>'+sinal(r.trofeus)+'</i> <span data-contar="'+Math.abs(r.trofeus)+'">'+numero(Math.abs(r.trofeus))+'</span></b><img src="'+BASE+'trofeu.webp" alt="">'+
    (r.patamar||j.destaque?'<small class="est-patamar">'+esc([nomePatamar(r.patamar),j.destaque==='mvp'?'MVP +15%':j.destaque==='svp'?'SVP +5%':'',dados.fila==='ranked'?'Ranked +35%':''].filter(Boolean).join(' · '))+'</small>':'')+'</li>'+

@@ -149,11 +149,11 @@ const salvo=store=>JSON.parse(store[KEY]);
  same([T('casual',false,600,'mvp'),T('casual',true,600,'svp')],[-24,18]);
  // Ranked: +35% de ganho e de perda.
  same([T('ranked',true,0),T('ranked',false,0),T('ranked',true,600),T('ranked',false,600),T('ranked',true,1200,'mvp'),T('ranked',false,2400,'svp')],[41,-3,24,-32,16,-38]);
- // Moedas e XP continuam pelo desempenho; os troféus vêm do patamar.
- same(C.recompensas('casual',true,50,{trofeus:1740}),{moedas:75,xp:48,trofeus:10,patamar:'mestre',destaque:null});
- same(C.recompensas('casual',false,50,{trofeus:1740,destaque:'svp'}),{moedas:33,xp:15,trofeus:-27,patamar:'mestre',destaque:'svp'});
- same(C.recompensas('ranked',true,50,{trofeus:1740,destaque:'mvp'}),{moedas:94,xp:48,trofeus:16,patamar:'mestre',destaque:'mvp'});
- same(C.recompensas('ranked',false,0),{moedas:19,xp:5,trofeus:-3,patamar:'iniciante',destaque:null});
+ // O XP continua pelo desempenho e os troféus vêm do patamar; v1.1.1: a série não dá moedas (só as missões aleatórias).
+ same(C.recompensas('casual',true,50,{trofeus:1740}),{moedas:0,xp:48,trofeus:10,patamar:'mestre',destaque:null});
+ same(C.recompensas('casual',false,50,{trofeus:1740,destaque:'svp'}),{moedas:0,xp:15,trofeus:-27,patamar:'mestre',destaque:'svp'});
+ same(C.recompensas('ranked',true,50,{trofeus:1740,destaque:'mvp'}),{moedas:0,xp:48,trofeus:16,patamar:'mestre',destaque:'mvp'});
+ same(C.recompensas('ranked',false,0),{moedas:0,xp:5,trofeus:-3,patamar:'iniciante',destaque:null});
  // Sem teto no Casual (a tabela já freia): 1.740 + 10 + 10 = 1.760.
  await C.registrarPartida('s1',{venceu:true,recompensas:C.recompensas('casual',true,50,{trofeus:C.perfil().trophies})},'casual');
  assert.equal(C.perfil().trophies,1750);

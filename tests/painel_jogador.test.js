@@ -127,7 +127,7 @@ assert(hud.includes('@keyframes critical-life-pulse{from{color:#ff384c}to{color:
 const arena=read('arena-batalha.html');
 assert(arena.includes('<aside class="character-inspector painel-heroi" aria-label="Seu personagem">'));
 assert(arena.indexOf('css/penxy-painel.css?v=0.94.0')>arena.indexOf('css/arena-theme.css'),'o painel novo vem depois do tema');
-for(const f of ['js/penxy/interface.js?v=1.0.0','js/penxy/art.js?v=1.0.0'])assert(arena.includes(f),f);
+for(const f of ['js/penxy/interface.js?v=1.1.1','js/penxy/art.js?v=1.0.0'])assert(arena.includes(f),f);
 assert(arena.includes('Arena 4×4 · v1.0.0'));
 const pkg=read('scripts/package-arena-original.py');
 for(const s of ["glob('penxy-*.css')","assets/estatisticas-v090","assets/modos-v089","f'character-{i}.webp' for i in range(5)"])assert(pkg.includes(s),'pacote: '+s);

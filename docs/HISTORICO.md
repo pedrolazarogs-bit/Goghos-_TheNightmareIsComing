@@ -1,5 +1,25 @@
 # Histórico de versões
 
+## v1.1.1 — Moedas por missões aleatórias, Casual com 2 vitórias e Menu direto do fim da partida
+
+- **Botão Menu do fim da partida vai direto ao menu** (`arena-batalha.html`, `vitoria.html`, `js/ui/menu_shell.js`):
+  - o Menu da tela de estatísticas e o da comemoração abrem `index.html?menu=1&volta=1`;
+  - com `volta=1`, o menu monta na hora, sem a abertura, e o endereço volta a `?menu=1` (recarregar passa pela abertura de novo);
+  - abrir o jogo continua passando pela abertura obrigatória. No ZIP, os links continuam levando à batalha.
+- **Casual com 2 vitórias** (`js/penxy/battle.js`, regra do autor):
+  - no Casual, vence a primeira equipe com 2 pontos (melhor de 3). O Ranked continua com 3 e o desafio de Zeneerian com 1 contra 3;
+  - o placar mostra "PRIMEIRO A 2 VITÓRIAS" (ou 3 no Ranked), e o registro, a ajuda e a dica da tela de carregamento dizem a regra;
+  - a comemoração mostra o placar real da série (2 no Casual, 3 no Ranked).
+- **Série sem moedas; moedas pelas missões aleatórias** (`js/ui/economia.js` → `MISSOES`, `js/ui/conta.js`):
+  - a série não dá mais moedas, nem o bônus de moedas do Ranked. XP e troféus continuam como antes;
+  - quem joga tem **3 missões ao mesmo tempo**, sorteadas de uma lista de 10: Jogue 2 séries (40) · Jogue 4 séries (80) · Vença 1 série (40) · Vença 3 séries (100) · Faça 3 abates (50) · Faça 8 abates (100) · Cause 1.500 de dano (50) · Cause 4.000 de dano (100) · Seja MVP ou SVP de uma série (60) · Termine uma série com Tier A ou melhor (60);
+  - cada série soma no progresso. A missão que fecha **paga as moedas na hora** (no histórico: "Missão concluída") e dá lugar a outra sorteada entre as que não estão ativas. A conta nova começa com Jogue 2 séries, Vença 1 série e Faça 3 abates;
+  - **tela de estatísticas:** a linha de moedas mostra as moedas das missões que a série completou, com a legenda "Missão: …" (ou a missão mais perto de fechar, com o progresso);
+  - **Passe, aba Missões:** as 3 missões de moedas aparecem em cima (valor, texto e barra, sem botão, porque pagam sozinhas); as missões do Passe ficam logo abaixo, um pouco mais baixas;
+  - **bots:** a série também não dá moedas a eles; em cada série, cada uma das 3 vagas tem 35% de chance de fechar uma missão sorteada (cerca de 70 moedas por série, em média);
+  - os valores das missões e a chance dos bots são balanceamento (não vieram de tabela do autor): cerca de 60 moedas por série para quem joga.
+- Chaves `?v=1.1.1` nos arquivos alterados (incluindo o `menu_shell.js`, que não tinha chave); versão 1.1.1.
+
 ## v1.1.0 — Passe da Temporada 1 (Unicorn), menu repaginado e tabela de troféus do autor
 
 - **Passe da Temporada 1 — "Sonho de Unicórnio"** (`js/ui/passe.js`, `css/passe.css`; regras em `js/ui/economia.js` e `js/ui/conta.js`):

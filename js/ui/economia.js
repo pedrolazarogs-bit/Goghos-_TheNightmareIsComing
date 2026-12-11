@@ -24,6 +24,8 @@
      v1.1.0 · Troféus pela tabela do autor (TROFEUS, abaixo): o ganho e a perda dependem só do patamar de troféus de quem
        joga, não mais do desempenho. MVP +15% e SVP +5%; Ranked +35% de ganho e de perda. O teto do Casual (1.751) saiu:
        a tabela já freia a subida (no Mestre, +10 na vitória e −28 na derrota). Moedas e XP continuam pelo desempenho.
+     v1.1.1 · Pedido do autor: a série não dá mais moedas (só XP e troféus). As moedas vêm das missões aleatórias
+       (MISSOES, abaixo): 3 ativas, pagas no fim da série em que completam. O Casual passou a fechar com 2 vitórias.
 
    Boosters de apoio (antes → agora): Booster de Apoio 100 → 150 (o primeiro continua grátis); Brilhante 250 → 400.
    Cosméticos: até a v0.99.13 não havia cosmético à venda (o menu só contava "Visuais"). O catálogo da v1.0.0 nasce caro,
@@ -156,19 +158,41 @@ const PASSE={
  ]
 };
 
-// Recompensas: base + por·D, arredondado. ranked.multiplicadorMoedas multiplica as moedas do Casual. Os troféus vêm da
-// tabela TROFEUS (v1.1.0).
+// Recompensas por série: XP = base + por·D, arredondado. Os troféus vêm da tabela TROFEUS (v1.1.0).
+// v1.1.1 (pedido do autor): as partidas não dão mais moedas; as moedas vêm das missões aleatórias (MISSOES, abaixo).
 const RECOMPENSAS={
  casual:{
-  vitoria:{moedas:[45,.6],xp:[25,.45]},
-  derrota:{moedas:[15,.35],xp:[5,.2]},
+  vitoria:{xp:[25,.45]},
+  derrota:{xp:[5,.2]},
   tetoTrofeus:0                 // 0 = sem teto (a v1.0.0 parava o Casual em 1.751)
  },
  ranked:{
-  vitoria:{moedas:[45,.6],xp:[25,.45]},
-  derrota:{moedas:[15,.35],xp:[5,.2]},
-  multiplicadorMoedas:1.25
+  vitoria:{xp:[25,.45]},
+  derrota:{xp:[5,.2]}
  }
+};
+// v1.1.1 · Missões aleatórias (a fonte de moedas das partidas). Ficam 3 ativas; o que cada série soma entra nelas no fim
+// da série e, quando uma completa, as moedas vão direto para a conta e outra missão é sorteada no lugar (nunca uma que já
+// está ativa nem a que acabou de sair). A conta nova começa com as 3 iniciais. conta: o que a série soma — series (1),
+// vitorias (1 se venceu), abates, dano, destaques (1 se foi MVP ou SVP) e tierA (1 se terminou com Tier A ou melhor).
+// Os bots não veem missões: a cada série, cada uma das 3 missões deles completa com chanceBot e paga as moedas dela.
+// Balanceamento (não é tabela do autor): cerca de 60 moedas por série em média, perto das moedas por série da v1.1.0.
+const MISSOES={
+ ativas:3,
+ iniciais:['jogar-2','vencer-1','abates-3'],
+ chanceBot:.35,
+ lista:[
+  {id:'jogar-2',texto:'Jogue 2 séries',conta:'series',meta:2,moedas:40},
+  {id:'jogar-4',texto:'Jogue 4 séries',conta:'series',meta:4,moedas:80},
+  {id:'vencer-1',texto:'Vença 1 série',conta:'vitorias',meta:1,moedas:40},
+  {id:'vencer-3',texto:'Vença 3 séries',conta:'vitorias',meta:3,moedas:100},
+  {id:'abates-3',texto:'Faça 3 abates',conta:'abates',meta:3,moedas:50},
+  {id:'abates-8',texto:'Faça 8 abates',conta:'abates',meta:8,moedas:100},
+  {id:'dano-1500',texto:'Cause 1.500 de dano',conta:'dano',meta:1500,moedas:50},
+  {id:'dano-4000',texto:'Cause 4.000 de dano',conta:'dano',meta:4000,moedas:100},
+  {id:'destaque-1',texto:'Seja MVP ou SVP de uma série',conta:'destaques',meta:1,moedas:60},
+  {id:'tier-a',texto:'Termine uma série com Tier A ou melhor',conta:'tierA',meta:1,moedas:60}
+ ]
 };
 // v1.1.0 · Tabela de troféus do autor: troféus ganhos (vitória) e perdidos (derrota) em cada partida, pelo patamar de
 // troféus de quem joga antes da partida. Nos limites da tabela ("0 a 150", "150 a 300"…), o número do limite já é do
@@ -202,6 +226,6 @@ const BOTS={
  chanceVitoriaMin:.25,chanceVitoriaMax:.75
 };
 
-const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,PASSE,RECOMPENSAS,TROFEUS,INICIAL,RANKED,BOTS});
+const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,PASSE,RECOMPENSAS,MISSOES,TROFEUS,INICIAL,RANKED,BOTS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosEconomia=api;
 })(globalThis);

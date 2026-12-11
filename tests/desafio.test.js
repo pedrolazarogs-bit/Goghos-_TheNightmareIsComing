@@ -123,7 +123,8 @@ assert.deepEqual(M.CHALLENGES.zeneerian.wins,{blue:1,red:3});assert.deepEqual(S.
 {const s=fresh();assert.deepEqual([M.winsNeeded(s,'blue'),M.winsNeeded(s,'red')],[1,3]);
  assert(s.events.some(e=>e.text==='Série iniciada: os azuis vencem com 1 vitória e Zeneerian precisa de 3. Zeneerian não recupera vida entre as rodadas. Desafio: Mike, Sam, Petra, Chama, Endrik contra Zeneerian.'));
  const n=M.create(false);assert(M.start(n,0,{blue:['Mike','Sam','Petra','Chama'].map(idx),red:['Elish','Zuri','Unicorn','Nully'].map(idx)}));
- assert.deepEqual([M.winsNeeded(n,'blue'),M.winsNeeded(n,'red'),M.challengeBoss(n)],[3,3,null],'fora do desafio, 3 vitórias para os dois');}
+ assert.deepEqual([M.winsNeeded(n,'blue'),M.winsNeeded(n,'red'),M.challengeBoss(n)],[2,2,null],'v1.1.1: fora do desafio, o Casual fecha com 2 vitórias para os dois');
+ n.fila='ranked';assert.deepEqual([M.winsNeeded(n,'blue'),M.winsNeeded(n,'red'),M.SERIES_WINS,M.CASUAL_WINS],[3,3,3,2],'o Ranked continua com 3');}
 // Os cinco caem: ponto para Zeneerian, que volta com a vida que tinha; os azuis voltam com vida cheia.
 const loseRound=(s,now,bossHp)=>{M.challengeBoss(s).hp=bossHp;for(const c of s.cards)if(c.team==='blue'){c.hp=1;c.maxHp=Math.max(c.maxHp,1);}
  let g=0;while(s.phase==='active'&&g++<30)withDie([4],()=>M.pass(s,now+g));assert.notEqual(s.phase,'active','a Presença derruba os cinco');};
@@ -149,7 +150,7 @@ const loseRound=(s,now,bossHp)=>{M.challengeBoss(s).hp=bossHp;for(const c of s.c
 // A arena e a seleção mostram a regra: marcadores por equipe, placar "VOCÊ: 1 / ZENEERIAN: 3", aviso da troca de rodada e a dica.
 {const arena=read('js/penxy/interface.js'),tela=read('js/selecao/tela.js'),dicas=read('js/ui/recarregamento.js'),hud=read('css/penxy-hud.css'),sel=read('css/selecao.css');
  assert(/Array\.from\(\{length:M\.winsNeeded\(state,team\)\}/.test(arena),'um marcador por vitória necessária (1 azul, 3 vermelhos)');
- assert(/'VOCÊ: '\+blue\+'<br>'\+boss\.toUpperCase\(\)\+': '\+red/.test(arena)&&/'PRIMEIRO A '\+M\.SERIES_WINS\+' VITÓRIAS'/.test(arena),'regra da série no placar');
+ assert(/'VOCÊ: '\+blue\+'<br>'\+boss\.toUpperCase\(\)\+': '\+red/.test(arena)&&/'PRIMEIRO A '\+blue\+' VITÓRIAS'/.test(arena),'regra da série no placar');
  assert(/'Os cinco voltam com vida cheia; '\+boss\.name\+' continua com '\+Math\.max\(1,boss\.hp\)\+' PV\. '/.test(arena),'aviso da troca de rodada');
  assert(/Uma vitória sobre /.test(arena)&&/ conquistou '\+M\.winsNeeded\(state,'red'\)\+' vitórias\./.test(arena),'fim da série');
  assert(/sel-chefe-regra">Vença '\+wins\.blue\+' rodada e o desafio acaba\. Ele precisa de '\+wins\.red\+' e não recupera vida\./.test(tela),'carta do chefe na seleção');

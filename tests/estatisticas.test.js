@@ -15,12 +15,13 @@ const copia=v=>JSON.parse(JSON.stringify(v));
 
 // Exemplo da referência: derrota, 0 abates, 420 de dano, 1:38, Tier D, aproveitamento ruim. A arte de v0.90.0 trazia +35 moedas,
 // +11 XP e −35 troféus; na v1.0.0 a economia nova dava +26 moedas, +11 XP e −9 troféus no Casual. v1.1.0: os troféus vêm da
-// tabela do autor (patamar de troféus): no Iniciante, −2 no Casual e −3 no Ranked; no Pro (600), −24 e −32.
+// tabela do autor (patamar de troféus): no Iniciante, −2 no Casual e −3 no Ranked; no Pro (600), −24 e −32. v1.1.1: a série não
+// dá mais moedas (elas vêm das missões aleatórias da conta).
 const exemplo={dano:420,cura:0,abates:0,quedas:3,acoes:4,passes:0,rodadas:3,pontos:0,pontosRival:3,danoEquipe:1800,curaEquipe:0};
 assert.equal(E.desempenho(exemplo),30);
 assert.deepEqual(copia(E.tier(30)),{id:'D',min:25,nota:'RUIM'});
-assert.deepEqual(copia(E.recompensas(false,30)),{moedas:26,xp:11,trofeus:-2,patamar:'iniciante',destaque:null},'Casual');
-assert.deepEqual(copia(E.recompensas(false,30,'ranked')),{moedas:32,xp:11,trofeus:-3,patamar:'iniciante',destaque:null},'Ranked');
+assert.deepEqual(copia(E.recompensas(false,30)),{moedas:0,xp:11,trofeus:-2,patamar:'iniciante',destaque:null},'Casual');
+assert.deepEqual(copia(E.recompensas(false,30,'ranked')),{moedas:0,xp:11,trofeus:-3,patamar:'iniciante',destaque:null},'Ranked');
 assert.equal(E.recompensas(false,30,'casual',{trofeus:600}).trofeus,-24);assert.equal(E.recompensas(false,30,'ranked',{trofeus:600}).trofeus,-32);
 
 // Tiers da arte do autor, do melhor ao pior, cobrindo 0–100.
@@ -31,19 +32,19 @@ for(let d=1;d<=100;d++)assert(E.TIERS.findIndex(t=>t.id===E.tier(d).id)<=E.TIERS
 // (v1.1.0: os troféus não dependem do desempenho, só do patamar).
 for(const t of [0,150,300,600,1200,2400])for(let d=0;d<=100;d++){
  const v=E.recompensas(true,d,'casual',{trofeus:t}),p=E.recompensas(false,d,'casual',{trofeus:t});
- assert(v.moedas>p.moedas&&v.xp>p.xp&&v.trofeus>0&&p.trofeus<0,'vitória > derrota em '+d);
+ assert(v.moedas===0&&p.moedas===0&&v.xp>p.xp&&v.trofeus>0&&p.trofeus<0,'vitória > derrota em '+d);
  if(d){const v0=E.recompensas(true,d-1),p0=E.recompensas(false,d-1);
-  for(const k of ['moedas','xp'])assert(v[k]>=v0[k]&&p[k]>=p0[k],k+' não cai com mais desempenho');}
+  for(const k of ['xp'])assert(v[k]>=v0[k]&&p[k]>=p0[k],k+' não cai com mais desempenho');}
 }
 const so=(r)=>[r.moedas,r.xp,r.trofeus];
-assert.deepEqual(so(E.recompensas(true,0)),[45,25,30]);
-assert.deepEqual(so(E.recompensas(true,100)),[105,70,30]);
-assert.deepEqual(so(E.recompensas(false,0)),[15,5,-2]);
-assert.deepEqual(so(E.recompensas(false,100)),[50,25,-2]);
-assert.deepEqual(so(E.recompensas(true,0,'ranked')),[56,25,41]);
-assert.deepEqual(so(E.recompensas(true,100,'ranked',{trofeus:1200,destaque:'mvp'})),[131,70,16]);
-assert.deepEqual(so(E.recompensas(false,0,'ranked',{trofeus:2400})),[19,5,-41]);
-assert.deepEqual(so(E.recompensas(false,100,'ranked',{trofeus:2400,destaque:'svp'})),[63,25,-38]);
+assert.deepEqual(so(E.recompensas(true,0)),[0,25,30]);
+assert.deepEqual(so(E.recompensas(true,100)),[0,70,30]);
+assert.deepEqual(so(E.recompensas(false,0)),[0,5,-2]);
+assert.deepEqual(so(E.recompensas(false,100)),[0,25,-2]);
+assert.deepEqual(so(E.recompensas(true,0,'ranked')),[0,25,41]);
+assert.deepEqual(so(E.recompensas(true,100,'ranked',{trofeus:1200,destaque:'mvp'})),[0,70,16]);
+assert.deepEqual(so(E.recompensas(false,0,'ranked',{trofeus:2400})),[0,5,-41]);
+assert.deepEqual(so(E.recompensas(false,100,'ranked',{trofeus:2400,destaque:'svp'})),[0,25,-38]);
 // Cada parte do desempenho pesa: dano, abates, sobrevivência, ações e placar.
 const base={...exemplo};
 for(const [k,v] of [['dano',900],['abates',2],['quedas',1],['pontos',2]])assert(E.desempenho({...base,[k]:v})>E.desempenho(base),k);
@@ -86,6 +87,11 @@ for(let k=0;k<3;k++){
  assert(r.mvp.startsWith(vencedor+'-')&&r.svp.startsWith(perdedor+'-'),'MVP na equipe vencedora, SVP na derrotada');
  assert.equal(j.destaque,r.mvp==='blue-0'?'mvp':r.svp==='blue-0'?'svp':null);
  assert.deepEqual(j.placar,[s.score.blue,s.score.red]);
+ // v1.1.1: Casual fecha com 2 vitórias; as moedas da tela são as das missões aleatórias que a série fecha.
+ assert.equal(Math.max(s.score.blue,s.score.red),2,'Casual: primeiro a 2');
+ assert.equal(j.missoes.length,3,'três missões aleatórias');
+ assert.equal(j.moedasMissoes,j.missoes.filter(m=>m.completa).reduce((n,m)=>n+m.moedas,0));
+ assert(j.missoes.some(m=>m.id==='jogar-2'&&m.progresso===1&&!m.completa),'a série conta em "Jogue 2 séries"');
 }
 // Passar a vez por escolha conta; ataques e habilidades contam só quando valem.
 {
@@ -111,9 +117,9 @@ for(const f of ['penxy','moeda','trofeu',...E.TIERS.map(t=>'tier-'+t.id.toLowerC
 
 // Integração: a arena carrega a tela antes da interface e a chama no fim da série; a vitória continua para a comemoração.
 const arena=read('arena-batalha.html'),ui=read('js/penxy/interface.js');
-for(const f of ['css/estatisticas.css?v=1.1.0','js/ui/estatisticas.js?v=1.1.0','js/penxy/interface.js?v=1.0.0','js/penxy/battle.js?v=1.0.0'])assert(arena.includes(f),f);
+for(const f of ['css/estatisticas.css?v=1.1.1','js/ui/estatisticas.js?v=1.1.1','js/penxy/interface.js?v=1.1.1','js/penxy/battle.js?v=1.1.1'])assert(arena.includes(f),f);
 assert(arena.indexOf('js/ui/estatisticas.js')<arena.indexOf('js/penxy/interface.js'));
-assert(arena.includes('data-menu="index.html?menu=1"'));
+assert(arena.includes('data-menu="index.html?menu=1&amp;volta=1"'),'v1.1.1: o Menu volta direto ao menu, sem a abertura');
 assert(/stats\.resumo\(state,[\s\S]{0,160}stats\.mostrar\(summary/.test(ui),'interface abre a tela com o resumo da série');
 assert(/continuar:celebration\?\(\)=>location\.replace\(celebration\)/.test(ui),'Continuar leva à comemoração');
 assert(ui.includes('jogarDeNovo:()=>restart()'));
@@ -127,4 +133,4 @@ assert(!/new Audio\(|\.mp3|\.wav|\.ogg/.test(js),'sons sintetizados');
 assert(read('js/ui/cosmos_menu.js').includes('nivel:1+Math.floor(xp/100)'),'menu mostra o nível pelo XP');
 const pack=read('scripts/package-arena-original.py');
 assert(pack.includes("'css/estatisticas.css','js/ui/estatisticas.js'")&&pack.includes('estatisticas-v090')&&pack.includes("z.writestr('vitoria.html'"),'ZIP leva a tela e a comemoração');
-console.log('ok estatísticas: exemplo da referência (D · Casual +26 · +11 XP · −9), fórmulas da economia v1.0.0, contadores do motor, resumo, artes e integração v0.90.0');
+console.log('ok estatísticas: exemplo da referência (D · Casual sem moedas · +11 XP · −2), fórmulas da economia, missões v1.1.1, contadores do motor, resumo, artes e integração v0.90.0');

@@ -36,10 +36,10 @@ const leitura=page=>page.evaluate(()=>{const t=document.querySelector('.est');re
 (async()=>{
  const browser=await chromium.launch({executablePath,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
  try{
-  // 1) Vitória: três rodadas com um golpe do jogador; a tela abre no lugar da comemoração direta.
+  // 1) Vitória: duas rodadas com um golpe do jogador (v1.1.1: o Casual fecha com 2); a tela abre no lugar da comemoração direta.
   {
    const {page,errors}=await abrir(browser,'vitoria');
-   for(let r=0;r<3;r++){
+   for(let r=0;r<2;r++){
     await page.waitForFunction(()=>{const s=GoghosBattle.snapshot();return s.phase==='active'&&!s.busy&&s.order[s.cursor]===s.playerId;},null,{timeout:30000});
     await page.locator('[data-battle-card="red-0"]').click();await page.locator('.tc-atk').click();
    }
@@ -48,28 +48,32 @@ const leitura=page=>page.evaluate(()=>{const t=document.querySelector('.est');re
    const v=await leitura(page),s=await page.evaluate(()=>GoghosBattle.snapshot());
    assert.equal(s.phase,'finished');assert.equal(s.winner,'blue');
    assert.equal(v.titulo,'VITÓRIA');assert.equal(v.resultado,'vitoria');
-   const st=s.stats['blue-0'];assert.equal(st.kills,3,'um abate por rodada');assert.equal(st.attacks,3);
-   assert.deepEqual(v.linhas.slice(0,2),['Abates: 3','Dano: '+st.damage]);
+   const st=s.stats['blue-0'];assert.equal(Math.max(s.score.blue,s.score.red),2,'Casual: primeiro a 2');assert.equal(st.kills,2,'um abate por rodada');assert.equal(st.attacks,2);
+   assert.deepEqual(v.linhas.slice(0,2),['Abates: 2','Dano: '+st.damage]);
    assert.match(v.linhas[2],/^Aproveitamento: (LENDÁRIO|INCRÍVEL|EXCELENTE|ÓTIMO|BOM|REGULAR|RUIM|PÉSSIMO)$/);
    assert.match(v.linhas[3],/^Tempo total em batalha: \d+:\d\d$/);
    // v1.1.0: troféus pela tabela do autor; sozinho na equipe vencedora, quem joga é o MVP (+15%).
    const j=v.estado.jogador,esperado=await page.evaluate(([d,destaque])=>GoghosEstatisticas.recompensas(true,d,'casual',{trofeus:0,destaque}),[j.desempenho,j.destaque]);
    assert.equal(j.destaque,'mvp','MVP: melhor da equipe vencedora');
    assert.deepEqual(j.recompensas,esperado);
-   assert.deepEqual(v.premios,[['moedas','+'+esperado.moedas],['xp','+'+esperado.xp],['trofeus','+'+esperado.trofeus],['destaque','MVP']]);
+   // v1.1.1: a série não dá moedas; as da tela são as das missões aleatórias (conta nova: "Vença 1 série" fecha, +40).
+   assert.equal(esperado.moedas,0);assert.equal(j.moedasMissoes,40);
+   assert.deepEqual(v.premios,[['moedas','+40'],['xp','+'+esperado.xp],['trofeus','+'+esperado.trofeus],['destaque','MVP']]);
+   assert.equal(await page.locator('.est-missao').textContent(),'Missão: Vença 1 série');
    assert.equal(v.tier,'Tier '+j.tier);assert.match(v.tierSrc,new RegExp('tier-'+j.tier.toLowerCase()+'\\.webp$'));
    assert.equal(v.arte,'assets/modos-v089/sam.webp','arte recortada do Sam');
    assert.deepEqual(v.botoes,['Continuar']);assert.equal(v.foco,'Continuar','o foco vai para o botão no fim da entrada');
    for(const n of ['entrada','vitoria','linha','moeda','xp','trofeu','tier'])assert(v.estado.sons.includes(n),'som '+n);
    const perfil=await page.evaluate(()=>JSON.parse(localStorage.getItem('goghos.sanctuary.v1')));
-   assert.deepEqual([perfil.coins,perfil.xp,perfil.trophies,perfil.matches],[esperado.moedas,esperado.xp,esperado.trofeus,1],'recompensas no perfil (v1.0.0: a conta nova começa com 0 moedas)');
+   assert.deepEqual([perfil.coins,perfil.xp,perfil.trophies,perfil.matches],[40,esperado.xp,esperado.trofeus,1],'recompensas no perfil (a conta nova começa com 0 moedas; +40 da missão)');
+   assert.equal(perfil.quests.completed,1);
    // Arte presa ao canto de baixo à direita da janela; nada do texto sai da tela.
    const caixa=await page.evaluate(()=>{const a=document.querySelector('.est-arte img').getBoundingClientRect();const t=[...document.querySelectorAll('.est-linha,.est-premio,.est-tier,.est-botao,.est-titulo')].map(e=>e.getBoundingClientRect());
     return {right:a.right,bottom:a.bottom,dentro:t.every(r=>r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)};});
    assert(Math.abs(caixa.right-1600)<2&&Math.abs(caixa.bottom-900)<2,'arte no canto: '+JSON.stringify(caixa));assert(caixa.dentro,'textos dentro da tela');
    await page.screenshot({path:'/tmp/goghos090-vitoria.png'});
    await Promise.all([page.waitForURL(/vitoria\.html/,{timeout:15000}),page.getByRole('button',{name:'Continuar'}).click()]);
-   const url=new URL(page.url());assert.equal(url.searchParams.get('personagem'),'Sam');assert.equal(url.searchParams.get('adversario'),'0');
+   const url=new URL(page.url());assert.equal(url.searchParams.get('personagem'),'Sam');assert.equal(url.searchParams.get('adversario'),'0');assert.equal(url.searchParams.get('vitorias'),'2','placar real na comemoração');
    assert.deepEqual(errors,[]);await page.close();
    console.log('PASS vitória: estatísticas reais, recompensas pela fórmula, Tier, sons, perfil salvo e Continuar → comemoração.');
   }
@@ -82,12 +86,13 @@ const leitura=page=>page.evaluate(()=>{const t=document.querySelector('.est');re
    const j=v.estado.jogador;assert.equal(j.venceu,false);
    const r=await page.evaluate(([d,destaque])=>GoghosEstatisticas.recompensas(false,d,'casual',{trofeus:10,destaque}),[j.desempenho,j.destaque]);
    assert(r.trofeus<0,'derrota tira troféus');
-   assert.deepEqual(v.premios,[['moedas','+'+r.moedas],['xp','+'+r.xp],['trofeus','-'+Math.abs(r.trofeus)],...(j.destaque?[['destaque',j.destaque.toUpperCase()]]:[])]);
+   assert.equal(r.moedas,0);
+   assert.deepEqual(v.premios,[['moedas','+'+j.moedasMissoes],['xp','+'+r.xp],['trofeus','-'+Math.abs(r.trofeus)],...(j.destaque?[['destaque',j.destaque.toUpperCase()]]:[])]);
    assert(j.destaque===null||j.destaque==='svp','na derrota só pode ser SVP');
    assert.deepEqual(v.botoes,zip?['Jogar de novo']:['Jogar de novo','Menu']);
    assert(v.estado.sons.includes('derrota'));
    const perfil=await page.evaluate(()=>JSON.parse(localStorage.getItem('goghos.sanctuary.v1')));
-   assert.deepEqual([perfil.coins,perfil.xp,perfil.trophies,perfil.matches],[500+r.moedas,40+r.xp,Math.max(0,10+r.trofeus),5]);
+   assert.deepEqual([perfil.coins,perfil.xp,perfil.trophies,perfil.matches],[500+j.moedasMissoes,40+r.xp,Math.max(0,10+r.trofeus),5]);
    await page.screenshot({path:'/tmp/goghos090-derrota.png'});
    await page.getByRole('button',{name:'Jogar de novo'}).click();
    await page.getByRole('button',{name:'Iniciar batalha'}).waitFor({timeout:20000});
@@ -95,6 +100,18 @@ const leitura=page=>page.evaluate(()=>{const t=document.querySelector('.est');re
    assert.equal(await page.evaluate(()=>GoghosBattle.snapshot().phase),'ready');
    assert.deepEqual(errors,[]);await page.close();
    console.log('PASS derrota: troféus negativos, Jogar de novo (e Menu fora do ZIP), perfil acumulado e volta à seleção.');
+  }
+  // 2b) v1.1.1: o botão Menu leva direto ao menu, sem repetir a abertura (e a URL fica limpa).
+  if(!zip){
+   const {page,errors}=await abrir(browser,'derrota');
+   await esperarTela(page);
+   await Promise.all([page.waitForURL(/index\.html/,{timeout:20000}),page.getByRole('button',{name:'Menu'}).click()]);
+   await page.locator('.cosmos-menu').waitFor({timeout:20000});
+   await page.waitForFunction(()=>window.GoghosConta&&document.querySelector('button.cosmos-shop'),null,{timeout:20000});
+   const m=await page.evaluate(()=>({intro:GOGHOS.IntroPresenter.isActive(),search:location.search,abertura:!!document.querySelector('[data-act="shell-start"]')}));
+   assert.deepEqual(m,{intro:false,search:'?menu=1',abertura:false},'menu direto, sem abertura: '+JSON.stringify(m));
+   assert.deepEqual(errors.filter(e=>!/favicon/.test(e)),[]);await page.close();
+   console.log('PASS Menu do fim da partida: direto ao menu, sem a abertura.');
   }
   // 3) Dois jogadores, pular a entrada, foco preso na tela e movimento reduzido (dados montados na página).
   {

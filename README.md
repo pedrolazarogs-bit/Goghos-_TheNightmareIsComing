@@ -1,5 +1,13 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.1.1 — Moedas por missões aleatórias, Casual com 2 vitórias e Menu direto do fim da partida**
+
+**Moedas pelas missões.** A série não dá mais moedas. Você tem sempre **3 missões aleatórias** (no Passe, aba Missões, em cima): jogar 2 ou 4 séries, vencer 1 ou 3, fazer 3 ou 8 abates, causar 1.500 ou 4.000 de dano, ser MVP ou SVP, terminar com Tier A ou melhor. Cada uma vale de 40 a 100 moedas, paga sozinha ao fim da série que a completa e dá lugar a outra sorteada. A tela de estatísticas mostra as moedas das missões da série e qual missão fechou (ou a mais perto de fechar). Os bots também ganham moedas só por missões.
+
+**Casual com 2 vitórias.** No Casual, a primeira equipe com **2 vitórias** vence a série. O Ranked continua com 3, e o desafio de Zeneerian continua 1 contra 3.
+
+**Menu direto.** O botão **Menu** do fim da partida (estatísticas ou comemoração) leva direto ao menu, sem repetir a abertura. Abrir o jogo continua passando pela abertura.
+
 **v1.1.0 — Passe da Temporada 1 (Unicorn), menu repaginado e tabela de troféus do autor**
 
 **Passe da Temporada 1 — Sonho de Unicórnio.** No computador, o botão **S1** do menu abre o Passe: 30 níveis numa trilha horizontal, com a fileira **Premium** em cima e a **Grátis** embaixo. O XP de cada partida sobe o Passe (80 XP por nível), e as 8 missões dão XP extra. O **Premium custa 2.400 moedas** e entrega a **Unicorn na hora**, com títulos, molduras, cartas de apoio e moedas pela trilha. A trilha Grátis tem 1.600 moedas, um título, uma moldura e três cartas. Os cosméticos do Passe são exclusivos, e o que você já tem vira moedas.
@@ -18,7 +26,7 @@
 
 **Casual e Ranked.** Na tela de modos, **Casual** vale sempre e não tem banimentos. **Ranked** fica à vista com cadeado e o progresso até você ter **mais de 1.750 troféus e 7 personagens**. No Ranked, só os dois Líderes banem, 2 cada, sem repetir. Os Líderes bots banem pensando nas coleções e nas classes dos rivais. A regra também é conferida ao começar a partida. Na seleção, os personagens que você não tem aparecem com cadeado e não podem ser escolhidos; só as suas cartas de apoio liberadas entram no jogo.
 
-**Moedas e troféus.** As partidas dão menos moedas que antes (vitória Casual com desempenho 50: +75 moedas; antes +105). Os troféus seguem a tabela do autor (v1.1.0, acima); o Casual não tem mais teto. O Ranked dá 25% a mais de moedas e tem ganho e perda parecidos.
+**Moedas e troféus.** Desde a v1.1.1, as moedas vêm das missões aleatórias (acima), não da série. O XP continua pelo desempenho. Os troféus seguem a tabela do autor (v1.1.0, acima); o Casual não tem mais teto.
 
 **Bots com conta própria.** Os 20 bots do Ranking têm conta salva, como a sua: moedas, troféus, vitórias, derrotas, personagens e apoios. Começam do zero, jogam, ganham moedas e compram personagens e Boosters como uma pessoa faria. Um bot experiente escolhe, bane e joga melhor; a vida, o dano e os dados são os mesmos para todos.
 
@@ -150,7 +158,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. No começo da vez dele, a arena pede o rival da **Assombração** (os bots escolhem o de menor vida). A fila de velocidade continua normalmente, mas os dois só podem atacar um ao outro, e ninguém de fora alcança os dois. O duelo termina com a queda de um dos dois; se Penxy vencer, escolhe outro alvo. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.1.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.1.1.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

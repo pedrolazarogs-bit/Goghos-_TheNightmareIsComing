@@ -146,7 +146,8 @@ function abrir(op={}){
    '</section>'+
    // Missões
    '<section class="passe-aba" id="passe-painel-missoes" data-aba="missoes" role="tabpanel" aria-labelledby="passe-aba-missoes" hidden>'+
-    '<div class="passe-missoes"></div><p class="passe-dica passe-dica-missoes">As missões contam as séries jogadas nesta temporada. Cada uma completa dá XP do Passe.</p>'+
+    '<div class="passe-moedas-missoes" role="list" aria-label="Missões de moedas"></div>'+
+    '<div class="passe-missoes"></div><p class="passe-dica passe-dica-missoes">Missões de moedas pagam na hora e trocam por outra sorteada. As do Passe dão XP do Passe.</p>'+
    '</section>'+
    '<p class="passe-aviso" role="status" aria-live="polite"></p>'+
   '</div>';
@@ -204,6 +205,13 @@ function abrir(op={}){
   const alertas=tela.querySelectorAll('.passe-alerta');
   alertas[0].hidden=!st.pendentes;alertas[0].textContent=String(st.pendentes);
   alertas[1].hidden=!st.missoesPendentes;alertas[1].textContent=String(st.missoesPendentes);
+  // v1.1.1: as moedas vêm das missões aleatórias (pagas sozinhas ao fim da série, por isso não há botão).
+  const sm=C.missoes?.(),moedasMissoes=tela.querySelector('.passe-moedas-missoes');
+  tela.classList.toggle('com-moedas',!!sm?.missoes?.length);
+  moedasMissoes.innerHTML=(sm?.missoes||[]).map((m,i)=>'<article class="passe-moeda-missao" role="listitem" data-id="'+esc(m.id)+'" style="--i:'+i+'">'+
+   '<span class="passe-moeda-valor"><img src="'+MOEDA+'" alt=""><b>+'+nf.format(m.moedas)+'</b></span>'+
+   '<div><small>Missão aleatória</small><h3>'+esc(m.texto)+'</h3>'+
+   '<div class="passe-missao-barra" role="progressbar" aria-label="Progresso de '+esc(m.texto)+', vale '+m.moedas+' moedas" aria-valuemin="0" aria-valuemax="'+m.meta+'" aria-valuenow="'+m.progresso+'"><i style="--f:'+(m.progresso/m.meta).toFixed(3)+'"></i><b>'+nf.format(m.progresso)+' / '+nf.format(m.meta)+'</b></div></div></article>').join('');
   tela.querySelector('.passe-missoes').innerHTML=st.missoes.map((m,i)=>'<article class="passe-missao'+(m.resgatada?' feita':m.pode?' pode':'')+'" data-id="'+esc(m.id)+'" style="--i:'+i+'">'+
    '<span class="passe-missao-xp"><b>+'+m.xp+'</b>XP</span><h3>'+esc(m.texto)+'</h3>'+
    '<div class="passe-missao-barra" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="'+m.meta+'" aria-valuenow="'+m.progresso+'"><i style="--f:'+(m.progresso/m.meta).toFixed(3)+'"></i><b>'+m.progresso+' / '+m.meta+'</b></div>'+

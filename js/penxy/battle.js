@@ -334,8 +334,9 @@ function startingSupports(s,apoios,now){
 // v0.99.4 · Regra do autor para o desafio: quem joga fecha a série com 1 vitória sobre Zeneerian, e ele precisa de 3.
 // Zeneerian não recupera vida na troca de rodada: volta com a vida com que terminou a rodada anterior.
 const CHALLENGES=Object.freeze({zeneerian:Object.freeze({boss:GODS.zeneerian,size:5,wins:Object.freeze({blue:1,red:3}),keepBossHp:true})});
-const SERIES_WINS=3;
-function winsNeeded(s,team){return CHALLENGES[s?.desafio]?.wins?.[team]??SERIES_WINS;}
+// v1.1.1 (regra do autor): o Casual fecha a série com 2 vitórias (melhor de 3); o Ranked continua com 3 (melhor de 5).
+const SERIES_WINS=3,CASUAL_WINS=2;
+function winsNeeded(s,team){return CHALLENGES[s?.desafio]?.wins?.[team]??(s?.fila==='ranked'?SERIES_WINS:CASUAL_WINS);}
 function challengeBoss(s){const c=CHALLENGES[s?.desafio];return c?s.cards.find(x=>x.team==='red'&&x.art===c.boss)||null:null;}
 // v1.0.0: com as coleções, um personagem pode se repetir quando a coleção de quem escolhe não tem outra opção (a seleção
 // só repete em último caso). Penxy nunca se repete: a Assombração é única na partida.
@@ -397,7 +398,7 @@ function start(s,now,choice){
  if(drafted&&choice.apoiosLiberados&&typeof choice.apoiosLiberados==='object')s.seatSupports=JSON.parse(JSON.stringify(choice.apoiosLiberados));
  s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);beginTurn(s,now);
  if(s.draft?.bans?.length)record(s,'seleção','Banidos: '+s.draft.bans.map(b=>b.name).join(', ')+'.',now);
- record(s,'início',(challenge?'Série iniciada: os azuis vencem com '+winsNeeded(s,'blue')+' vitória e '+deck[lineups.red[0]].name+' precisa de '+winsNeeded(s,'red')+'. '+deck[lineups.red[0]].name+' não recupera vida entre as rodadas.':'Série iniciada: vence quem alcançar '+SERIES_WINS+' pontos.')+(challenge?' Desafio: '+s.lineups.blue.map(i=>deck[i].name).join(', ')+' contra '+deck[lineups.red[0]].name+'.':s.humans.length>1?' Dois jogadores: '+s.humans.map((id,i)=>placar.playerName(i+1,true)+' com '+byId(s,id).name).join(' e ')+'.':''),now);
+ record(s,'início',(challenge?'Série iniciada: os azuis vencem com '+winsNeeded(s,'blue')+' vitória e '+deck[lineups.red[0]].name+' precisa de '+winsNeeded(s,'red')+'. '+deck[lineups.red[0]].name+' não recupera vida entre as rodadas.':'Série iniciada: vence quem alcançar '+winsNeeded(s,'blue')+' pontos.')+(challenge?' Desafio: '+s.lineups.blue.map(i=>deck[i].name).join(', ')+' contra '+deck[lineups.red[0]].name+'.':s.humans.length>1?' Dois jogadores: '+s.humans.map((id,i)=>placar.playerName(i+1,true)+' com '+byId(s,id).name).join(' e ')+'.':''),now);
  if(drafted)startingSupports(s,choice.apoios,now);
  return true;
 }
@@ -1198,6 +1199,6 @@ function continueRound(s,now){
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

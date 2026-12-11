@@ -1115,10 +1115,10 @@ const seriesRuleLabel=document.querySelector('.championship .clock small');
 function seriesRule(){
  if(!seriesRuleLabel)return;
  const boss=state.desafio?M.deck[M.CHALLENGES[state.desafio].boss].name:null,blue=M.winsNeeded(state,'blue'),red=M.winsNeeded(state,'red');
- const html=boss?'VOCÊ: '+blue+'<br>'+boss.toUpperCase()+': '+red:'PRIMEIRO A '+M.SERIES_WINS+' VITÓRIAS';
+ const html=boss?'VOCÊ: '+blue+'<br>'+boss.toUpperCase()+': '+red:'PRIMEIRO A '+blue+' VITÓRIAS';
  if(seriesRuleLabel.dataset.rule===html)return;
  seriesRuleLabel.dataset.rule=html;seriesRuleLabel.innerHTML=html;
- seriesRuleLabel.setAttribute('aria-label',boss?'Os azuis vencem a série com '+blue+' vitória; '+boss+' precisa de '+red+'.':'Vence a primeira equipe com '+M.SERIES_WINS+' vitórias.');
+ seriesRuleLabel.setAttribute('aria-label',boss?'Os azuis vencem a série com '+blue+' vitória; '+boss+' precisa de '+red+'.':'Vence a primeira equipe com '+blue+' vitórias.');
 }
 function render(){hideTip();queueMicrotask(syncSwitchAura);
  FX.haunt.setVisible(M.inHaunt(state,M.current(state)));
@@ -1926,7 +1926,7 @@ function showResult(){const finished=state.phase==='finished',winner=state.round
    celebration=new URL('vitoria.html',location.href);
    const prefs=GOGHOS.PresentationFX.getPreferences();
    celebration.search=new URLSearchParams({
-    personagem:owner.name,adversario:state.score[M.opposite(owner.team)],
+    personagem:owner.name,adversario:state.score[M.opposite(owner.team)],vitorias:state.score[owner.team],
     segundos:Math.floor(M.elapsed(state,now())/1000),
     volume:prefs.muted||prefs.musicMuted?0:prefs.volume*prefs.musicVolume,
     sfx:prefs.muted||prefs.volume===0?0:1,
@@ -1989,7 +1989,7 @@ $('restart').addEventListener('click',()=>{openDialog('confirm','Reiniciar a sé
 $('motion').addEventListener('click',()=>{reduced=!reduced;FX.setReducedMotion(reduced);ZFX.setReducedMotion(reduced);if(reduced){ZFX.clear();GoghosFx.stopAll();}syncBond();render();if(reduced)FX.haunt.exit(true);document.body.classList.toggle('reduced',reduced);$('motion').setAttribute('aria-pressed',String(reduced));$('motion').textContent=reduced?'Efeitos reduzidos':'Efeitos';render();});
 $('history').addEventListener('click',()=>openDialog('info','Registro da série','<ul class="dialog-log">'+state.events.map(e=>'<li><small>'+format(e.ms)+' · '+escape(e.type)+'</small>'+escape(e.text)+'</li>').join('')+'</ul>',[{label:'Voltar ao campo',run:closeDialog}]));
 $('export-battle').addEventListener('click',exportState);
-$('help').addEventListener('click',()=>openDialog('info','Como jogar','<p>Na sua vez, selecione um inimigo e use <b>Atacar</b>. Os outros sete personagens são bots. Se o seu personagem for eliminado, seus aliados continuam até o fim da rodada.</p><p>A primeira equipe com três pontos vence.</p>',[{label:'Entendi',run:closeDialog}]));
+$('help').addEventListener('click',()=>openDialog('info','Como jogar','<p>Na sua vez, selecione um inimigo e use <b>Atacar</b>. Os outros sete personagens são bots. Se o seu personagem for eliminado, seus aliados continuam até o fim da rodada.</p><p>Casual: a primeira equipe com dois pontos vence. Ranked: três pontos.</p>',[{label:'Entendi',run:closeDialog}]));
 if(compact){
  const dismissOutside=e=>{
   if(!tip.hidden&&!tipOwner?.contains(e.target))hideTip();

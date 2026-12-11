@@ -146,6 +146,8 @@ function backgroundSeries(a,random=Math.random){
  // v1.1.0: troféus pelo patamar do bot; numa série de fundo, o bot é o destaque da equipe dele uma vez em quatro.
  const destaque=random()<.25?(won?'mvp':'svp'):null;
  C.aplicarPartida(a,{venceu:won,recompensas:C.recompensas(fila,won,d,{trofeus:a.trophies,destaque}),fila,texto:(won?'Vitória':'Derrota')+' numa série '+(fila==='ranked'?'Ranked':'Casual')+' de fundo.'});
+ // v1.1.1: a série não dá moedas; o bot ganha as das missões que fechar.
+ C.missoesBot?.(a,random);
  return won;
 }
 function draw(seats,random=Math.random,assigned={},options={}){
@@ -186,7 +188,8 @@ function commit(summary,random=Math.random){
   const a=account(data,bot.botId);
   // v1.1.0: os troféus saem do patamar da conta do bot (e do MVP/SVP da partida).
   const r=bot.recompensas||C.recompensas(fila,!!bot.venceu,bot.desempenho);
-  C.aplicarPartida(a,{venceu:!!bot.venceu,recompensas:{...r,trofeus:C.trofeusPartida(fila,!!bot.venceu,a.trophies,bot.destaque||r.destaque||null)},fila});
+  C.aplicarPartida(a,{venceu:!!bot.venceu,recompensas:{...r,moedas:0,trofeus:C.trofeusPartida(fila,!!bot.venceu,a.trophies,bot.destaque||r.destaque||null)},fila});
+  C.missoesBot?.(a,random);
   spend(a,bot.botId,random);
   data.bots[bot.botId]=a;
  }

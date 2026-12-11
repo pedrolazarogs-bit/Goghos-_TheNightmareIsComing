@@ -64,7 +64,7 @@ const semente=s=>()=>(s=(s*16807)%2147483647)/2147483647;
  assert.equal(await P.register(summary),true);assert.equal(await P.register(summary),false,'a mesma série não conta duas vezes');
  const a=P.botAccount(bot);
  same([a.trophies,a.losses,a.wins,a.matches],[0,1,0,1],'troféus nunca ficam negativos');
- assert(a.coins>=0&&a.coins<=20,'as moedas da série (o bot pode ter gastado)');
+ assert(a.coins>=0&&a.coins<=300,'v1.1.1: a série não dá moedas; o bot só ganha as das missões (até 3 de 100; pode ter gastado)');
  assert.equal(P.botAccount(outro).matches,1,'série de fundo dos bots que não jogaram');
  // O placar não mexe na conta de quem joga: ela é somada pela tela de estatísticas (conta.registrarPartida).
  same([C.perfil().trophies,C.perfil().wins],[0,0]);

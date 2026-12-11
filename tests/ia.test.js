@@ -43,7 +43,7 @@ const nameOf=(s,d)=>s.cards.find(c=>c.id===d.target)?.name;
   const reward=M.pendingSupportReward(s);if(reward){M.discardSupportReward(s,reward.uid,now);continue;}
   const a=M.current(s);if(!a||M.automaticTurn(s)||s.blockedTurn){M.pass(s,now);continue;}
   const d=IA.decide(M,s,{now,samples:8,depth:6});if(!IA.apply(M,s,a.id,d,now,'bot').result)M.pass(s,now);}
- assert.equal(s.phase,'finished','Série completa');assert(s.score.blue===3||s.score.red===3);}
+ assert.equal(s.phase,'finished','Série completa');assert(s.score.blue===M.winsNeeded(s,'blue')||s.score.red===M.winsNeeded(s,'red'),'v1.1.1: o Casual fecha com 2');}
 // v0.99.13: apoios dos bots. A mão da equipe de quem joga é dele: o bot aliado não gasta essas cartas; o bot da equipe
 // sem pessoa usa a dele (aqui, Bandeide num aliado ferido).
 {const s=M.create();assert(M.start(s,0,idx('Sam')));s.markRequests=[];s.hauntPicker=null;

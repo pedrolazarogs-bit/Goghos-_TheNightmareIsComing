@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<div id="fim"><h1>Vitória!</h1><p id="placar"></p><a id="jogar">Jogar novamente</a><a href="index.html?menu=1">Menu</a></div>
+<div id="fim"><h1>Vitória!</h1><p id="placar"></p><a id="jogar">Jogar novamente</a><a href="index.html?menu=1&amp;volta=1">Menu</a></div>
 <script type="module">
 /* ---- goghos-vitoria.js (embutido) ---- */
 /*!
@@ -1638,15 +1638,17 @@ const volume = Math.max(0, Math.min(1, Number(q.get('volume') ?? 0.21) || 0));
 const formatTime = (value) => [Math.floor(value / 60), value % 60]
   .map((part) => String(part).padStart(2, '0')).join(':');
 const replay = new URL('arena-batalha.html', location.href);
-const menu = new URL('index.html?menu=1', location.href);
+const menu = new URL('index.html?menu=1&volta=1', location.href);
 if (q.has('personagem')) replay.searchParams.set('personagem', q.get('personagem'));
 document.getElementById('jogar').href = replay.href;
-document.getElementById('placar').textContent = '3 × ' + opponentScore + ' · ' + formatTime(seconds);
+// v1.1.1: o Casual fecha com 2 vitórias e o Ranked com 3; o placar vem da arena.
+const ownScore = Math.max(1, parseInt(q.get('vitorias'), 10) || 3);
+document.getElementById('placar').textContent = ownScore + ' × ' + opponentScore + ' · ' + formatTime(seconds);
 
 const victory = new GoghosVictory({
   assets: ASSETS,
   rewards: [
-    { id: 'placar', label: 'Placar final', icon: 'star', value: 3, formatValue: (value) => value + ' × ' + opponentScore },
+    { id: 'placar', label: 'Placar final', icon: 'star', value: ownScore, formatValue: (value) => value + ' × ' + opponentScore },
     { id: 'tempo', label: 'Duração', icon: 'star', value: seconds, formatValue: formatTime },
   ],
   texts: { title: 'VITÓRIA!', menu: 'MENU', play: 'JOGAR', gate: 'Toque ou pressione uma tecla.' },

@@ -34,7 +34,7 @@ const TIPS=[
  ['Cada vez na seleção dura 15 segundos.',null,'selecao'],
  ['Depois de usar um apoio, espere três turnos para usar outro.',null,'batalha'],
  ['Cada turno de batalha dura 25 segundos.',null,'batalha'],
- ['A primeira equipe com 3 vitórias vence a série.',null,'batalha']
+ ['Casual: a primeira equipe com 2 vitórias vence a série. Ranked: 3 vitórias.',null,'batalha']
 ];
 let el=null,visible=false,shownAt=0,tipTimer=null,fallback=null,context={};
 function pickTip(previous){

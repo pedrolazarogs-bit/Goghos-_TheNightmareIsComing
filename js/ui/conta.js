@@ -46,7 +46,7 @@ function nova(){
   characters:[...E.INICIAL.personagens],seenCharacters:[...E.INICIAL.personagens],
   ownedSupports:[...E.INICIAL.apoios],seenSupports:[...E.INICIAL.apoios],usedWelcomeSupportPack:false,
   cosmetics:{owned:INICIAIS_COSMETICOS.map(c=>c.id),equipped:equipadosIniciais()},
-  favoriteSupport:null,supportsOff:[],history:[],purchases:[],series:[],pass:passeNovo()};
+  favoriteSupport:null,supportsOff:[],history:[],purchases:[],series:[],pass:passeNovo(),quests:questsNovas()};
 }
 function passeNovo(){return {season:PASSE?.id||'',xp:0,premium:false,claimed:{gratis:[],premium:[]},counters:{},missions:[]};}
 const CONTADORES=['series','vitorias','ranked','mvp','destaques','personagem'];
@@ -84,6 +84,7 @@ function normalizar(p){
  out.pass=ps&&ps.season===base.pass.season?{season:ps.season,xp:inteiro(ps.xp),premium:ps.premium===true,
   claimed:{gratis:niveisLista(ps.claimed?.gratis),premium:niveisLista(ps.claimed?.premium)},
   counters:Object.fromEntries(CONTADORES.map(k=>[k,inteiro(ps.counters?.[k])])),missions:unicos(lista(ps.missions))}:base.pass;
+ out.quests=normalizarQuests(a.quests);
  if(a.pendingCharacterPack&&!out.characters.includes(a.pendingCharacterPack.name)&&!a.pendingCharacterPack.duplicate)delete out.pendingCharacterPack;
  return out;
 }
@@ -219,8 +220,9 @@ function trofeusPartida(fila,venceu,trofeus=0,destaque=null){
 function recompensas(fila,venceu,d,{trofeus=0,destaque=null}={}){
  const regra=E.RECOMPENSAS[fila==='ranked'?'ranked':'casual'],r=venceu?regra.vitoria:regra.derrota;
  d=Math.min(100,Math.max(0,Math.round(+d||0)));
- const v=([b,k])=>b+k*d,mult=regra.multiplicadorMoedas||1;
- return {moedas:Math.round(v(r.moedas)*mult),xp:Math.round(v(r.xp)),trofeus:trofeusPartida(fila,venceu,trofeus,destaque),
+ const v=([b,k])=>b+k*d;
+ // v1.1.1: a série não dá mais moedas (elas vêm das missões aleatórias); o campo fica em 0 para quem ainda o lê.
+ return {moedas:0,xp:Math.round(v(r.xp)),trofeus:trofeusPartida(fila,venceu,trofeus,destaque),
   patamar:patamar(trofeus).id,destaque:destaque==='mvp'&&venceu||destaque==='svp'&&!venceu?destaque:null};
 }
 // Teto do Casual: os troféus do Casual sobem no máximo até o teto (o necessário para o Ranked); acima dele, ficam parados.
@@ -239,7 +241,7 @@ function aplicarPartida(a,{venceu,recompensas:r,fila='casual',texto}={}){
  a.trophies=Math.max(0,inteiro(a.trophies)+(Number(r.trofeus)||0));
  a.matches=inteiro(a.matches)+1;
  if(venceu)a.wins=inteiro(a.wins)+1;else a.losses=inteiro(a.losses)+1;
- anotar(a,'partida',texto||((venceu?'Vitória':'Derrota')+' no '+(fila==='ranked'?'Ranked':'Casual')+': '+(r.trofeus>=0?'+':'')+r.trofeus+' troféus, +'+inteiro(r.moedas)+' moedas.'),
+ anotar(a,'partida',texto||((venceu?'Vitória':'Derrota')+' no '+(fila==='ranked'?'Ranked':'Casual')+': '+(r.trofeus>=0?'+':'')+r.trofeus+' troféus'+(inteiro(r.moedas)?', +'+inteiro(r.moedas)+' moedas':'')+'.'),
   {valor:inteiro(r.moedas),trofeus:r.trofeus,fila,venceu:!!venceu});
  return a;
 }
@@ -360,6 +362,91 @@ function comprarPasse(a){
  return {price:st.preco,premium:true,exclusivos};
 }
 
+// ——— v1.1.1 · Missões aleatórias de moedas ———
+// As séries não dão mais moedas: quem joga tem MISSOES.ativas missões ao mesmo tempo. Cada série terminada soma no
+// progresso; a missão que fecha paga as moedas na hora e dá lugar a outra, sorteada entre as que não estão ativas.
+const MISSOES=E.MISSOES||null;
+const missaoPorId=new Map((MISSOES?.lista||[]).map(m=>[m.id,m]));
+const TIER_A=['SSS','SS','S','A'];
+function completarQuests(active){
+ if(!MISSOES)return active;
+ for(const id of [...MISSOES.iniciais,...MISSOES.lista.map(m=>m.id)]){
+  if(active.length>=MISSOES.ativas)break;
+  if(missaoPorId.has(id)&&!active.some(m=>m.id===id))active.push({id,progress:0});
+ }
+ return active;
+}
+function questsNovas(){return {active:completarQuests([]),completed:0};}
+function normalizarQuests(q){
+ const active=[];
+ for(const m of Array.isArray(q?.active)?q.active:[]){
+  if(!MISSOES||active.length>=MISSOES.ativas)break;
+  const def=missaoPorId.get(m?.id);
+  if(!def||active.some(x=>x.id===def.id))continue;
+  active.push({id:def.id,progress:Math.min(def.meta,inteiro(m.progress))});
+ }
+ return {active:completarQuests(active),completed:inteiro(q?.completed)};
+}
+// Quanto uma série soma em cada tipo de missão.
+function valorMissao(conta,j={}){
+ if(conta==='series')return 1;
+ if(conta==='vitorias')return j.venceu?1:0;
+ if(conta==='abates')return inteiro(j.abates);
+ if(conta==='dano')return inteiro(j.dano);
+ if(conta==='destaques')return j.destaque||j.recompensas?.destaque?1:0;
+ if(conta==='tierA')return TIER_A.includes(j.tier)?1:0;
+ return 0;
+}
+function sortearMissao(excluir,random=Math.random){
+ const fora=new Set(excluir);
+ const pool=MISSOES.lista.filter(m=>!fora.has(m.id));
+ if(!pool.length)return null;
+ return pool[Math.min(pool.length-1,Math.floor((Number(random())||0)*pool.length))].id;
+}
+const vistaMissao=(def,progresso,antes=progresso)=>({id:def.id,texto:def.texto,conta:def.conta,meta:def.meta,moedas:def.moedas,
+ progresso,antes,completa:progresso>=def.meta});
+function statusMissoes(a){
+ if(!MISSOES)return null;
+ const q=normalizarQuests(a?.quests);
+ return {missoes:q.active.map(m=>vistaMissao(missaoPorId.get(m.id),m.progress)),completas:q.completed};
+}
+// Prévia (sem mexer na conta): como cada missão ativa fica depois desta série.
+function previaMissoes(a,jogador){
+ if(!MISSOES)return [];
+ return normalizarQuests(a?.quests).active.map(m=>{const def=missaoPorId.get(m.id);
+  return vistaMissao(def,Math.min(def.meta,m.progress+valorMissao(def.conta,jogador)),m.progress);});
+}
+// Soma a série nas missões ativas, paga as que fecharam e sorteia as substitutas.
+function avancarMissoes(a,jogador,random=Math.random){
+ if(!MISSOES)return [];
+ const q=a.quests=normalizarQuests(a.quests),feitas=[];
+ for(const m of q.active){
+  const def=missaoPorId.get(m.id);
+  m.progress=Math.min(def.meta,m.progress+valorMissao(def.conta,jogador));
+  if(m.progress>=def.meta)feitas.push(vistaMissao(def,m.progress));
+ }
+ const excluir=q.active.map(m=>m.id);
+ for(const f of feitas){
+  const nova=sortearMissao(excluir,random),i=q.active.findIndex(m=>m.id===f.id);
+  if(nova){q.active[i]={id:nova,progress:0};excluir.push(nova);}else q.active.splice(i,1);
+  a.coins=inteiro(a.coins)+f.moedas;q.completed+=1;
+  anotar(a,'missao','Missão concluída: '+f.texto+' (+'+f.moedas+' moedas).',{valor:f.moedas});
+ }
+ return feitas;
+}
+// Bots não têm a tela de missões: cada série de fundo tem uma chance, por vaga, de fechar uma missão sorteada.
+function missoesBot(a,random=Math.random){
+ if(!MISSOES)return 0;
+ let total=0;
+ for(let i=0;i<MISSOES.ativas;i++){
+  if((Number(random())||0)>=MISSOES.chanceBot)continue;
+  const def=missaoPorId.get(sortearMissao([],random));
+  if(def)total+=def.moedas;
+ }
+ if(total)a.coins=inteiro(a.coins)+total;
+ return total;
+}
+
 // ——— Perfil de quem joga, salvo neste navegador ———
 let memoria=null,soMemoria=false,migrado=false;
 function lerBruto(){
@@ -409,7 +496,7 @@ function pedido(){
  return uuid||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 }
 // Soma a partida do Jogador 1 uma vez por série (o primeiro jogador é o dono da conta neste aparelho).
-function registrarPartida(serie,jogador,fila='casual'){
+function registrarPartida(serie,jogador,fila='casual',random=Math.random){
  if(!jogador?.recompensas)return Promise.resolve(null);
  return transacao(null,p=>{
   if(serie&&p.series.includes(serie))return {error:'repetido'};
@@ -417,14 +504,17 @@ function registrarPartida(serie,jogador,fila='casual'){
   // v1.1.0: o XP da partida também sobe o Passe da temporada (só de quem joga; os bots não têm Passe).
   const niveisPasse=ganharXpPasse(p,jogador.recompensas.xp);
   contarMissoes(p,{venceu:jogador.venceu,fila,destaque:jogador.destaque||jogador.recompensas.destaque||null,nome:jogador.nome});
+  // v1.1.1: as moedas vêm das missões aleatórias que esta série completar.
+  const missoes=avancarMissoes(p,jogador,random);
   if(serie){p.series.push(serie);if(p.series.length>60)p.series=p.series.slice(-60);}
-  return {perfil:p,niveisPasse};
+  return {perfil:p,niveisPasse,missoes};
  });
 }
 
 const api=Object.freeze({
  KEY,COLECAO,RARIDADES,COSMETICOS,PASSE,raridade,raridadeInfo,precoPersonagem,colecionavel,exclusivo,
  nivelPasse,statusPasse,ganharXpPasse,resgatarPasse,resgatarTudoPasse,comprarPasse,contarMissoes,resgatarMissaoPasse:resgatarMissao,
+ MISSOES,statusMissoes,previaMissoes,avancarMissoes,missoesBot,valorMissao,
  nova,normalizar,possui,ajustarTrofeus,patamar,proximoPatamar,trofeusPartida,statusPersonagem,comprarPersonagem,candidatos,chancesBooster,statusBooster,abrirBooster,
  statusCosmetico,comprarCosmetico,equipar,desequipar,equipado,recompensas,aplicarPartida,statusRanked,anotar,apoiosAtivos,alternarApoio,MIN_MONTE,
  migrar,perfil:ler,pedido,registrarPartida,transacao,comTrava,
@@ -440,6 +530,7 @@ const api=Object.freeze({
  equiparVisual:cid=>transacao(null,p=>equipar(p,cid)),
  desequiparVisual:tipo=>transacao(null,p=>desequipar(p,tipo)),
  passe:()=>statusPasse(ler()),
+ missoes:()=>statusMissoes(ler()),
  comprarPremium:(id=pedido())=>transacao(id,p=>comprarPasse(p)),
  resgatar:(nivel,trilha)=>transacao(null,p=>resgatarPasse(p,nivel,trilha)),
  resgatarTudo:()=>transacao(null,p=>resgatarTudoPasse(p)),

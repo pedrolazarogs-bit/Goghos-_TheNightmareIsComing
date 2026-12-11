@@ -47,13 +47,19 @@ window.GoghosBattleLab={...m,start:one((s,now)=>m.start(s,now,{blue:['Sam','Z-Zu
   const s=await page.evaluate(()=>GoghosBattle.snapshot());
   assert(s.cards.filter(c=>c.team==='blue').every(c=>c.hp===c.maxHp),'A equipe azul volta com vida cheia (a vermelha é encurtada pelo teste)');
   console.log('PASS rodada 1 → 2: placar, contagem 3-2-1, pausa com janela aberta, LUTE! e início automático.');
-  // Reiniciar durante a contagem cancela a transição.
+  // Reiniciar durante a contagem cancela a transição. v1.1.1: o Casual fecha com 2, então um segundo ponto azul já
+  // terminaria a série; a série recomeça e a primeira rodada termina de novo para abrir outra contagem.
+  const reiniciar=async()=>{
+   await page.locator('summary').click();await page.locator('#restart').click();
+   const confirm=page.locator('#dialog-actions').getByRole('button',{name:'Reiniciar',exact:true});
+   if(await confirm.count())await confirm.click();
+   await page.getByRole('button',{name:'Iniciar batalha'}).waitFor({timeout:15000});
+  };
+  await reiniciar();
+  await page.getByRole('button',{name:'Iniciar batalha'}).click();
   await strike();
   await layer.waitFor({timeout:20000});
-  await page.locator('summary').click();await page.locator('#restart').click();
-  const confirm=page.locator('#dialog-actions').getByRole('button',{name:'Reiniciar',exact:true});
-  if(await confirm.count())await confirm.click();
-  await page.getByRole('button',{name:'Iniciar batalha'}).waitFor({timeout:15000});
+  await reiniciar();
   assert.equal(await layer.count(),0);
   await page.waitForTimeout(4500);
   assert.equal(await page.evaluate(()=>GoghosBattle.snapshot().phase),'ready','A contagem cancelada não inicia rodada');

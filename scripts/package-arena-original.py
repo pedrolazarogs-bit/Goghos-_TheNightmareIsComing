@@ -46,9 +46,9 @@ files = list(dict.fromkeys(files))
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out,'w',ZIP_DEFLATED) as z:
     # No ZIP não há menu: o botão Menu da tela de estatísticas some e a comemoração volta para a batalha.
-    z.writestr('batalha.html',(root/'arena-batalha.html').read_text().replace('href="arena-batalha.html"','href="batalha.html"').replace('data-menu="index.html?menu=1"','data-menu=""'))
+    z.writestr('batalha.html',(root/'arena-batalha.html').read_text().replace('href="arena-batalha.html"','href="batalha.html"').replace('data-menu="index.html?menu=1&amp;volta=1"','data-menu=""'))
     z.writestr('pacotes.html',(root/'pacotes.html').read_text().replace('href="arena-batalha.html"','href="batalha.html"').replace("'arena-batalha.html'","'batalha.html'"))
-    z.writestr('vitoria.html',(root/'vitoria.html').read_text().replace("'arena-batalha.html'","'batalha.html'").replace('index.html?menu=1','batalha.html'))
+    z.writestr('vitoria.html',(root/'vitoria.html').read_text().replace("'arena-batalha.html'","'batalha.html'").replace('index.html?menu=1&amp;volta=1','batalha.html').replace('index.html?menu=1&volta=1','batalha.html'))
     for name in files:z.write(root/name,name)
     z.writestr('LEIA-ME.txt','GOGHOS v'+version+'\nExtraia a pasta inteira e abra batalha.html. Escolha Casual (sem banimentos) ou Ranked (troféus acima de 1.750 e 7 personagens; só os Líderes banem), escolha o seu personagem e clique em Iniciar batalha.\nA Loja (personagens, Boosters e cosméticos) fica em pacotes.html.\n')
     # Confere se tudo o que as páginas carregam está no pacote.

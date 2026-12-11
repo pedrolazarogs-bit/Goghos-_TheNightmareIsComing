@@ -1,3 +1,22 @@
+# v1.1.1
+
+- **Testes de unidade: 53 de 53 passam** (`npm test` agora inclui `missoes`).
+  - `missoes` (novo):
+    - a série não dá moedas no Casual nem no Ranked (o bônus de moedas do Ranked saiu); a lista de missões é só de leitura, com ids únicos, metas e moedas positivas;
+    - conta nova com Jogue 2 séries, Vença 1 série e Faça 3 abates; conta antiga ganha as iniciais; id desconhecido, repetido ou progresso fora da meta é corrigido;
+    - o que cada série soma em cada tipo; a prévia não mexe na conta; numa vitória com 2 abates, fecham as três missões (40 + 40 + 50), as substitutas são outras, sem repetir, e começam do zero; o histórico registra cada uma; o sorteio varia com a semente;
+    - `registrarPartida` paga só as missões (90 moedas no exemplo), uma vez por série;
+    - bots: sem sorte, nada; média por série perto de 3 × 35% × a média das missões; as moedas da série não contam;
+    - Casual com 2 vitórias, Ranked com 3, desafio 1 contra 3; registro, placar, comemoração e dica de carregamento com a regra nova;
+    - Menu: a tela de estatísticas e a comemoração levam a `index.html?menu=1&volta=1`; o `menu_shell` (rodado num contexto falso) passa pela abertura ao abrir ou recarregar e vai direto ao menu com `volta=1`, limpando o endereço.
+  - `estatisticas`: recompensas sem moedas; Casual termina com 2; o resumo traz as 3 missões e as moedas das que fecham; `data-menu` com `volta=1`.
+  - `conta_ranked`, `placar_loja`, `desafio` e `ia`: ajustados à série sem moedas e ao Casual com 2.
+- **Checagens de navegador** (8301), todas passaram:
+  - `check-estatisticas`: vitória em 2 rodadas, +40 moedas da missão "Vença 1 série" com a legenda, perfil com 40 moedas e 1 missão concluída, `vitorias=2` na comemoração; derrota com as moedas das missões; **novo:** o botão Menu leva ao menu sem a abertura e o endereço fica `?menu=1`;
+  - `check-rodadas`: como um segundo ponto azul já fecha o Casual, a série recomeça para testar o reinício durante a contagem;
+  - `check-passe`, `check-desafio`, `check-deuses`, `check-dois-jogadores`, `check-rank-loja`, `check-modos`.
+  - `check-menu-only` não rodou neste ambiente (falta o pacote `pngjs`).
+
 # v1.1.0
 
 - **Testes de unidade: 52 de 52 passam** (`npm test` agora inclui `passe`).
