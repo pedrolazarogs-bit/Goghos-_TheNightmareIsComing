@@ -21,6 +21,8 @@ console.log('PASS sorteio de aliados e adversários para todo o elenco, cartas �
 const s=M.create();assert(M.start(s,0,M.roster.indexOf('Penxy')));
 // v0.99.13: Draktar passou a VEL 9 e pode empatar com o Penxy; o teste começa no turno do Penxy.
 s.cursor=s.order.indexOf('blue-0');
+// v1.4.0: se a Penxy abriu a série, a partida fixa já deixa a escolha da Assombração aberta; aqui a entrada é direta.
+s.hauntPicker=null;
 const p=M.current(s),target=s.cards.find(c=>c.id==='red-2') /* v0.99.13: red-3 agora é o Oni (Daztirry), que fica com 1 de vida */,other=s.cards.find(c=>c.id==='red-1');
 assert.equal(p.hp,230);assert.equal(p.atk,140);
 assert(!M.enterHaunt(s,p.id,target.id,'bot',1));

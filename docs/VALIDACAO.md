@@ -13,7 +13,10 @@
   - `v080`, `nully` e `endrik`: a lista de ataques que ensaiam o dano real ganhou `kick` e `sleep`; chaves `?v=1.4.0` nos testes que conferem `battle.js`, `interface.js`, `profiles.js`, `art.js` e `recarregamento.js`.
 - **Checagens de navegador** (porta 8000):
   - `check-stally-rayyb` (novo): a carta da Stally usa a arte nova com 90 escrito; Voadora com 1 (dado 3D com 1, 170 mostrados e perdidos pela Unicorn, `selo`, `stun:false`, `signal`, `pausado` e canvas da arena); as estrelinhas com o contador ficam na camada sobre a arte da Unicorn e, na vez dela, uma estrelinha vai embora (faltam 2, "Unicorn · Atordoado · faltam 2 turnos"); Kick com 90; Voadora com 5 (erra, dano escondido, sem selo e sem estrelinhas). Rayyb: Soninho com `dormir:false` e o "Zzz" na arte da Unicorn; na vez dela o dado de acordar mostra 6 e ela continua dormindo; na vez seguinte da Rayyb o Soninho não aparece; Sleeping Pill com 90 e sem sono. Sem erros no console.
-  - `check-endrik`, `check-barn`, `check-nully`, `check-ia`, `check-dois-jogadores`, `check-defesas`, `check-selecao` e `check-selecao-tela` passam.
+  - também passam (porta 8000): `check-endrik`, `check-barn`, `check-nully`, `check-ia`, `check-dois-jogadores`, `check-defesas`, `check-selecao`, `check-selecao-tela`, `check-monte`, `check-apoios-ativos`, `check-estatisticas`, `check-modos`, `check-sem-banimentos`, `check-painel-jogador` e `check-penxy`; e `check-rank-loja` (porta 8301).
+  - `check-supports` (bancada antiga da v0.55) não foi rodado.
+  - `check-penxy`: falhava às vezes também na v1.3.0, por sorteio (quando o Draktar marca outra presa, a Penxy abre a série; a partida fixa só definia o jogador depois do início, a vez expirava sem a escolha da Assombração e o Linix morria). Corrigidos a partida fixa (`tests/fixed-arena-matchups.js`), o `penxy_arena.test.js` e a espera da vez do Nully no check; a rodada final do check ainda estava em andamento na publicação.
+  - `check-arena-music` falha igual na v1.3.0 (áudio no Chromium sem tela); sem relação com esta versão.
 - **Conferência visual (1600×900):** carta nova da Stally com o ataque e a vida escritos nos lugares apagados; Voadora (cometa e impacto); estrelinhas com o contador 3 na cabeça da Unicorn; "Zzz" com o selo da lua na carta da Unicorn.
 - ZIP: `arena-original-v1.4.0.zip` com os dois efeitos novos e a carta da Stally.
 

@@ -81,7 +81,8 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   await page.locator('#owned-character').selectOption({label:'Nully'});await page.getByRole('button',{name:'Iniciar batalha'}).click();
   await page.evaluate(()=>{Math.random=()=>.99;});
   // v0.99.5: espera a arena liberar depois do reinício (Zeneerian está em campo na partida fixa) antes de mirar com o Nully.
-  await ready();
+  // v1.4.0: se o Draktar marcar o Nully, ele joga antes; espera a vez do jogador (não só a arena livre) antes de mirar.
+  await page.waitForFunction(()=>{const s=GoghosBattle.snapshot();return !s.busy&&s.phase==='active'&&s.order[s.cursor]===s.playerId;},null,{timeout:180000});
   await page.locator('[data-battle-card=red-2]').click();await page.locator('.tc-atk').click();await ready();
   assert(!await page.locator('[data-battle-card=red-2]').isVisible());
   // v0.99.6: a fileira desliza até o centro depois da queda; espera o deslize (antes media no instante e pegava o meio do caminho).

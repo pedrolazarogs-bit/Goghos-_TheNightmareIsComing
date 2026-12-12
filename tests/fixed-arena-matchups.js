@@ -9,6 +9,13 @@ function fixedMatchups(model){
   }finally{state.singlePlayer=true;}
   state.playerId='blue-0';
   state.cards.forEach(card=>{card.controller=card.id===state.playerId?'player':'bot';});
+  // v1.4.0: a série começa sem controladores (modo local) e só aqui o jogador é definido. Se a Penxy do jogador abre a
+  // série (o Draktar marcou outra presa), a escolha da Assombração precisa existir já nesta vez, como no jogo real.
+  const first=state.cards.find(card=>card.id===state.order[state.cursor]);
+  if(first?.name==='Penxy'&&first.controller==='player'&&!state.haunt&&!state.hauntPicker){
+   state.hauntPicker=first.id;
+   if(model.targetPrompt(state)?.kind!=='haunt')state.hauntPicker=null;
+  }
   return true;
  }};
 }
