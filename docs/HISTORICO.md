@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## v1.4.1 — Postura do Fighter: no máximo 3 Parry seguidos
+
+- **Regra do autor:** o Fighter só dá Parry no máximo 3 vezes seguidas; depois a postura quebra, ele toma o dano e então pode dar Parry de novo.
+- **Motor** (`js/penxy/battle.js`, `fighterParries`): `PARRY_STREAK=3` (exportado). Cada Parry bem-sucedido soma 1 em `parryStreak` da carta; com 3, o golpe seguinte quebra a postura (sem d6, o dano entra, a sequência zera e o registro diz "X quebrou a postura depois de 3 Parry seguidos e sofre o golpe de Y."). Um Parry que falha no d6 zera a sequência. Vale para ataques comuns, golpes de série (cada golpe conta), área, Kick/Voadora e demais caminhos que usam o Parry. As cartas voltam novas a cada rodada, então a contagem é por rodada. Só o papel Fighter conta: o Parry do Zeneerian (tributo de deus) segue como antes.
+- **Arena** (`js/penxy/interface.js`): a faixa de mensagens mostra "Postura quebrada · X fez 3 Parry seguidos e sofre o golpe!"; o novo coletor `postures` não toca a animação do Parry.
+- **Texto** (`js/ui/catalogo.js`): o tributo de Parry no catálogo explica o limite de 3 seguidos.
+- **Versões:** `battle.js`, `interface.js` e `catalogo.js` com `?v=1.4.1`; `G.CONFIG.version` 1.4.1.
+
 ## v1.4.0 — Stally (Voadora) e Rayyb (Soninho) pelas referências do autor
 
 - **Referências do autor:** `Stally___Voadora.html` (efeitos da Stally, demonstração jogável e a carta nova embutida) e `rayyb-efeitos.js` (efeitos da Rayyb). Pela regra do projeto, a referência mais recente vale para o combate, a carta e a descrição.

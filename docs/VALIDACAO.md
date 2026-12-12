@@ -1,3 +1,10 @@
+# v1.4.1
+
+- **Testes de unidade: 57 de 57 passam** (`npm test` agora inclui `postura`).
+  - `postura` (novo): Elish contra Stally com o d6 em 1 — três Parry seguidos (sem dano, `parryStreak` 1→3), o quarto golpe quebra a postura (sem rolar o d6, dano entra, `postures` com atacante e alvo, registro com o texto novo, sequência zera), o quinto volta a ser Parry; um Parry que falha no d6 (face 6) zera a sequência; Destroyer (Mike) não mexe na sequência; texto do catálogo e mensagem da arena.
+  - chaves `?v=1.4.1` de `battle.js` e `interface.js` atualizadas nos testes que conferem as páginas.
+- **Checagem de navegador:** `check-defesas` passa (Parry e esquiva no contato, uma por golpe, sem dano e a vez só depois da animação; Draktar → Sam com 2 Parry).
+
 # v1.4.0
 
 - **Testes de unidade: 56 de 56 passam** (`npm test` agora inclui `stally_rayyb`).

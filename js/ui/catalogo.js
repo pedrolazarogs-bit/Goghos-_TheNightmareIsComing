@@ -21,7 +21,7 @@ const INTEIRAS=Object.freeze({
 const CLASSES=Object.freeze(['Fighter','Assassin','Destroyer','Tank','Suporte','Mago']);
 function tributos(c){
  const lista=[];
- if(c.role==='Fighter'){const n=Number(c.cardBadge);lista.push(n?'Parry: bloqueia o golpe com 1–'+n+' no d6. O Destroyer ignora o Parry.':'Parry: sem escudo impresso na carta, não bloqueia.');}
+ if(c.role==='Fighter'){const n=Number(c.cardBadge);lista.push(n?'Parry: bloqueia o golpe com 1–'+n+' no d6, no máximo 3 vezes seguidas; no golpe seguinte a postura quebra e ele sofre o dano, depois volta a defender. O Destroyer ignora o Parry.':'Parry: sem escudo impresso na carta, não bloqueia.');}
  if(c.role==='Assassin'&&c.skill!=='duel')lista.push('Esquiva: mais rápido que o atacante, esquiva com d6 até a vantagem de VEL (6 ou mais é automática). Não esquiva de Mago.');
  if(c.skill==='duel')lista.push('Duelista no lugar da esquiva: quem o ataca rola o d6; com 4, 5 ou 6 o Sheriff saca primeiro.');
  if(c.role==='Destroyer')lista.push('Fúria: ao atacar, com 1 ou 2 no d6 o golpe causa +15 de dano. Ignora o Parry.');

@@ -1,5 +1,9 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.4.1 — Postura do Fighter: no máximo 3 Parry seguidos**
+
+**Postura.** O Fighter agora dá **no máximo 3 Parry seguidos**. No golpe seguinte a **postura quebra**: ele não rola o d6 e **sofre o dano**, e a arena avisa "Postura quebrada". Depois a contagem zera e ele **volta a tentar o Parry** normalmente. Um Parry que falha no d6 também zera a sequência. A contagem vale por rodada, e o Destroyer continua ignorando o Parry (sem mexer na sequência).
+
 **v1.4.0 — Stally (Voadora) e Rayyb (Soninho) pelas referências do autor**
 
 **Stally.** A Stally ganhou a **carta nova** enviada pelo autor: **530 de vida**, **90 de ataque (Kick)**, **3 de velocidade**, fôlego 4 e **escudo de Parry 4**. O ataque comum vira o **combo de três chutes** do autor, com o dano real. A **Voadora** agora rola o **d6 antes do golpe**: com **1 ou 2** ela acerta, causa **ataque + 80** (170) e **atordoa o alvo por 3 vezes dele**; de **3 a 6** ela **erra** (sem dano e sem atordoamento). O dado 3D do efeito mostra o mesmo número do jogo, as **estrelinhas de tontura com o contador** ficam na arte do alvo e, a cada vez que ele perde, uma estrelinha vai embora; na terceira, ele se recupera e volta a jogar na vez seguinte.

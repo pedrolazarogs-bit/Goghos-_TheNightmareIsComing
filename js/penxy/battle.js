@@ -673,7 +673,7 @@ function zediaImmune(s,victim,source,now){
 // Capture resolved recipients only for the action being presented, including area and end-of-turn damage.
 const moveCollectors=new WeakMap();
 function resolveHits(s,action){
- const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[],haunts:[],series:[],guitarWeakening:[],kicks:[],wakes:[],stunTicks:[]};moveCollectors.set(s,move);
+ const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[],haunts:[],series:[],guitarWeakening:[],kicks:[],wakes:[],stunTicks:[],postures:[]};moveCollectors.set(s,move);
  try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){
@@ -851,11 +851,23 @@ function airNeighbors(s,actor,target){
   .filter(c=>c&&c.skill!=='immune'&&visibleTo(s,actor,c));
 }
 // v0.99.3: o Zeneerian também tem o Parry (o escudo 5.5 da carta): no d6, de 1 a 5 bloqueia.
+// Postura (v1.4.1, regra do autor): o Fighter dá no máximo 3 Parry seguidos. No golpe seguinte a postura quebra: ele não
+// rola o d6 e sofre o golpe; a sequência zera e, a partir do próximo golpe, volta a tentar o Parry. Um Parry que falha no
+// d6 também zera a sequência. A contagem vale para a rodada (as cartas voltam novas na rodada seguinte).
+const PARRY_STREAK=3;
 function fighterParries(s,actor,target,now,strikeIndex){
  const defender=recipient(s,target),limit=Number(profileOf(defender).cardBadge);
  if(actor.role==='Destroyer'||defender.role!=='Fighter'&&defender.skill!=='immune'||!limit||immobile(s,defender))return false;
+ const fighter=defender.role==='Fighter';
+ if(fighter&&(defender.parryStreak||0)>=PARRY_STREAK){
+  defender.parryStreak=0;
+  moveCollectors.get(s)?.postures.push({source:actor.id,target:defender.id,aimedAt:target.id,strikeIndex});
+  record(s,'parry',defender.name+' quebrou a postura depois de '+PARRY_STREAK+' Parry seguidos e sofre o golpe de '+actor.name+'.',now);
+  return false;
+ }
  const face=roll(s,defender,now);
- if(face>limit)return false;
+ if(face>limit){if(fighter)defender.parryStreak=0;return false;}
+ if(fighter)defender.parryStreak=(defender.parryStreak||0)+1;
  moveCollectors.get(s)?.defenses.push({kind:'parry',source:actor.id,target:defender.id,aimedAt:target.id,strikeIndex});
  record(s,'parry',defender.name+' bloqueou o ataque de '+actor.name+' com Parry ('+face+' de 1–'+limit+').',now);
  return true;
@@ -1250,6 +1262,6 @@ function continueRound(s,now){
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,KICK,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,KICK,PARRY_STREAK,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

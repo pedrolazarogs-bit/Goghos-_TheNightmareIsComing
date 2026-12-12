@@ -1426,7 +1426,7 @@ function perform(targetId,controller='player',mana){
   damageFx=Promise.all(effects);
   const formFall=move.formFalls?.[0];
   say(result.presence?'Presença · '+result.presence.map(d=>state.cards.find(c=>c.id===d.id).name+' −'+d.damage).join(' · '):formFall?formFall.fallen+' caiu · '+formFall.entered+' assume o lugar e perde a troca.':result.duel?'Duelista · '+actor.name+' tirou '+result.duel.dado+(result.duel.eliminou?' e '+victim.name+' sacou primeiro: '+actor.name+' eliminado!':' · resistiu ao saque do '+victim.name+(result.duel.damage?' e perdeu '+result.duel.damage+' PV.':'.')):
-      result.series?victim.name+' · '+seriesLabel(result.series):move.defenses.some(d=>d.kind==='rearguard')?'Retaguarda · ataque anulado!':result.parried?'Parry · '+victim.name+' bloqueou o ataque!':result.dodged?victim.name+' esquivou!':
+      result.series?victim.name+' · '+seriesLabel(result.series):move.defenses.some(d=>d.kind==='rearguard')?'Retaguarda · ataque anulado!':move.postures?.length?'Postura quebrada · '+state.cards.find(c=>c.id===move.postures[0].target).name+' fez '+M.PARRY_STREAK+' Parry seguidos e sofre o golpe!':result.parried?'Parry · '+victim.name+' bloqueou o ataque!':result.dodged?victim.name+' esquivou!':
       result.magnum?'I Magnum · '+actor.name+' tirou '+result.magnum.dado+(result.magnum.eliminou?' · '+victim.name+' eliminado!':result.magnum.dado>=4?' · o tiro passou raspando.':result.damage?' · '+victim.name+' perdeu '+result.damage+' PV.':' · sem efeito.'):
       result.rayvilin?'Oxtail · '+actor.name+' tirou '+result.rayvilin.dado+' no d6 · '+(result.rayvilin.petrificado?'alvo petrificado':'alvo resistiu'):
       transferred?'Meu Herói · Z-Zus recebeu '+transferred.damage+' de dano por '+victim.name:
