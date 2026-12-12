@@ -6,7 +6,7 @@ const ArenaArt=(()=>{
   const profile=entry(c),source=profile.image,icon=globalThis.GoghosAbilityIcons?.forCard(profile);
   if(icon)return '<img class="ability-emblem ability-icon" src="'+icon+'" alt="" aria-hidden="true">';
   if(profile.face)return '<svg viewBox="812 1060 440 392" aria-hidden="true" class="ability-emblem"><image width="1536" height="2048" href="'+profile.face+'"/></svg>';
-  if(['wear','fire','scare','soul'].includes(c.skill))return '<svg viewBox="260 454 184 132" aria-hidden="true" class="ability-emblem"><image width="480" height="804" href="'+source+'"/></svg>';
+  if(['wear','fire','scare','soul','kick'].includes(c.skill))return '<svg viewBox="260 454 184 132" aria-hidden="true" class="ability-emblem"><image width="480" height="804" href="'+source+'"/></svg>';
   if(!source)return '<b aria-hidden="true">?</b>';
   return '<svg viewBox="15 30 218 192" aria-hidden="true" class="ability-emblem"><g clip-path="url(#ability-emblem)"><image href="'+source+'" x="-390" y="-505" width="768" height="1024"/></g></svg>';
  }
@@ -119,7 +119,7 @@ const ArenaArt=(()=>{
    const face='<svg class="revised-face" x="120" width="1296" height="2048" viewBox="0 0 648 1024"><image width="648" height="1024" href="'+profile.image+'"/><rect x="145" y="595" width="133" height="69" fill="#fefbeb"/>'+svgText(212,630,129,67,c.atk,'printed-attack')+'<rect x="152" y="673" width="155" height="91" fill="#fefbeb"/>'+svgText(229,718,150,95,c.hp,'printed-life')+'<path d="M324 48l30 29-30 34-30-34z" fill="#fadfa1"/>'+svgText(324,77,53,55,c.speed,'printed-speed')+'</svg>';
    return '<svg class="original-card" viewBox="0 0 1536 '+(withHealth?2230:2048)+'">'+face+(withHealth?healthRibbon(c):'')+'</svg>';
   }
-  if(['wear','fire','scare','soul'].includes(c.skill)){
+  if(['wear','fire','scare','soul','kick'].includes(c.skill)){
    const petra=c.skill==='wear';
    const erase=(petra||c.skill==='soul')?'':'<rect x="107" y="463" width="89" height="53" fill="#fefcea"/><path fill="#fefcea" d="M100 517H265V601H100Z"/><path fill="#cabbb5" d="M100 534L265 597V601H100Z"/>';
    const speed=petra?'<text x="242" y="76" text-anchor="middle" font-size="66" class="printed-speed">'+c.speed+'</text>':'';

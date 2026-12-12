@@ -1,5 +1,11 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.4.0 — Stally (Voadora) e Rayyb (Soninho) pelas referências do autor**
+
+**Stally.** A Stally ganhou a **carta nova** enviada pelo autor: **530 de vida**, **90 de ataque (Kick)**, **3 de velocidade**, fôlego 4 e **escudo de Parry 4**. O ataque comum vira o **combo de três chutes** do autor, com o dano real. A **Voadora** agora rola o **d6 antes do golpe**: com **1 ou 2** ela acerta, causa **ataque + 80** (170) e **atordoa o alvo por 3 vezes dele**; de **3 a 6** ela **erra** (sem dano e sem atordoamento). O dado 3D do efeito mostra o mesmo número do jogo, as **estrelinhas de tontura com o contador** ficam na arte do alvo e, a cada vez que ele perde, uma estrelinha vai embora; na terceira, ele se recupera e volta a jogar na vez seguinte.
+
+**Rayyb.** O **Soninho** vale **1 vez por rodada**: a lua sobe, a areia cai e o **"Zzz"** fica na arte do alvo. Na vez do adormecido, o **dado de acordar** rola na tela: com **1 ou 2** ele acorda e joga; senão, ronca e perde a vez. O ataque comum é a **Sleeping Pill** do autor (a pílula estoura em gás com o dano real, sem fazer dormir). A Rayyb segue a carta impressa: 240 de vida, 90 de ataque e 5 de velocidade.
+
 **v1.3.0 — Deck de apoios: 3 cartas escolhidas no DECK**
 
 **Deck de apoios.** As cartas de apoio agora são escolhidas antes, no **DECK → Cartas de apoio**. Embaixo da ficha fica **"Seu deck"**, com **3 vagas**: escolha 3 das cartas que você tem. Para trocar, clique numa carta fora do deck e depois na que sai (ou o contrário); as cartas que podem entrar piscam. O deck aceita **no máximo 1 Lendária**: com uma Lendária no deck, outra só entra no lugar dela. Na partida, **só as 3 cartas do deck** saem no monte. **Cada carta vale 1 vez por rodada** (volta na rodada seguinte) e **a Lendária vale 1 vez por partida**. Se o monte sortear uma carta que já está na mão ou que já foi usada, a equipe não recebe carta nova naquele reset (a chance do Fragmento Primordial não muda). O apoio inicial da seleção também sai do deck. Os bots montam o deck deles com a mesma regra; numa equipe só de bots vale o deck do Líder. Contas antigas ganham o deck sozinhas: o apoio preferido primeiro, depois as cartas mais raras do monte antigo (1 Lendária só).
@@ -174,7 +180,7 @@ Cada turno dura **25 segundos**. O indicador acima da carta da vez acompanha o j
 
 Escolha **Penxy** para jogar com 230 PV e 140 de ataque. A aura pulsante, o turbilhão de entrada e os estilhaços da saída acompanham o tamanho da carta. No começo da vez dele, a arena pede o rival da **Assombração** (os bots escolhem o de menor vida). A fila de velocidade continua normalmente, mas os dois só podem atacar um ao outro, e ninguém de fora alcança os dois. O duelo termina com a queda de um dos dois; se Penxy vencer, escolhe outro alvo. A faixa de vida acompanha o dano e sinaliza vida crítica abaixo de 15%.
 
-[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.3.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
+[Baixar a batalha isolada](https://raw.githubusercontent.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/refs/heads/main/downloads/arena-original-v1.4.0.zip) · [Projeto completo](https://github.com/pedrolazarogs-bit/Goghos-_TheNightmareIsComing/archive/refs/heads/main.zip)
 
 ## Laboratório das versões anteriores
 

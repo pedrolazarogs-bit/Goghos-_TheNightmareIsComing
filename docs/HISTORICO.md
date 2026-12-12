@@ -1,5 +1,28 @@
 # Histórico de versões
 
+## v1.4.0 — Stally (Voadora) e Rayyb (Soninho) pelas referências do autor
+
+- **Referências do autor:** `Stally___Voadora.html` (efeitos da Stally, demonstração jogável e a carta nova embutida) e `rayyb-efeitos.js` (efeitos da Rayyb). Pela regra do projeto, a referência mais recente vale para o combate, a carta e a descrição.
+- **Stally** (`js/penxy/profiles.js`, `js/penxy/battle.js`, `js/penxy/art.js`):
+  - carta nova `assets/arena/stally.webp` (arquivo novo, igual ao embutido na referência; nenhuma arte antiga foi trocada), desenhada na face revisada (molde da Chama: o jogo apaga e escreve o ataque e a vida; velocidade, fôlego, escudo e nome já vêm impressos);
+  - valores da carta: 530 de vida (antes 230), 90 de ataque (Kick), 3 de velocidade (antes 2), fôlego 4 e escudo de Parry 4 (antes 5);
+  - **Voadora** (`KICK = { lands: [1, 2], bonus: 80, turns: 3 }`): o d6 rola antes do golpe; 1 ou 2 acerta com ataque + 80 e atordoa por 3 vezes do alvo; 3 a 6 erra, sem dano e sem atordoamento (antes: o golpe sempre entrava com +40 e o dado depois atordoava por dois turnos corridos). Esquiva e Parry ainda valem no acerto; alvo que cai não fica atordoado;
+  - o atordoamento conta as vezes do próprio alvo (`ownTurns`), não os turnos corridos: no começo de cada vez dele, perde a vez e o contador cai (2, 1, 0); no 0 o stun sai e ele joga na vez seguinte (3 vezes perdidas). O registro diz "Atordoado · faltam N turnos";
+  - descrição nova: "O segundo ataque, a Voadora, causa +80 de dano. Antes do golpe, rola o d6: com 1 ou 2 acerta e atordoa o alvo por 3 turnos dele; de 3 a 6 erra (sem dano e sem atordoamento)."
+- **Rayyb** (`js/penxy/battle.js`, `js/penxy/profiles.js`):
+  - Soninho 1 vez por rodada (`s.sleepUsed`, limpo na rodada nova); o resto da regra continua (na vez do adormecido, o d6: 1 ou 2 acorda e joga);
+  - descrição nova: "Uma vez por rodada, faz um rival dormir. Na vez dele, o adormecido rola o d6: com 1 ou 2 acorda e joga; senão, perde a vez.";
+  - ataque mantido em 90, como na carta impressa (o efeito do autor mostra 80 por padrão; a arena passa o dano real).
+- **Efeitos do autor na arena:** `js/penxy/stally-efeitos.js` (chute, Voadora, stun, passaTurno) e `js/penxy/rayyb-efeitos.js` (Sleeping Pill, Soninho, dormir, tentarAcordar), com os patches da arena marcados no cabeçalho:
+  - arte SVG das cartas (`arteDe`, `carregaArtes`, caixa da tela pelo `<image>` principal);
+  - `signal`, `encerrar()` e `pausado()` em toda cena (para junto com a série e congela na pausa) e trava de segurança de 6 s;
+  - Stally: opção `selo: false` (sem o carimbo ATORDOADO! quando o jogo diz que o alvo não ficou atordoado: Parry, esquiva ou queda).
+- **Interface** (`js/penxy/interface.js`):
+  - Kick e Sleeping Pill com o dano real do ensaio; Voadora com o dado do jogo no dado 3D, o dano real e o selo só com stun de verdade; Soninho com a cena do autor;
+  - `syncSleepStun`: o "Zzz" e as estrelinhas com o contador ficam na camada sobre a arte (`ArenaCardEffects.artHost`) enquanto o estado existir;
+  - começo da vez (`wakes` e `stunTicks`, recolhidos pelo motor): o dado de acordar (`tentarAcordar`) e a estrelinha que vai embora (`passaTurno`), depois da animação do golpe e da queda.
+- Dicas novas no carregamento (Stally e Rayyb). Chaves `?v=1.4.0` em `battle.js`, `profiles.js`, `art.js`, `interface.js`, `recarregamento.js` e nos dois efeitos novos; versão 1.4.0.
+
 ## v1.3.0 — Deck de apoios: 3 cartas escolhidas no DECK
 
 - **Pedido do autor:** as cartas de apoio são escolhidas antes, na área DECK; o jogador escolhe 3 das que possui e, na partida, só elas saem; cada uma pode ser usada 1 vez por rodada; as Lendárias, 1 vez por partida; o deck não pode ter 2 ou mais Lendárias.

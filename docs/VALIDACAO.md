@@ -1,3 +1,22 @@
+# v1.4.0
+
+- **Testes de unidade: 56 de 56 passam** (`npm test` agora inclui `stally_rayyb`).
+  - `stally_rayyb` (novo):
+    - ficha da Stally: Voadora, Fighter, `kick`, 530 de vida, 90 de ataque (Kick), 3 VEL, fôlego 4, escudo 4, arte `assets/arena/stally.webp` (sha256 igual ao arquivo do autor) e a descrição nova; `KICK` = `{ lands: [1, 2], bonus: 80, turns: 3 }`; a Rayyb segue a carta impressa (240/90/VEL 5/fôlego 4, Sleeping Pill) com a descrição nova;
+    - Voadora em cada face: 1 e 2 acertam (170 de dano, stun com `ownTurns` 3 e sem `turns`), 3 a 6 erram sem dano e sem stun, com o registro dizendo "acertou e atordoou por 3 turnos" ou "errou (sem dano e sem atordoamento)";
+    - Parry: com 1 no dado a Voadora acerta, mas o DD-X (escudo 3) defende: sem dano e sem stun;
+    - contagem do stun pelas vezes do alvo: `stunTicks` 2, 1 e 0 nas três primeiras vezes dele ("Atordoado…"), o stun sai na terceira e na quarta vez ele joga;
+    - uma Voadora nova no alvo já atordoado renova o contador para 3 (não soma);
+    - Soninho: 1 vez por rodada (`sleepUsed`; a opção some e `useSkill` recusa), dado de acordar na vez do adormecido (`wakes`: 6 continua dormindo e perde a vez; 1 acorda e joga) e a opção volta na rodada nova (`continueRound`);
+    - arquivos dos efeitos: cabeçalho "Patches da arena GOGHOS (v1.4.0)", `rodar(…, ctl)` com `signal`, `pausado()` e a trava de 6 s em toda cena, arte SVG (`arteDe`, `carregaArtes`), sem `<script>`; regras do autor (`atordoa: [1, 2], turnos: 3, bonus: 80, base: 90` e `acorda: [1, 2]`) e o `selo` da Voadora; chaves `?v=1.4.0` e ligações da interface.
+  - `profile_skills`: a Voadora com 1 causa 90 + 80 e deixa o stun de 3 vezes; com 3 erra; o teste da Voadora + Cardume usa 1 no dado (com 6 ela agora erra).
+  - `v080`, `nully` e `endrik`: a lista de ataques que ensaiam o dano real ganhou `kick` e `sleep`; chaves `?v=1.4.0` nos testes que conferem `battle.js`, `interface.js`, `profiles.js`, `art.js` e `recarregamento.js`.
+- **Checagens de navegador** (porta 8000):
+  - `check-stally-rayyb` (novo): a carta da Stally usa a arte nova com 90 escrito; Voadora com 1 (dado 3D com 1, 170 mostrados e perdidos pela Unicorn, `selo`, `stun:false`, `signal`, `pausado` e canvas da arena); as estrelinhas com o contador ficam na camada sobre a arte da Unicorn e, na vez dela, uma estrelinha vai embora (faltam 2, "Unicorn · Atordoado · faltam 2 turnos"); Kick com 90; Voadora com 5 (erra, dano escondido, sem selo e sem estrelinhas). Rayyb: Soninho com `dormir:false` e o "Zzz" na arte da Unicorn; na vez dela o dado de acordar mostra 6 e ela continua dormindo; na vez seguinte da Rayyb o Soninho não aparece; Sleeping Pill com 90 e sem sono. Sem erros no console.
+  - `check-endrik`, `check-barn`, `check-nully`, `check-ia`, `check-dois-jogadores`, `check-defesas`, `check-selecao` e `check-selecao-tela` passam.
+- **Conferência visual (1600×900):** carta nova da Stally com o ataque e a vida escritos nos lugares apagados; Voadora (cometa e impacto); estrelinhas com o contador 3 na cabeça da Unicorn; "Zzz" com o selo da lua na carta da Unicorn.
+- ZIP: `arena-original-v1.4.0.zip` com os dois efeitos novos e a carta da Stally.
+
 # v1.3.0
 
 - **Testes de unidade: 55 de 55 passam** (`npm test` agora inclui `deck_apoios`).

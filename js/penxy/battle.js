@@ -51,6 +51,9 @@ const SOUL_ATTACK=5;
 // (cura do Suporte, mana do Mago, esquiva do Assassin, Parry do Fighter) nem mantém habilidades ativas
 // (proteção do Z-Zus, guitarra do Jonh, hipnose do Barn).
 const IMMOBILE=Object.freeze(['stone','sleep','stun','hypnosis']);
+// v1.4.0 · Voadora da Stally (referência do autor): o d6 rola antes do golpe. Com 1 ou 2 ela acerta (ataque + 80) e atordoa o
+// alvo por 3 turnos dele; de 3 a 6 ela erra (sem dano e sem atordoamento).
+const KICK=Object.freeze({lands:Object.freeze([1,2]),bonus:80,turns:3});
 function immobile(s,c){
  return !!c?.status?.some(e=>IMMOBILE.includes(e.type)&&(!byId(s,e.source)?.hp||sameWorld(s,c,byId(s,e.source))));
 }
@@ -294,7 +297,7 @@ function setupRound(s,now,nextRound=false){
  }
  s.classTributeTurns=0;
  s.celestialUsed=[];
- s.zuriUsed=[];s.protectUsed=[];
+ s.zuriUsed=[];s.protectUsed=[];s.sleepUsed=[];
  s.haunt=null;s.hauntPicker=null;s.markRequests=[];s.pendingTurn=null;
  s.cards=['blue','red'].flatMap(team=>s.lineups[team].map((art,i)=>makeCard(s,team,i,art)));
  s.supportEffects=s.supportEffects.filter(e=>!e.roundScoped);
@@ -317,7 +320,7 @@ function makeCard(s,team,i,art){
   ...(GOD_ARTS.includes(art)?{god:true}:{}),
   controller:s.singlePlayer?(rules.humans(s).includes(id)?'player':'bot'):null};
 }
-function create(singlePlayer=true){const seed=Math.floor(Math.random()*4294967296);return {...rules.create({seed,cycleRewards:false}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[],
+function create(singlePlayer=true){const seed=Math.floor(Math.random()*4294967296);return {...rules.create({seed,cycleRewards:false}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[],sleepUsed:[],
  // v0.91.0: as cartas chegam do monte (drawCycleCards), não mais do sorteio de apoios do laboratório.
  fragments:{void:FRAGMENTS,blue:0,red:0,last:null},god:null,godChoice:null,summonedGods:[],draws:[],drawSequence:0,row:{blue:[],red:[]}};}
 // v0.97.0: apoio inicial escolhido na seleção (choice.apoios: lugar → apoio). Quem joga recebe a carta pronta na mão
@@ -670,7 +673,7 @@ function zediaImmune(s,victim,source,now){
 // Capture resolved recipients only for the action being presented, including area and end-of-turn damage.
 const moveCollectors=new WeakMap();
 function resolveHits(s,action){
- const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[],haunts:[],series:[],guitarWeakening:[]};moveCollectors.set(s,move);
+ const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[],haunts:[],series:[],guitarWeakening:[],kicks:[],wakes:[],stunTicks:[]};moveCollectors.set(s,move);
  try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){
@@ -795,8 +798,23 @@ function beginTurn(s,now,skipMark=false){
   requestMark(s,c,now);
   if(targetPrompt(s)){s.pendingTurn='afterMark';return;}
  }
+ // Soninho da Rayyb (v1.4.0, referência do autor): na vez do adormecido, o d6 rola; com 1 ou 2 ele acorda e joga, senão perde a vez.
  const sleep=c.status.find(e=>e.type==='sleep'&&(!byId(s,e.source)?.hp||sameWorld(s,c,byId(s,e.source))));
- if(sleep&&roll(s,c,now)<=2)c.status=c.status.filter(e=>e!==sleep);
+ if(sleep){
+  const face=roll(s,c,now),woke=face<=2;
+  if(woke)c.status=c.status.filter(e=>e!==sleep);
+  record(s,'controle',c.name+(woke?' acordou com '+face+' no d6.':' continua dormindo ('+face+' no d6).'),now);
+  moveCollectors.get(s)?.wakes.push({id:c.id,face,woke});
+ }
+ // Voadora (v1.4.0): o atordoamento conta as vezes do próprio alvo. Cada vez perdida tira uma estrela; na terceira, o stun sai.
+ const stun=c.status.find(e=>e.type==='stun'&&Number.isInteger(e.ownTurns)&&(!byId(s,e.source)?.hp||sameWorld(s,c,byId(s,e.source))));
+ if(stun){
+  stun.ownTurns=Math.max(0,stun.ownTurns-1);
+  if(!stun.ownTurns)c.status=c.status.filter(e=>e!==stun);
+  moveCollectors.get(s)?.stunTicks.push({id:c.id,left:stun.ownTurns});
+  s.blockedTurn=stun.name+(stun.ownTurns?' · faltam '+stun.ownTurns+(stun.ownTurns===1?' turno':' turnos'):' · último turno perdido');
+  record(s,'controle',c.name+' · '+s.blockedTurn,now);return;
+ }
  const blocked=c.status.find(e=>IMMOBILE.includes(e.type)&&(!byId(s,e.source)?.hp||sameWorld(s,c,byId(s,e.source)))&&!(e.type==='hypnosis'&&immobile(s,byId(s,e.source))));
  if(blocked){s.blockedTurn=blocked.name;record(s,'controle',c.name+' · '+blocked.name,now);return;}
  hypnosisDamage(s,c,now);
@@ -1054,7 +1072,8 @@ function options(s,c,controller){
  // v0.91.0: Elish (“Def ou Atk?”) ataca um oponente ou cura um aliado ferido — nunca cura o oponente.
  if(c.skill==='heal')for(const t of available.filter(t=>t.team===c.team&&t.id!==c.id&&t.hp<t.maxHp))add('heal',t,'Curar '+t.name);
  const labels={sleep:'Adormecer',guitar:'Cravar guitarra em',hypnosis:'Hipnotizar',kick:'Voadora em',fish:'Cardume em'};
- if(labels[c.skill]&&!(c.link&&['book','guitar','stone'].includes(c.skill)))for(const t of foes.filter(t=>t.id!==c.link))add(c.skill,t,labels[c.skill]+' '+t.name);
+ // Soninho (v1.4.0): 1 uso por rodada.
+ if(labels[c.skill]&&!(c.link&&['book','guitar','stone'].includes(c.skill))&&!(c.skill==='sleep'&&s.sleepUsed?.includes(c.id)))for(const t of foes.filter(t=>t.id!==c.link))add(c.skill,t,labels[c.skill]+' '+t.name);
  return out;
 }
 function unlink(s,c){
@@ -1094,7 +1113,7 @@ function useSkill(s,id,action,targetId,now,controller='player',plannedRoll,duel=
  }
  case 'release': unlink(s,c);break;
  case 'protect': s.protectUsed.push(c.id);c.link=t.id;break;
- case 'sleep': setStatus(t,'sleep',id,'Dormindo');break;
+ case 'sleep': (s.sleepUsed||=[]).push(c.id);setStatus(t,'sleep',id,'Dormindo');break;
  case 'keepHypnosis': note='manteve a hipnose';break;
  case 'hypnosis': unlink(s,c);c.link=t.id;setStatus(t,'hypnosis',id,'Hipnotizado');break;
  case 'guitar': c.link=t.id;setStatus(t,'guitar',id,'Guitarra · −65% de ataque',null,GUITAR_DAMAGE);break;
@@ -1109,13 +1128,20 @@ function useSkill(s,id,action,targetId,now,controller='player',plannedRoll,duel=
  case 'kick': {
   const strike=new Set();
   if(duelDraw(s,c,t,now,duel)?.drawn)break;
+  const face=roll(s,c,now,plannedRoll),kick={actor:c.id,target:t.id,face,lands:KICK.lands.includes(face),defended:false,damage:0,stunned:false};
+  moveCollectors.get(s)?.kicks.push(kick);
+  if(!kick.lands){note='em '+t.name+' · '+face+' no d6 · errou (sem dano e sem atordoamento)';break;}
   guitarAttackMultiplier(s,c,true);
-  if(assassinDodges(s,c,t,now)||fighterParries(s,c,t,now)){finishStrike(s,strike,now);break;}
-  hit(s,c,t,c.atk+40,now,{basic:true,strike});
+  if(assassinDodges(s,c,t,now)||fighterParries(s,c,t,now)){kick.defended=true;finishStrike(s,strike,now);note='em '+t.name+' · '+face+' no d6 · defendida';break;}
+  const before=t.hp;
+  hit(s,c,t,c.atk+KICK.bonus,now,{basic:true,strike});
   finishStrike(s,strike,now);
-  if(t.hp&&roll(s,c,now)<=2){
-   setStatus(t,'stun',id,'Atordoado',2);t.status.at(-1).start=s.turnNumber;
+  kick.damage=Math.max(0,before-t.hp);
+  if(t.hp){
+   t.status=t.status.filter(e=>e.type!=='stun');   // uma Voadora nova renova o atordoamento (não soma)
+   const stun=setStatus(t,'stun',id,'Atordoado');stun.ownTurns=KICK.turns;stun.start=s.turnNumber;kick.stunned=true;
   }
+  note='em '+t.name+' · '+face+' no d6 · acertou'+(kick.stunned?' e atordoou por '+KICK.turns+' turnos':'');
   break;
  }
  default:return false;
@@ -1224,6 +1250,6 @@ function continueRound(s,now){
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,KICK,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

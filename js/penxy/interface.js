@@ -11,7 +11,7 @@ music.init();
 const FX=window.PenxyFX, ZFX=window.ZzusFX;
 const mikeFx=GoghosFx.forName('Mike'),knightFx=GoghosFx.forName('Cavaleiro'), knightIntroduced=new WeakSet();
 const canvasReady=!!document.createElement('canvas').getContext('2d');
-const auras=new Map(),celestialAuras=new Map(),oniAuras=new Map(),endrikAuras=new Map();
+const auras=new Map(),celestialAuras=new Map(),oniAuras=new Map(),endrikAuras=new Map(),sleepHosts=new Map(),stunHosts=new Map();
 const cardElement=id=>stage.querySelector('[data-battle-card="'+id+'"]');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function fullEffects(){return !reduced&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&canvasReady;}
@@ -510,6 +510,7 @@ async function presentMove(move,signal){
     if(card&&(!c.hp||!c.status.some(e=>e.type==='stone'))&&Efeitos.estatua.petrificado(card))Efeitos.estatua.remover(card);
    }
    await presentMarks(move.marks,signal);
+   if(!move.deferTurnStart&&!signal.aborted)await presentTurnStart(move,signal);
   }
   if(!signal.aborted)for(const hit of move.reactions){
    cardElement(hit.source).classList.remove('falling');
@@ -666,6 +667,76 @@ function syncEndrikAuras(){
  }
 }
 function clearEndrikAuras(){for(const host of endrikAuras.values())window.Efeitos?.endrik?.remover(host);endrikAuras.clear();}
+// Rayyb e Stally (v1.4.0): o "Zzz" de quem dorme e as estrelinhas (com o contador) de quem está atordoado ficam na camada
+// exatamente sobre a arte pintada (ArenaCardEffects.artHost). Durante uma ação, os próprios efeitos cuidam da cena; o estado
+// é conferido de novo quando ela termina.
+function syncSleepStun(){
+ if(busy)return;
+ const on=fullEffects()&&state.phase==='active',R=window.Efeitos?.rayyb,S=window.Efeitos?.stally;
+ const status=(c,type)=>c?.hp?c.status.find(e=>e.type===type):null;
+ if(R){
+  for(const [id,host] of sleepHosts){
+   const c=state.cards.find(x=>x.id===id);
+   if(!host.isConnected){R.remover(host);sleepHosts.delete(id);}
+   else if(!on||!status(c,'sleep')){R.dormir(host,false);sleepHosts.delete(id);}
+  }
+  if(on)for(const c of state.cards.filter(c=>status(c,'sleep'))){
+   const host=ArenaCardEffects.artHost(cardElement(c.id));
+   if(!host)continue;
+   if(sleepHosts.get(c.id)!==host||!R.dormindo(host)){sleepHosts.set(c.id,host);R.dormir(host,true,ArenaCardEffects.sound()).catch(error=>console.warn('Soninho',error));}
+  }
+ }
+ if(S){
+  for(const [id,host] of stunHosts){
+   const c=state.cards.find(x=>x.id===id);
+   if(!host.isConnected){S.remover(host);stunHosts.delete(id);}
+   else if(!on||!status(c,'stun')){if(S.turnos(host))S.stun(host,0);stunHosts.delete(id);}
+  }
+  if(on)for(const c of state.cards.filter(c=>status(c,'stun'))){
+   const host=ArenaCardEffects.artHost(cardElement(c.id)),n=status(c,'stun').ownTurns??1;
+   if(!host||n<1)continue;
+   if(stunHosts.get(c.id)!==host||S.turnos(host)!==n){stunHosts.set(c.id,host);S.stun(host,n,ArenaCardEffects.sound()).catch(error=>console.warn('Stun',error));}
+  }
+ }
+}
+function clearSleepStun(){
+ for(const host of sleepHosts.values())window.Efeitos?.rayyb?.remover(host);
+ for(const host of stunHosts.values())window.Efeitos?.stally?.remover(host);
+ sleepHosts.clear();stunHosts.clear();
+}
+// Começo da vez (v1.4.0): o adormecido rola o dado de acordar (1 ou 2 acorda) e o atordoado perde uma estrelinha.
+async function presentTurnStart(move,signal){
+ for(const w of move?.wakes||[]){
+  if(signal.aborted||!await whenPlaying(signal))return;
+  const c=state.cards.find(x=>x.id===w.id);
+  say('Soninho · '+c.name+' tirou '+w.face+' no d6 · '+(w.woke?'acordou!':'continua dormindo e perde a vez.'));
+  if(!fullEffects()||!window.Efeitos?.rayyb)continue;
+  // Adormeceu nesta mesma ação (era o próximo da fila): o "Zzz" entra antes do dado.
+  let host=sleepHosts.get(w.id);
+  if(!host||!Efeitos.rayyb.dormindo(host)){
+   host=ArenaCardEffects.artHost(cardElement(w.id));if(!host)continue;
+   sleepHosts.set(w.id,host);await Efeitos.rayyb.dormir(host,true,ArenaCardEffects.sound());await wait(350);
+  }
+  try{await Efeitos.rayyb.tentarAcordar(host,{...effectOptions(signal),resultado:w.face});}
+  catch(error){console.warn('Acordar',error);}
+  if(w.woke)sleepHosts.delete(w.id);
+ }
+ for(const tick of move?.stunTicks||[]){
+  if(signal.aborted||!await whenPlaying(signal))return;
+  const c=state.cards.find(x=>x.id===tick.id);
+  say('Atordoamento · '+c.name+' perde a vez'+(tick.left?' · faltam '+tick.left+(tick.left===1?' turno.':' turnos.'):' · última vez perdida, o stun acabou.'));
+  if(!fullEffects()||!window.Efeitos?.stally)continue;
+  // Atordoado nesta mesma ação (era o próximo da fila): as estrelinhas entram com o valor de antes da vez perdida.
+  let host=stunHosts.get(tick.id);
+  if(!host||Efeitos.stally.turnos(host)!==tick.left+1){
+   host=ArenaCardEffects.artHost(cardElement(tick.id));if(!host)continue;
+   stunHosts.set(tick.id,host);await Efeitos.stally.stun(host,tick.left+1,ArenaCardEffects.sound());await wait(300);
+  }
+  try{await Efeitos.stally.passaTurno(host,ArenaCardEffects.sound());}
+  catch(error){console.warn('Passar turno do stun',error);}
+  if(!tick.left)stunHosts.delete(tick.id);
+ }
+}
 // Endrik (v0.99.6): Devorador do autor. O dado do jogo vai para o dado 3D; com 1 ou 2, a bocarra fecha sobre quem o derrotou.
 // Devolve os Endriks mostrados, para a queda comum não repetir a animação.
 async function presentSharks(move,signal){
@@ -788,7 +859,7 @@ function clearStoneEffects(){
  for(const card of stage.querySelectorAll('[data-battle-card]')) Efeitos.estatua.remover(card);
 }
 function clearOniAuras(){for(const item of oniAuras.values())item.aura.parar();oniAuras.clear();}
-function cancelTimers(){clearGuitars();clearGods();clearEndrikAuras();window.DdxFX?.clear();stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);clearTimeout(receiptTimer);receipts.blue=receipts.red=0;aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
+function cancelTimers(){clearGuitars();clearGods();clearEndrikAuras();clearSleepStun();window.DdxFX?.clear();stopRoundTransition();stopSwitchAura();clearCloaks();clearHunts();clearOniAuras();clearStoneEffects();clearTimeout(aiTimer);clearTimeout(finishTimer);clearTimeout(receiptTimer);receipts.blue=receipts.red=0;aiTimer=finishTimer=null;generation++;busy=false;activeAction?.abort();activeAction=null;FX.haunt.exit(true);FX.clear();ZFX.clear();clearCelestialAuras();UnicornFX.clear();Efeitos.almaTomada?.clear?.();GoghosFx.stopAll();ArenaCardEffects.clear();VaglarFX.clear();for(const mark of bookMarks.values())mark.remove();bookMarks.clear();for(const aura of auras.values())aura.stop();auras.clear();}
 function say(text){
  const message=$('battle-message');if(message.textContent===text)return;
  message.textContent=text;
@@ -1126,7 +1197,7 @@ function render(){hideTip();queueMicrotask(syncSwitchAura);
  document.body.dataset.phase=state.phase;document.body.dataset.desafio=state.desafio||"";
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:M.winsNeeded(state,team)},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
  seriesRule();
- renderHand();syncHunts();syncGuitars();syncCelestialAuras();syncOniAuras();syncEndrikAuras();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
+ renderHand();syncHunts();syncGuitars();syncCelestialAuras();syncOniAuras();syncEndrikAuras();syncSleepStun();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
  syncTurnClock();
  $('red-alive').textContent=alive('red').length+'/'+state.cards.filter(c=>c.team==='red').length;$('blue-alive').textContent=alive('blue').length+'/'+state.cards.filter(c=>c.team==='blue').length;
  $('pass-turn').disabled=state.phase!=='active'||state.paused||busy||selectedSupport!==null||isAutomatic()||!!M.pendingSupportReward(state);
@@ -1325,9 +1396,10 @@ function perform(targetId,controller='player',mana){
  const rayvilinRoll=undefined;
  // Sheriff (v0.72.0): os dados do I Magnum e do Duelista saem antes da animação; o ensaio diz quem cai de fato.
  const magnum=M.prepareMagnum(actor,state),duel=M.prepareDuel(actor,victim,state),heart=actor.skill==='switch'&&!!actor.secondForm;
- const plan=magnum||duel||['switch','stone','fish','heal','katana','shark','combo','fire'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
+ const plan=magnum||duel||['switch','stone','fish','heal','katana','shark','combo','fire','kick','sleep'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
  const planned=plan?.result||null,landed=!planned||planned.damage>0;
- const ownNumber=(johnFx&&actor.skill==='guitar')||['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal','katana','shark'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune');
+ const ownNumber=(johnFx&&actor.skill==='guitar')||['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal','katana','shark'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune')||
+  (actor.skill==='kick'&&!!window.Efeitos?.stally)||(actor.skill==='sleep'&&!!window.Efeitos?.rayyb);
  let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null,nullyExecution=false,contactTiming;
  const contactEffects=[];
  // Fim da animação do ataque: a carta que defendeu um golpe único fica protegida da reação de dano até aqui.
@@ -1339,6 +1411,7 @@ function perform(targetId,controller='player',mana){
   const strike=()=>M.attack(state,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel);
   const move=finalMove=resolveMove(()=>plan?plan.replay(strike):strike());
   move.deferSharks=true;   // v0.99.6: o Devorador do Endrik entra depois da animação do golpe (resolveAttack)
+  move.deferTurnStart=true;   // v1.4.0: o dado de acordar e a estrelinha do stun entram depois da queda (resolveAttack)
   move.contactTiming=contactTiming;
   move.visualDone=attackVisual;
   if(ownNumber)move.ownDamageNumberTarget=targetId;
@@ -1518,6 +1591,14 @@ function perform(targetId,controller='player',mana){
     await Efeitos.nully.corte(source,katana?cardElement(katana.recipient)||target:target,{...effectOptions(signal),resultado:face||1,dado:!!face,
      dano:face&&!nullyExecution&&planned?.damage>0?planned.damage:null,cutin:!!face,esboco:!!face,titulo:face?true:false,inverter:actor.team==='red',
      restaurar:!nullyExecution,onImpacto:impact});
+   }else if(visuals&&actor.skill==='kick'&&window.Efeitos?.stally){
+    // Stally (v1.4.0): Kick do autor, corrida e combo de três chutes. O número é o dano real do ensaio e some quando o golpe não entra.
+    say('Kick · '+actor.name+' → '+victim.name);
+    await Efeitos.stally.chute(source,target,{...effectOptions(signal),dano:planned&&planned.damage>0?planned.damage:null,onImpacto:impact});
+   }else if(visuals&&actor.skill==='sleep'&&window.Efeitos?.rayyb){
+    // Rayyb (v1.4.0): Sleeping Pill do autor. A pílula estoura em gás com o dano real; o ataque comum não faz dormir.
+    say('Sleeping Pill · '+actor.name+' → '+victim.name);
+    await Efeitos.rayyb.ataque(source,target,{...effectOptions(signal),dano:planned&&planned.damage>0?planned.damage:null,soninho:false,onImpacto:impact});
    }else if(visuals&&actor.skill==='shark'&&window.Efeitos?.endrik){
     // Endrik (v0.99.6): Metal Shark do autor. O tubarão sai da carta, morde e dispara o canhão; o número da mordida é o dano
     // real do ensaio (escudos, Retaguarda, Parry e esquiva incluídos) e some quando o golpe não entra.
@@ -1560,6 +1641,7 @@ function perform(targetId,controller='player',mana){
     else if(visuals&&!(johnFx&&victim.skill==='guitar')&&!soulTarget&&!finalMove?.oniDeaths.includes(targetId)&&!['protect','celestial','book','hunt'].includes(victim.skill))await FX.death(target);
     target.style.visibility='hidden';target.classList.remove('falling');
    }else if(!visuals)await wait(200);
+   if(!signal.aborted)await presentTurnStart(finalMove,signal);
   }finally{
    if(result?.defeated&&!signal.aborted)target.style.visibility='hidden';
    if(result?.attackerDefeated&&!signal.aborted){source.style.visibility='hidden';source.classList.remove('falling');}
@@ -1571,7 +1653,7 @@ function perform(targetId,controller='player',mana){
 }
 function finishMove(text,move){
  if(!state.haunt&&FX.haunt.active)FX.haunt.exit(true);
- if((move?.haunts?.length||move?.godFalls?.length||move?.sharks?.length||move?.presence?.length||move?.hypnosisHits?.length||move?.guitarHits?.length||move?.guitarWeakening?.length||move?.johnHits?.length||move?.johnDeaths?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
+ if((move?.wakes?.length||move?.stunTicks?.length||move?.haunts?.length||move?.godFalls?.length||move?.sharks?.length||move?.presence?.length||move?.hypnosisHits?.length||move?.guitarHits?.length||move?.guitarWeakening?.length||move?.johnHits?.length||move?.johnDeaths?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
   const signal=lockAction();
   render();if(text)say(text);
   presentMove(move,signal).catch(error=>console.warn('Efeito de combate',error)).finally(()=>finishAction(signal));
@@ -1746,6 +1828,51 @@ async function cast(actor,choice){
   try{
    if(!move&&await whenPlaying(signal))impact();
    if(move?.result&&!signal.aborted){move.heals=move.heals.filter(h=>h.source!==actor.id);await presentMove(move,signal);}
+  }finally{finishAction(signal);}
+  return;
+ }
+ if(choice.action==='kick'&&fullEffects()&&window.Efeitos?.stally){
+  // Stally (v1.4.0): Voadora do autor. O dado do jogo vai para o dado 3D (1 ou 2 acerta e atordoa por 3 turnos do alvo; 3 a 6
+  // erra, sem dano e sem stun). O número é o dano real do ensaio; as estrelinhas só ficam se o alvo foi atordoado mesmo.
+  const plan=rehearse(copy=>M.resolveHits(copy,()=>M.useSkill(copy,actor.id,'kick',choice.target,now(),actor.controller)));
+  const kick=plan?.result?.kicks?.[0];
+  if(kick){
+   const victim=state.cards.find(c=>c.id===choice.target),signal=lockAction();
+   let move;
+   const impact=()=>{if(!move&&!signal.aborted){move=resolveMove(()=>plan.replay(castSkill));move.deferTurnStart=true;if(move.result&&!state.cards.find(c=>c.id===choice.target).hp)cardElement(choice.target)?.classList.add('falling');render();}};
+   try{
+    say('Voadora · '+actor.name+' → '+victim.name+' · '+kick.face+' no d6'+(kick.lands?'':' · errou'));
+    await Efeitos.stally.voadora(cardElement(actor.id),cardElement(choice.target),{...effectOptions(signal),resultado:kick.face,
+     dano:kick.damage>0?kick.damage:null,stun:false,selo:kick.stunned,turnos:M.KICK.turns,onImpacto:impact,onErro:impact});
+   }catch(error){console.warn('Voadora',error);}
+   try{
+    if(!move&&await whenPlaying(signal))impact();
+    if(move?.result&&!signal.aborted){
+     say('Voadora · '+(kick.lands?kick.defended?victim.name+' defendeu.':(kick.damage?'−'+kick.damage+' PV em '+victim.name:victim.name+' não perdeu vida')+(kick.stunned?' · atordoado por '+M.KICK.turns+' turnos dele':''):'errou: sem dano e sem atordoamento.'));
+     await presentMove(move,signal);
+     const card=cardElement(choice.target);
+     if(card&&!state.cards.find(c=>c.id===choice.target).hp){
+      if(fullEffects()&&await whenPlaying(signal))await FX.death(card);
+      card.style.visibility='hidden';card.classList.remove('falling');
+     }
+     if(!signal.aborted)await presentTurnStart(move,signal);
+    }
+   }finally{finishAction(signal);}
+   return;
+  }
+ }
+ if(choice.action==='sleep'&&fullEffects()&&window.Efeitos?.rayyb){
+  // Rayyb (v1.4.0): Soninho do autor (1 uso por rodada). A lua sobe, a areia cai e o "Zzz" fica na arte do alvo.
+  const victim=state.cards.find(c=>c.id===choice.target),signal=lockAction();
+  let move;
+  const impact=()=>{if(!move&&!signal.aborted){move=apply();render();}};
+  try{
+   say('Soninho · '+actor.name+' → '+victim.name);
+   await Efeitos.rayyb.soninho(cardElement(actor.id),cardElement(choice.target),{...effectOptions(signal),dormir:false,onImpacto:impact});
+  }catch(error){console.warn('Soninho',error);}
+  try{
+   if(!move&&await whenPlaying(signal))impact();
+   if(move?.result&&!signal.aborted){say('Soninho · '+victim.name+' adormeceu.');await presentMove(move,signal);}
   }finally{finishAction(signal);}
   return;
  }

@@ -134,8 +134,13 @@ function dice(n,run){const rand=Math.random;try{Math.random=()=>((n-.5)/6);run()
  // Sem Suporte na equipe de quem ataca: o tributo de cura do Suporte mascararia a queimadura (3 × 35).
  const counter=fixture(['DD-X','Mike','Petra','Linix'],['Chama']);dice(3,()=>attack(counter.s,counter.a,counter.t));
  for(let i=0;i<3;i++)M.pass(counter.s,i);assert.equal(counter.a.maxHp-counter.a.hp,105);
+ // v1.4.0 · Voadora (referência do autor): o d6 rola antes; 1 ou 2 acerta (+80) e atordoa por 3 vezes do alvo; 3 a 6 erra.
  const kick=fixture(['Stally'],['Elish']);dice(1,()=>use(kick.s,kick.a,'kick',kick.t));   // a Nully (VEL 9) esquivaria automático
- assert(kick.t.status.some(e=>e.type==='stun'));assert.equal(kick.t.maxHp-kick.t.hp,kick.a.atk+40);
+ const stun=kick.t.status.find(e=>e.type==='stun');
+ assert(stun);assert.equal(stun.ownTurns,3);assert.equal(stun.turns,undefined);assert.equal(kick.t.maxHp-kick.t.hp,kick.a.atk+80);
+ assert.equal(kick.a.atk,90);assert.equal(kick.t.maxHp-kick.t.hp,170);
+ const miss=fixture(['Stally'],['Elish']);dice(3,()=>use(miss.s,miss.a,'kick',miss.t));
+ assert.equal(miss.t.hp,miss.t.maxHp);assert(!miss.t.status.some(e=>e.type==='stun'));
 }
 {
  const {s,a,t}=fixture(['Unicorn'],['Petra']);assert.equal(t.speed,7);attack(s,a,t);assert.equal(t.atk,190);assert.equal(t.speed,4);
@@ -189,7 +194,7 @@ for(const guard of ['Zédia','Daztirry','Z-Zus']){
 {
  const {s,a,t}=fixture(['Stally','DD-X'],['Vaglar','Z-Zus']);
  t.hp=t.maxHp=600;
- dice(6,()=>use(s,a,'kick',t));use(s,s.cards[1],'fish',t);assert.equal(t.hp,0);
+ dice(1,()=>use(s,a,'kick',t));use(s,s.cards[1],'fish',t);assert.equal(t.hp,0);
  const guard=fixture(['Mike'],['Vaglar','Z-Zus']);
  use(guard.s,guard.s.cards[5],'protect',guard.t);
  attack(guard.s,guard.a,guard.t);attack(guard.s,guard.a,guard.t);
