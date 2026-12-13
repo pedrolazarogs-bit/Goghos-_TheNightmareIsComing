@@ -6,8 +6,8 @@
    Épicas ou Lendárias). As chances de cada raridade aparecem na loja (odds) e as cartas recém-abertas ficam marcadas
    como novas até serem vistas na coleção. A carta aberta fica "pendente" até a revelação terminar: se a página fechar
    no meio da animação, a carta continua salva e é revelada na próxima visita, sem cobrar de novo.
-   v1.0.0: conta nova começa só com Bandeide e Na Moleira; preços e pesos vêm de js/ui/economia.js (Booster de Apoio 150,
-   Brilhante 400); o perfil passa pela conta (js/ui/conta.js: reset único, trava e número do pedido) e as mesmas regras
+   v1.0.0: conta nova começa só com Bandeide e Na Moleira; preços e pesos vêm de js/ui/economia.js (v1.6.0: Booster de Apoio 300,
+   Brilhante 800); o perfil passa pela conta (js/ui/conta.js: reset único, trava e número do pedido) e as mesmas regras
    valem para as contas dos bots (statusFor/openFor sobre qualquer conta).
    v1.0.1: chances fixas por Booster (BOOSTERS_APOIO.chances). A raridade sorteada não sobe quando as cartas mais
    comuns acabam: sem carta bloqueada dela, vem uma repetida dessa raridade, que devolve moedas (REPETIDA_APOIO). O

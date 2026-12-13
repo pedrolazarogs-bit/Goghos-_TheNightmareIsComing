@@ -1,3 +1,21 @@
+# v1.6.0
+
+- **Testes de unidade: 58 de 58 passam** (`npm test` agora inclui `temporizadores`).
+  - `temporizadores` (novo, relógio fixo da conta):
+    - Boosters de apoio: 300 e 800 moedas, chances 60/27/10/3 e 90/10 (somam 100%, cada raridade de 2 a 3,5 vezes menos que a de baixo), primeiro grátis, `PESOS_APOIO` igual às chances; compra real cobra 300 (repetida devolve 40); odds do Brilhante 0,9/0,1;
+    - Passe de 15 dias: `inicio`, `termina` e `restanteMs`; faltando 1 hora ainda sobe XP; no fim não sobe XP, não conta nas missões, não vende o Premium (`encerrado`), não paga missão (`encerrado`) e o nível já alcançado continua resgatável; a contagem não recomeça ao recarregar; conta sem `inicio` (antes da v1.6.0) grava o início no primeiro acesso;
+    - missões novas do Passe: 3 a cada 5 horas, diferentes entre si e das da temporada, com `renovaEm`; contam só as séries da janela; resgate dá o XP uma vez (registro "nova da janela"); na virada, 3 novas do zero e as completas não resgatadas viram XP sozinhas (registro "janela encerrada, paga sozinha"), sem pagar duas vezes; missão de outra janela responde `invalid`; lotes variados entre as janelas;
+    - telas: selo da contagem, blocos com "Novas em …", "3 a cada 2 h", "Concluída · paga" e o CSS novo.
+  - `missoes`: recompensas de 15 a 100 (meta maior paga mais no mesmo tipo); conta nova com Jogue 1 série, Vença 1 série e Faça 3 abates; janela gravada; "faltam 25 min"; as 3 pagam (15 + 35 + 30) e ficam concluídas sem substituta; a 4ª série na mesma janela não paga; 2 horas depois entra um lote novo (o mesmo ao reabrir) e a série conta nele; série registrada paga 80.
+  - `passe`: Passe novo com `inicio` e as 3 missões da janela; missões pendentes somam as novas do Passe.
+  - `placar_loja` e `conta_ranked`: preços 300/800 e as chances novas (grátis: Lendária 3/40; repetida −260 líquido; Lendária ~10% no Brilhante).
+  - `estatisticas`: a série de uma conta nova fecha "Jogue 1 série"; as moedas da tela não contam missão já paga.
+- **Checagens de navegador** (porta 8301), todas passaram:
+  - `check-passe`: selo "Termina em 15 d 0 h" sob a carteira; aba Missões com 3 blocos (Missões de moedas "Novas em …", Missões novas do Passe "Novas em …" e Missões da temporada) sem sobreposição e dentro dos 900 px; 3 cartas de moedas e 3 missões novas do Passe; missão de moedas paga aparece "Concluída"; com o início 16 dias atrás aparece "Temporada encerrada", sem missões novas e sem botão de resgatar missão; o resto do fluxo do Passe (Premium, Unicorn, resgatar tudo, Esc, celular) igual.
+  - `check-rank-loja`: Booster de apoio grátis, depois 300; Brilhante 800 ("Faltam 500 moedas" com 300 na conta); chances 60% (Comum repetida +40), 27%, 10%, 3% e Brilhante 90/10.
+  - `check-estatisticas`: vitória de conta nova fecha "Jogue 1 série" (+15) e "Vença 1 série" (+35): tela "+50" e "2 missões concluídas", perfil com 50 moedas e 2 missões; derrota, menu e dois jogadores iguais.
+  - `check-modos`: sem mudança.
+
 # v1.5.0
 
 - **Testes de unidade: 57 de 57 passam** (`npm test`).
@@ -11,7 +29,7 @@
   - `check-perspectiva`: mão com uma carta carregada e outra carregando ("1/3", selos "3" e vazio).
   - `check-monte`: o deck está na mão desde o início; no 1º reset a carta de apoio sorteada não entra, a mão continua igual e as cartas carregaram com os turnos corridos; sem aviso de carta recebida. A mão cheia (regra antiga, sem deck na mão) continua sem troca.
   - `check-selecao`: sem o passo do apoio; na batalha o deck da conta (Bandeide e Na Moleira) está na mão, carregando.
-  - `check-stally-rayyb`: as mãos de apoio ficam vazias na partida fixa. Com o deck na mão, a equipe dos bots carregava e usava um escudo no meio do teste, e o Kick conferido dava 10 de dano em vez de 90. Com a correção, o check passou numa rodada; a rodada de confirmação ainda estava em andamento na publicação.
+  - `check-stally-rayyb`: as mãos de apoio ficam vazias na partida fixa. Com o deck na mão, a equipe dos bots carregava e usava um escudo no meio do teste, e o Kick conferido dava 10 de dano em vez de 90. Com a correção, o check passa (duas rodadas seguidas).
   - também passam: `check-apoios-ativos`, `check-dois-jogadores` e `check-painel-jogador`.
   - `check-penxy` não foi rodado nesta versão (só a contagem "APOIOS PRONTOS 0/3" foi atualizada nele).
   - `check-arena-original` falha igual na v1.3.0: ele espera 8 personagens diferentes na partida, e o Casual aceita escolha repetida desde a v1.0.1. Não tem relação com esta versão.

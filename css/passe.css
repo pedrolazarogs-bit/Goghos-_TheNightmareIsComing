@@ -272,3 +272,43 @@
 @keyframes passe-confete{to{transform:translateY(1200px) rotate(var(--r))}}
 .passe.calmo *,.passe.calmo{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){html:not(.goghos-motion-full) .passe *{animation:none!important;transition:none!important}}
+
+/* v1.6.0 (pedido do autor): contagem dos 15 dias do Passe abaixo da carteira; aba Missões em três blocos, cada um com o tempo
+   até as próximas: missões de moedas (3 a cada 2 h, a concluída fica marcada), 3 novas do Passe a cada 5 h e as da temporada. */
+.passe-prazo{position:absolute;right:44px;top:134px;z-index:3;display:flex;align-items:center;gap:10px;margin:0;padding:8px 26px 4px 16px;font-size:30px;line-height:1;
+ color:#fff;background:#12081fe0;border:5px solid var(--tinta);border-radius:30px;box-shadow:0 6px 0 var(--tinta);animation:passe-sobe .45s ease-out .3s both}
+.passe-prazo b{font-weight:400}
+.passe-prazo-icone{font-size:26px}
+.passe-prazo.perto{background:#6a1438e8}
+.passe-prazo.fim{color:#e6e0ee;background:#3b3546e8}
+.passe-prazo[hidden]{display:none}
+.passe-bloco{position:absolute;left:44px;width:1832px;height:34px;display:flex;align-items:center;gap:18px;margin:0;font-weight:400;line-height:1;color:#fff;text-shadow:0 3px 0 var(--tinta);z-index:1}
+.passe-bloco span{font-size:32px}
+.passe-bloco small{font-size:22px;color:#efe0ff}
+.passe-bloco .passe-renova{margin-left:auto;padding:6px 18px 2px;font-weight:400;font-size:24px;color:var(--tinta);text-shadow:none;background:var(--arco);border:4px solid var(--tinta);border-radius:20px}
+.passe-bloco .passe-renova:empty{display:none}
+.passe-bloco[data-bloco="moedas"]{top:380px}
+.passe-moedas-missoes{top:420px}
+.passe-moeda-missao{height:106px}
+.passe-moeda-valor{height:80px}
+.passe-moeda-missao small{font-size:18px}
+.passe-moeda-missao h3{margin:2px 0 4px;font-size:28px}
+.passe-moeda-missao .passe-missao-barra{height:26px}
+.passe-moeda-missao .passe-missao-barra b,.passe-missoes .passe-missao-barra b,.passe-rotativas .passe-missao-barra b{font-size:17px;padding-top:1px}
+.passe-moeda-missao.feita{filter:saturate(.55) brightness(.85)}
+.passe-moeda-missao.feita small{color:#8ff7c7}
+.passe-bloco[data-bloco="rotativas"]{top:540px}
+.passe-rotativas{position:absolute;left:40px;top:580px;width:1840px;display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.passe-bloco[data-bloco="temporada"]{top:692px}
+.passe-missoes,.passe.com-moedas .passe-missoes{top:732px;gap:10px 30px}
+.passe-missoes .passe-missao,.passe.com-moedas .passe-missao,.passe-rotativas .passe-missao{height:74px;grid-template-columns:76px 1fr 180px;column-gap:16px;padding:6px 18px 6px 10px}
+.passe-rotativas .passe-missao{height:90px}
+.passe-missoes .passe-missao-xp,.passe.com-moedas .passe-missao-xp,.passe-rotativas .passe-missao-xp{width:70px;height:60px;font-size:18px;border-radius:12px}
+.passe-missoes .passe-missao-xp b,.passe.com-moedas .passe-missao-xp b,.passe-rotativas .passe-missao-xp b{font-size:28px}
+.passe-missoes .passe-missao h3,.passe.com-moedas .passe-missao h3,.passe-rotativas .passe-missao h3{font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.passe-missoes .passe-missao-barra,.passe.com-moedas .passe-missao-barra,.passe-rotativas .passe-missao-barra{height:24px}
+.passe-missoes .passe-missao-barra b,.passe-rotativas .passe-missao-barra b{font-size:18px}
+.passe-missoes .passe-missao-botao,.passe.com-moedas .passe-missao-botao,.passe-rotativas .passe-missao-botao{height:50px;font-size:24px}
+.passe-rotativas .passe-missao{background:linear-gradient(180deg,#5a1d63f0,#2c1140f5);box-shadow:0 7px 0 var(--tinta),inset 0 0 0 3px #ff9ad566}
+.passe-rotativas .passe-missao.pode{box-shadow:0 7px 0 var(--tinta),0 0 30px #ffe27a77}
+.passe.encerrado .passe-missoes .passe-missao:not(.feita){filter:saturate(.4) brightness(.75)}

@@ -90,9 +90,12 @@ const DUPLICADOS={permitir:false,reembolso:0};
 // Lendárias (100%). Agora a raridade sorteada segue a tabela: se ainda houver carta bloqueada dela, vem uma nova; se
 // não, vem uma carta repetida dessa raridade, que devolve moedas (REPETIDA_APOIO). O primeiro Booster (grátis) sempre
 // traz uma carta nova.
+// v1.6.0 (pedido do autor: Boosters de apoio mais caros e chances mais proporcionais à raridade). Valores de
+// balanceamento meus: Booster de Apoio 150 → 300 moedas e Brilhante 400 → 800. Cada raridade sai cerca de 2,5 vezes
+// menos que a anterior: Apoio 45/35/16/4 → 60/27/10/3 (Comum/Rara/Épica/Lendária); Brilhante 85/15 → 90/10.
 const BOOSTERS_APOIO={
- apoio:{id:'apoio',nome:'Booster de Apoio',preco:150,min:'comum',chances:{comum:45,raro:35,epico:16,lendario:4},frase:'Qualquer raridade. O primeiro é grátis.',primeiroGratis:true},
- brilhante:{id:'brilhante',nome:'Booster Brilhante',preco:400,min:'epico',chances:{epico:85,lendario:15},frase:'Só cartas Épicas ou Lendárias.'}
+ apoio:{id:'apoio',nome:'Booster de Apoio',preco:300,min:'comum',chances:{comum:60,raro:27,epico:10,lendario:3},frase:'Qualquer raridade. O primeiro é grátis.',primeiroGratis:true},
+ brilhante:{id:'brilhante',nome:'Booster Brilhante',preco:800,min:'epico',chances:{epico:90,lendario:10},frase:'Só cartas Épicas ou Lendárias.'}
 };
 // Moedas devolvidas por carta de apoio repetida, por raridade.
 const REPETIDA_APOIO={comum:40,raro:60,epico:120,lendario:200};
@@ -127,6 +130,21 @@ const COSMETICOS=[
 const PASSE={
  id:'s1',temporada:1,nome:'Sonho de Unicórnio',personagem:'Unicorn',
  precoPremium:2400,niveis:30,xpPorNivel:80,
+ // v1.6.0 (pedido do autor): a temporada dura 15 dias, contados a partir do primeiro acesso da conta a ela. Encerrada,
+ // o Passe não ganha mais XP, não vende o Premium e não paga missões; o que já foi alcançado ainda pode ser resgatado.
+ duracaoDias:15,
+ // v1.6.0 (pedido do autor): a cada 5 horas entram 3 missões novas do Passe (rotativas), além das da temporada. Elas
+ // contam só as séries jogadas dentro da janela; uma completa e não resgatada é paga sozinha quando a janela vira.
+ rotativas:{horas:5,quantidade:3,lista:[
+  {id:'r-jogar-2',texto:'Jogue 2 séries',conta:'series',meta:2,xp:40},
+  {id:'r-vencer-1',texto:'Vença 1 série',conta:'vitorias',meta:1,xp:50},
+  {id:'r-unicorn-1',texto:'Série com a Unicorn',conta:'personagem',meta:1,xp:50},
+  {id:'r-destaque-1',texto:'Seja MVP ou SVP',conta:'destaques',meta:1,xp:60},
+  {id:'r-ranked-1',texto:'Jogue 1 série no Ranked',conta:'ranked',meta:1,xp:60},
+  {id:'r-jogar-4',texto:'Jogue 4 séries',conta:'series',meta:4,xp:80},
+  {id:'r-mvp-1',texto:'Seja MVP numa partida',conta:'mvp',meta:1,xp:80},
+  {id:'r-vencer-2',texto:'Vença 2 séries',conta:'vitorias',meta:2,xp:90}
+ ]},
  // Missões da temporada: contam as séries de quem joga e, completas, dão XP do Passe (resgate na aba Missões).
  // conta: series | vitorias | ranked | mvp (MVP) | destaques (MVP ou SVP) | personagem (séries com a personagem da temporada).
  missoes:[
@@ -179,21 +197,26 @@ const RECOMPENSAS={
 // vitorias (1 se venceu), abates, dano, destaques (1 se foi MVP ou SVP) e tierA (1 se terminou com Tier A ou melhor).
 // Os bots não veem missões: a cada série, cada uma das 3 missões deles completa com chanceBot e paga as moedas dela.
 // Balanceamento (não é tabela do autor): cerca de 60 moedas por série em média, perto das moedas por série da v1.1.0.
+// v1.6.0 (pedido do autor): no máximo 3 missões de moedas a cada 2 horas. A cada janela de 2 horas saem 3 missões
+// sorteadas; a que completa paga na hora e fica marcada como concluída até a janela virar (não entra outra no lugar).
+// Recompensas de 15 a 100 moedas, proporcionais à dificuldade (valores meus, pela meta de cada uma).
 const MISSOES={
  ativas:3,
- iniciais:['jogar-2','vencer-1','abates-3'],
+ horas:2,
+ iniciais:['jogar-1','vencer-1','abates-3'],
  chanceBot:.35,
  lista:[
-  {id:'jogar-2',texto:'Jogue 2 séries',conta:'series',meta:2,moedas:40},
-  {id:'jogar-4',texto:'Jogue 4 séries',conta:'series',meta:4,moedas:80},
-  {id:'vencer-1',texto:'Vença 1 série',conta:'vitorias',meta:1,moedas:40},
-  {id:'vencer-3',texto:'Vença 3 séries',conta:'vitorias',meta:3,moedas:100},
-  {id:'abates-3',texto:'Faça 3 abates',conta:'abates',meta:3,moedas:50},
-  {id:'abates-8',texto:'Faça 8 abates',conta:'abates',meta:8,moedas:100},
-  {id:'dano-1500',texto:'Cause 1.500 de dano',conta:'dano',meta:1500,moedas:50},
-  {id:'dano-4000',texto:'Cause 4.000 de dano',conta:'dano',meta:4000,moedas:100},
-  {id:'destaque-1',texto:'Seja MVP ou SVP de uma série',conta:'destaques',meta:1,moedas:60},
-  {id:'tier-a',texto:'Termine uma série com Tier A ou melhor',conta:'tierA',meta:1,moedas:60}
+  {id:'jogar-1',texto:'Jogue 1 série',conta:'series',meta:1,moedas:15},
+  {id:'jogar-2',texto:'Jogue 2 séries',conta:'series',meta:2,moedas:30},
+  {id:'abates-3',texto:'Faça 3 abates',conta:'abates',meta:3,moedas:30},
+  {id:'dano-1500',texto:'Cause 1.500 de dano',conta:'dano',meta:1500,moedas:30},
+  {id:'vencer-1',texto:'Vença 1 série',conta:'vitorias',meta:1,moedas:35},
+  {id:'destaque-1',texto:'Seja MVP ou SVP de uma série',conta:'destaques',meta:1,moedas:50},
+  {id:'tier-a',texto:'Termine uma série com Tier A ou melhor',conta:'tierA',meta:1,moedas:50},
+  {id:'jogar-4',texto:'Jogue 4 séries',conta:'series',meta:4,moedas:60},
+  {id:'abates-8',texto:'Faça 8 abates',conta:'abates',meta:8,moedas:70},
+  {id:'dano-4000',texto:'Cause 4.000 de dano',conta:'dano',meta:4000,moedas:70},
+  {id:'vencer-3',texto:'Vença 3 séries',conta:'vitorias',meta:3,moedas:100}
  ]
 };
 // v1.1.0 · Tabela de troféus do autor: troféus ganhos (vitória) e perdidos (derrota) em cada partida, pelo patamar de

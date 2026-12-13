@@ -15,7 +15,11 @@
      é exclusiva do Passe Premium: não tem preço, não sai em Booster e os bots não a compram.
    - v1.3.0: deck de apoios (pedido do autor). No DECK, quem joga escolhe 3 das cartas de apoio que possui (no máximo
      1 Lendária); só elas saem na partida. O deck substitui o antigo monte (supportsOff): contas antigas montam o deck a
-     partir do monte que tinham (a preferida primeiro, depois as mais raras). Os bots montam o deles da mesma forma. */
+     partir do monte que tinham (a preferida primeiro, depois as mais raras). Os bots montam o deles da mesma forma.
+   - v1.6.0 (pedido do autor): o Passe dura 15 dias a partir do primeiro acesso da conta à temporada; as missões de
+     moedas saem em lotes de 3 a cada 2 horas (a concluída paga na hora e não é trocada até a janela virar) e, a cada
+     5 horas, entram 3 missões novas do Passe, além das da temporada. As janelas são da hora do relógio (iguais para
+     todos os aparelhos) e o lote de cada janela é sorteado pelo número dela, então a lista não muda ao recarregar. */
 (function(root){
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
@@ -31,12 +35,27 @@ const MIN_MONTE=2;   // antigo mínimo do monte (até a v1.2.1); fica exportado 
 const DECK_APOIOS=3,MAX_LENDARIAS=1,ORDEM_APOIO=['lendario','epico','raro','comum'];
 const cartasApoio=()=>{try{return isNode?require('../lab/supports'):(root.GoghosSupports||null);}catch{return null;}};
 const PASSE=E.PASSE;
+const rotativaPorId=new Map((PASSE?.rotativas?.lista||[]).map(m=>[m.id,m]));
 // Personagens exclusivos de um Passe (nome → id do Passe): só chegam pela trilha Premium dele.
 const EXCLUSIVOS=new Map(PASSE?[[PASSE.personagem,PASSE.id]]:[]);
 const inteiro=v=>{const n=Number(v);return Number.isFinite(n)?Math.max(0,Math.floor(n)):0;};
 const lista=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):[];
 const unicos=v=>[...new Set(v)];
 const copia=v=>JSON.parse(JSON.stringify(v));
+// v1.6.0 · Relógio: o fim do Passe e as janelas das missões dependem da hora. Os testes trocam o relógio.
+const HORA=3600000,DIA=24*HORA;
+let relogio=()=>Date.now();
+function agora(){const n=Number(relogio());return Number.isFinite(n)?n:Date.now();}
+function definirRelogio(fn){relogio=typeof fn==='function'?fn:()=>Date.now();}
+const janelaDe=(horas,t=agora())=>Math.floor(t/(horas*HORA));
+// Sorteio fixo pelo número da janela: o mesmo lote para a mesma janela, sem gravar nada só para mostrar a lista.
+const semente=(janela,sal)=>(Math.imul(janela+1,2654435761)^sal)>>>0;
+function sorteioFixo(s){let x=s||0x9e3779b9;const r=()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296;};r();r();r();return r;}
+function lote(itens,n,s){
+ const r=sorteioFixo(s),pool=[...itens],out=[];
+ while(out.length<n&&pool.length)out.push(pool.splice(Math.min(pool.length-1,Math.floor(r()*pool.length)),1)[0]);
+ return out;
+}
 
 // ——— Regras (funções puras sobre uma conta) ———
 function raridade(nome){return E.RARIDADE_DE[nome]||null;}
@@ -55,8 +74,30 @@ function nova(){
   cosmetics:{owned:INICIAIS_COSMETICOS.map(c=>c.id),equipped:equipadosIniciais()},
   favoriteSupport:null,supportDeck:[...E.INICIAL.apoios],history:[],purchases:[],series:[],pass:passeNovo(),quests:questsNovas()};
 }
-function passeNovo(){return {season:PASSE?.id||'',xp:0,premium:false,claimed:{gratis:[],premium:[]},counters:{},missions:[]};}
+function passeNovo(t=agora()){return {season:PASSE?.id||'',inicio:t,xp:0,premium:false,claimed:{gratis:[],premium:[]},counters:{},missions:[],rotativas:rotacaoNova({},t)};}
 const CONTADORES=['series','vitorias','ranked','mvp','destaques','personagem'];
+const contadores=c=>Object.fromEntries(CONTADORES.map(k=>[k,inteiro(c?.[k])]));
+// v1.6.0 · Missões rotativas do Passe: 3 novas a cada PASSE.rotativas.horas. O progresso é o que os contadores
+// subiram desde o começo da janela (base).
+function rotacaoNova(counters,t=agora()){
+ const R=PASSE?.rotativas;if(!R)return null;
+ const janela=janelaDe(R.horas,t);
+ return {janela,ids:lote(R.lista,R.quantidade,semente(janela,0x51ed)).map(m=>m.id),base:contadores(counters),feitas:[]};
+}
+function normalizarRotativas(r,counters){
+ const R=PASSE?.rotativas;if(!R)return null;
+ if(!r||typeof r!=='object'||!Number.isInteger(r.janela))return rotacaoNova(counters);
+ const ids=unicos(lista(r.ids).filter(id=>rotativaPorId.has(id))).slice(0,R.quantidade);
+ const base=Object.fromEntries(CONTADORES.map(k=>[k,Math.min(inteiro(r.base?.[k]),inteiro(counters?.[k]))]));
+ return {janela:r.janela,ids,base,feitas:unicos(lista(r.feitas).filter(id=>ids.includes(id)))};
+}
+// A janela vigente: a gravada, se ainda for a da hora; senão a nova (só para mostrar; renovarPasse grava e paga).
+function rotacaoVigente(ps,t=agora()){
+ const R=PASSE?.rotativas;if(!R)return null;
+ return ps?.rotativas&&ps.rotativas.janela===janelaDe(R.horas,t)?ps.rotativas:rotacaoNova(ps?.counters,t);
+}
+const fimPasse=ps=>PASSE?.duracaoDias?inteiro(ps?.inicio)+PASSE.duracaoDias*DIA:null;
+function passeEncerrado(ps,t=agora()){const fim=fimPasse(ps);return fim!==null&&t>=fim;}
 const niveisLista=v=>Array.isArray(v)?unicos(v.map(Number).filter(n=>Number.isInteger(n)&&n>0)):[];
 // Conta normalizada: campos que faltam ganham o valor inicial e os iniciais nunca saem da coleção.
 function normalizar(p){
@@ -91,13 +132,15 @@ function normalizar(p){
  const ps=a.pass&&typeof a.pass==='object'?a.pass:null;
  out.pass=ps&&ps.season===base.pass.season?{season:ps.season,xp:inteiro(ps.xp),premium:ps.premium===true,
   claimed:{gratis:niveisLista(ps.claimed?.gratis),premium:niveisLista(ps.claimed?.premium)},
-  counters:Object.fromEntries(CONTADORES.map(k=>[k,inteiro(ps.counters?.[k])])),missions:unicos(lista(ps.missions))}:base.pass;
+  counters:contadores(ps.counters),missions:unicos(lista(ps.missions))}:base.pass;
+ // v1.6.0: o Passe conta 15 dias a partir do primeiro acesso (conta de antes da v1.6.0: a partir de agora).
+ if(out.pass!==base.pass){out.pass.inicio=inteiro(ps.inicio)||base.pass.inicio;out.pass.rotativas=normalizarRotativas(ps.rotativas,out.pass.counters);}
  out.quests=normalizarQuests(a.quests);
  if(a.pendingCharacterPack&&!out.characters.includes(a.pendingCharacterPack.name)&&!a.pendingCharacterPack.duplicate)delete out.pendingCharacterPack;
  return out;
 }
 function anotar(a,tipo,texto,extra={}){
- (a.history||(a.history=[])).push({t:Date.now(),tipo,texto,...extra});
+ (a.history||(a.history=[])).push({t:agora(),tipo,texto,...extra});
  const max=extra.max||60;if(a.history.length>max)a.history=a.history.slice(-max);
 }
 // ——— Deck de apoios (v1.3.0) ———
@@ -347,16 +390,26 @@ function statusPasse(a){
   recompensas.push({trilha,nivel:r.nivel,...itemPasse(r),alcancado,resgatado,travado,pode:alcancado&&!resgatado&&!travado});
  }
  const coins=inteiro(a?.coins),feitas=lista(ps.missions);
+ // v1.6.0: 15 dias de temporada. Encerrada, não paga missões nem vende o Premium; o alcançado ainda pode ser resgatado.
+ const t=agora(),termina=fimPasse(ps),encerrado=passeEncerrado(ps,t);
  const missoes=(PASSE.missoes||[]).map(m=>{const progresso=Math.min(m.meta,inteiro(ps.counters?.[m.conta])),resgatada=feitas.includes(m.id);
-  return {...m,progresso,completa:progresso>=m.meta,resgatada,pode:progresso>=m.meta&&!resgatada};});
- return {id:PASSE.id,temporada:PASSE.temporada,nome:PASSE.nome,personagem:PASSE.personagem,xp,nivel,max,missoes,missoesPendentes:missoes.filter(m=>m.pode).length,
+  return {...m,progresso,completa:progresso>=m.meta,resgatada,pode:progresso>=m.meta&&!resgatada&&!encerrado};});
+ const R=PASSE.rotativas,rot=rotacaoVigente(ps,t);
+ const rotativas=rot?{horas:R.horas,quantidade:R.quantidade,janela:rot.janela,renovaEm:(rot.janela+1)*R.horas*HORA,restanteMs:Math.max(0,(rot.janela+1)*R.horas*HORA-t),
+  missoes:encerrado?[]:rot.ids.map(id=>{const def=rotativaPorId.get(id);
+   const progresso=Math.min(def.meta,Math.max(0,inteiro(ps.counters?.[def.conta])-inteiro(rot.base?.[def.conta]))),resgatada=rot.feitas.includes(id);
+   return {...def,id:'r:'+rot.janela+':'+def.id,def:def.id,rotativa:true,progresso,completa:progresso>=def.meta,resgatada,pode:progresso>=def.meta&&!resgatada};})}:null;
+ const pendentesMissoes=missoes.filter(m=>m.pode).length+(rotativas?rotativas.missoes.filter(m=>m.pode).length:0);
+ return {id:PASSE.id,temporada:PASSE.temporada,nome:PASSE.nome,personagem:PASSE.personagem,xp,nivel,max,missoes,rotativas,missoesPendentes:pendentesMissoes,
+  inicio:inteiro(ps.inicio),termina,restanteMs:termina===null?null:Math.max(0,termina-t),encerrado,duracaoDias:PASSE.duracaoDias||null,
   xpPorNivel:PASSE.xpPorNivel,xpNoNivel:noNivel,falta:nivel>=max?0:PASSE.xpPorNivel-noNivel,premium,preco:PASSE.precoPremium,
-  podeComprar:!premium&&coins>=PASSE.precoPremium,faltamMoedas:premium?0:Math.max(0,PASSE.precoPremium-coins),
+  podeComprar:!premium&&!encerrado&&coins>=PASSE.precoPremium,faltamMoedas:premium?0:Math.max(0,PASSE.precoPremium-coins),
   recompensas,pendentes:recompensas.filter(r=>r.pode).length};
 }
 function ganharXpPasse(a,xp){
  if(!PASSE)return 0;
  if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
+ if(passeEncerrado(a.pass))return 0;
  const antes=nivelPasse(a.pass.xp);
  a.pass.xp=inteiro(a.pass.xp)+Math.max(0,inteiro(xp));
  return nivelPasse(a.pass.xp)-antes;
@@ -389,10 +442,27 @@ function resgatarPasse(a,nivel,trilha){
  if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
  return entregarPasse(a,trilha,r);
 }
+// v1.6.0: vira a janela das missões rotativas do Passe. A completa e não resgatada da janela que acabou é paga sozinha.
+function renovarPasse(a,t=agora()){
+ const R=PASSE?.rotativas;if(!R||!a?.pass||a.pass.season!==PASSE.id)return {mudou:false,pagas:[]};
+ const ps=a.pass,janela=janelaDe(R.horas,t),velha=ps.rotativas;
+ if(velha&&velha.janela===janela)return {mudou:false,pagas:[]};
+ const pagas=[];
+ for(const id of velha?.ids||[]){
+  const def=rotativaPorId.get(id);if(!def||lista(velha.feitas).includes(id))continue;
+  if(inteiro(ps.counters?.[def.conta])-inteiro(velha.base?.[def.conta])<def.meta)continue;
+  ps.xp=inteiro(ps.xp)+def.xp;pagas.push({id:def.id,texto:def.texto,xp:def.xp});
+  anotar(a,'passe','Missão do Passe (janela encerrada, paga sozinha): '+def.texto+' (+'+def.xp+' XP do Passe).');
+ }
+ ps.rotativas=rotacaoNova(ps.counters,t);
+ return {mudou:true,pagas};
+}
 // Missões: a série de quem joga soma nos contadores do Passe.
 function contarMissoes(a,{venceu,fila,destaque,nome}={}){
  if(!PASSE)return;
  if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
+ renovarPasse(a);
+ if(passeEncerrado(a.pass))return;
  const c=a.pass.counters||(a.pass.counters={});
  const soma=k=>{c[k]=inteiro(c[k])+1;};
  soma('series');if(venceu)soma('vitorias');if(fila==='ranked')soma('ranked');
@@ -400,14 +470,19 @@ function contarMissoes(a,{venceu,fila,destaque,nome}={}){
  if(nome&&nome===PASSE.personagem)soma('personagem');
 }
 function resgatarMissao(a,id){
+ if(!PASSE)return {error:'invalid'};
+ if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
+ renovarPasse(a);
  const st=statusPasse(a);if(!st)return {error:'invalid'};
- const m=st.missoes.find(x=>x.id===id);if(!m)return {error:'invalid'};
+ const m=st.missoes.find(x=>x.id===id)||st.rotativas?.missoes.find(x=>x.id===id);
+ if(!m)return {error:st.encerrado?'encerrado':'invalid'};
+ if(st.encerrado)return {error:'encerrado'};
  if(m.resgatada)return {error:'resgatado'};
  if(!m.completa)return {error:'incompleta'};
- if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
- a.pass.missions=unicos([...lista(a.pass.missions),id]);
+ if(m.rotativa)a.pass.rotativas.feitas=unicos([...lista(a.pass.rotativas.feitas),m.def]);
+ else a.pass.missions=unicos([...lista(a.pass.missions),id]);
  const niveis=ganharXpPasse(a,m.xp);
- anotar(a,'passe','Missão do Passe: '+m.texto+' (+'+m.xp+' XP do Passe).');
+ anotar(a,'passe','Missão do Passe'+(m.rotativa?' (nova da janela)':'')+': '+m.texto+' (+'+m.xp+' XP do Passe).');
  return {id,xp:m.xp,niveis,nivel:nivelPasse(a.pass.xp)};
 }
 function resgatarTudoPasse(a){
@@ -420,6 +495,7 @@ function resgatarTudoPasse(a){
 function comprarPasse(a){
  const st=statusPasse(a);if(!st)return {error:'invalid'};
  if(st.premium)return {error:'owned'};
+ if(st.encerrado)return {error:'encerrado'};
  if(!st.podeComprar)return {error:'coins',missing:st.faltamMoedas};
  if(a.pass?.season!==PASSE.id)a.pass=passeNovo();
  a.coins=inteiro(a.coins)-st.preco;a.pass.premium=true;
@@ -430,7 +506,8 @@ function comprarPasse(a){
 
 // ——— v1.1.1 · Missões aleatórias de moedas ———
 // As séries não dão mais moedas: quem joga tem MISSOES.ativas missões ao mesmo tempo. Cada série terminada soma no
-// progresso; a missão que fecha paga as moedas na hora e dá lugar a outra, sorteada entre as que não estão ativas.
+// progresso e a missão que fecha paga as moedas na hora. v1.6.0: no máximo MISSOES.ativas (3) a cada MISSOES.horas
+// (2 h). A concluída fica marcada até a janela virar; aí entra um lote novo de 3, sorteado pelo número da janela.
 const MISSOES=E.MISSOES||null;
 const missaoPorId=new Map((MISSOES?.lista||[]).map(m=>[m.id,m]));
 const TIER_A=['SSS','SS','S','A'];
@@ -438,20 +515,29 @@ function completarQuests(active){
  if(!MISSOES)return active;
  for(const id of [...MISSOES.iniciais,...MISSOES.lista.map(m=>m.id)]){
   if(active.length>=MISSOES.ativas)break;
-  if(missaoPorId.has(id)&&!active.some(m=>m.id===id))active.push({id,progress:0});
+  if(missaoPorId.has(id)&&!active.some(m=>m.id===id))active.push({id,progress:0,feita:false});
  }
  return active;
 }
-function questsNovas(){return {active:completarQuests([]),completed:0};}
-function normalizarQuests(q){
+const janelaMissoes=(t=agora())=>janelaDe(MISSOES?.horas||2,t);
+function loteMissoes(janela){return lote(MISSOES.lista,MISSOES.ativas,semente(janela,0x2c1b)).map(m=>({id:m.id,progress:0,feita:false}));}
+function questsNovas(t=agora()){return {janela:MISSOES?janelaMissoes(t):0,active:completarQuests([]),completed:0};}
+function normalizarQuests(q,t=agora()){
+ const completed=inteiro(q?.completed);
+ if(!MISSOES)return {janela:0,active:[],completed};
+ const janela=janelaMissoes(t);
+ // A janela de 2 horas virou: entra o lote novo (as concluídas e as que ficaram pela metade saem).
+ if(Number.isInteger(q?.janela)&&q.janela!==janela)return {janela,active:loteMissoes(janela),completed};
  const active=[];
  for(const m of Array.isArray(q?.active)?q.active:[]){
-  if(!MISSOES||active.length>=MISSOES.ativas)break;
+  if(active.length>=MISSOES.ativas)break;
   const def=missaoPorId.get(m?.id);
   if(!def||active.some(x=>x.id===def.id))continue;
-  active.push({id:def.id,progress:Math.min(def.meta,inteiro(m.progress))});
+  const progress=Math.min(def.meta,inteiro(m.progress));
+  active.push({id:def.id,progress,feita:m.feita===true&&progress>=def.meta});
  }
- return {active:completarQuests(active),completed:inteiro(q?.completed)};
+ // Conta nova ou salva antes da v1.6.0: fica com as que tinha (e o progresso) e completa com as iniciais.
+ return {janela,active:completarQuests(active),completed};
 }
 // Quanto uma série soma em cada tipo de missão.
 function valorMissao(conta,j={}){
@@ -469,34 +555,34 @@ function sortearMissao(excluir,random=Math.random){
  if(!pool.length)return null;
  return pool[Math.min(pool.length-1,Math.floor((Number(random())||0)*pool.length))].id;
 }
-const vistaMissao=(def,progresso,antes=progresso)=>({id:def.id,texto:def.texto,conta:def.conta,meta:def.meta,moedas:def.moedas,
- progresso,antes,completa:progresso>=def.meta});
+// feita: já paga nesta janela (fica na lista, concluída, até a janela virar).
+const vistaMissao=(def,progresso,antes=progresso,feita=false)=>({id:def.id,texto:def.texto,conta:def.conta,meta:def.meta,moedas:def.moedas,
+ progresso,antes,completa:progresso>=def.meta,feita});
 function statusMissoes(a){
  if(!MISSOES)return null;
- const q=normalizarQuests(a?.quests);
- return {missoes:q.active.map(m=>vistaMissao(missaoPorId.get(m.id),m.progress)),completas:q.completed};
+ const t=agora(),q=normalizarQuests(a?.quests,t),renovaEm=(q.janela+1)*(MISSOES.horas||2)*HORA;
+ return {missoes:q.active.map(m=>vistaMissao(missaoPorId.get(m.id),m.progress,m.progress,m.feita)),completas:q.completed,
+  limite:MISSOES.ativas,horas:MISSOES.horas||2,feitas:q.active.filter(m=>m.feita).length,renovaEm,restanteMs:Math.max(0,renovaEm-t)};
 }
-// Prévia (sem mexer na conta): como cada missão ativa fica depois desta série.
+// Prévia (sem mexer na conta): como cada missão ativa fica depois desta série. A já paga nesta janela não paga de novo.
 function previaMissoes(a,jogador){
  if(!MISSOES)return [];
  return normalizarQuests(a?.quests).active.map(m=>{const def=missaoPorId.get(m.id);
+  if(m.feita)return vistaMissao(def,def.meta,def.meta,true);
   return vistaMissao(def,Math.min(def.meta,m.progress+valorMissao(def.conta,jogador)),m.progress);});
 }
-// Soma a série nas missões ativas, paga as que fecharam e sorteia as substitutas.
-function avancarMissoes(a,jogador,random=Math.random){
+// Soma a série nas missões da janela e paga as que fecharam. v1.6.0: nenhuma missão nova entra no lugar até a janela virar.
+function avancarMissoes(a,jogador){
  if(!MISSOES)return [];
  const q=a.quests=normalizarQuests(a.quests),feitas=[];
  for(const m of q.active){
+  if(m.feita)continue;
   const def=missaoPorId.get(m.id);
   m.progress=Math.min(def.meta,m.progress+valorMissao(def.conta,jogador));
-  if(m.progress>=def.meta)feitas.push(vistaMissao(def,m.progress));
- }
- const excluir=q.active.map(m=>m.id);
- for(const f of feitas){
-  const nova=sortearMissao(excluir,random),i=q.active.findIndex(m=>m.id===f.id);
-  if(nova){q.active[i]={id:nova,progress:0};excluir.push(nova);}else q.active.splice(i,1);
-  a.coins=inteiro(a.coins)+f.moedas;q.completed+=1;
-  anotar(a,'missao','Missão concluída: '+f.texto+' (+'+f.moedas+' moedas).',{valor:f.moedas});
+  if(m.progress<def.meta)continue;
+  m.feita=true;feitas.push(vistaMissao(def,m.progress));
+  a.coins=inteiro(a.coins)+def.moedas;q.completed+=1;
+  anotar(a,'missao','Missão concluída: '+def.texto+' (+'+def.moedas+' moedas).',{valor:def.moedas});
  }
  return feitas;
 }
@@ -537,7 +623,14 @@ function migrar(){
  gravar(p);
  return true;
 }
-function ler(){migrar();return normalizar(lerBruto());}
+// v1.6.0: a primeira leitura grava o início do Passe e a virada da janela das missões rotativas (paga as completas).
+function ler(){
+ migrar();
+ const bruto=lerBruto(),p=normalizar(bruto);
+ const semInicio=!!(PASSE&&bruto?.pass&&bruto.pass.season===PASSE.id&&!inteiro(bruto.pass.inicio));
+ if((renovarPasse(p).mudou||semInicio)&&bruto)gravar(p);
+ return p;
+}
 function avisar(){try{root.dispatchEvent?.(new root.CustomEvent('goghos:conta'));}catch{}}
 function comTrava(acao){
  const locks=root.navigator?.locks;
@@ -571,7 +664,7 @@ function registrarPartida(serie,jogador,fila='casual',random=Math.random){
   const niveisPasse=ganharXpPasse(p,jogador.recompensas.xp);
   contarMissoes(p,{venceu:jogador.venceu,fila,destaque:jogador.destaque||jogador.recompensas.destaque||null,nome:jogador.nome});
   // v1.1.1: as moedas vêm das missões aleatórias que esta série completar.
-  const missoes=avancarMissoes(p,jogador,random);
+  const missoes=avancarMissoes(p,jogador);
   if(serie){p.series.push(serie);if(p.series.length>60)p.series=p.series.slice(-60);}
   return {perfil:p,niveisPasse,missoes};
  });
@@ -580,6 +673,7 @@ function registrarPartida(serie,jogador,fila='casual',random=Math.random){
 const api=Object.freeze({
  KEY,COLECAO,RARIDADES,COSMETICOS,PASSE,raridade,raridadeInfo,precoPersonagem,colecionavel,exclusivo,
  nivelPasse,statusPasse,ganharXpPasse,resgatarPasse,resgatarTudoPasse,comprarPasse,contarMissoes,resgatarMissaoPasse:resgatarMissao,
+ renovarPasse,passeEncerrado,agora,definirRelogio,HORA,
  MISSOES,statusMissoes,previaMissoes,avancarMissoes,missoesBot,valorMissao,
  RANKS,rankDe,proximoRank,pontosRanked,statusRank,
  nova,normalizar,possui,ajustarTrofeus,patamar,proximoPatamar,trofeusPartida,statusPersonagem,comprarPersonagem,candidatos,chancesBooster,statusBooster,abrirBooster,

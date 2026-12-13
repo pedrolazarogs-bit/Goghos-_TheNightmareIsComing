@@ -7,6 +7,8 @@
      resgatada com um clique (ou todas de uma vez); a Premium fica com cadeado até a compra do Passe Premium.
    - Premium: comprado com moedas, em dois cliques (o segundo confirma). A Unicorn, exclusiva da temporada, chega na hora.
    - Missões: contam as séries de quem joga e dão XP do Passe.
+   - v1.6.0: contagem dos 15 dias do Passe (selo abaixo da carteira), missões de moedas em lotes de 3 a cada 2 horas e
+     3 missões novas do Passe a cada 5 horas, cada bloco com o tempo até as próximas.
    As regras e os números ficam na conta (js/ui/conta.js) e na economia (js/ui/economia.js, PASSE); esta tela só mostra
    e pede as ações. */
 (function(root){
@@ -19,6 +21,11 @@ const COR={comum:'#5aa8ff',raro:'#41e087',epico:'#b45cff',mitico:'#ff4d6d',lenda
 const COLUNA=206;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('pt-BR');
+// v1.6.0: tempo restante em texto curto ("14 d 23 h", "4 h 05 min", "12 min").
+function tempo(ms){
+ const min=Math.max(1,Math.ceil(Math.max(0,ms)/60000)),d=Math.floor(min/1440),h=Math.floor(min%1440/60),m=min%60;
+ return d?d+' d '+h+' h':h?h+' h '+String(m).padStart(2,'0')+' min':m+' min';
+}
 let aberta=null;
 
 function prefs(){try{return root.GOGHOS?.PresentationFX?.getPreferences?.()||{};}catch{return {};}}
@@ -123,6 +130,7 @@ function abrir(op={}){
    '<header class="passe-cabeca"><small>PASSE · TEMPORADA '+st0.temporada+'</small><h2 id="passe-titulo">'+esc(st0.nome)+'</h2>'+
     '<p>A <b>'+esc(st0.personagem)+'</b> só chega pelo Passe Premium.</p></header>'+
    '<div class="passe-carteira" aria-live="polite"><img src="'+MOEDA+'" alt=""><b class="passe-saldo">0</b><small>moedas</small></div>'+
+   '<p class="passe-prazo" role="timer"><span class="passe-prazo-icone" aria-hidden="true">⏳</span><b></b></p>'+
    '<div class="passe-abas" role="tablist" aria-label="Seções do Passe">'+
     '<button type="button" role="tab" class="passe-aba-botao" id="passe-aba-recompensas" data-aba="recompensas" aria-controls="passe-painel-recompensas"><span>Recompensas</span><b class="passe-alerta" hidden></b></button>'+
     '<button type="button" role="tab" class="passe-aba-botao" id="passe-aba-missoes" data-aba="missoes" aria-controls="passe-painel-missoes"><span>Missões</span><b class="passe-alerta" hidden></b></button></div>'+
@@ -146,8 +154,12 @@ function abrir(op={}){
    '</section>'+
    // Missões
    '<section class="passe-aba" id="passe-painel-missoes" data-aba="missoes" role="tabpanel" aria-labelledby="passe-aba-missoes" hidden>'+
+    '<h3 class="passe-bloco" data-bloco="moedas"><span>Missões de moedas</span><small>3 a cada 2 h · pagam na hora</small><b class="passe-renova"></b></h3>'+
     '<div class="passe-moedas-missoes" role="list" aria-label="Missões de moedas"></div>'+
-    '<div class="passe-missoes"></div><p class="passe-dica passe-dica-missoes">Missões de moedas pagam na hora e trocam por outra sorteada. As do Passe dão XP do Passe.</p>'+
+    '<h3 class="passe-bloco" data-bloco="rotativas"><span>Novas do Passe</span><small>+3 a cada 5 h · XP do Passe</small><b class="passe-renova"></b></h3>'+
+    '<div class="passe-rotativas"></div>'+
+    '<h3 class="passe-bloco" data-bloco="temporada"><span>Missões da temporada</span><small>XP do Passe · valem até o fim do Passe</small></h3>'+
+    '<div class="passe-missoes"></div>'+
    '</section>'+
    '<p class="passe-aviso" role="status" aria-live="polite"></p>'+
   '</div>';
@@ -195,35 +207,56 @@ function abrir(op={}){
    b.setAttribute('aria-label','Nível '+r.nivel+' '+(r.trilha==='premium'?'Premium':'Grátis')+': '+rotulo(r)+' · '+
     (r.resgatado?'resgatado':r.pode?'pronto para resgatar':r.travado?'precisa do Passe Premium':'chegue ao nível '+r.nivel));
   }
-  const comprar=tela.querySelector('.passe-comprar');
+  tela.classList.toggle('encerrado',!!st.encerrado);
+  const comprar=tela.querySelector('.passe-comprar'),fechado=st.encerrado&&!st.premium;
   comprar.classList.toggle('ativo',st.premium);comprar.classList.toggle('caro',!st.premium&&!st.podeComprar);comprar.classList.toggle('confirma',!!confirmando&&!st.premium);
-  comprar.querySelector('span').innerHTML=st.premium?'✔ Premium ativo':confirmando?'Confirmar? '+moedas(st.preco):'Comprar '+moedas(st.preco);
-  comprar.setAttribute('aria-label',st.premium?'Passe Premium ativo':confirmando?'Confirmar a compra do Passe Premium por '+st.preco+' moedas':'Comprar o Passe Premium por '+st.preco+' moedas');
-  tela.querySelector('.passe-rotulo[data-trilha="premium"] .passe-rotulo-frase').textContent=st.premium?'Tudo liberado nesta temporada.':st.podeComprar?'Unicorn + 29 recompensas.':'Faltam '+nf.format(st.faltamMoedas)+' moedas.';
+  comprar.querySelector('span').innerHTML=st.premium?'✔ Premium ativo':fechado?'Encerrado':confirmando?'Confirmar? '+moedas(st.preco):'Comprar '+moedas(st.preco);
+  comprar.setAttribute('aria-label',st.premium?'Passe Premium ativo':fechado?'Temporada encerrada: o Passe Premium não está mais à venda':confirmando?'Confirmar a compra do Passe Premium por '+st.preco+' moedas':'Comprar o Passe Premium por '+st.preco+' moedas');
+  tela.querySelector('.passe-rotulo[data-trilha="premium"] .passe-rotulo-frase').textContent=st.premium?'Tudo liberado nesta temporada.':fechado?'Temporada encerrada.':st.podeComprar?'Unicorn + 29 recompensas.':'Faltam '+nf.format(st.faltamMoedas)+' moedas.';
   const tudo=tela.querySelector('.passe-tudo');tudo.disabled=!st.pendentes;tudo.querySelector('b').textContent=st.pendentes?String(st.pendentes):'';
   tudo.setAttribute('aria-label',st.pendentes?'Resgatar '+st.pendentes+' recompensas':'Nada para resgatar');
   const alertas=tela.querySelectorAll('.passe-alerta');
   alertas[0].hidden=!st.pendentes;alertas[0].textContent=String(st.pendentes);
   alertas[1].hidden=!st.missoesPendentes;alertas[1].textContent=String(st.missoesPendentes);
   // v1.1.1: as moedas vêm das missões aleatórias (pagas sozinhas ao fim da série, por isso não há botão).
+  // v1.6.0: 3 por janela de 2 horas; a concluída fica marcada até a janela virar.
   const sm=C.missoes?.(),moedasMissoes=tela.querySelector('.passe-moedas-missoes');
   tela.classList.toggle('com-moedas',!!sm?.missoes?.length);
-  moedasMissoes.innerHTML=(sm?.missoes||[]).map((m,i)=>'<article class="passe-moeda-missao" role="listitem" data-id="'+esc(m.id)+'" style="--i:'+i+'">'+
+  moedasMissoes.innerHTML=(sm?.missoes||[]).map((m,i)=>'<article class="passe-moeda-missao'+(m.feita?' feita':'')+'" role="listitem" data-id="'+esc(m.id)+'" style="--i:'+i+'">'+
    '<span class="passe-moeda-valor"><img src="'+MOEDA+'" alt=""><b>+'+nf.format(m.moedas)+'</b></span>'+
-   '<div><small>Missão aleatória</small><h3>'+esc(m.texto)+'</h3>'+
-   '<div class="passe-missao-barra" role="progressbar" aria-label="Progresso de '+esc(m.texto)+', vale '+m.moedas+' moedas" aria-valuemin="0" aria-valuemax="'+m.meta+'" aria-valuenow="'+m.progresso+'"><i style="--f:'+(m.progresso/m.meta).toFixed(3)+'"></i><b>'+nf.format(m.progresso)+' / '+nf.format(m.meta)+'</b></div></div></article>').join('');
-  tela.querySelector('.passe-missoes').innerHTML=st.missoes.map((m,i)=>'<article class="passe-missao'+(m.resgatada?' feita':m.pode?' pode':'')+'" data-id="'+esc(m.id)+'" style="--i:'+i+'">'+
+   '<div><small>'+(m.feita?'✔ Concluída · paga':'Missão aleatória')+'</small><h3>'+esc(m.texto)+'</h3>'+
+   '<div class="passe-missao-barra" role="progressbar" aria-label="Progresso de '+esc(m.texto)+', vale '+m.moedas+' moedas'+(m.feita?', concluída':'')+'" aria-valuemin="0" aria-valuemax="'+m.meta+'" aria-valuenow="'+m.progresso+'"><i style="--f:'+(m.progresso/m.meta).toFixed(3)+'"></i><b>'+nf.format(m.progresso)+' / '+nf.format(m.meta)+'</b></div></div></article>').join('');
+  const missaoPasse=(m,i)=>'<article class="passe-missao'+(m.rotativa?' rotativa':'')+(m.resgatada?' feita':m.pode?' pode':'')+'" data-id="'+esc(m.id)+'" style="--i:'+i+'">'+
    '<span class="passe-missao-xp"><b>+'+m.xp+'</b>XP</span><h3>'+esc(m.texto)+'</h3>'+
-   '<div class="passe-missao-barra" role="progressbar" aria-label="Progresso" aria-valuemin="0" aria-valuemax="'+m.meta+'" aria-valuenow="'+m.progresso+'"><i style="--f:'+(m.progresso/m.meta).toFixed(3)+'"></i><b>'+m.progresso+' / '+m.meta+'</b></div>'+
-   '<button type="button" class="passe-missao-botao"'+(m.pode?'':' disabled')+'><span>'+(m.resgatada?'✔ Feita':m.pode?'Resgatar':'Em andamento')+'</span></button></article>').join('');
+   '<div class="passe-missao-barra" role="progressbar" aria-label="Progresso de '+esc(m.texto)+'" aria-valuemin="0" aria-valuemax="'+m.meta+'" aria-valuenow="'+m.progresso+'"><i style="--f:'+(m.progresso/m.meta).toFixed(3)+'"></i><b>'+m.progresso+' / '+m.meta+'</b></div>'+
+   '<button type="button" class="passe-missao-botao"'+(m.pode?'':' disabled')+'><span>'+(m.resgatada?'✔ Feita':m.pode?'Resgatar':st.encerrado?'Encerrada':'Em andamento')+'</span></button></article>';
+  const rot=st.rotativas;
+  tela.querySelector('.passe-rotativas').innerHTML=(rot?.missoes||[]).map(missaoPasse).join('');
+  tela.querySelector('.passe-missoes').innerHTML=st.missoes.map(missaoPasse).join('');
   for(const art of tela.querySelectorAll('.passe-missao.pode'))art.querySelector('button').addEventListener('click',()=>missao(art.dataset.id,art));
+  contagens(st,sm);
+ }
+ // v1.6.0: contagem dos 15 dias do Passe e o tempo até as próximas missões (de moedas e do Passe).
+ let marca='';
+ const marcaDe=(st,sm)=>[st.encerrado,st.rotativas?.janela,sm?.renovaEm].join('|');
+ function contagens(st,sm){
+  const prazo=tela.querySelector('.passe-prazo');
+  prazo.hidden=st.termina==null;prazo.classList.toggle('fim',!!st.encerrado);prazo.classList.toggle('perto',!st.encerrado&&st.restanteMs!=null&&st.restanteMs<2*86400000);
+  prazo.querySelector('b').textContent=st.encerrado?'Temporada encerrada':'Termina em '+tempo(st.restanteMs);
+  prazo.setAttribute('aria-label',st.encerrado?'O Passe desta temporada terminou: o que você já alcançou ainda pode ser resgatado':'O Passe termina em '+tempo(st.restanteMs));
+  const renova=(bloco,texto)=>{const el=tela.querySelector('.passe-bloco[data-bloco="'+bloco+'"] .passe-renova');if(el)el.textContent=texto;};
+  renova('moedas',sm?.restanteMs==null?'':'Novas em '+tempo(sm.restanteMs));
+  renova('rotativas',st.encerrado?'Temporada encerrada':st.rotativas?'Novas em '+tempo(st.rotativas.restanteMs):'');
+  marca=marcaDe(st,sm);
  }
  function irPara(nivel,suave=true){
   const alvo=Math.max(0,(nivel-1)*COLUNA-janela.clientWidth/2+COLUNA/2);
   if(janela.scrollTo)janela.scrollTo({left:alvo,behavior:suave&&!calmo()?'smooth':'auto'});else janela.scrollLeft=alvo;
  }
  const erro=e=>e==='premium'?'Esta recompensa é do Passe Premium.':e==='nivel'?'Você ainda não chegou a esse nível.':e==='resgatado'?'Já resgatada.':
-  e==='coins'?'Moedas insuficientes.':e==='owned'?'O Passe Premium já é seu.':e==='repetido'?'Esta compra já foi feita.':'O navegador não conseguiu salvar. Nada mudou.';
+  e==='coins'?'Moedas insuficientes.':e==='owned'?'O Passe Premium já é seu.':e==='repetido'?'Esta compra já foi feita.':
+  e==='encerrado'?'A temporada do Passe terminou: só dá para resgatar o que você já alcançou.':e==='invalid'?'Essas missões já mudaram. Veja as novas.':
+  e==='incompleta'?'Missão ainda em andamento.':'O navegador não conseguiu salvar. Nada mudou.';
  function chacoalha(el){el.classList.remove('nega');void el.offsetWidth;el.classList.add('nega');}
  async function resgatar(b){
   if(ocupado)return;
@@ -269,6 +302,7 @@ function abrir(op={}){
   if(ocupado)return;
   const st=C.passe();
   if(st.premium){som('toque');aviso('O Passe Premium já é seu. Bom proveito!');return;}
+  if(st.encerrado){som('erro');chacoalha(botao);aviso(erro('encerrado'));return;}
   if(!st.podeComprar){som('erro');chacoalha(botao);const c=tela.querySelector('.passe-carteira');chacoalha(c);aviso('Faltam '+nf.format(st.faltamMoedas)+' moedas para o Passe Premium. Vença séries para ganhar mais.');return;}
   if(!confirmando){confirmando=setTimeout(()=>{confirmando=0;if(tela.isConnected)render();},4000);som('confirma');render();return;}
   clearTimeout(confirmando);confirmando=0;
@@ -338,10 +372,18 @@ function abrir(op={}){
  janela.addEventListener('keydown',e=>{const passo=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(passo){e.preventDefault();janela.scrollBy?.({left:passo*COLUNA,behavior:calmo()?'auto':'smooth'});}});
  const aoMudar=()=>{if(!ocupado&&tela.isConnected)render();};
  root.addEventListener('goghos:conta',aoMudar);root.addEventListener('storage',aoMudar);
+ // v1.6.0: as contagens (fim do Passe e janelas das missões) andam com a tela aberta; a virada da janela troca as missões.
+ // Só as contagens mudam; quando uma janela vira (ou a temporada acaba), a tela inteira é redesenhada.
+ const relogio=setInterval(()=>{
+  if(!tela.isConnected){clearInterval(relogio);return;}
+  if(ocupado)return;
+  const st=C.passe(),sm=C.missoes?.();
+  if(marcaDe(st,sm)!==marca&&!confirmando)render();else contagens(st,sm);
+ },15000);
  const fechar=()=>{
   if(ocupado||!tela.isConnected||tela.classList.contains('saindo'))return;
   clearTimeout(confirmando);clearTimeout(avisoTimer);
-  root.removeEventListener('resize',escala);root.removeEventListener('goghos:conta',aoMudar);root.removeEventListener('storage',aoMudar);
+  root.removeEventListener('resize',escala);root.removeEventListener('goghos:conta',aoMudar);root.removeEventListener('storage',aoMudar);clearInterval(relogio);
   const fim=()=>{tela.remove();aberta=null;try{volta?.focus?.({preventScroll:true});}catch{}op.aoFechar?.();};
   if(calmo())fim();else{tela.classList.add('saindo');setTimeout(fim,260);}
  };

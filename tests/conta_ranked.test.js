@@ -22,7 +22,7 @@ const salvo=store=>JSON.parse(store[KEY]);
  same(Object.values(E.BOOSTERS_PERSONAGEM).map(b=>[b.id,b.preco,b.chances]),[
   ['basic',1000,{comum:65,raro:30,epico:5}],['premium',4500,{raro:40,epico:35,mitico:20,lendario:5}],['ultimate',10000,{epico:45,mitico:30,lendario:22,secreto:3}]]);
  for(const b of Object.values(E.BOOSTERS_PERSONAGEM))assert.equal(Object.values(b.chances).reduce((a,n)=>a+n,0),100,b.id+': chances somam 100%');
- assert.equal(E.BOOSTERS_APOIO.apoio.preco,150);assert.equal(E.BOOSTERS_APOIO.brilhante.preco,400);
+ assert.equal(E.BOOSTERS_APOIO.apoio.preco,300);assert.equal(E.BOOSTERS_APOIO.brilhante.preco,800);// v1.6.0 (antes 150 e 400)
  same(E.INICIAL,{personagens:['Mike','Stally','Elish'],apoios:['bandeide','na-moleira']});
  same(E.RANKED,{trofeus:1200,personagens:7,banimentosPorLider:2});
  assert(Object.isFrozen(E.PRECO_PERSONAGEM)&&Object.isFrozen(E.RECOMPENSAS.casual.vitoria),'configuração só de leitura');

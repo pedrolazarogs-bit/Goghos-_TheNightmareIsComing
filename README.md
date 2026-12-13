@@ -1,5 +1,15 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.6.0 — Boosters de apoio mais caros, Passe de 15 dias e missões por tempo**
+
+**Boosters de apoio.** O **Booster de Apoio** passa de 150 para **300 moedas** (o primeiro continua grátis) e o **Booster Brilhante** de 400 para **800**. As chances ficaram mais proporcionais à raridade, com cada raridade saindo de 2 a 3 vezes menos que a de baixo: Apoio **Comum 60%, Rara 27%, Épica 10%, Lendária 3%** (antes 45/35/16/4); Brilhante **Épica 90%, Lendária 10%** (antes 85/15). O monte da arena usa os mesmos pesos.
+
+**Passe de 15 dias.** O Passe da Temporada 1 agora tem **contagem de 15 dias**, mostrada abaixo das moedas na tela do Passe ("Termina em 14 d 23 h"). Os 15 dias contam a partir do primeiro acesso da conta à temporada. Quando a contagem acaba, o Passe não ganha mais XP, não paga missões e não vende o Premium. O que já foi alcançado continua podendo ser resgatado.
+
+**Missões de moedas: 3 a cada 2 horas.** A cada janela de 2 horas saem **3 missões** sorteadas. A que completa paga na hora e fica marcada como concluída: **nenhuma outra entra no lugar** até a janela virar e chegar um lote novo de 3. A aba Missões mostra "Novas em …". As recompensas vão de **15 a 100 moedas**, conforme a dificuldade: Jogue 1 série 15; Jogue 2 séries, Faça 3 abates e Cause 1.500 de dano 30; Vença 1 série 35; MVP ou SVP e Tier A 50; Jogue 4 séries 60; Faça 8 abates e Cause 4.000 de dano 70; Vença 3 séries 100.
+
+**Missões do Passe: +3 a cada 5 horas.** Além das 8 missões da temporada, **a cada 5 horas entram 3 missões novas do Passe**, sorteadas entre 8 (de 40 a 90 XP do Passe). Elas contam só as séries jogadas dentro da janela. Se uma delas ficar completa e não for resgatada até a janela virar, o XP é pago sozinho.
+
 **v1.5.0 — Cartas de apoio carregam com o tempo**
 
 **Carga.** As 3 cartas do seu **deck de apoios** já começam na mão de apoios da batalha: ninguém escolhe apoio na seleção de personagens (o passo do apoio inicial e a gema da vaga saíram). As cartas começam **descarregadas** e carregam **1 a cada turno corrido** (cada vez que a fila anda): **Comum 3**, **Rara 5**, **Épica 7** e **Lendária 10**. A carga **não zera de uma rodada para a outra**. Depois de usada, a carta volta a carregar do zero; a **Lendária continua valendo 1 vez por partida**. Na mão, a carta descarregada fica apagada de baixo para cima e um selo mostra quantos turnos corridos faltam; o contador "Apoios prontos" mostra quantas estão carregadas. A equipe dos bots também começa com o deck do Líder dela na mão.

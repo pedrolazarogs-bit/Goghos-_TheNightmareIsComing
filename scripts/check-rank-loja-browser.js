@@ -124,11 +124,11 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   await page.locator('.loja-abre').waitFor({state:'detached',timeout:15000});
   assert.equal(await page.evaluate(()=>GoghosConta.perfil().pendingCharacterPack||null),null);
   assert.equal(await moedas(page),300);
-  // Boosters de apoio: o primeiro é grátis; depois 150; Brilhante 400.
+  // Boosters de apoio: o primeiro é grátis; depois 300; Brilhante 800 (v1.6.0).
   await page.click('#loja-aba-apoio');
   const apoio=page.locator('.loja-vitrine[data-pack=apoio]'),brilho=page.locator('.loja-vitrine[data-pack=brilhante]');
   assert.match(await apoio.locator('.loja-botao').textContent(),/grátis/i);
-  assert.match(await brilho.locator('.loja-botao').textContent(),/400/);assert.match(await brilho.textContent(),/Faltam 100 moedas/);
+  assert.match(await brilho.locator('.loja-botao').textContent(),/800/);assert.match(await brilho.textContent(),/Faltam 500 moedas/);
   const total=await page.evaluate(()=>GoghosPacotes.catalog.length);
   assert.equal(await page.locator('.loja-contagem').textContent(),'2 / '+total,'Bandeide e Na Moleira');
   await apoio.locator('.loja-botao').click();
@@ -136,13 +136,13 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   await page.locator('[data-guardar]').waitFor({state:'visible',timeout:15000});
   await page.click('[data-guardar]');await page.locator('.loja-abre').waitFor({state:'detached',timeout:15000});
   assert.equal(await moedas(page),300,'grátis');assert.equal(await page.locator('.loja-contagem').textContent(),'3 / '+total);
-  assert.match(await apoio.locator('.loja-botao').textContent(),/150/);
-  // v1.0.1: chances fixas; as Comuns já são da conta, então a Comum aparece como repetida (+40 moedas).
+  assert.match(await apoio.locator('.loja-botao').textContent(),/300/);
+  // v1.6.0: chances fixas 60/27/10/3; as Comuns já são da conta, então a Comum aparece como repetida (+40 moedas).
   const linhas=await apoio.locator('.loja-chances li').evaluateAll(l=>l.map(x=>x.textContent));
-  assert.equal(linhas[0],'45%Comumrepetida +40','Comum repetida: '+linhas);
-  for(const [k,ini] of [[1,'35%Raro'],[2,'16%Épico'],[3,'4%Lendário']])assert(linhas[k].startsWith(ini),'chance fixa '+ini+': '+linhas);
+  assert.equal(linhas[0],'60%Comumrepetida +40','Comum repetida: '+linhas);
+  for(const [k,ini] of [[1,'27%Raro'],[2,'10%Épico'],[3,'3%Lendário']])assert(linhas[k].startsWith(ini),'chance fixa '+ini+': '+linhas);
   const brilhoLinhas=await brilho.locator('.loja-chances li').evaluateAll(l=>l.map(x=>x.textContent));
-  assert(brilhoLinhas.length===2&&brilhoLinhas[0].startsWith('85%Épico')&&brilhoLinhas[1].startsWith('15%Lendário'),'Brilhante 85/15: '+brilhoLinhas);
+  assert(brilhoLinhas.length===2&&brilhoLinhas[0].startsWith('90%Épico')&&brilhoLinhas[1].startsWith('10%Lendário'),'Brilhante 90/10: '+brilhoLinhas);
   // Cosméticos: preços e equipar.
   await page.click('#loja-aba-cosmeticos');
   assert(await page.locator('.cosm-item').count()>=8);

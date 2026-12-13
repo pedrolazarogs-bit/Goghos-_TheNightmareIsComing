@@ -88,7 +88,7 @@ function resumo(state,{ms=0,deck=[]}={}){
  // v1.1.1: a série não dá moedas; elas vêm das missões aleatórias da conta (do dono da conta, o primeiro jogador).
  if(jogadores[0])try{
   const C=Conta(),m=C?.previaMissoes?.(C.perfil(),jogadores[0]);
-  if(m){jogadores[0].missoes=m;jogadores[0].moedasMissoes=m.filter(x=>x.completa).reduce((s,x)=>s+x.moedas,0);}
+  if(m){jogadores[0].missoes=m;jogadores[0].moedasMissoes=m.filter(x=>x.completa&&!x.feita).reduce((s,x)=>s+x.moedas,0);}
  }catch{}
  // v1.2.0: série Ranked mexe nos pontos de Ranked e no rank (Madeira … Daly Master 2) do dono da conta.
  if(jogadores[0]&&fila==='ranked'&&Number.isFinite(jogadores[0].recompensas?.pontosRank))try{
@@ -184,7 +184,9 @@ function nomePatamar(id){try{return (Conta()&&root.GoghosEconomia||require('./ec
 function legendaRank(k){return k.mudou==='subiu'?'Subiu para '+k.nome+'!':k.mudou==='caiu'?'Caiu para '+k.nome:k.nome+' · '+numero(k.pontos)+' pontos';}
 // v1.1.1: legenda das moedas — a missão que esta série completou ou, sem nenhuma, a mais perto de fechar.
 function legendaMissao(j){
- const m=Array.isArray(j?.missoes)?j.missoes:[];if(!m.length)return '';
+ const todas=Array.isArray(j?.missoes)?j.missoes:[];if(!todas.length)return '';
+ // v1.6.0: as já pagas nesta janela de 2 horas não contam; com as 3 pagas, as próximas chegam na janela seguinte.
+ const m=todas.filter(x=>!x.feita);if(!m.length)return 'Missões: as 3 desta janela já foram pagas';
  const feitas=m.filter(x=>x.completa);
  if(feitas.length===1)return 'Missão: '+feitas[0].texto;
  if(feitas.length>1)return feitas.length+' missões concluídas';

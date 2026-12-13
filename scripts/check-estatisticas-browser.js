@@ -56,17 +56,17 @@ const leitura=page=>page.evaluate(()=>{const t=document.querySelector('.est');re
    const j=v.estado.jogador,esperado=await page.evaluate(([d,destaque])=>GoghosEstatisticas.recompensas(true,d,'casual',{trofeus:0,destaque}),[j.desempenho,j.destaque]);
    assert.equal(j.destaque,'mvp','MVP: melhor da equipe vencedora');
    assert.deepEqual(j.recompensas,esperado);
-   // v1.1.1: a série não dá moedas; as da tela são as das missões aleatórias (conta nova: "Vença 1 série" fecha, +40).
-   assert.equal(esperado.moedas,0);assert.equal(j.moedasMissoes,40);
-   assert.deepEqual(v.premios,[['moedas','+40'],['xp','+'+esperado.xp],['trofeus','+'+esperado.trofeus],['destaque','MVP']]);
-   assert.equal(await page.locator('.est-missao').textContent(),'Missão: Vença 1 série');
+   // v1.6.0: a série não dá moedas; as da tela são as das missões da janela (conta nova: "Jogue 1 série" +15 e "Vença 1 série" +35 fecham).
+   assert.equal(esperado.moedas,0);assert.equal(j.moedasMissoes,50);
+   assert.deepEqual(v.premios,[['moedas','+50'],['xp','+'+esperado.xp],['trofeus','+'+esperado.trofeus],['destaque','MVP']]);
+   assert.equal(await page.locator('.est-missao').textContent(),'2 missões concluídas');
    assert.equal(v.tier,'Tier '+j.tier);assert.match(v.tierSrc,new RegExp('tier-'+j.tier.toLowerCase()+'\\.webp$'));
    assert.equal(v.arte,'assets/modos-v089/sam.webp','arte recortada do Sam');
    assert.deepEqual(v.botoes,['Continuar']);assert.equal(v.foco,'Continuar','o foco vai para o botão no fim da entrada');
    for(const n of ['entrada','vitoria','linha','moeda','xp','trofeu','tier'])assert(v.estado.sons.includes(n),'som '+n);
    const perfil=await page.evaluate(()=>JSON.parse(localStorage.getItem('goghos.sanctuary.v1')));
-   assert.deepEqual([perfil.coins,perfil.xp,perfil.trophies,perfil.matches],[40,esperado.xp,esperado.trofeus,1],'recompensas no perfil (a conta nova começa com 0 moedas; +40 da missão)');
-   assert.equal(perfil.quests.completed,1);
+   assert.deepEqual([perfil.coins,perfil.xp,perfil.trophies,perfil.matches],[50,esperado.xp,esperado.trofeus,1],'recompensas no perfil (a conta nova começa com 0 moedas; +50 das missões)');
+   assert.equal(perfil.quests.completed,2);
    // Arte presa ao canto de baixo à direita da janela; nada do texto sai da tela.
    const caixa=await page.evaluate(()=>{const a=document.querySelector('.est-arte img').getBoundingClientRect();const t=[...document.querySelectorAll('.est-linha,.est-premio,.est-tier,.est-botao,.est-titulo')].map(e=>e.getBoundingClientRect());
     return {right:a.right,bottom:a.bottom,dentro:t.every(r=>r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)};});

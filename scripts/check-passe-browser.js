@@ -1,7 +1,8 @@
 // v1.1.0: Passe da Temporada 1 e menu repaginado no navegador. O botão S1 abre o Passe; Personagens abre o DECK na aba de
 // personagens; Deck abre o DECK nos apoios; Loja e Ranking continuam. No Passe: comprar o Premium pede confirmação (dois
 // cliques), cobra uma vez, revela a Unicorn e libera a trilha Premium; "Resgatar tudo" entrega o que foi alcançado; a aba
-// Missões resgata XP. No celular o menu continua como na v1.0.1 (o repaginado é só do computador).
+// Missões resgata XP. v1.6.0: contagem dos 15 dias, missões de moedas por janela de 2 horas e 3 novas do Passe a cada
+// 5 horas, com a tela de temporada encerrada. No celular o menu continua como na v1.0.1 (o repaginado é só do computador).
 // Uso: ARENA_URL=http://127.0.0.1:8301/arena-batalha.html node scripts/check-passe-browser.js
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -79,14 +80,41 @@ async function abrirMenu(page){
   // Missões: uma série vencida com MVP completa "Seja MVP ou SVP".
   await mudar(page,"p.pass.counters={series:1,vitorias:1,mvp:1,destaques:1};");
   await page.click('#passe-aba-missoes');
-  const botao=passe.locator('.passe-missao-botao:not([disabled])').first();await botao.waitFor();
+  const botao=passe.locator('.passe-missoes .passe-missao-botao:not([disabled])').first();await botao.waitFor();
   const xp=(await perfil(page)).pass.xp;await botao.click();
   await page.waitForFunction(x=>GoghosConta.perfil().pass.xp===x+60,xp);
   if(shots)await page.screenshot({path:shots+'-missoes.png'});
+  // v1.6.0: contagem dos 15 dias, blocos com o tempo até as próximas missões e as 3 novas do Passe (5 horas).
+  assert.match(await passe.locator('.passe-prazo b').innerText(),/^Termina em (15 d 0 h|14 d 23 h)$/);
+  assert.match(await passe.locator('.passe-bloco[data-bloco="moedas"] .passe-renova').innerText(),/^Novas em (\d+ h \d\d min|\d+ min)$/);
+  assert.match(await passe.locator('.passe-bloco[data-bloco="rotativas"] .passe-renova').innerText(),/^Novas em (\d+ h \d\d min|\d+ min)$/);
+  assert.equal(await passe.locator('.passe-moedas-missoes .passe-moeda-missao').count(),3);
+  assert.equal(await passe.locator('.passe-rotativas .passe-missao').count(),3);
+  // As novas também contaram a série de agora (base zerada): uma completa vira XP pelo botão dela.
+  const nova=passe.locator('.passe-rotativas .passe-missao.pode .passe-missao-botao').first();
+  if(await nova.count()){const x2=(await perfil(page)).pass.xp;await nova.click();await page.waitForFunction(x=>GoghosConta.perfil().pass.xp>x,x2);}
+  // Tudo cabe no palco, sem um bloco por cima do outro.
+  const caixas=await passe.locator('.passe-bloco,.passe-moedas-missoes,.passe-rotativas,.passe-missoes').evaluateAll(l=>l.map(e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom];}));
+  for(let i=1;i<caixas.length;i++)assert(caixas[i][0]>=caixas[i-1][1]-1,'blocos em ordem, sem sobrepor: '+JSON.stringify(caixas));
+  assert(caixas.at(-1)[1]<=900,'as missões da temporada cabem na tela: '+caixas.at(-1)[1]);
+  // Missão de moedas já paga nesta janela fica marcada.
+  await mudar(page,"p.quests.active[0].progress=999999;p.quests.active[0].feita=true;");
+  await passe.locator('.passe-moeda-missao.feita').first().waitFor();
+  assert.match(await passe.locator('.passe-moeda-missao.feita small').first().innerText(),/Concluída/);
+  if(shots)await page.screenshot({path:shots+'-missoes-v160.png'});
+  // Fim dos 15 dias: "Temporada encerrada", o Premium sai de venda e as missões param.
+  await mudar(page,"p.pass.inicio=Date.now()-16*86400000;");
+  await page.waitForFunction(()=>/Temporada encerrada/.test(document.querySelector('.passe-prazo b')?.textContent||''));
+  assert.equal(await passe.locator('.passe-rotativas .passe-missao').count(),0);
+  assert(await passe.locator('.passe-missoes .passe-missao-botao:not([disabled])').count()===0,'missões da temporada sem resgate');
+  if(shots)await page.screenshot({path:shots+'-encerrado.png'});
+  await mudar(page,"p.pass.inicio=Date.now();");
   // Esc fecha e o menu mostra o nível novo.
   await page.keyboard.press('Escape');await passe.waitFor({state:'detached',timeout:5000});
   await page.waitForTimeout(300);
-  assert.match(await menu.locator('.cosmos-passe').getAttribute('aria-label'),/nível 5/);
+  // nível 5, ou 6 com o XP da missão nova do Passe resgatada acima (v1.6.0)
+  const nivelFinal=await page.evaluate(()=>GoghosConta.passe().nivel);assert([5,6].includes(nivelFinal));
+  assert.match(await menu.locator('.cosmos-passe').getAttribute('aria-label'),new RegExp('nível '+nivelFinal));
   assert.match(await menu.locator('.cosmos-personagens').innerText(),/4\s*\/\s*29/,'Unicorn conta na coleção');
   assert.deepEqual(errors,[],'sem erros no console: '+errors.join(' | '));
 

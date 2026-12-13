@@ -90,8 +90,9 @@ for(let k=0;k<3;k++){
  // v1.1.1: Casual fecha com 2 vitórias; as moedas da tela são as das missões aleatórias que a série fecha.
  assert.equal(Math.max(s.score.blue,s.score.red),2,'Casual: primeiro a 2');
  assert.equal(j.missoes.length,3,'três missões aleatórias');
- assert.equal(j.moedasMissoes,j.missoes.filter(m=>m.completa).reduce((n,m)=>n+m.moedas,0));
- assert(j.missoes.some(m=>m.id==='jogar-2'&&m.progresso===1&&!m.completa),'a série conta em "Jogue 2 séries"');
+ assert.equal(j.moedasMissoes,j.missoes.filter(m=>m.completa&&!m.feita).reduce((n,m)=>n+m.moedas,0));
+ // v1.6.0: conta nova começa com "Jogue 1 série" (15 moedas), que esta série fecha.
+ assert(j.missoes.some(m=>m.id==='jogar-1'&&m.progresso===1&&m.completa&&!m.feita),'a série fecha "Jogue 1 série"');
 }
 // Passar a vez por escolha conta; ataques e habilidades contam só quando valem.
 {
@@ -117,7 +118,7 @@ for(const f of ['penxy','moeda','trofeu',...E.TIERS.map(t=>'tier-'+t.id.toLowerC
 
 // Integração: a arena carrega a tela antes da interface e a chama no fim da série; a vitória continua para a comemoração.
 const arena=read('arena-batalha.html'),ui=read('js/penxy/interface.js');
-for(const f of ['css/estatisticas.css?v=1.2.0','js/ui/estatisticas.js?v=1.2.0','js/penxy/interface.js?v=1.5.0','js/penxy/battle.js?v=1.5.0'])assert(arena.includes(f),f);
+for(const f of ['css/estatisticas.css?v=1.2.0','js/ui/estatisticas.js?v=1.6.0','js/penxy/interface.js?v=1.5.0','js/penxy/battle.js?v=1.5.0'])assert(arena.includes(f),f);
 assert(arena.indexOf('js/ui/estatisticas.js')<arena.indexOf('js/penxy/interface.js'));
 assert(arena.includes('data-menu="index.html?menu=1&amp;volta=1"'),'v1.1.1: o Menu volta direto ao menu, sem a abertura');
 assert(/stats\.resumo\(state,[\s\S]{0,160}stats\.mostrar\(summary/.test(ui),'interface abre a tela com o resumo da série');

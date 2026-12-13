@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## v1.6.0 — Boosters de apoio mais caros, Passe de 15 dias e missões por tempo
+
+- **Pedido do autor:** aumentar o custo dos Boosters de apoio e deixar as chances mais proporcionais à raridade; contagem de 15 dias do Passe; missões de moedas limitadas a 3 a cada 2 horas, com recompensa de 15 a no máximo 100 moedas, proporcional à dificuldade; 3 missões novas de XP do Passe a cada 5 horas. Os números que o pedido não trouxe (preços, chances, valores de cada missão, lista das missões novas) são escolhas de balanceamento e estão abaixo.
+- **Economia** (`js/ui/economia.js`):
+  - `BOOSTERS_APOIO`: Booster de Apoio 150 → **300** (o primeiro continua grátis), chances 45/35/16/4 → **60/27/10/3** (Comum/Rara/Épica/Lendária, cada raridade 2 a 3 vezes menos que a de baixo); Brilhante 400 → **800**, chances 85/15 → **90/10**. `PESOS_APOIO` (monte da arena) segue as chances do Booster de Apoio;
+  - `PASSE.duracaoDias: 15` e `PASSE.rotativas` (`horas: 5`, `quantidade: 3` e 8 missões: Jogue 2 séries 40 XP, Vença 1 série 50, Série com a Unicorn 50, Seja MVP ou SVP 60, Jogue 1 série no Ranked 60, Jogue 4 séries 80, Seja MVP numa partida 80, Vença 2 séries 90);
+  - `MISSOES.horas: 2`, iniciais `jogar-1`, `vencer-1`, `abates-3`, e as recompensas pela meta: Jogue 1 série 15; Jogue 2 séries, 3 abates e 1.500 de dano 30; Vença 1 série 35; MVP/SVP e Tier A 50; Jogue 4 séries 60; 8 abates e 4.000 de dano 70; Vença 3 séries 100.
+- **Conta** (`js/ui/conta.js`):
+  - relógio trocável (`agora`, `definirRelogio`) para as janelas e o fim do Passe; janelas pela hora do relógio (`floor(hora / duração)`), com o lote de cada janela sorteado pelo número dela (sempre o mesmo lote para a mesma janela, sem gravar nada só para mostrar);
+  - **Passe:** `pass.inicio` gravado no primeiro acesso (conta de antes da v1.6.0: no primeiro acesso à versão nova); `statusPasse` devolve `termina`, `restanteMs` e `encerrado`. Encerrado, `ganharXpPasse` não soma, `contarMissoes` não conta, `resgatarMissao` e `comprarPasse` respondem `encerrado`; o que já foi alcançado continua resgatável;
+  - **missões novas do Passe:** `pass.rotativas` (`janela`, `ids`, `base` com os contadores do começo da janela e `feitas`). O progresso é o quanto os contadores subiram dentro da janela; ids `r:<janela>:<missão>` no resgate. `renovarPasse` vira a janela e paga sozinho o XP das completas e não resgatadas da janela que acabou (registro "janela encerrada, paga sozinha"); roda ao ler a conta, ao contar uma série e ao resgatar;
+  - **missões de moedas:** `quests.janela`; cada missão tem `feita`. A que fecha paga na hora e fica marcada até a janela virar (não entra outra no lugar); na virada entra o lote novo de 3. `statusMissoes` devolve `renovaEm`, `restanteMs`, `limite` e `feitas`; a prévia do fim da série não promete moedas de missão já paga. Contas antigas ficam com as missões e o progresso que tinham até a primeira virada.
+- **Tela do Passe** (`js/ui/passe.js`, `css/passe.css`): selo "Termina em 14 d 23 h" abaixo da carteira (vermelho nos 2 últimos dias, "Temporada encerrada" no fim); aba Missões em três blocos (Missões de moedas · 3 a cada 2 h, Novas do Passe · +3 a cada 5 h, Missões da temporada), cada um com "Novas em …"; missão de moedas paga fica marcada "Concluída · paga"; com a temporada encerrada, o Premium mostra "Encerrado" e as missões param. As contagens andam com a tela aberta (a cada 15 s) e a tela inteira só é redesenhada quando uma janela vira.
+- **Fim da série** (`js/ui/estatisticas.js`): as moedas de missão contam só as missões que esta série fechou; com as 3 da janela já pagas, a legenda avisa.
+- **Versões:** `economia.js`, `conta.js`, `pacotes-modelo.js`, `passe.js`, `passe.css` e `estatisticas.js` com `?v=1.6.0`; `G.CONFIG.version` 1.6.0.
+
 ## v1.5.0 — Cartas de apoio carregam com o tempo
 
 - **Pedido do autor:** as cartas de apoio carregam com o tempo (Comuns 3 turnos corridos, Raros 5, Épicos 7, Lendários 10); os jogadores não escolhem apoio na seleção, os apoios já vêm do deck; os apoios não começam carregados; a contagem não zera de uma rodada para a outra; a Lendária continua limitada a 1 por partida.

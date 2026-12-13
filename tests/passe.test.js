@@ -78,8 +78,12 @@ const semente=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 // ---------- Conta nova e normalização ----------
 {
  const {C}=sandbox();
+ const T=Date.UTC(2026,11,13,10,0,0);C.definirRelogio(()=>T);
  const a=C.nova();
- same(a.pass,{season:'s1',xp:0,premium:false,claimed:{gratis:[],premium:[]},counters:{},missions:[]});
+ // v1.6.0: o Passe guarda o início (15 dias) e as 3 missões novas da janela de 5 horas.
+ const {inicio,rotativas,...resto}=a.pass;
+ same(resto,{season:'s1',xp:0,premium:false,claimed:{gratis:[],premium:[]},counters:{},missions:[]});
+ assert.equal(inicio,T);assert.equal(rotativas.janela,Math.floor(T/(5*3600000)));assert.equal(rotativas.ids.length,3);same(rotativas.feitas,[]);
  // Passe de outra temporada recomeça; dados estranhos são limpos sem perder o que vale.
  same(C.normalizar({...a,pass:{season:'s0',xp:900,premium:true}}).pass,a.pass,'outra temporada recomeça');
  const n=C.normalizar({...a,pass:{season:'s1',xp:'170',premium:'sim',claimed:{gratis:[1,1,'x',3],premium:null},counters:{series:4,vitorias:-2},missions:['jogar-5',7]}}).pass;
@@ -170,7 +174,9 @@ const semente=s=>()=>(s=(s*16807)%2147483647)/2147483647;
  let st=C.passe();
  const m=Object.fromEntries(st.missoes.map(x=>[x.id,x]));
  assert.equal(m['destaque-1'].pode,true);assert.equal(m['jogar-5'].progresso,2);assert.equal(m['jogar-5'].pode,false);
- assert.equal(st.missoesPendentes,1);
+ assert.equal(st.missoes.filter(x=>x.pode).length,1);
+ // v1.6.0: as 3 missões novas do Passe (janela de 5 horas) também contam as séries jogadas nela.
+ assert.equal(st.missoesPendentes,1+st.rotativas.missoes.filter(x=>x.pode).length);
  assert.equal((await C.resgatarMissao('jogar-5')).error,'incompleta');
  assert.equal((await C.resgatarMissao('nada')).error,'invalid');
  const ok=await C.resgatarMissao('destaque-1');
