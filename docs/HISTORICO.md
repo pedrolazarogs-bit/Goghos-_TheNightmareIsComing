@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## v1.5.0 — Cartas de apoio carregam com o tempo
+
+- **Pedido do autor:** as cartas de apoio carregam com o tempo (Comuns 3 turnos corridos, Raros 5, Épicos 7, Lendários 10); os jogadores não escolhem apoio na seleção, os apoios já vêm do deck; os apoios não começam carregados; a contagem não zera de uma rodada para a outra; a Lendária continua limitada a 1 por partida.
+- **Motor** (`js/penxy/battle.js`):
+  - `SUPPORT_CHARGE={comum:3,raro:5,epico:7,lendario:10}` e `chargeNeed(id)` (exportados);
+  - `dealDecks` no começo da série: cada equipe recebe na mão as cartas do deck (`supportPools`: o deck da conta para a equipe de quem joga, o do Líder para uma equipe de bots; sem deck, 3 cartas sorteadas com no máximo 1 Lendária). Cada vaga leva `deck:true`, `charge:0`, `need` e `uses`; o registro lista o deck de cada equipe;
+  - `chargeSupports` em cada turno corrido (`advance`): +1 em cada carta pronta e descarregada; ao encher, o registro diz "X carregou: pronta para usar" e o coletor `charged` anota;
+  - `supportReason`: carta descarregada responde "Carregando: faltam N turnos corridos." (a IA usa o mesmo motivo); Lendária gasta responde "só pode ser usada 1 vez por partida";
+  - depois de usada, a carta volta descarregada (`charge:0`); a Lendária fica `spent` até o fim da partida. Um reforço/bloqueio armado (Na Moleira, Escudo Volátil) passa para os efeitos ativos, para valer no próximo ataque enquanto a carta recarrega;
+  - as mãos não mudam entre as rodadas, então a carga segue; o "1 vez por rodada" da v1.3.0 deixa de valer para as cartas do deck;
+  - com o deck na mão, a carta de apoio sorteada no monte não entra ("as cartas de apoio da equipe já estão na mão e carregam com o tempo"); o sorteio continua igual, então a chance dos Fragmentos Primordiais não muda;
+  - o apoio inicial da seleção (`startingSupports`) não é mais chamado no começo da série.
+- **Seleção** (`js/selecao/tela.js`, `css/selecao.css`): o passo do apoio inicial não abre (nem para os bots), o painel do personagem não sugere apoio e a gema da vaga some.
+- **Arena** (`js/penxy/interface.js`, `css/penxy-hud.css`, `arena-batalha.html`): selo com os turnos corridos que faltam em cada carta, a carta descarregada apagada de baixo para cima conforme carrega, rótulo de leitura com a carga, e o contador "Apoios prontos" (cartas carregadas / 3).
+- **Textos:** DECK (`js/ui/deck.js`) e a dica da tela de carregamento explicam a carga.
+- **Versões:** `battle.js`, `interface.js`, `penxy-hud.css`, `selecao.css`, `tela.js`, `deck.js` e `recarregamento.js` com `?v=1.5.0`; `G.CONFIG.version` 1.5.0.
+
 ## v1.4.1 — Postura do Fighter: no máximo 3 Parry seguidos
 
 - **Regra do autor:** o Fighter só dá Parry no máximo 3 vezes seguidas; depois a postura quebra, ele toma o dano e então pode dar Parry de novo.

@@ -167,45 +167,13 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert.match(inteira.src,/^assets\/selecao-v09[89]\//);
    assert(inteira.altura>=107.5,'de perto: a arte passa da janela: '+inteira.altura);assert(inteira.base<=-2.5,'a base da arte fica abaixo da janela: '+inteira.base);
    assert.equal(inteira.mascara,'none','sem holofote na arte inteira');
-   // v0.97.0: travado o personagem, quem joga escolhe 1 apoio inicial; a grade dá lugar às cartas e a gema pulsa com "?".
-   await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.apoio?.seat==='blue-2',null,{timeout:3000});
-   const panel=page.locator('#sel-apoios');
-   assert.equal(await panel.isVisible(),true,'cartas de apoio na tela');
-   assert.equal(await page.locator('#selecao.sel-apoio-vez').count(),1);
-   assert.equal(await page.locator('#sel-title').textContent(),'ESCOLHA SEU APOIO!');
-   assert.match(await page.locator('#sel-phase').textContent(),/^APOIO INICIAL · clique em uma carta/);
-   assert.match(await panel.locator('h3').textContent(),new RegExp('^Apoio inicial de '+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'));
-   const cartas=await panel.locator('.sel-apoio').evaluateAll(list=>list.map(b=>({id:b.dataset.apoio,hint:b.classList.contains('is-hint'),bg:getComputedStyle(b.querySelector('.sel-apoio-carta')).backgroundImage})));
-   // v0.99.12: só os apoios desbloqueados na coleção; perfil novo tem os três iniciais (o Papakill sai de um Booster).
-   // v1.0.0: conta nova com os dois apoios iniciais (Bandeide e Na Moleira).
-   assert.deepEqual(cartas.map(c=>c.id),['bandeide','na-moleira'],'os dois apoios iniciais da coleção');
-   assert.equal(cartas.filter(c=>c.hint).length,1,'um apoio sugerido pelo Líder');
-   for(const c of cartas)assert.match(c.bg,/supports-v051\/.+-card\.(png|webp)/,'carta '+c.id);
-   const sugerido=cartas.find(c=>c.hint).id;
-   assert.equal((await page.evaluate(()=>GoghosSelecaoTela.snapshot().apoio)).hint,sugerido);
-   assert.equal(await slot.locator('.sel-gema').evaluate(e=>e.classList.contains('vazia')&&e.classList.contains('escolhendo')),true,'gema vazia pulsando');
-   assert.equal(await page.locator('#sel-timer').evaluate(e=>e.closest('.sel-slot')?.dataset.seat),'blue-2','o relógio fica na vaga de quem escolhe o apoio');
-   assert.match(await page.locator('#sel-time').textContent(),/^1[0-5]s$/,'metade da vez para o apoio');
-   assert.equal(await page.locator('.sel-grid').evaluate(e=>getComputedStyle(e).pointerEvents),'none','a grade não aceita cliques durante o apoio');
-   await page.waitForTimeout(500);
-   if(shots)await page.screenshot({path:shots+'-apoio.png'});
-   // Um clique marca a carta; o segundo leva. Escolhe um apoio diferente do sugerido.
-   const escolhido=cartas.map(c=>c.id).find(id=>id!==sugerido);
-   await click(page,'.sel-apoio[data-apoio="'+escolhido+'"]');
-   assert.equal(await page.locator('.sel-apoio.is-selected').getAttribute('data-apoio'),escolhido);
-   assert.match(await page.locator('#sel-confirm').textContent(),/^Levar /);
-   assert.equal((await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoio.selected,escolhido,'marcado, ainda não levado');
-   await page.waitForTimeout(300);
-   if(shots)await page.screenshot({path:shots+'-apoio-marcado.png'});
-   await click(page,'.sel-apoio[data-apoio="'+escolhido+'"]');
-   const depois=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
-   assert.equal(depois.apoio,null,'apoio escolhido');assert.equal(depois.apoios['blue-2'],escolhido);
-   assert(await page.locator('.sel-fx .sel-apoio-voo').count()>=1,'o ícone voa até a gema');
-   const gema=slot.locator('.sel-gema');
-   assert.equal(await gema.getAttribute('data-apoio'),escolhido);
-   assert.equal(await gema.evaluate(e=>e.classList.contains('vazia')||e.classList.contains('escolhendo')),false);
-   assert.match(await gema.locator('img').getAttribute('src'),new RegExp('supports-v051/'+escolhido+'-icon\\.png$'));
-   await panel.waitFor({state:'hidden',timeout:3000});
+   // v1.5.0 (pedido do autor): travado o personagem, não há mais apoio inicial. A seleção segue direto, sem cartas no lugar
+   // da grade e sem a gema da vaga; na batalha as 3 cartas do deck já estão na mão, descarregadas.
+   await page.waitForTimeout(400);
+   assert.equal((await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoio,null,'sem passo de apoio');
+   assert.equal(await page.locator('#sel-apoios').isVisible(),false,'as cartas de apoio não sobem');
+   assert.equal(await page.locator('#selecao.sel-apoio-vez').count(),0);
+   assert.equal(await slot.locator('.sel-gema').isVisible(),false,'gema do apoio escondida');
    await page.waitForFunction(()=>{const s=GoghosSelecaoTela.snapshot();return !s?.turn&&!s?.apoio;},null,{timeout:30000});
    assert.equal(await page.locator('#selecao.sel-ready').count(),1);
    assert.equal(await page.locator('#sel-title').textContent(),'EQUIPES PRONTAS!');
@@ -216,35 +184,27 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
     if(INTEIRAS.includes(v.nome))assert(v.inteira&&!v.mx,v.nome+': arte inteira');
     else assert(!v.inteira&&/%$/.test(v.mx),v.nome+': rosto enquadrado com holofote');
    }
-   // As gemas são os ícones dos apoios iniciais (o do jogador e os dos bots), carregados.
-   const gems=await page.locator('.sel-slot.filled .sel-gema img').evaluateAll(list=>list.map(i=>({seat:i.closest('.sel-slot').dataset.seat,src:i.getAttribute('src'),ok:i.complete&&i.naturalWidth>0})));
-   assert.equal(gems.length,8);
-   for(const g of gems){assert.match(g.src,/^assets\/supports-v051\/[a-z-]+-icon\.png$/);assert(g.ok,'ícone carregado: '+g.src);}
-   const apoios=(await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoios;
-   assert.equal(Object.keys(apoios).length,8,'um apoio por vaga: '+JSON.stringify(apoios));
-   // v1.0.0: cada bot leva um apoio da coleção da conta dele.
-   const colecoes=await page.evaluate(()=>Object.fromEntries(GoghosSelecaoTela.snapshot().seats.filter(x=>x.botId).map(x=>[x.id,GoghosPlacar.collectionOf(x.botId).supports])));
-   for(const [seat,id] of Object.entries(apoios))if(seat!=='blue-2')assert(colecoes[seat].includes(id),'bot com apoio da própria coleção: '+seat+' '+id);
-   assert.equal(gems.find(g=>g.seat==='blue-2').src,'assets/supports-v051/'+escolhido+'-icon.png');
+   assert.equal(await page.locator('.sel-slot.filled .sel-gema').evaluateAll(list=>list.filter(e=>e.getBoundingClientRect().width>0).length),0,'nenhuma gema de apoio');
+   assert.deepEqual((await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoios,{},'nenhum apoio inicial');
    await page.waitForFunction(()=>!document.querySelector('.sel-fx .sel-salto'),null,{timeout:3000});   // cada salto some sozinho (1,7 s)
    assert.equal(await page.locator('#sel-confirm').textContent(),'Iniciar batalha');
    assert.equal(await page.locator('#sel-confirm').isVisible(),true);
    assert.equal(await page.locator('#sel-timer').evaluate(e=>e.parentElement.id),'selecao','relógio volta para a tela');
    await page.waitForTimeout(700);
    if(shots)await page.screenshot({path:shots+'-pronto.png'});
-   // Na batalha, o apoio do jogador está pronto na mão azul e os dos bots já entram armados.
+   // Na batalha, o deck da conta (conta nova: Bandeide e Na Moleira) está na mão azul, descarregado; nenhum apoio armado.
    await click(page,'#sel-confirm');
    await page.waitForFunction(()=>window.GoghosBattle?.snapshot()?.phase==='active',null,{timeout:30000});
-   const batalha=await page.evaluate(()=>{const s=GoghosBattle.snapshot();return {mao:s.supports.blue.filter(Boolean).map(x=>[x.id,x.status]),armados:s.supportEffects.filter(e=>e.starting).map(e=>[e.targetId,e.id,e.status]),log:s.events.filter(e=>e.type==='apoio inicial').length};});
-   assert.deepEqual(batalha.mao,[[escolhido,'ready']],'apoio inicial na mão: '+JSON.stringify(batalha));
-   assert.deepEqual(batalha.armados.map(a=>a[0]).sort(),Object.keys(apoios).filter(k=>k!=='blue-2').sort(),'os sete bots com o apoio armado');
-   assert(batalha.armados.every(a=>a[2]==='armed'));
-   assert.equal(batalha.log,8,'o registro conta os apoios iniciais');
+   const batalha=await page.evaluate(()=>{const s=GoghosBattle.snapshot();return {mao:s.supports.blue.filter(Boolean).map(x=>[x.id,x.status,x.charge,x.need]),armados:s.supportEffects.filter(e=>e.starting).length,inicial:s.events.filter(e=>e.type==='apoio inicial').length};});
+   assert.deepEqual(batalha.mao,[['bandeide','ready',0,3],['na-moleira','ready',0,3]],'deck na mão, descarregado: '+JSON.stringify(batalha));
+   assert.equal(batalha.armados,0);assert.equal(batalha.inicial,0);
+   assert.equal(await page.locator('#support-free').textContent(),'0/3','nenhuma carta pronta no começo');
+   assert.deepEqual(await page.locator('#support-hand .support-charge').allTextContents(),['3','3',''],'selo com os turnos corridos que faltam');
    // A seta de voltar é desenhada (a fonte não tem "←") e fica junto do texto no link inline-flex da batalha.
    assert.equal(await page.locator('.lab-back').innerText(),'← Nova sessão');
    assert.equal(await page.locator('.lab-back .rotulo-voltar').count(),1);
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   jogador (Casual): troféus da conta na fita, prévia na vaga, escolha trava com o nome, partículas e a arte inteira saltando e aparecendo de perto na vaga (os outros com o rosto); apoio inicial (2 cartas iniciais, sugestão, marcar e levar, ícone voando para a gema); gemas dos bots (apoios da coleção de cada um); equipes prontas; apoio na mão e dos bots armados na batalha');
+   console.log('ok   jogador (Casual): troféus da conta na fita, prévia na vaga, escolha trava com o nome, partículas e a arte inteira saltando e aparecendo de perto na vaga (os outros com o rosto); v1.5.0: sem apoio inicial nem gema; equipes prontas; na batalha o deck na mão, descarregado, com o selo da carga.');
   }
   // 3) Movimento reduzido: nada animando na seleção e o banido não pisca na vaga.
   {
@@ -259,35 +219,6 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   movimento reduzido: nenhuma animação na seleção e o banido só fica marcado na grade');
   }
-  // 4) v0.97.0: o tempo do apoio esgota e leva a carta marcada; com a grade de volta, a seleção segue.
-  {
-   const {page,errors}=await open(browser,{pensar:40,ordem:'classica',apoio:900});
-   for(let k=0;k<200;k++){
-    const s=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
-    if(s.apoio)break;
-    const t=s.turn;
-    if(t?.seat.controller==='player'){
-     const free=page.locator('.sel-pick.is-selectable').first();   // v1.0.0: só os da coleção (os outros têm cadeado)
-     await free.evaluate(e=>e.click());await free.evaluate(e=>e.click());
-     if(t.type==='ban')await click(page,'#sel-confirm');
-    }
-    await page.waitForTimeout(60);
-   }
-   const ap=(await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoio;
-   assert(ap&&ap.seat==='blue-2','o apoio abre depois da escolha do jogador');
-   const marcado=['bandeide','na-moleira'].find(id=>id!==ap.hint);
-   await page.evaluate(()=>{window.__falas=[];new MutationObserver(()=>window.__falas.push(document.querySelector('#sel-say').textContent)).observe(document.querySelector('#sel-say'),{childList:true,characterData:true,subtree:true});});
-   await click(page,'.sel-apoio[data-apoio="'+marcado+'"]');
-   await page.waitForFunction(()=>!GoghosSelecaoTela.snapshot()?.apoio,null,{timeout:4000});
-   assert.equal((await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoios['blue-2'],marcado,'tempo esgotado leva a carta marcada');
-   const falas=await page.evaluate(()=>window.__falas);
-   assert(falas.some(f=>/^Tempo esgotado! Seu apoio inicial: .+\.$/.test(f)),'aviso do tempo esgotado: '+JSON.stringify(falas));
-   await page.waitForFunction(()=>{const s=GoghosSelecaoTela.snapshot();return !s?.turn&&!s?.apoio;},null,{timeout:30000});
-   assert.equal(await page.locator('.sel-slot[data-seat="blue-2"] .sel-gema').getAttribute('data-apoio'),marcado);
-   assert.equal(await page.locator('#sel-apoios').isVisible(),false);
-   assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   tempo do apoio: a carta marcada vai com o jogador e a seleção segue até as equipes prontas');
-  }
-  console.log('PASS seleção v0.95.0–v0.99.1 (navegador): V numerado, Líderes, VS do autor, artes inteiras nas vagas (de perto) e saltando, troféus, BANNED, 30 s por vez, apoio inicial (marcar, levar, tempo esgotado), rostos na moldura, fonte do jogo, equipes prontas, trilha do menu e movimento reduzido.');
+  console.log('PASS seleção v0.95.0–v0.99.1 (navegador): V numerado, Líderes, VS do autor, artes inteiras nas vagas (de perto) e saltando, troféus, BANNED, 30 s por vez, sem apoio inicial (v1.5.0), rostos na moldura, fonte do jogo, equipes prontas, trilha do menu e movimento reduzido.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

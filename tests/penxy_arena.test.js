@@ -57,6 +57,8 @@ console.log('PASS Penxy: atributos, controle, alvos, duelo, saída, eliminação
 const cycle=M.create();cycle.rewardSeed=1000;
 const reactive=M.create();assert(M.start(reactive,0,M.roster.indexOf('Sarck')));assert(!reactive.order.includes(reactive.playerId));
 M.start(cycle,0,M.roster.indexOf('Fonior')); // v0.99.13: escalação sem Presença/Escrita Mortal, que eliminam só com passes.
+// v1.5.0: o deck começa na mão (carga em deck_apoios); aqui o teste cobre a carta do monte com a mão vazia.
+const semDeck=s=>{s.deckHands=[];s.supports={blue:[null,null,null],red:[null,null,null]};};semDeck(cycle);
 const speeds=cycle.order.map(id=>cycle.cards.find(c=>c.id===id).speed);
 assert.deepEqual(speeds,[...speeds].sort((a,b)=>b-a));
 // v0.99.12: a Assombração do Penxy (e as marcas) pedem o alvo ao jogador antes de ele poder passar.
@@ -85,7 +87,7 @@ const enemy=cycle.cards.find(c=>c.team==='red'&&c.hp);
 assert(M.attack(cycle,owned.id,enemy.id,22));
 // Mão cheia: no 4º reset a carta sorteada não entra e continua no monte. Desde a v0.99.12 os bots
 // também compram, então cada reset entrega uma carta para cada equipe (Fonior..Endrik não eliminam ninguém só passando).
-const full=M.create();M.start(full,0,M.roster.indexOf('Fonior'));
+const full=M.create();M.start(full,0,M.roster.indexOf('Fonior'));semDeck(full);
 for(let i=0;i<32;i++){answerPrompt(full,i);assert(M.pass(full,i));}
 assert.equal(full.completedCycles,4);
 for(const team of ['blue','red']){

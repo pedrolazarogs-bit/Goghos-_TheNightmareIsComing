@@ -435,3 +435,5 @@ body.reduced .sel-chefe-carta,body.reduced .sel-chefe-aura{animation:none}
 /* A coleção de apoios pode preencher os nove espaços da seleção inicial. */
 .sel-apoios:has(.sel-apoio:nth-child(6)){width:1350px}
 .sel-apoios:has(.sel-apoio:nth-child(8)) .sel-apoios-cartas{gap:25px}
+/* v1.5.0: sem apoio inicial na seleção (o deck já entra na mão da batalha), a gema do apoio na vaga sai. */
+.sel-gema{display:none}

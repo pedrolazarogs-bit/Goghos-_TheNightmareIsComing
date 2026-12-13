@@ -44,7 +44,8 @@ async function passUntil(page,cond,limit=180000){
 (async()=>{
  const browser=await chromium.launch({executablePath,args:['--no-sandbox']});
  try{
-  // 1) Linha inferior vazia com 5 espaços; a cada reset uma carta de apoio do monte entra na mão.
+  // 1) Linha inferior vazia com 5 espaços. v1.5.0: as 3 cartas do deck já estão na mão e carregam com os turnos
+  // corridos; a carta de apoio sorteada no reset não entra (nenhuma carta nova) e a mão segue igual.
   {
    const {page,errors}=await open(browser,'s.montePesos={primordial:0};');
    const r0=await row(page);
@@ -52,20 +53,22 @@ async function passUntil(page,cond,limit=180000){
    assert.match(r0.aria,/Linha inferior: 0 de 5 cartas/);
    const tray=await page.locator('#fragment-tray').boundingBox();
    assert(tray.y>650&&tray.x>400&&tray.x+tray.width<1200,'linha inferior no meio, embaixo da tela');
+   const mao=(await snap(page)).supports.blue.map(x=>x&&x.id);
+   assert.equal(mao.filter(Boolean).length,3,'deck de 3 apoios na mão desde o início');
    assert(await passUntil(page,()=>GoghosBattle.snapshot().draws.length>=1),'carta do 1º reset');
    const s1=await snap(page),d=s1.draws[0];
-   assert.equal(s1.completedCycles,1);assert.equal(d.type,'apoio');assert(d.placed);assert.equal(d.team,'blue');
-   assert.equal(s1.supports.blue.filter(Boolean).length,1,'a carta entrou na mão de apoios');
-   const nome=s1.events.find(e=>/carta do monte recebida/.test(e.text)).text;
-   const recibo=await page.evaluate(()=>{const o=document.getElementById('support-offer');return o.hidden?'':o.firstElementChild.textContent;});
-   assert.match(recibo,/^\+ .+ · (Comum|Raro|Épico|Lendário)$/,'aviso da carta recebida com a raridade');
+   assert.equal(s1.completedCycles,1);assert.equal(d.type,'apoio');assert.equal(d.placed,false);assert.equal(d.team,'blue');
+   assert.deepEqual(s1.supports.blue.map(x=>x&&x.id),mao,'a mão do deck continua igual');
+   assert(s1.supports.blue.every(x=>x.deck&&x.charge>0),'as cartas do deck carregaram com os turnos corridos');
+   const nome=s1.events.find(e=>/já estão na mão e carregam com o tempo/.test(e.text)).text;
+   assert.equal(await page.evaluate(()=>document.getElementById('support-offer').hidden),true,'sem aviso de carta recebida');
    if(shots)await page.screenshot({path:shots+'-apoio.png'});
    assert.deepEqual(errors,[],'sem erros (apoio): '+nome);
    await page.close();
   }
-  // 2) Mão de apoios cheia: a carta sorteada não entra e não há pergunta de troca.
+  // 2) Mão de apoios cheia (regra anterior à v1.5.0, sem deck na mão): a carta sorteada não entra e não há troca.
   {
-   const {page,errors}=await open(browser,"s.montePesos={primordial:0};s.supports.blue=['bandeide','na-moleira','escudo-volatil'].map((id,i)=>({id,instanceId:'teste-'+i,status:'ready',targetId:null}));");
+   const {page,errors}=await open(browser,"s.montePesos={primordial:0};s.deckHands=[];s.supports.blue=['bandeide','na-moleira','escudo-volatil'].map((id,i)=>({id,instanceId:'teste-'+i,status:'ready',targetId:null}));");
    const before=(await snap(page)).supports.blue.map(x=>x.id);
    assert(await passUntil(page,()=>GoghosBattle.snapshot().draws.length>=1),'reset com a mão cheia');
    const s=await snap(page);
@@ -114,6 +117,6 @@ async function passUntil(page,cond,limit=180000){
    assert.deepEqual(errors,[],'sem erros (Elish)');
    await page.close();
   }
-  console.log('PASS monte (navegador): linha inferior 5 espaços, carta por reset, mão cheia sem troca, fragmento na linha e Elish cura só aliado.');
+  console.log('PASS monte (navegador): linha inferior 5 espaços, apoio do reset não entra no deck carregando (v1.5.0), mão cheia sem troca, fragmento na linha e Elish cura só aliado.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

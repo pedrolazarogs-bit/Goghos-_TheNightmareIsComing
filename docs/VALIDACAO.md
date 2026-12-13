@@ -1,3 +1,22 @@
+# v1.5.0
+
+- **Testes de unidade: 57 de 57 passam** (`npm test`).
+  - `apoio_inicial` (reescrito): sem passo de apoio inicial na seleção (nem `apoios` no início da partida); as 3 cartas do deck vão para a mão das duas equipes no começo da série, descarregadas (`charge` 0, `need` Comum 3, Rara 5, Épica 7, Lendária 10, `SUPPORT_CHARGE`); cada turno corrido (`advance`) carrega 1; cheia, o registro diz "… carregou: pronta para usar" e `charged` avisa a interface; carregando, `supportReason` diz "Carregando: faltam N turnos corridos." e a carta não é usada; a contagem continua de uma rodada para a outra; usada, a carta volta a carregar do zero; a Lendária só uma vez por partida ("Carta Lendária: só pode ser usada 1 vez por partida."); deck com no máximo 1 Lendária; a equipe de bots recebe o deck do Líder.
+  - `deck_apoios`: a parte da batalha segue a carga (Escudo Volátil armado em `supportEffects` sem tirar a carta da mão; a carta de apoio que sai no reset do monte não entra: "as cartas de apoio da equipe já estão na mão e carregam com o tempo"; a chance do Fragmento não muda).
+  - `monte`, `penxy_arena` e `dois_jogadores`: os testes da regra antiga da mão (carta do monte entrando, mão cheia) rodam sem o deck na mão (`deckHands` vazio), como antes.
+  - `selecao_tela` e `desafio`: a seleção não abre mais o passo do apoio (`opensSupport=false`).
+  - chaves `?v=1.5.0` de `battle.js`, `interface.js`, `penxy-hud.css`, `recarregamento.js`, `selecao.css`, `selecao/tela.js` e `ui/deck.js` nos testes que conferem as páginas.
+- **Checagens de navegador** (porta 8000):
+  - `check-selecao-tela`: travado o personagem, nenhum painel de apoio sobe e não há gema na vaga; na batalha o deck da conta nova (Bandeide e Na Moleira) está na mão azul, descarregado (0 de 3), com o selo da carga e "APOIOS PRONTOS 0/3".
+  - `check-perspectiva`: mão com uma carta carregada e outra carregando ("1/3", selos "3" e vazio).
+  - `check-monte`: o deck está na mão desde o início; no 1º reset a carta de apoio sorteada não entra, a mão continua igual e as cartas carregaram com os turnos corridos; sem aviso de carta recebida. A mão cheia (regra antiga, sem deck na mão) continua sem troca.
+  - `check-selecao`: sem o passo do apoio; na batalha o deck da conta (Bandeide e Na Moleira) está na mão, carregando.
+  - `check-stally-rayyb`: as mãos de apoio ficam vazias na partida fixa. Com o deck na mão, a equipe dos bots carregava e usava um escudo no meio do teste, e o Kick conferido dava 10 de dano em vez de 90. Com a correção, o check passou numa rodada; a rodada de confirmação ainda estava em andamento na publicação.
+  - também passam: `check-apoios-ativos`, `check-dois-jogadores` e `check-painel-jogador`.
+  - `check-penxy` não foi rodado nesta versão (só a contagem "APOIOS PRONTOS 0/3" foi atualizada nele).
+  - `check-arena-original` falha igual na v1.3.0: ele espera 8 personagens diferentes na partida, e o Casual aceita escolha repetida desde a v1.0.1. Não tem relação com esta versão.
+- ZIP: `arena-original-v1.5.0.zip` com o motor, a interface, a seleção e o CSS da mão novos.
+
 # v1.4.1
 
 - **Testes de unidade: 57 de 57 passam** (`npm test` agora inclui `postura`).

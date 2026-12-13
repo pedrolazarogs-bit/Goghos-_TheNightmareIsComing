@@ -126,6 +126,10 @@
 #support-offer button[hidden]{display:none}
 #support-hand [data-status=spent] img{filter:grayscale(1);opacity:.55}
 #support-hand [data-status=armed] img{filter:drop-shadow(0 0 4px #fde793)}
+/* v1.5.0 · carga dos apoios: a carta descarregada fica apagada de baixo para cima até encher; o selo mostra os turnos corridos que faltam. */
+#support-hand .support-charge{position:absolute;right:2px;top:2px;min-width:26px;height:26px;padding:0 4px;border-radius:13px;background:#1b1230;color:#ffe37a;border:2px solid #ffe37a;font:900 15px/22px var(--font-game,inherit);text-align:center;pointer-events:none;box-shadow:0 2px 0 #0008;z-index:2}
+#support-hand .support-charge:empty{display:none}
+#support-hand button.support-charging img,.single-player-arena #support-hand button.support-charging img{-webkit-mask-image:linear-gradient(to top,#000 calc(var(--carga,1)*100%),#0006 calc(var(--carga,1)*100%));mask-image:linear-gradient(to top,#000 calc(var(--carga,1)*100%),#0006 calc(var(--carga,1)*100%))}
 .support-preview{float:left;width:74px;height:92px;object-fit:contain;margin-right:12px}
 #dialog-actions{clear:both}
 .single-player-arena .team{justify-content:center}

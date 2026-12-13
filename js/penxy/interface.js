@@ -1108,8 +1108,10 @@ stage.addEventListener('click',event=>{
  if(supportTargets(selectedSupport).some(c=>c.id===target.dataset.battleCard))useSupport(selectedSupport,target.dataset.battleCard);
 },true);
 const supportSlots=Array.from({length:M.SUPPORT_LIMIT},(_,index)=>{
- const button=document.createElement('button'),icon=document.createElement('img');
- icon.alt='';button.append(icon);button.type='button';button.onclick=()=>openSupport(index);
+ const button=document.createElement('button'),icon=document.createElement('img'),charge=document.createElement('span');
+ // v1.5.0: a carga da carta (turnos corridos que faltam) fica num selo sobre o ícone.
+ charge.className='support-charge';charge.setAttribute('aria-hidden','true');
+ icon.alt='';button.append(icon,charge);button.type='button';button.onclick=()=>openSupport(index);
  $('support-hand').append(button);return button;
 });
 $('discard-support').onclick=()=>{
@@ -1119,15 +1121,21 @@ $('discard-support').onclick=()=>{
 function renderHand(){
  const team=M.handTeam(state),hand=state.supports[team],offer=$('support-offer'),pending=M.pendingSupportReward(state);
  if(receiptTeam!==team){receiptTeam=team;offer.hidden=true;clearTimeout(receiptTimer);}
- $('support-free').textContent=hand.filter(slot=>!slot||slot.status==='spent').length+'/'+M.SUPPORT_LIMIT;
+ // v1.5.0: com o deck na mão, o contador mostra quantas cartas estão carregadas (prontas para usar).
+ const charged=slot=>slot?.deck?slot.status==='ready'&&slot.charge>=slot.need:!!slot&&slot.status==='ready';
+ $('support-free').textContent=hand.filter(charged).length+'/'+M.SUPPORT_LIMIT;
  supportSlots.forEach((button,index)=>{
   const slot=hand[index],card=slot&&supportById(slot.id),src=card?.icon||'assets/arena/mao-vazia.png';
   if(button.firstChild.getAttribute('src')!==src)button.firstChild.src=src;
   button.dataset.status=slot?.status||'empty';
+  const charging=!!slot?.deck&&slot.status==='ready'&&slot.charge<slot.need,left=charging?slot.need-slot.charge:0;
+  button.classList.toggle('support-charging',charging);
+  button.style.setProperty('--carga',charging?String(slot.charge/slot.need):'1');
+  const badge=button.querySelector('.support-charge');if(badge.textContent!==(charging?String(left):''))badge.textContent=charging?String(left):'';
   button.setAttribute('aria-pressed',String(selectedSupport===index));
   button.classList.toggle('support-ready',!busy&&!pending&&supportTargets(index).length>0);
-  // v1.3.0: cada carta do deck vale 1 vez por rodada; a Lendária, 1 vez por partida.
-  button.setAttribute('aria-label',(pending?'Trocar ':'Apoio ')+(index+1)+' · '+(card?.name||'vazio')+(card?(card.rarity==='lendario'?' · Lendária: 1 vez por partida':' · 1 vez por rodada'):''));
+  // v1.5.0: a carta carrega com os turnos corridos e recarrega depois de usada; a Lendária vale 1 vez por partida.
+  button.setAttribute('aria-label',(pending?'Trocar ':'Apoio ')+(index+1)+' · '+(card?.name||'vazio')+(!card?'':slot.deck&&slot.status==='spent'?' · Lendária já usada nesta partida':charging?' · carregando: '+slot.charge+' de '+slot.need+' turnos corridos':' · pronta'+(card.rarity==='lendario'?' · Lendária: 1 vez por partida':'')));
  });
  const targets=selectedSupport===null?[]:supportTargets(selectedSupport);
  for(const c of state.cards)cardElement(c.id)?.classList.toggle('support-target',targets.includes(c));

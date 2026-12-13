@@ -334,7 +334,7 @@ function open(options){
    '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+c.maxHp+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+attackText(c)+'</dd></div>'+
    '<div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div><div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+(c.breath??'—')+'</dd></div></dl>'+
    (c.description?'<p>'+esc(c.description)+'</p>':'')+
-   '<p class="sel-info-apoio"><img src="'+esc(apoio.icon)+'" alt=""><span><b>'+(chosen?'Apoio inicial: ':'Apoio sugerido: ')+esc(apoio.name)+'</b> '+esc(apoio.description)+'</span></p>'+
+   // v1.5.0: sem apoio inicial; o painel não sugere mais carta (o deck já entra na mão da batalha).
    (lockedForPlayer(index)?'<p class="sel-info-bloqueado"><b>Bloqueado</b> na sua coleção'+(root.GoghosConta?.exclusivo?.(c.name)?' · exclusivo do Passe S1 (Premium)':root.GoghosConta?.precoPersonagem(c.name)?' · '+root.GoghosConta.precoPersonagem(c.name).toLocaleString('pt-BR')+' moedas na Loja':'')+'</p>':'');
  }
  function lockedForPlayer(index){const own=ownedByPlayer();return !!own&&!own.has(index)&&!S.GODS.includes(deck[index].name);}
@@ -632,9 +632,9 @@ function open(options){
   const name=deck[index].name,team=t.seat.controller==='player'?t.seat.team:'blue',leader=voice(team);
   // Apoio inicial (v0.97.0): o bot leva o dele na hora; com o tempo esgotado, quem joga leva o sugerido; senão escolhe.
   // No desafio não há apoio inicial: as cartas chegam só do monte durante a batalha.
-  const desafio=challenge(),picked=t.type==='pick',opensSupport=picked&&t.seat.controller==='player'&&how!=='tempo'&&!desafio;
-  if(picked&&t.seat.controller==='bot'){const col=root.GoghosPlacar?.collectionOf?.(t.seat.botId);apoios[t.seat.id]=botSupport(deck[index],col?.deck||col?.supports||undefined);}
-  if(picked&&t.seat.controller==='player'&&how==='tempo'&&!desafio)apoios[t.seat.id]=suggestedSupport(deck[index],startingCards);
+  // v1.5.0 (pedido do autor): ninguém escolhe apoio na seleção. As 3 cartas do deck já entram na mão de apoios da batalha,
+  // descarregadas; o passo do apoio inicial e a gema da vaga saíram.
+  const desafio=challenge(),picked=t.type==='pick',opensSupport=false;
   const extra=picked&&how==='tempo'&&apoios[t.seat.id]?' Apoio: '+supportInfo(apoios[t.seat.id]).name+'.':'';
   if(desafio){const left=st.order.length-st.step;speak('blue',leader,(how==='tempo'?'Tempo esgotado! '+name+' foi escolhido para você.':name+' no time!')+(left?' Faltam '+left+'.':''),
    (how==='tempo'?'Tempo esgotado! '+name+' foi escolhido automaticamente.':'Você escolheu '+name+'.')+(left?' Faltam '+left+' personagens.':''));}

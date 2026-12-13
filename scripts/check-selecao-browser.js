@@ -74,18 +74,11 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   snap=await page.evaluate(()=>GoghosSelecaoTela.snapshot());
   assert.equal(snap.picks['blue-2'],pickIndex);
   assert.equal(await pickTarget.locator('.sel-stamp').textContent(),'ESCOLHIDO');
-  // v0.97.0: travado o personagem, o jogador escolhe 1 apoio inicial (o Líder sugere um) antes de a seleção seguir.
-  await page.waitForFunction(()=>GoghosSelecaoTela.snapshot()?.apoio?.seat==='blue-2');
+  // v1.5.0 (pedido do autor): sem passo de apoio inicial; o deck da conta vai para a mão na batalha, descarregado.
   const pickName=snap.names[pickIndex];
-  assert.match(await page.locator('#sel-say').textContent(),new RegExp('^Você escolheu .+\\. Escolha o apoio inicial; '+nomes['blue-0']+' sugere .+\\.$'));
-  assert(await page.locator('#sel-say').textContent().then(t=>t.includes(pickName)));
-  assert.equal(await page.locator('#sel-confirm').isHidden(),true,'sem carta marcada, nada para levar');
-  const apoioHint=(await page.evaluate(()=>GoghosSelecaoTela.snapshot().apoio)).hint;
-  assert.equal(await page.locator('.sel-apoio.is-hint').getAttribute('data-apoio'),apoioHint);
-  await page.locator('.sel-apoio[data-apoio="bandeide"]').click();
-  assert.equal(await page.locator('#sel-confirm').textContent(),'Levar Bandeide');
-  await page.locator('#sel-confirm').click();
-  assert.equal((await page.evaluate(()=>GoghosSelecaoTela.snapshot())).apoios['blue-2'],'bandeide');
+  assert.equal(await page.locator('#sel-apoios').isVisible(),false,'as cartas de apoio não sobem');
+  assert.deepEqual(snap.apoios,{},'nenhum apoio inicial');
+  assert(pickName,'personagem escolhido');
   await page.waitForFunction(()=>{const s=GoghosSelecaoTela.snapshot();return !s?.turn&&!s?.apoio;});
   assert.equal(await page.locator('#sel-title').textContent(),'EQUIPES PRONTAS!');
   assert.equal(await page.locator('#selecao.sel-ready').count(),1);
@@ -108,7 +101,9 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   for(const [seat,art] of Object.entries(snap.picks))assert.equal(battle.cards.find(c=>c.id===seat).art,art,seat);
   for(const ban of snap.bans)assert(!battle.cards.some(c=>c.art===ban.index),'Banido fora da arena');
   assert(!battle.events.some(e=>e.type==='seleção'),'Casual: nenhum banido no registro');assert.equal(battle.fila,'casual');
-  assert.deepEqual(battle.supports.blue.map(x=>x&&x.id),['bandeide',null,null],'Bandeide escolhida na seleção já está na mão');
+  // v1.5.0: o deck da conta nova (Bandeide e Na Moleira) está na mão desde o início, carregando com os turnos corridos.
+  assert.deepEqual(battle.supports.blue.map(x=>x&&[x.id,x.deck,x.need]),[['bandeide',true,3],['na-moleira',true,3],null],'deck na mão');
+  assert(battle.supports.blue.filter(Boolean).every(x=>x.charge>=0&&x.charge<=x.need),'carga entre 0 e 3');
   assert.equal(await page.locator('[data-controller=player]').count(),1);
   assert.equal(await page.locator('[data-controller=bot]').count(),7);
   assert.equal(await page.locator('#owned-name').textContent(),battle.cards.find(c=>c.controller==='player').name);

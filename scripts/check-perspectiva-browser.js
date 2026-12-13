@@ -10,7 +10,7 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.route(/\/js\/penxy\/battle\.js(\?|$)/,async route=>{const r=await route.fetch();await route.fulfill({response:r,body:(await r.text())+`
 ;(()=>{const m=window.GoghosBattleLab,idx=n=>m.roster.indexOf(n);window.GoghosBattleLab={...m,start(s,now){const ok=m.start(s,now,{blue:['Sam','Chama','Elish','Unicorn'].map(idx),red:['Cavaleiro','Endrik','Petra','DD-X'].map(idx),player:'blue-0'});
-s.cards.find(c=>c.id==='red-0').hp=1;s.order=[s.playerId,...s.order.filter(i=>i!==s.playerId)];s.cursor=0;for(const id of ['bandeide','na-moleira'])s.supports.blue[s.supports.blue.findIndex(x=>!x)]={id,status:'ready',uid:'t'+id};return ok;}};})();`});});
+s.cards.find(c=>c.id==='red-0').hp=1;s.order=[s.playerId,...s.order.filter(i=>i!==s.playerId)];s.cursor=0;s.supports.blue=[{id:'bandeide',instanceId:'tb',status:'ready',targetId:null,deck:true,charge:3,need:3},{id:'na-moleira',instanceId:'tn',status:'ready',targetId:null,deck:true,charge:0,need:3},null];return ok;}};})();`});});
   await page.goto(lista(arena));
   await page.getByRole('button',{name:'Iniciar batalha'}).click();
   await page.waitForFunction(()=>{const s=GoghosBattle.snapshot();return s.phase==='active'&&!s.busy;},null,{timeout:20000});
@@ -65,7 +65,10 @@ s.cards.find(c=>c.id==='red-0').hp=1;s.order=[s.playerId,...s.order.filter(i=>i!
   assert(slots[1].y<slots[0].y-30&&slots[1].y<slots[2].y-30,'O apoio do meio fica mais alto');
   assert(slots[0].x<slots[1].x&&slots[1].x<slots[2].x);
   assert.deepEqual(slots.map(s=>s.status),['ready','ready','empty']);
+  // v1.5.0: o contador mostra as cartas carregadas; a Na Moleira ainda carrega (selo com os turnos que faltam).
   assert.equal(await page.locator('#support-free').textContent(),'1/3');
+  const selos=await page.locator('#support-hand .support-charge').allTextContents();
+  assert(selos[0]===''&&/^[1-3]$/.test(selos[1])&&selos[2]==='','selo de carga: '+JSON.stringify(selos));
   assert(await page.locator('.support-count b').evaluate(b=>b.getBoundingClientRect().width<=1),'Título só para leitores de tela');
   const front=await page.locator('[data-battle-card="blue-0"] .printed-life').boundingBox();
   for(const s of slots)assert(!(s.x<front.x+front.width&&s.x+s.w>front.x&&s.y<front.y+front.height),'Os apoios não cobrem a vida da carta da frente');

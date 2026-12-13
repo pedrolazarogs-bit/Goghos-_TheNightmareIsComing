@@ -35,7 +35,7 @@ function battle(blue,red,player2){
  for(let i=0;i<10;i++){const c=M.current(s);assert.equal(s.playerId,c.team==='red'?'red-2':'blue-0');assert.equal(M.handTeam(s),c.team);M.pass(s,10+i);}
  // Cada equipe com uma pessoa ganha a própria carta do monte no reset de velocidade (v0.91.0: só apoios no sorteio, para o teste).
  // v1.3.0: a carta que já está na mão não sai de novo; as mãos começam vazias para o sorteio ter sempre o que entregar.
- s.montePesos={primordial:0};s.supports.blue=[null,null,null];s.supports.red=[null,null,null];
+ s.montePesos={primordial:0};s.supports.blue=[null,null,null];s.supports.red=[null,null,null];s.deckHands=[];   // v1.5.0: sem o deck na mão, para testar o monte
  const before=s.supportRewards.length,hands=['blue','red'].map(t=>s.supports[t].filter(Boolean).length);let guard=0;const cycles=s.completedCycles,drawn=s.draws.length;
  while(s.completedCycles===cycles&&guard++<20)M.pass(s,100+guard);
  assert.deepEqual(s.draws.slice(drawn).map(d=>d.team).sort(),['blue','red'],'Uma carta do monte para cada equipe');
@@ -44,6 +44,7 @@ function battle(blue,red,player2){
 // 1 jogador: v0.99.12, os bots também compram do monte, então cada equipe recebe a sua carta.
 // v1.0.0: a conta nova só tem Bandeide e Na Moleira no monte; sem fragmentos no sorteio, para o teste não depender da sorte.
 {const s=battle(['Endrik','Sam','Elish','Zuri'],['Petra','Cavaleiro','DD-X','Unicorn']);s.montePesos={primordial:0};
+ s.deckHands=[];s.supports={blue:[null,null,null],red:[null,null,null]};   // v1.5.0: sem o deck na mão, para testar o monte
  assert.deepEqual(s.humans,['blue-0']);let guard=0;const cycles=s.completedCycles;while(s.completedCycles===cycles&&guard++<20)M.pass(s,100+guard);
  assert.equal(s.supports.blue.filter(Boolean).length,1);assert(s.supports.red.filter(Boolean).length<=1);
  assert.deepEqual(s.draws.map(d=>d.team).sort(),['blue','red'],'uma carta do monte para cada equipe');}

@@ -12,6 +12,9 @@ let clock=1;
 function battle(blue=['Sam','Zuri','Mike','Unicorn'],red=['Z-Zus','Endrik','DD-X','Eletric'],player='blue-0'){
  const s=M.create();
  assert(M.start(s,0,{blue:blue.map(idx),red:red.map(idx),player}));
+ // v1.5.0: a partida começa com o deck na mão (carga por turnos corridos, em deck_apoios). Este teste cobre o monte com a
+ // mão vazia, como antes, então tira o deck da mão.
+ s.deckHands=[];s.supports={blue:[null,null,null],red:[null,null,null]};
  for(const c of s.cards){c.status=[];c.maxHp=c.hp=5000;}
  s.blockedTurn='';
  return s;
@@ -157,5 +160,5 @@ assert(ui.includes("'Fragmentos '+n+'/'+M.FRAGMENTS:'Invocações esgotadas')+' 
 assert(!/voltam ao vazio/.test(ui)&&!/junto com as cartas de apoio/.test(ui));
 assert(css.includes('#fragment-tray[data-count="2"] .fragment-slot{width:45px;height:71px}'));
 const arena=read('arena-batalha.html');
-for(const f of ['js/penxy/battle.js?v=1.4.1','js/penxy/interface.js?v=1.4.1','js/penxy/profiles.js?v=1.4.0','js/lab/supports.js?v=1.0.0','css/penxy-hud.css?v=0.99.4'])assert(arena.includes(f),f);
+for(const f of ['js/penxy/battle.js?v=1.5.0','js/penxy/interface.js?v=1.5.0','js/penxy/profiles.js?v=1.4.0','js/lab/supports.js?v=1.0.0','css/penxy-hud.css?v=1.5.0'])assert(arena.includes(f),f);
 console.log('ok monte: raridades (Fragmento a mais rara), uma carta por reset, mão de apoios 3 e linha inferior 5 sem troca, fragmentos e deus, 2 jogadores e Elish cura só aliados');

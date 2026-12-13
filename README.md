@@ -1,5 +1,9 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.5.0 — Cartas de apoio carregam com o tempo**
+
+**Carga.** As 3 cartas do seu **deck de apoios** já começam na mão de apoios da batalha: ninguém escolhe apoio na seleção de personagens (o passo do apoio inicial e a gema da vaga saíram). As cartas começam **descarregadas** e carregam **1 a cada turno corrido** (cada vez que a fila anda): **Comum 3**, **Rara 5**, **Épica 7** e **Lendária 10**. A carga **não zera de uma rodada para a outra**. Depois de usada, a carta volta a carregar do zero; a **Lendária continua valendo 1 vez por partida**. Na mão, a carta descarregada fica apagada de baixo para cima e um selo mostra quantos turnos corridos faltam; o contador "Apoios prontos" mostra quantas estão carregadas. A equipe dos bots também começa com o deck do Líder dela na mão.
+
 **v1.4.1 — Postura do Fighter: no máximo 3 Parry seguidos**
 
 **Postura.** O Fighter agora dá **no máximo 3 Parry seguidos**. No golpe seguinte a **postura quebra**: ele não rola o d6 e **sofre o dano**, e a arena avisa "Postura quebrada". Depois a contagem zera e ele **volta a tentar o Parry** normalmente. Um Parry que falha no d6 também zera a sequência. A contagem vale por rodada, e o Destroyer continua ignorando o Parry (sem mexer na sequência).

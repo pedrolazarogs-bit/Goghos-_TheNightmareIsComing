@@ -23,7 +23,7 @@ window.GoghosBattleLab=(${fixedMatchups})(window.GoghosBattleLab);`});
   // v0.99.3: com Zeneerian em campo nas partidas fixas, o pulso da Presença soma-se aos turnos dos bots antes de liberar.
   const ready=()=>page.waitForFunction(()=>!GoghosBattle.snapshot().busy,null,{timeout:60000});
   assert.equal(await page.locator('#portrait .hero-img').getAttribute('src'),'assets/estatisticas-v090/penxy.webp');
-  assert.equal(await page.locator('#support-free').textContent(),'3/3');
+  assert.equal(await page.locator('#support-free').textContent(),'0/3');   // v1.5.0: o deck começa descarregado
   assert.equal(await page.locator('#support-hand button').count(),3);
   assert.equal(await page.locator('[data-controller=player] .card-health text').textContent(),'230');
   // Idle glow must animate, stay attached to the painted PNG, and scale with the arena.

@@ -8,12 +8,13 @@ const {executablePath,lista}=require('./lib/selecao');
 const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
 const shots=process.env.SHOT||'';
 // Escalação fixa (nenhum Fighter ou Assassin no time vermelho: sem Parry nem esquiva) e vida alta para ninguém cair.
-// window.__KICK e window.__WAKE fixam o d6 da Voadora e o de acordar.
+// window.__KICK e window.__WAKE fixam o d6 da Voadora e o de acordar. v1.5.0: as mãos de apoio do deck (que carregam com os
+// turnos corridos e os bots usam) ficam vazias, para nenhum escudo ou bônus de dano mudar os números conferidos aqui.
 function patch(lineup){
  return `
 ;(()=>{const m=window.GoghosBattleLab,idx=n=>m.roster.indexOf(n);
 window.GoghosBattleLab={...m,start(s,now){const r=m.start(s,now,{blue:${JSON.stringify(lineup.blue)}.map(idx),red:${JSON.stringify(lineup.red)}.map(idx),player:'blue-0'});
- if(r&&s.phase==='active'){s.cursor=s.order.indexOf('blue-0');s.blockedTurn='';for(const c of s.cards){c.status=[];c.maxHp=c.hp=c.team==='blue'?5000:4000;}}return r;}};})();`;
+ if(r&&s.phase==='active'){s.cursor=s.order.indexOf('blue-0');s.blockedTurn='';s.supports={blue:[null,null,null],red:[null,null,null]};for(const c of s.cards){c.status=[];c.maxHp=c.hp=c.team==='blue'?5000:4000;}}return r;}};})();`;
 }
 async function open(browser,lineup){
  const page=await browser.newPage({viewport:{width:1600,height:900}});
