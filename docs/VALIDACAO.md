@@ -1,3 +1,11 @@
+# v1.7.3
+
+- **Testes de unidade: 62 de 62 passam** (`npm test` agora inclui `v173`).
+  - `v173` (novo): conta nova (Mike, Stally, Elish) com os três em campo → sem alvo e o motivo com os nomes; com o Sheriff na coleção, o Recruta traz o Sheriff; coleção de um personagem só; equipe que já recrutou na rodada; a carga continua na frente; HTML e versão.
+  - `v170`: o caso "todos os liberados já estão em campo" confere o motivo novo.
+  - Chaves `penxy/battle.js?v=1.7.3` nos testes que conferem o HTML.
+- **Navegador** (porta 8301): partida real pela seleção com conta nova e o Recruta no deck. Com a carta carregada, na vez do jogador, tocar no Recruta mostra "Recruta: todos os 3 personagens da sua coleção (Mike, Elish, Stally) já estão em campo ou banidos. Libere mais personagens para ter quem recrutar."; sem erros no console.
+
 # v1.7.2
 
 - **Testes de unidade: 61 de 61 passam** (`npm test` agora inclui `v172`).

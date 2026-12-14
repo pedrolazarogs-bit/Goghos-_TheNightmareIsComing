@@ -1304,6 +1304,18 @@ function recruitPool(s,team,key=team){
  const own=Array.isArray(list)?new Set(list):null;
  return deck.map((_,i)=>i).filter(i=>!excluded.has(i)&&(!own||own.has(i)));
 }
+// v1.7.3: quando o Recruta não tem quem trazer, a mão diz o motivo (antes repetia só a descrição da carta).
+function recruitReason(s,owner){
+ if(!owner)return '';
+ if(s.desafio)return 'Recruta: não vale no Desafio.';
+ if(inHaunt(s,current(s)))return 'Recruta: não dá para recrutar na outra dimensão.';
+ if(s.cards.some(c=>c.team===owner.team&&c.recruited))return 'Recruta: sua equipe já recrutou um aliado nesta rodada.';
+ if(recruitPool(s,owner.team,handKey(s,owner)).length)return '';
+ const key=handKey(s,owner),list=Array.isArray(s.recruitPools?.[key])?s.recruitPools[key]:s.recruitPools?.[owner.team];
+ if(!Array.isArray(list)||!list.length)return 'Recruta: nenhum personagem livre para recrutar.';
+ const names=[...new Set(list.map(i=>roster[i]))];
+ return 'Recruta: '+(names.length===1?'o único personagem da sua coleção ('+names[0]+') já está':'todos os '+names.length+' personagens da sua coleção ('+names.join(', ')+') já estão')+' em campo ou banidos. Libere mais personagens para ter quem recrutar.';
+}
 function supportSlot(s,i,owner){return s.supports[handKey(s,owner)]?.[i];}
 function handSupport(s,i,owner){const slot=supportSlot(s,i,owner);return slot&&rules.supportCards.find(c=>c.id===slot.id);}
 function supportTargets(s,i,owner=rules.player(s)){
@@ -1352,6 +1364,7 @@ function supportReason(s,i,id,owner=rules.player(s)){
  if(slot?.deck&&slot.status==='spent')return 'Carta Lendária: só pode ser usada 1 vez por partida.';
  const reason=rules.supportReason(s,i,id,state=>supportTurnReason(state,owner),supportTargets,owner);
  const card=handSupport(s,i,owner);
+ if(reason.startsWith('Este apoio precisa')&&card?.effect==='recruit')return recruitReason(s,owner)||card.description;
  if(reason.startsWith('Este apoio precisa')&&['brisa','lucky','last-chance','copy-life','recruit'].includes(card?.effect))return card.description;
  return reason;
 }

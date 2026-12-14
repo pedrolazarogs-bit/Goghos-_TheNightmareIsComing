@@ -1,5 +1,9 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.7.3 — O Recruta explica por que não pode ser usado**
+
+**Recruta.** Desde a v1.7.0, o Recruta só traz personagens **da sua coleção** que **ainda não estão em campo** (nem banidos). Numa conta com poucos personagens (por exemplo, só os iniciais Mike, Stally e Elish), os bots do Casual costumam escolher os mesmos, e aí não sobra ninguém para recrutar. Antes, ao tocar na carta, a mão só repetia a descrição; agora ela diz o motivo: "Recruta: todos os 3 personagens da sua coleção (Mike, Elish, Stally) já estão em campo ou banidos. Libere mais personagens para ter quem recrutar." Também avisa quando a equipe já recrutou um aliado na rodada. Os outros avisos continuam: carga (Lendária: 10 turnos corridos), 1 vez por partida e a vez da sua equipe. A regra não mudou.
+
 **v1.7.2 — Carta ULTRA do Cavaleiro: 100 de ataque, velocidade 3 e +15 de ataque a cada 200 PV perdidos**
 
 **Carta ULTRA.** Quando o Cavaleiro entra no **Modo ULTRA**, a carta troca para a **arte ULTRA do autor** (`assets/ultra-v172/cavaleiro-ultra.webp`) com os números dela: **100 de ataque**, **1220 de vida máxima**, fôlego **0** e escudo **"-"**. A velocidade fica **3**: a arte enviada imprime 2, mas o autor corrigiu para 3, e a carta mostra 3. A fila da rodada se reorganiza na hora com a velocidade nova. No fim da rodada a carta volta ao Cavaleiro normal (130 de ataque, velocidade 2, 720 de vida).

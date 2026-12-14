@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## v1.7.3 — O Recruta explica por que não pode ser usado
+
+- **Pergunta do autor:** "Não tô conseguindo utilizar o Recruta. Por quê?"
+- **Causa:** o Recruta só traz personagens da coleção do dono do deck (v1.7.0) fora de campo e fora dos banidos. Numa conta nova (Mike, Stally e Elish) no Casual, os bots escolhem os mesmos três (com repetição) e o grupo fica vazio. Em 4 partidas reais com conta nova, as 4 ficaram sem ninguém para recrutar; com a coleção completa, o Recruta funcionou. Sem alvo, a mão mostrava só a descrição da carta.
+- **Motor** (`js/penxy/battle.js`): `recruitReason(s, dono)` com o motivo (Desafio, outra dimensão, equipe já recrutou nesta rodada, coleção toda em campo ou banida com os nomes); `supportReason` usa esse motivo para o Recruta no lugar da descrição. A regra não mudou.
+- **Versões:** `penxy/battle.js?v=1.7.3`; `G.CONFIG.version` e `package.json` 1.7.3.
+
 ## v1.7.2 — Carta ULTRA do Cavaleiro (100 de ataque, velocidade 3, +15 a cada 200 PV perdidos)
 
 - **Pedido do autor** (com a carta ULTRA em branco e impressa: velocidade 2, fôlego 0, escudo "-", CAVALEIRO, "| Scalibur", 100 Atk, 1220 Life): "O dano vai ser de 100, a cada 200 PV perdidos ele ganha +15 pontos de ataque (fazer animação de aumento de ataque coerente com a animação da carta), velocidade é 3, não 2."

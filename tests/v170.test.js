@@ -35,7 +35,7 @@ function recruta(s){
  assert(M.start(s,0,{...lineup,recrutaveis:{blue:lineup.blue,red:[]}}));
  recruta(s);
  assert.deepEqual(M.supportTargets(s,0),[]);
- assert.match(M.supportReason(s,0,'blue-0'),/Recruta um aliado aleatório/);
+ assert.match(M.supportReason(s,0,'blue-0'),/^Recruta: todos os 4 personagens da sua coleção .* já estão em campo/);
  // Índices inválidos são ignorados.
  const t=M.create(true);assert(M.start(t,0,{...lineup,recrutaveis:{blue:[-1,9999,'x',id('Sheriff')]}}));
  assert.deepEqual(t.recruitPools,{blue:[id('Sheriff')]});
