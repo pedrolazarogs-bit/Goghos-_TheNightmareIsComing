@@ -1,3 +1,10 @@
+# v1.7.5
+
+- **Testes de unidade: 64 de 64 passam** (`npm test` agora inclui `v175`).
+  - `v175` (novo): com 4 vivos ainda carrega (jogador e bot); com 3 vivos nada carrega em 4 turnos, o aviso sai uma vez e o motivo diz "Carga parada"; a carta já carregada é usada e, depois, não recarrega; com um quarto personagem de volta a carga continua e o registro avisa; com 2 vivos o aviso usa o número certo; na rodada seguinte, com todos de volta, carrega sem aviso de volta; textos da arena, CSS e chaves de cache.
+  - `v172` e `v174`: conferências de versão mais flexíveis; chaves `?v=1.7.5` nos testes que conferem o HTML.
+- **Navegador** (porta 8301): arena com 4 vivos e cartas em carga; ao cair o quarto (3 vivos), o turno passa e a carga fica igual (1/3, 3/3, 2/5); a mão ganha `support-frozen`, as duas cartas em carga ficam cinzas com o selo vermelho de pausa e o rótulo "carga parada: 3 personagens ou menos em campo"; a Na Moleira carregada continua pronta; registro "Só restam 3 personagens em campo: as cartas de apoio param de carregar."; sem erros no console.
+
 # v1.7.4
 
 - **Testes de unidade: 63 de 63 passam** (`npm test` agora inclui `v174`).

@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## v1.7.5 — Com 3 personagens ou menos em campo, os apoios param de carregar
+
+- **Pedido do autor:** "Quando houver apenas 3 personagens no campo inteiro, 3 ou menos, as cartas de apoio não se recarregam mais."
+- **Motor** (`js/penxy/battle.js`): `SUPPORT_FREEZE = 3` e `chargeFrozen(s)` (exportados); `chargeSupports` não carrega nenhuma mão quando os vivos das duas equipes somam 3 ou menos. Registro uma vez por rodada ("Só restam 3 personagens em campo: as cartas de apoio param de carregar.") e, se voltar a ter mais de 3 na mesma rodada, "4 personagens em campo de novo: as cartas de apoio voltam a carregar." O motivo da carta em carga ganha "Carga parada: 3 personagens ou menos em campo." As cartas já carregadas continuam usáveis.
+- **Arena** (`js/penxy/interface.js`, `css/penxy-hud.css`): classe `support-frozen` na mão e `support-paused` nas cartas em carga (ícone cinza, selo vermelho com sinal de pausa), rótulo de acessibilidade com "carga parada" e o aviso na faixa de anúncios quando a carga para.
+- **Versões:** `penxy/battle.js`, `interface.js` e `penxy-hud.css` com `?v=1.7.5`; `G.CONFIG.version` e `package.json` 1.7.5.
+
 ## v1.7.4 — Recruta traz qualquer personagem liberado, mesmo repetido
 
 - **Pedido do autor:** "O Recruta pode recrutar qualquer um que esteja liberado na conta do bot ou do jogador. Não precisa ser único, pode estar repetido na partida."

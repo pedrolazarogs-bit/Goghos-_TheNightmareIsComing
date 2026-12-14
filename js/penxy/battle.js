@@ -162,7 +162,18 @@ function dealDecks(s,now){
   dealHand(s,c.id,deckCards(s,c.team,own),now);
  }
 }
+// v1.7.5 (pedido do autor): com 3 personagens ou menos vivos no campo inteiro (as duas equipes), as cartas de apoio não
+// carregam mais. As já carregadas continuam prontas para usar; se o campo voltar a ter mais de 3 (Recruta, deus invocado
+// ou a rodada seguinte), a carga continua de onde parou.
+const SUPPORT_FREEZE=3;
+function chargeFrozen(s){return s.phase==='active'&&living(s).length<=SUPPORT_FREEZE;}
 function chargeSupports(s,now){
+ const alive=living(s).length;
+ if(alive<=SUPPORT_FREEZE){
+  if(s.chargeFrozen!==s.round){s.chargeFrozen=s.round;record(s,'apoio','Só '+(alive===1?'resta 1 personagem':'restam '+alive+' personagens')+' em campo: as cartas de apoio param de carregar.',now);}
+  return;
+ }
+ if(s.chargeFrozen===s.round){s.chargeFrozen=null;record(s,'apoio',alive+' personagens em campo de novo: as cartas de apoio voltam a carregar.',now);}
  for(const key of s.deckHands||[])for(const slot of s.supports[key]||[]){
   if(!slot?.deck||slot.status!=='ready'||slot.charge>=slot.need)continue;
   slot.charge++;
@@ -1363,7 +1374,7 @@ function supportReason(s,i,id,owner=rules.player(s)){
  if(owner?.controller==='bot'&&slot?.starting)return 'Apoio inicial reservado ao jogador.';
  const blocked=slot?.status==='ready'&&owner&&supportBlocked(s,handKey(s,owner),slot.id);
  if(blocked)return blocked;
- if(slot?.deck&&slot.status==='ready'&&slot.charge<slot.need){const left=slot.need-slot.charge;return 'Carregando: falta'+(left===1?' 1 turno corrido.':'m '+left+' turnos corridos.');}
+ if(slot?.deck&&slot.status==='ready'&&slot.charge<slot.need){const left=slot.need-slot.charge;return 'Carregando: falta'+(left===1?' 1 turno corrido.':'m '+left+' turnos corridos.')+(chargeFrozen(s)?' Carga parada: 3 personagens ou menos em campo.':'');}
  if(slot?.deck&&slot.status==='spent')return 'Carta Lendária: só pode ser usada 1 vez por partida.';
  const reason=rules.supportReason(s,i,id,state=>supportTurnReason(state,owner),supportTargets,owner);
  const card=handSupport(s,i,owner);
@@ -1408,6 +1419,6 @@ function continueRound(s,now){
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,KICK,ULTRA,handKey,PARRY_STREAK,SUPPORT_CHARGE,chargeNeed,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,KICK,ULTRA,handKey,SUPPORT_FREEZE,chargeFrozen,PARRY_STREAK,SUPPORT_CHARGE,chargeNeed,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

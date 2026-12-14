@@ -1,5 +1,9 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.7.5 — Com 3 personagens ou menos em campo, os apoios param de carregar**
+
+**Carga parada.** Quando sobram **3 personagens ou menos vivos no campo inteiro** (as duas equipes somadas), as cartas de apoio **param de carregar**: as que estão carregando e as que recarregam depois de usadas, do jogador e dos bots. As que já estão carregadas continuam prontas para usar. Se o campo voltar a ter mais de 3 (Recruta, deus invocado ou a rodada seguinte), a carga continua de onde parou. Na mão, as cartas paradas ficam cinzas, com o selo de carga em vermelho e o sinal de pausa; tocar nelas mostra "Carga parada: 3 personagens ou menos em campo". O registro da partida anota quando a carga para e quando volta.
+
 **v1.7.4 — Recruta traz qualquer personagem liberado, mesmo repetido**
 
 **Recruta.** O Recruta traz um personagem aleatório entre **todos os liberados na conta de quem usa**: a do jogador ou, no caso de um bot com a própria mão, a dele. Ele **pode repetir** quem já está na partida, então uma conta só com Mike, Stally e Elish recruta um deles mesmo com os três em campo. Ficam de fora só os deuses e os banidos da partida. A descrição da carta diz isso. Se não houver ninguém (coleção toda banida), a mão mostra o motivo.

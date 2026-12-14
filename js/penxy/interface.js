@@ -1160,8 +1160,14 @@ $('discard-support').onclick=()=>{
  const reward=M.pendingSupportReward(state);
  if(reward&&M.discardSupportReward(state,reward.uid,now()))finishOffer();
 };
+// v1.7.5: com 3 personagens ou menos em campo, a carga para; a mão mostra o aviso uma vez e as cartas em carga ficam paradas.
+let chargeWasFrozen=false;
 function renderHand(){
  const team=M.handTeam(state),hand=state.supports[team],offer=$('support-offer'),pending=M.pendingSupportReward(state);
+ const frozen=!!M.chargeFrozen?.(state);
+ if(frozen&&!chargeWasFrozen&&hand.some(slot=>slot?.deck&&slot.status==='ready'&&slot.charge<slot.need))say('Só restam 3 personagens ou menos em campo: as cartas de apoio param de carregar.');
+ chargeWasFrozen=frozen;
+ $('support-hand').classList.toggle('support-frozen',frozen);
  if(receiptTeam!==team){receiptTeam=team;offer.hidden=true;clearTimeout(receiptTimer);}
  // v1.5.0: com o deck na mão, o contador mostra quantas cartas estão carregadas (prontas para usar).
  const charged=slot=>slot?.deck?slot.status==='ready'&&slot.charge>=slot.need:!!slot&&slot.status==='ready';
@@ -1172,12 +1178,13 @@ function renderHand(){
   button.dataset.status=slot?.status||'empty';
   const charging=!!slot?.deck&&slot.status==='ready'&&slot.charge<slot.need,left=charging?slot.need-slot.charge:0;
   button.classList.toggle('support-charging',charging);
+  button.classList.toggle('support-paused',charging&&frozen);
   button.style.setProperty('--carga',charging?String(slot.charge/slot.need):'1');
   const badge=button.querySelector('.support-charge');if(badge.textContent!==(charging?String(left):''))badge.textContent=charging?String(left):'';
   button.setAttribute('aria-pressed',String(selectedSupport===index));
   button.classList.toggle('support-ready',!busy&&!pending&&supportTargets(index).length>0);
   // v1.5.0: a carta carrega com os turnos corridos e recarrega depois de usada; a Lendária vale 1 vez por partida.
-  button.setAttribute('aria-label',(pending?'Trocar ':'Apoio ')+(index+1)+' · '+(card?.name||'vazio')+(!card?'':slot.deck&&slot.status==='spent'?' · Lendária já usada nesta partida':charging?' · carregando: '+slot.charge+' de '+slot.need+' turnos corridos':' · pronta'+(card.rarity==='lendario'?' · Lendária: 1 vez por partida':'')));
+  button.setAttribute('aria-label',(pending?'Trocar ':'Apoio ')+(index+1)+' · '+(card?.name||'vazio')+(!card?'':slot.deck&&slot.status==='spent'?' · Lendária já usada nesta partida':charging?' · carregando: '+slot.charge+' de '+slot.need+' turnos corridos'+(frozen?' · carga parada: 3 personagens ou menos em campo':''):' · pronta'+(card.rarity==='lendario'?' · Lendária: 1 vez por partida':'')));
  });
  const targets=selectedSupport===null?[]:supportTargets(selectedSupport);
  for(const c of state.cards)cardElement(c.id)?.classList.toggle('support-target',targets.includes(c));
