@@ -11,7 +11,10 @@
      cartas de apoio e personagens mais raros, com compra direta ou Booster.
    - Experiência (0,2 a 1): partidas jogadas e troféus. Bots experientes decidem melhor na seleção e na batalha
      (js/selecao/modelo.js e js/penxy/ia.js); a força das cartas não muda.
-   - O retrospecto de quem joga fica na conta (goghos.sanctuary.v1); este arquivo guarda só os bots (goghos.bots.v1). */
+   - O retrospecto de quem joga fica na conta (goghos.sanctuary.v1); este arquivo guarda só os bots (goghos.bots.v1).
+   v1.9.0 (pedido do autor): pódio da temporada. Quando a temporada do Passe de quem joga termina, fecharTemporada()
+   congela o Ranking como estava (antes de somar qualquer série nova), grava o pódio final e o lugar de quem joga na
+   conta e paga na hora os bots que ficaram em 1º, 2º ou 3º (E.PODIO); quem joga resgata o prêmio no Ranking. */
 (function(root){
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
@@ -61,7 +64,7 @@ function playerName(seat=1,two=false){
 }
 
 // ——— Contas dos bots ———
-function fresh(){return {dataVersion:E.DADOS.versao,reset:E.DADOS.reset,bots:{},matches:[]};}
+function fresh(){return {dataVersion:E.DADOS.versao,reset:E.DADOS.reset,bots:{},matches:[],podios:[]};}
 function account(data,id){
  const a=C.normalizar(data.bots[id]);
  return a;
@@ -76,7 +79,8 @@ function read(){
   save(data);
   return data;
  }
- return {dataVersion:saved.dataVersion,reset:saved.reset,bots:saved.bots&&typeof saved.bots==='object'?saved.bots:{},matches:Array.isArray(saved.matches)?saved.matches:[]};
+ return {dataVersion:saved.dataVersion,reset:saved.reset,bots:saved.bots&&typeof saved.bots==='object'?saved.bots:{},matches:Array.isArray(saved.matches)?saved.matches:[],
+  podios:Array.isArray(saved.podios)?saved.podios.filter(x=>typeof x==='string'):[]};
 }
 function save(data){
  memory=data;
@@ -210,10 +214,43 @@ function commit(summary,random=Math.random){
 }
 function register(summary){
  // A lock serializes updates from arena tabs of the same origin when the browser provides it.
+ // v1.9.0: a temporada que terminou fecha antes (o pódio final não conta a série nova).
  const locks=root.navigator?.locks;
- if(!locks)return Promise.resolve(commit(summary));
- return locks.request(key,()=>commit(summary)).catch(()=>commit(summary));
+ return fecharTemporada().catch(()=>null).then(()=>{
+  if(!locks)return commit(summary);
+  return locks.request(key,()=>commit(summary)).catch(()=>commit(summary));
+ });
 }
+// ——— Pódio da temporada (v1.9.0) ———
+// Fecha a temporada uma vez: o Ranking daquele momento vira o pódio final. Chamadas ao mesmo tempo (fim da série, menu,
+// Ranking) esperam a mesma promessa. Sem temporada encerrada, ou já fechada, não grava nada.
+let fechando=null;
+function precisaFechar(p){
+ const S=E.PODIO;
+ return !!(S&&C.PASSE&&S.temporada===C.PASSE.id&&p?.pass?.season===C.PASSE.id&&C.passeEncerrado(p.pass)&&p.podium?.season!==S.temporada);
+}
+function fecharTemporada(random=Math.random){
+ if(fechando)return fechando;
+ let p;try{p=C.perfil();}catch{return Promise.resolve({fechado:false});}
+ if(!precisaFechar(p))return Promise.resolve({fechado:p?.podium?.season===E.PODIO?.temporada,lugar:p?.podium?.lugar||0});
+ fechando=C.transacao(null,conta=>{
+  if(!precisaFechar(conta))return {ok:true,fechado:true,lugar:conta.podium?.lugar||0};
+  const rows=standings(),eu=rows.find(r=>r.human),top=rows.slice(0,3);
+  const final={fechadaEm:C.agora(),lugar:eu?.rank||0,total:rows.length,trophies:eu?.trophies||0,
+   podio:top.map(r=>({id:r.id,name:r.name,avatar:r.avatar,trophies:r.trophies,lugar:r.rank,human:!!r.human}))};
+  C.gravarPodio(conta,final);
+  // Os bots do pódio recebem na hora (uma vez por temporada, mesmo se a conta de quem joga recomeçar).
+  const data=read(),S=E.PODIO.temporada,pagos=[];
+  if(!data.podios.includes(S)){
+   for(const r of top){if(r.human||!byId.has(r.id))continue;const a=account(data,r.id);const pr=C.entregarPodio(a,r.rank,random);if(!pr.error){data.bots[r.id]=a;pagos.push({id:r.id,lugar:r.rank,premio:pr});}}
+   data.podios=[...data.podios,S];save(data);
+  }
+  return {ok:true,fechado:true,novo:true,lugar:final.lugar,podio:final.podio,bots:pagos};
+ }).finally(()=>{fechando=null;});
+ return fechando;
+}
+// Pódio final gravado na conta de quem joga (null enquanto a temporada não fechou).
+function podioFinal(){const st=C.statusPodio?.(C.perfil());return st?.fechado?st:null;}
 const winRate=r=>r.wins+r.losses?Math.round(100*r.wins/(r.wins+r.losses)):null;
 function row(a){
  return {trophies:integer(a.trophies),rankedPoints:integer(a.rankedPoints),wins:integer(a.wins),losses:integer(a.losses),coins:integer(a.coins),xp:integer(a.xp),matches:integer(a.matches),
@@ -232,6 +269,6 @@ function standings(){
 // v1.3.0: deck = as 3 cartas de apoio que o bot leva para a partida (no máximo 1 Lendária), montado como o de quem joga.
 function collectionOf(id){const a=botAccount(id);return a?{characters:[...a.characters],supports:[...a.ownedSupports],deck:C.apoiosAtivos(a),skill:skillOf(a),ultras:C.ultrasUsaveis?C.ultrasUsaveis(a):[]}:null;}
 const api=Object.freeze({profiles,profile,playerName,nickname,setNickname,draw,matchId,register,commit,standings,tierOf,nextTier,TIERS,PLAYER_AVATAR,
- botAccount,botSkill,collectionOf,skillOf,spend,backgroundSeries,read});
+ botAccount,botSkill,collectionOf,skillOf,spend,backgroundSeries,read,fecharTemporada,podioFinal});
 if(isNode)module.exports=api;else root.GoghosPlacar=api;
 })(globalThis);

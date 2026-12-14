@@ -314,13 +314,13 @@ function abrir(op={}){
      const previa=tipo==='titulo'?'<span class="cosm-previa cosm-titulo"><b>'+esc(c.texto)+'</b></span>':
       '<span class="cosm-previa cosm-moldura'+(c.prisma?' prisma':'')+'" style="--filtro:'+esc(c.filtro)+';--brilho:'+esc(c.brilho)+'"><img src="'+MOLDURA+'" alt="" draggable="false"><i>G</i></span>';
      return '<article class="cosm-item deck-cosm'+(tem?' tem':' bloqueado')+(eq?' equipado':'')+'" data-id="'+esc(c.id)+'" data-r="'+esc(c.raridade)+'" style="--i:'+i+'">'+previa+
-      '<h4>'+esc(c.nome)+'</h4><p class="cosm-estado">'+(eq?'Equipado':tem?'Na coleção':c.passe?'Bloqueado · Passe da Temporada 1':'Bloqueado · '+nf.format(c.preco)+' moedas')+'</p>'+
-      '<button type="button" class="loja-botao cosm-botao" data-acao="'+(eq?'tirar':tem?'equipar':c.passe?'passe':'loja')+'"><span>'+(eq?'Desequipar':tem?'Equipar':c.passe?'Ver o Passe':'Ver na Loja')+'</span></button></article>';}).join('')+
+      '<h4>'+esc(c.nome)+'</h4><p class="cosm-estado">'+(eq?'Equipado':tem?'Na coleção':c.podio?'Bloqueado · '+c.lugar+'º lugar no pódio da Temporada 1':c.passe?'Bloqueado · Passe da Temporada 1':'Bloqueado · '+nf.format(c.preco)+' moedas')+'</p>'+
+      '<button type="button" class="loja-botao cosm-botao" data-acao="'+(eq?'tirar':tem?'equipar':c.podio?'podio':c.passe?'passe':'loja')+'"><span>'+(eq?'Desequipar':tem?'Equipar':c.podio?'Ver o Ranking':c.passe?'Ver o Passe':'Ver na Loja')+'</span></button></article>';}).join('')+
    '</div></section>';}).join('');
   for(const item of tela.querySelectorAll('.deck-cosm')){
    const botao=item.querySelector('.cosm-botao');
    botao.addEventListener('click',()=>cosmetico(item.dataset.id,botao.dataset.acao));
-   if(!root.GoghosLoja&&botao.dataset.acao==='loja'||!root.GoghosPasse&&botao.dataset.acao==='passe')botao.hidden=true;
+   if(!root.GoghosLoja&&botao.dataset.acao==='loja'||!root.GoghosPasse&&botao.dataset.acao==='passe'||!root.GoghosRank&&botao.dataset.acao==='podio')botao.hidden=true;
   }
  }
  async function cosmetico(id,acao){
@@ -328,6 +328,8 @@ function abrir(op={}){
   const c=C.COSMETICOS.find(x=>x.id===id),motivo=tela.querySelector('.deck-cosm-motivo');
   if(acao==='loja'){abrirLoja({aba:'cosmeticos'});return;}
   if(acao==='passe'){abrirPasse();return;}
+  // v1.9.0: título e moldura do pódio da temporada: o Ranking mostra os prêmios e o prazo.
+  if(acao==='podio'){const Rk=root.GoghosRank;if(!Rk)return;som('toque');Rk.abrir({premios:true,aoFechar:()=>{render();tela.querySelector('.loja-voltar')?.focus({preventScroll:true});}});return;}
   ocupado=true;
   const r=acao==='tirar'?await C.desequiparVisual(c.tipo):await C.equiparVisual(c.id);
   ocupado=false;

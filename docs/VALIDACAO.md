@@ -1,3 +1,25 @@
+# v1.9.0
+
+- **Testes de unidade: 67 de 67 passam** (`npm test` agora inclui `v190`).
+  - **`v190` (novo):**
+    - Prêmios e cosméticos exclusivos (sem preço, fora da Loja).
+    - Com a temporada aberta, nada fecha, nem um instante antes do fim.
+    - No fim, o pódio congela: jogador em 2º, bots em 1º e 3º pagos na hora (moedas, personagem novo da raridade do Booster, título e moldura, histórico). Quem ficou fora do pódio não ganha nada.
+    - Fechar de novo não paga duas vezes, e séries depois do fim não mudam o pódio.
+    - O resgate dá 10.000 moedas, um personagem novo do Premium, título e moldura, uma vez só, e não equipa sozinho.
+    - Fora do pódio, o pódio final aparece, mas não há prêmio.
+    - Campeão com a coleção completa recebe 10.000 moedas no lugar do Ultimate.
+    - Também confere textos das telas, versão e chaves de cache.
+  - **Testes ajustados:** `conta_ranked` aceita os cosméticos do pódio sem preço; `v180` aceita chaves de cache 1.8.x ou mais novas; `estatisticas` confere `estatisticas.js?v=1.9.0`.
+- **Navegador** (porta 8301, 1920 × 1080), todos passaram:
+  - **`check-podio` (novo):**
+    - Conta nova: o Ranking mostra "Temporada 1 · termina em 15d 0h", as etiquetas "15 mil + Ultimate", "10 mil + Premium" e "7 mil + Premium" e o painel dos prêmios.
+    - Com a temporada encerrada (jogador com 3.000 troféus, bots com 3.500 e 2.900), o aviso "!" acende no botão Ranked e o pódio final abre sozinho.
+    - O resgate mostra "Vice-campeão!" e soma as moedas, o personagem novo, o título e a moldura; equipar leva o título ao perfil do menu.
+    - Um segundo resgate é recusado e o aviso some. O bot campeão recebe 15.000 moedas, título e moldura.
+    - Os exclusivos não aparecem na Loja, e não há erros na página.
+  - **`check-rank-loja`:** continua passando.
+
 # v1.8.1
 
 - **Testes de unidade: 66 de 66 passam** (`npm test` agora inclui `v181`).

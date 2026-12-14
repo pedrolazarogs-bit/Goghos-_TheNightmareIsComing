@@ -133,7 +133,15 @@ const COSMETICOS=[
  {id:'titulo-unicornio',tipo:'titulo',nome:'Guardião do Unicórnio',raridade:'lendario',preco:null,passe:'s1',texto:'Guardião do Unicórnio'},
  {id:'moldura-nuvem',tipo:'moldura',nome:'Moldura de Nuvem',raridade:'raro',preco:null,passe:'s1',filtro:'saturate(.45) brightness(1.35) hue-rotate(190deg)',brilho:'#bfe3ff'},
  {id:'moldura-algodao',tipo:'moldura',nome:'Moldura Algodão-Doce',raridade:'epico',preco:null,passe:'s1',filtro:'sepia(1) saturate(3.4) hue-rotate(275deg) brightness(1.18)',brilho:'#ff9ad5'},
- {id:'moldura-arco-iris',tipo:'moldura',nome:'Moldura Arco-Íris',raridade:'lendario',preco:null,passe:'s1',filtro:'sepia(1) saturate(4) hue-rotate(300deg) brightness(1.12)',brilho:'#ffd1f4',prisma:true}
+ {id:'moldura-arco-iris',tipo:'moldura',nome:'Moldura Arco-Íris',raridade:'lendario',preco:null,passe:'s1',filtro:'sepia(1) saturate(4) hue-rotate(300deg) brightness(1.12)',brilho:'#ffd1f4',prisma:true},
+ // v1.9.0: exclusivos do pódio da Temporada 1 (podio:'s1'). Sem preço: só chegam como recompensa do 1º, 2º e 3º lugar
+ // do Ranking no fim da temporada (PODIO, abaixo).
+ {id:'titulo-campeao-s1',tipo:'titulo',nome:'Campeão da Temporada 1',raridade:'secreto',preco:null,podio:'s1',lugar:1,texto:'Campeão · Temporada 1'},
+ {id:'titulo-vice-s1',tipo:'titulo',nome:'Vice-campeão da Temporada 1',raridade:'lendario',preco:null,podio:'s1',lugar:2,texto:'Vice-campeão · Temporada 1'},
+ {id:'titulo-bronze-s1',tipo:'titulo',nome:'Pódio da Temporada 1',raridade:'mitico',preco:null,podio:'s1',lugar:3,texto:'3º lugar · Temporada 1'},
+ {id:'moldura-campeao-s1',tipo:'moldura',nome:'Moldura do Campeão',raridade:'secreto',preco:null,podio:'s1',lugar:1,filtro:'sepia(1) saturate(4.6) hue-rotate(-12deg) brightness(1.2)',brilho:'#ffe066',prisma:true},
+ {id:'moldura-prata-s1',tipo:'moldura',nome:'Moldura de Prata',raridade:'lendario',preco:null,podio:'s1',lugar:2,filtro:'grayscale(1) brightness(1.5) contrast(1.12)',brilho:'#e8f0ff',prisma:true},
+ {id:'moldura-bronze-s1',tipo:'moldura',nome:'Moldura de Bronze',raridade:'mitico',preco:null,podio:'s1',lugar:3,filtro:'sepia(1) saturate(2.6) hue-rotate(-22deg) brightness(.98)',brilho:'#e8955a'}
 ];
 
 // v1.1.0 · Passe da Temporada 1. Nível 1 com 0 XP; cada nível seguinte custa xpPorNivel de XP do Passe (o XP da partida
@@ -267,6 +275,25 @@ const RANKS={pontos:{vitoria:30,derrota:20,mvp:5,svp:5},lista:[
  {id:'daly-master-1',nome:'Daly Master 1',min:1300,cor:'#c35cff',icone:'assets/ranked-v120/daly-master-1.svg'},
  {id:'daly-master-2',nome:'Daly Master 2',min:1800,cor:'#ff9ad5',icone:'assets/ranked-v120/daly-master-2.svg'}]};
 
+// v1.9.0 (pedido do autor: "uma recompensa generosa para os jogadores que terminarem a temporada nos pódios 1, 2 e 3").
+// Valores de balanceamento meus, até o autor mandar a tabela dele. Quando a temporada do Passe termina (PASSE.duracaoDias
+// a partir do primeiro acesso da conta), o Ranking fica congelado como estava (troféus, a mesma ordem da tela de Ranking)
+// e os três primeiros — quem joga ou bot — ganham:
+//   1º: 15.000 moedas + 1 Ultimate Booster grátis (Épico a Secreto) + título e moldura de Campeão (Secretos).
+//   2º: 10.000 moedas + 1 Premium Booster grátis (Raro a Lendário) + título e moldura de Vice-campeão (Lendários).
+//   3º:  7.000 moedas + 1 Premium Booster grátis + título e moldura de 3º lugar (Míticos).
+// Para comparar: uma série dá cerca de 60 moedas pelas missões, e a trilha grátis inteira do Passe dá 1.600. Os 15.000 do
+// 1º lugar pagam um personagem Lendário (12.500). O Booster grátis só traz personagem que a conta ainda não tem; com a
+// coleção do Booster completa, vem o preço dele em moedas (senaoMoedas). Quem joga resgata no Ranking; o bot recebe na hora.
+const PODIO={
+ temporada:'s1',
+ lugares:[
+  {lugar:1,nome:'Campeão',medalha:'#ffd84a',moedas:15000,booster:'ultimate',cosmeticos:['titulo-campeao-s1','moldura-campeao-s1']},
+  {lugar:2,nome:'Vice-campeão',medalha:'#dfe7f2',moedas:10000,booster:'premium',cosmeticos:['titulo-vice-s1','moldura-prata-s1']},
+  {lugar:3,nome:'3º lugar',medalha:'#e8955a',moedas:7000,booster:'premium',cosmeticos:['titulo-bronze-s1','moldura-bronze-s1']}
+ ]
+};
+
 // Bots: contas simuladas com a mesma regra de quem joga. Depois de cada série de quem joga, os bots que não estavam
 // nela também jogam uma série simulada (a mesma tabela de recompensas), e todos gastam as moedas como um jogador faria.
 const BOTS={
@@ -276,6 +303,6 @@ const BOTS={
  chanceVitoriaMin:.25,chanceVitoriaMax:.75
 };
 
-const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,ULTRAS,BOOSTERS_ULTRA,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,PASSE,RECOMPENSAS,MISSOES,TROFEUS,INICIAL,RANKED,RANKS,BOTS});
+const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,ULTRAS,BOOSTERS_ULTRA,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,PASSE,RECOMPENSAS,MISSOES,TROFEUS,INICIAL,RANKED,RANKS,PODIO,BOTS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosEconomia=api;
 })(globalThis);

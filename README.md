@@ -1,5 +1,19 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.9.0 — Prêmio do pódio no fim da temporada**
+
+**Quem ganha.** Quando a temporada termina (o Passe da Temporada 1 dura 15 dias), o **Ranking congela** como estava, na mesma ordem da tela (troféus), e os **três primeiros** ganham um prêmio. Vale para quem joga e para os bots, que também disputam:
+
+| Lugar | Moedas | Booster grátis | Exclusivos |
+|---|---|---|---|
+| 1º Campeão | **15.000** | Ultimate Booster (Épico a Secreto) | título "Campeão · Temporada 1" e Moldura do Campeão (Secretos) |
+| 2º Vice-campeão | **10.000** | Premium Booster (Raro a Lendário) | título "Vice-campeão · Temporada 1" e Moldura de Prata (Lendários) |
+| 3º lugar | **7.000** | Premium Booster (Raro a Lendário) | título "3º lugar · Temporada 1" e Moldura de Bronze (Míticos) |
+
+Os valores são de balanceamento meu (estão em `E.PODIO`, em `js/ui/economia.js`) e valem até o autor mandar uma tabela. Para comparar: uma série rende cerca de 60 moedas, e a trilha grátis inteira do Passe dá 1.600. O Booster grátis só traz personagem que a conta ainda não tem; se a coleção dele estiver completa, vem o preço do Booster em moedas. Título e moldura não estão à venda.
+
+**No jogo.** No Ranking, o botão da temporada mostra o prazo ("termina em 14d 6h") e abre os prêmios dos três lugares. Cada degrau do pódio mostra a etiqueta do prêmio ("15 mil + Ultimate"). Quando a temporada termina, o menu acende o aviso **"!"** no botão Ranked. Ao abrir o Ranking, o **pódio final** aparece sozinho, com quem ficou em cada lugar. Quem está no pódio toca em **"Resgatar prêmio"** e vê a revelação: medalha, moedas contando, o personagem do Booster grátis, o título e a moldura, com o botão **"Equipar título e moldura"**. O prêmio só pode ser resgatado uma vez. Os bots do pódio recebem o deles na hora, e isso fica no histórico da conta de cada um. Séries jogadas depois do fim não mudam o pódio final.
+
 **v1.8.1 — Efeitos de habilidade ajustados à carta (Jonh principalmente)**
 
 **Jonh.** Os efeitos do Jonh agora medem a **moldura pintada da carta**, e não o botão inteiro com a faixa de vida. A guitarra tem o tamanho da carta: na mão do Jonh ela mede cerca de **40% da altura da carta** e, ao bater ou cravar, **metade da carta alvo**. Antes media uns 204 px numa carta de 200 px, maior que a própria carta. Ao levantar para a guitarrada, ela fica mais em pé e não sai da tela. **Rebelde:** a guitarra cravada fica **dentro da moldura do alvo** e aponta para o lado livre, longe da carta da frente. A aura roxa **contorna a silhueta da carta**, e as rachaduras e brasas ficam dentro dela. As cartas da frente cobrem o efeito, como nos outros. O selo **-65%** fica na borda livre da carta. Impactos, ondas de som, o crânio da derrota e as chamas ficam do tamanho da carta, e as chamas seguem a silhueta. Os fantasmas da guitarrada e a falha do dano agora usam a arte da carta (antes não apareciam na arena).

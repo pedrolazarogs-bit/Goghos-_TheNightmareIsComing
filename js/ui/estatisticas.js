@@ -106,7 +106,9 @@ function resumo(state,{ms=0,deck=[]}={}){
 // Perfil salvo: a conta soma as recompensas uma vez por série (o primeiro jogador é o dono do perfil neste aparelho).
 function lerPerfil(){return Conta().perfil();}
 function guardar(serie,jogador,fila){
- return Conta().registrarPartida(serie,jogador,fila).then(r=>r?.perfil||lerPerfil());
+ // v1.9.0: se a temporada acabou, o pódio final fecha antes de somar esta série (js/ui/placar.js).
+ const fecha=root.GoghosPlacar?.fecharTemporada?Promise.resolve().then(()=>root.GoghosPlacar.fecharTemporada()).catch(()=>null):Promise.resolve();
+ return fecha.then(()=>Conta().registrarPartida(serie,jogador,fila)).then(r=>r?.perfil||lerPerfil());
 }
 
 // Sons sintetizados (Web Audio), sem arquivos. Seguem o mudo e o volume do jogo. A tela abre depois da batalha, quando o

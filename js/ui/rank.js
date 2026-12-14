@@ -1,11 +1,16 @@
 /* GOGHOS · Tela de Ranking da arena (v0.99.13), aberta pelo botão Ranking da tela de modos.
    Substitui a tabela simples da v0.99.12: pódio animado dos três primeiros (coroa, brilho e faíscas), painel do jogador
    com apelido editável, Tier pela faixa de troféus e barra até o próximo Tier, e a lista completa em placas inclinadas
-   com a linha do jogador destacada. Dados: GoghosPlacar.standings(). Esc ou Voltar fecha e devolve o foco. */
+   com a linha do jogador destacada. Dados: GoghosPlacar.standings(). Esc ou Voltar fecha e devolve o foco.
+   v1.9.0 (pedido do autor): prêmios do pódio da temporada. O botão da temporada mostra o prazo e abre os prêmios do 1º,
+   2º e 3º lugar; cada degrau do pódio leva a etiqueta do prêmio. Quando a temporada termina, o Ranking congela
+   (GoghosPlacar.fecharTemporada) e o mesmo botão mostra o pódio final; quem ficou no pódio resgata ali o prêmio
+   (moedas, Booster grátis, título e moldura), com a revelação. */
 (function(root){
 'use strict';
 const doc=root.document;
 const ESTRELA='assets/menu-v036/star.webp',TROFEU='assets/estatisticas-v090/trofeu.webp';
+const MOEDA='assets/estatisticas-v090/moeda.webp',MOLDURA='assets/menu-v036/frame.webp';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('pt-BR');
 let aberta=null;
@@ -56,9 +61,20 @@ function faiscas(camada,x,y,cor,n=14){
  }
 }
 
-function degrau(row,lugar){
+// v1.9.0: situação do pódio da temporada (prêmios, prazo, pódio final e resgate) pela conta de quem joga.
+function podioSt(){try{return root.GoghosConta?.podio?.()||null;}catch{return null;}}
+function tempo(ms){
+ const m=Math.max(0,Math.ceil(ms/60000)),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;
+ return d?d+'d '+h+'h':h?h+'h '+mi+'min':mi+'min';
+}
+const mil=n=>n>=1000&&n%1000===0?nf.format(n/1000)+' mil':nf.format(n);
+function etiqueta(pr){
+ if(!pr)return '';
+ return '<span class="rank-degrau-premio" aria-hidden="true"><img src="'+MOEDA+'" alt=""><b>'+mil(pr.moedas)+'</b><small>+ '+esc(pr.boosterNome.replace(' Booster',''))+'</small></span>';
+}
+function degrau(row,lugar,pr=null){
  if(!row)return '';
- return '<div class="rank-degrau'+(row.human?' voce':'')+'" data-lugar="'+lugar+'">'+
+ return '<div class="rank-degrau'+(row.human?' voce':'')+'" data-lugar="'+lugar+'">'+etiqueta(pr)+
   (lugar===1?'<img class="rank-coroa" src="'+ESTRELA+'" alt="">':'')+
   '<div class="rank-avatar"><img src="'+esc(row.avatar)+'" alt=""></div>'+
   '<p class="rank-nome-podio">'+esc(row.name)+'</p>'+
@@ -150,10 +166,120 @@ function fichaBot(tela,row){
  caixa.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fecha();}});
  caixa.querySelector('.rank-fechar').focus({preventScroll:true});
 }
+// ——— Pódio da temporada (v1.9.0) ———
+function temporada(tela,st=podioSt()){
+ const b=tela.querySelector('.rank-temporada');if(!b)return;
+ if(!st){b.hidden=true;return;}
+ b.hidden=false;b.dataset.estado=st.pode?'resgatar':st.fechado?'final':'aberta';
+ const topo=st.fechado?'Temporada '+st.numero+' encerrada':'Temporada '+st.numero+(st.restanteMs===null?'':' · termina em '+tempo(st.restanteMs));
+ const acao=st.pode?'Resgatar prêmio do pódio':st.fechado?'Ver o pódio final':'Prêmios do pódio';
+ const baixo=st.pode?st.lugar+'º lugar · '+nf.format(st.meu.moedas)+' moedas e mais':st.fechado?(st.noPodio?'Prêmio do '+st.lugar+'º lugar resgatado':'Você terminou em '+st.lugar+'º'):'1º, 2º e 3º lugar ganham prêmios';
+ b.innerHTML='<span class="rank-temporada-medalha" aria-hidden="true">'+(st.fechado&&st.lugar?'<b>'+st.lugar+'º</b>':'<img src="'+TROFEU+'" alt="">')+'</span>'+
+  '<span class="rank-temporada-texto"><small>'+esc(topo)+'</small><b>'+esc(acao)+'</b><em>'+esc(baixo)+'</em></span>';
+ b.setAttribute('aria-label',topo+'. '+acao+'. '+baixo+'.');
+}
+function moldurinha(c){
+ return '<span class="rank-premio-moldura'+(c?.prisma?' prisma':'')+'" style="--filtro:'+esc(c?.filtro||'none')+';--brilho:'+esc(c?.brilho||'#fff')+'"><img src="'+MOLDURA+'" alt="" draggable="false"><i>G</i></span>';
+}
+function cartaoPremio(st,pr,i){
+ const venc=st.fechado?st.podio.find(r=>r.lugar===pr.lugar):null,meu=st.fechado&&st.lugar===pr.lugar;
+ const tit=pr.cosmeticos.find(c=>c.tipo==='titulo'),mol=pr.cosmeticos.find(c=>c.tipo==='moldura');
+ return '<li class="rank-premio'+(meu?' meu':'')+'" data-lugar="'+pr.lugar+'" style="--medalha:'+esc(pr.medalha)+';--i:'+i+'">'+
+  '<div class="rank-premio-topo"><span class="rank-premio-medalha"><b>'+pr.lugar+'</b></span><h4>'+esc(pr.nome)+'</h4></div>'+
+  (venc?'<div class="rank-premio-quem"><i><img src="'+esc(venc.avatar)+'" alt=""></i><span><b>'+esc(venc.name)+'</b><small><img src="'+TROFEU+'" alt="">'+nf.format(venc.trophies)+'</small></span>'+(venc.human?'<em>VOCÊ</em>':'')+'</div>':'')+
+  '<ul class="rank-premio-itens">'+
+   '<li class="rank-premio-moedas"><img src="'+MOEDA+'" alt=""><span><b>'+nf.format(pr.moedas)+'</b>moedas</span></li>'+
+   '<li class="rank-premio-booster" data-pack="'+esc(pr.booster)+'"><span class="rank-premio-pacote" aria-hidden="true"><b>'+esc(pr.booster.toUpperCase())+'</b></span><span><b>'+esc(pr.boosterNome)+' grátis</b>'+esc(pr.boosterFrase)+' Só personagem novo.</span></li>'+
+   (tit?'<li class="rank-premio-titulo"><span class="rank-premio-plaquinha">'+esc(tit.texto)+'</span><span>Título exclusivo</span></li>':'')+
+   (mol?'<li class="rank-premio-mold">'+moldurinha(mol)+'<span><b>'+esc(mol.nome)+'</b>Moldura exclusiva</span></li>':'')+
+  '</ul>'+
+  (meu&&st.pode?'<button type="button" class="rank-premio-resgatar"><span>Resgatar prêmio</span></button>':meu&&st.resgatado?'<p class="rank-premio-ok">✔ Prêmio resgatado</p>':'')+
+ '</li>';
+}
+function premios(tela){
+ const st=podioSt();if(!st)return;
+ tela.querySelector('.rank-detalhe')?.remove();
+ const caixa=doc.createElement('div');caixa.className='rank-detalhe';
+ caixa.setAttribute('role','dialog');caixa.setAttribute('aria-modal','true');caixa.setAttribute('aria-labelledby','rank-premios-titulo');
+ const texto=st.fechado?(st.noPodio?(st.pode?'Você terminou a temporada em '+st.lugar+'º lugar! O prêmio é seu: resgate abaixo.':'Você terminou em '+st.lugar+'º lugar e já resgatou o prêmio.'):
+   'Você terminou em '+st.lugar+'º de '+st.total+'. Estes foram os três primeiros quando a temporada acabou.'):
+  'Quando a temporada terminar'+(st.restanteMs===null?'':' (em '+tempo(st.restanteMs)+')')+', o Ranking congela como estiver e os três primeiros ganham estes prêmios. Os bots também disputam.';
+ const ordem=[2,1,3].map(l=>st.premios.find(p=>p.lugar===l)).filter(Boolean);
+ caixa.innerHTML='<div class="rank-ficha rank-premios"><button type="button" class="rank-fechar" aria-label="Fechar">×</button>'+
+  '<h3 id="rank-premios-titulo">'+(st.fechado?'Pódio final · Temporada '+st.numero:'Prêmios do pódio · Temporada '+st.numero)+'</h3>'+
+  '<p class="rank-premios-texto">'+esc(texto)+'</p>'+
+  '<ol class="rank-premios-lista">'+ordem.map((pr,i)=>cartaoPremio(st,pr,i)).join('')+'</ol>'+
+  '<p class="rank-ficha-nota">A ordem é a do Ranking (troféus). O Booster grátis só traz personagem que você ainda não tem; com a coleção dele completa, vem o preço dele em moedas. Título e moldura do pódio não estão à venda.</p>'+
+ '</div>';
+ tela.querySelector('.rank-palco').append(caixa);
+ som('coroa');
+ const origem=doc.activeElement;
+ const fecha=()=>{caixa.remove();try{(origem?.isConnected?origem:tela.querySelector('.rank-temporada'))?.focus?.({preventScroll:true});}catch{}};
+ caixa.querySelector('.rank-fechar').addEventListener('click',fecha);
+ caixa.addEventListener('click',e=>{if(e.target===caixa)fecha();});
+ caixa.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fecha();}});
+ const botao=caixa.querySelector('.rank-premio-resgatar');
+ if(botao)botao.addEventListener('click',async()=>{
+  if(botao.disabled)return;botao.disabled=true;botao.querySelector('span').textContent='Resgatando…';
+  let out=null;try{out=await root.GoghosConta.resgatarPodio();}catch{}
+  if(!out||out.error){botao.disabled=false;botao.querySelector('span').textContent=out?.error==='resgatado'?'Já resgatado':'Tentar de novo';return;}
+  caixa.remove();atualizar(tela);revela(tela,out);
+ });
+ (botao||caixa.querySelector('.rank-fechar')).focus({preventScroll:true});
+}
+// Revelação do prêmio: medalha, raios, moedas contando, o personagem do Booster grátis, título e moldura.
+function revela(tela,out){
+ const st=podioSt(),pr=st?.premios.find(p=>p.lugar===out.lugar),K=root.GoghosCatalogo,C=root.GoghosConta;
+ const c=out.personagem?K?.porNome?.(out.personagem):null,info=out.raridade?C?.raridadeInfo?.(out.raridade):null;
+ const tit=pr?.cosmeticos.find(x=>x.tipo==='titulo'),mol=pr?.cosmeticos.find(x=>x.tipo==='moldura');
+ const caixa=doc.createElement('div');caixa.className='rank-detalhe rank-revela-fundo';
+ caixa.setAttribute('role','dialog');caixa.setAttribute('aria-modal','true');caixa.setAttribute('aria-labelledby','rank-revela-titulo');
+ caixa.innerHTML='<div class="rank-revela" data-lugar="'+out.lugar+'" style="--medalha:'+esc(pr?.medalha||'#ffd84a')+'">'+
+  '<div class="rank-revela-raios" aria-hidden="true"></div><div class="rank-faiscas" aria-hidden="true"></div>'+
+  '<span class="rank-premio-medalha grande" aria-hidden="true"><b>'+out.lugar+'</b></span>'+
+  '<small>PÓDIO · TEMPORADA '+(st?.numero||1)+'</small><h3 id="rank-revela-titulo">'+esc(out.nome)+'!</h3>'+
+  '<p class="rank-revela-moedas"><img src="'+MOEDA+'" alt=""><b data-contar="'+out.total+'">'+nf.format(out.total)+'</b><span>moedas</span></p>'+
+  '<div class="rank-revela-itens">'+
+   (out.personagem?'<figure class="rank-revela-heroi" data-r="'+esc(out.raridade||'')+'">'+(c?'<img class="'+(c.inteira?'':'carta')+'" src="'+esc(c.arte)+'" alt="">':'')+
+     '<figcaption><b>'+esc(out.personagem)+'</b>'+esc(out.boosterNome)+' grátis'+(info?' · '+esc(info.nome):'')+'</figcaption></figure>':
+    '<figure class="rank-revela-heroi vazio"><figcaption><b>Coleção completa</b>'+esc(out.boosterNome)+': +'+nf.format(out.boosterMoedas)+' moedas (já somadas)</figcaption></figure>')+
+   '<figure class="rank-revela-cosm">'+(tit?'<span class="rank-premio-plaquinha">'+esc(tit.texto)+'</span>':'')+moldurinha(mol)+'<figcaption><b>Título e moldura</b>exclusivos do pódio</figcaption></figure>'+
+  '</div>'+
+  '<div class="rank-revela-botoes">'+(tit||mol?'<button type="button" class="rank-revela-equipar"><span>Equipar título e moldura</span></button>':'')+
+   '<button type="button" class="rank-revela-ok"><span>Continuar</span></button></div>'+
+ '</div>';
+ tela.querySelector('.rank-palco').append(caixa);
+ som('coroa');setTimeout(()=>som('salvo'),500);
+ contar(caixa.querySelector('[data-contar]'),out.total,1400,350);
+ setTimeout(()=>{if(caixa.isConnected)faiscas(caixa.querySelector('.rank-faiscas'),960,330,pr?.medalha||'#ffe58a',22);},300);
+ const fecha=()=>{caixa.remove();tela.querySelector('.rank-temporada')?.focus?.({preventScroll:true});};
+ caixa.querySelector('.rank-revela-ok').addEventListener('click',fecha);
+ caixa.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fecha();}});
+ const eq=caixa.querySelector('.rank-revela-equipar');
+ if(eq)eq.addEventListener('click',async()=>{
+  if(eq.disabled)return;eq.disabled=true;
+  try{if(tit)await C.equiparVisual(tit.id);if(mol)await C.equiparVisual(mol.id);eq.querySelector('span').textContent='✔ Equipados';som('salvo');atualizar(tela);}
+  catch{eq.disabled=false;}
+ });
+ caixa.querySelector('.rank-revela-ok').focus({preventScroll:true});
+}
+// Remonta o painel sem repetir as animações de entrada (depois de resgatar, equipar ou fechar a temporada).
+function atualizar(tela){
+ if(!tela.isConnected)return;
+ const lista=tela.querySelector('.rank-lista'),topo=lista.scrollTop;
+ montar(tela);
+ tela.querySelectorAll('.rank-linha,.rank-degrau,.rank-avatar,.rank-coroa,.rank-eu,.rank-eu-tier').forEach(el=>el.style.animation='none');
+ tela.querySelectorAll('.rank-palco>.rank-podio [data-contar],.rank-eu [data-contar]').forEach(el=>{el.textContent=nf.format(Number(el.dataset.contar));});
+ const barra=tela.querySelector('.rank-eu .rank-barra i');if(barra){barra.style.transition='none';barra.style.width=(Number(barra.dataset.frac)*100).toFixed(1)+'%';}
+ tela.querySelector('.rank-lista').scrollTop=topo;
+}
 function montar(tela){
  const P=root.GoghosPlacar,rows=P.standings(),eu=rows.find(r=>r.human);
  const palco=tela.querySelector('.rank-palco');
- palco.querySelector('.rank-podio').innerHTML=degrau(rows[1],2)+degrau(rows[0],1)+degrau(rows[2],3)+'<div class="rank-faiscas"></div>';
+ // v1.9.0: com a temporada aberta, cada degrau mostra o prêmio do lugar; encerrada, o botão da temporada mostra o final.
+ const st=podioSt(),pr=l=>st&&!st.fechado?st.premios.find(x=>x.lugar===l):null;
+ palco.querySelector('.rank-podio').innerHTML=degrau(rows[1],2,pr(2))+degrau(rows[0],1,pr(1))+degrau(rows[2],3,pr(3))+'<div class="rank-faiscas"></div>';
+ temporada(tela,st);
  palco.querySelector('.rank-lista').innerHTML=rows.map((r,i)=>linha(r,i,P)).join('');
  palco.querySelector('.rank-eu').innerHTML=painel(eu,rows.length,P);
  const meu=palco.querySelector('.rank-meu-rank');
@@ -217,6 +343,7 @@ function abrir(op={}){
    '<p class="rank-sub">Temporada da arena · troféus das séries contra bots</p>'+
    '<button type="button" class="rank-voltar"><span>← Voltar</span></button>'+
    '<button type="button" class="rank-meu-rank" hidden></button>'+
+   '<button type="button" class="rank-temporada" hidden></button>'+
    '<div class="rank-podio" aria-label="Pódio"></div>'+
    '<section class="rank-eu" aria-label="Sua posição"></section>'+
    '<section class="rank-lista-caixa" aria-label="Classificação completa"><div class="rank-cabeca" aria-hidden="true"><span>Pos.</span><span>Jogador</span><span>Tier</span><span>Rank</span><span>Troféus</span><span>V</span><span>D</span><span>Vitória</span></div>'+
@@ -240,6 +367,15 @@ function abrir(op={}){
  };
  tela.querySelector('.rank-voltar').addEventListener('click',fechar);
  tela.querySelector('.rank-meu-rank').addEventListener('click',()=>escada(tela));
+ tela.querySelector('.rank-temporada').addEventListener('click',()=>premios(tela));
+ // v1.9.0: a temporada que terminou fecha agora (pódio final congelado); com prêmio para resgatar, os prêmios abrem sozinhos.
+ const P=root.GoghosPlacar,fecha=P.fecharTemporada?P.fecharTemporada().catch(()=>null):Promise.resolve(null);
+ fecha.then(r=>{
+  if(!tela.isConnected)return;
+  if(r?.novo)atualizar(tela);else temporada(tela);
+  const st=podioSt();
+  if((op.premios||st?.pode)&&!tela.querySelector('.rank-detalhe'))setTimeout(()=>{if(tela.isConnected&&!tela.classList.contains('saindo')&&!tela.querySelector('.rank-detalhe'))premios(tela);},calmo()?0:900);
+ });
  tela.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!tela.querySelector('.rank-eu.editando,.rank-detalhe')){e.preventDefault();fechar();}
   else if(e.key==='Tab'){

@@ -41,7 +41,8 @@ const salvo=store=>JSON.parse(store[KEY]);
  assert.equal(E.PRECO_PERSONAGEM.inicial,undefined,'os Iniciais não têm preço');
  // Cosméticos: os iniciais são grátis; os outros, caros (faixa de um personagem Comum a um Mítico).
  // v1.1.0: os do Passe da Temporada 1 não têm preço (só chegam pelo Passe).
- for(const c of E.COSMETICOS)assert(c.inicial?c.preco===0:c.passe?c.preco===null&&c.passe==='s1':c.preco>=E.PRECO_PERSONAGEM.comum,c.id);
+ // v1.9.0: os do pódio da Temporada 1 também não têm preço (só chegam como prêmio do 1º, 2º e 3º lugar).
+ for(const c of E.COSMETICOS)assert(c.inicial?c.preco===0:c.passe?c.preco===null&&c.passe==='s1':c.podio?c.preco===null&&c.podio==='s1':c.preco>=E.PRECO_PERSONAGEM.comum,c.id);
  assert.equal(new Set(E.COSMETICOS.map(c=>c.id)).size,E.COSMETICOS.length);
 }
 // ---------- Reset único da v1.0.0 ----------

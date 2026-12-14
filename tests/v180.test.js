@@ -186,11 +186,13 @@ const gravar=(store,mudar)=>{const p=perfil(store);mudar(p);store[KEY]=JSON.stri
  {
   assert.match(read('js/config.js'),/version:'1\.(8\.\d+|9\.\d+)'/); // v1.8.1+ mantém o Booster ULTRA
   assert.match(JSON.parse(read('package.json')).version,/^1\.(8\.\d+|9\.\d+)$/);
+  // v1.9.0: economia, conta, placar, loja e deck subiram para ?v=1.9.0 (pódio da temporada); vale 1.8.x ou mais novo.
+  const chave=(h,f)=>{const m=h.match(new RegExp(f.replace(/[.?]/g,'\\$&')+'\\?v=(\\d+)\\.(\\d+)\\.\\d+'));return !!m&&(+m[1]>1||+m[1]===1&&+m[2]>=8);};
   for(const [html,lista] of [
-   ['arena-batalha.html',['js/ui/economia.js?v=1.8.0','js/ui/conta.js?v=1.8.0','js/ui/placar.js?v=1.8.0','js/selecao/tela.js?v=1.8.0','js/penxy/battle.js?v=1.8.0','js/penxy/interface.js?v=1.8.0']],
-   ['index.html',['js/ui/economia.js?v=1.8.0','js/ui/conta.js?v=1.8.0','js/ui/loja.js?v=1.8.0','css/loja.css?v=1.8.0','js/ui/deck.js?v=1.8.0','css/deck.css?v=1.8.0']],
-   ['pacotes.html',['js/ui/economia.js?v=1.8.0','js/ui/conta.js?v=1.8.0','js/ui/loja.js?v=1.8.0','css/loja.css?v=1.8.0']]
-  ]){const h=read(html);for(const f of lista)assert(h.includes(f),html+': '+f);}
+   ['arena-batalha.html',['js/ui/economia.js','js/ui/conta.js','js/ui/placar.js','js/selecao/tela.js','js/penxy/battle.js','js/penxy/interface.js']],
+   ['index.html',['js/ui/economia.js','js/ui/conta.js','js/ui/loja.js','css/loja.css','js/ui/deck.js','css/deck.css']],
+   ['pacotes.html',['js/ui/economia.js','js/ui/conta.js','js/ui/loja.js','css/loja.css']]
+  ]){const h=read(html);for(const f of lista)assert(chave(h,f),html+': '+f);}
  }
  console.log('PASS v1.8.0: Booster ULTRA (4.500, sem repetidas), carta bloqueada sem o personagem, Modo ULTRA só com a carta (jogador, bots e Recruta), Loja com uma página de Boosters em rolagem, DECK e cache.');
 })().catch(e=>{console.error(e);process.exit(1);});

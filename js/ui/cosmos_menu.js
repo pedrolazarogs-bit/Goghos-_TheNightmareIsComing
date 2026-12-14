@@ -5,6 +5,8 @@
 // virou o botão do Passe da Temporada 1 (js/ui/passe.js), com o nível do Passe e o aviso de recompensa; "Characters"
 // virou o botão Personagens (DECK na aba Personagens) e Deck abre as cartas de apoio. Painel com degradê, pontinhos,
 // raios e a borda com as cores da temporada (css/menu-v110.css).
+// v1.9.0: o botão Ranked ganha o aviso "!" quando há prêmio do pódio da temporada para resgatar; ao abrir o menu, a
+// temporada que terminou fecha (js/ui/placar.js).
 (function(G){
 'use strict';
 const BASE='assets/menu-v036/';
@@ -17,13 +19,14 @@ let active=null;
 function data(){
  // O menu só consulta a conta. A tela de estatísticas do fim da série soma moedas, XP, troféus e partidas; a Loja gasta.
  const C=globalThis.GoghosConta;
- let state={coins:0,matches:0,xp:0,trophies:0,characters:[]},titulo={texto:'Vigilante'},moldura=null,visuais=0,passe=null,patamar=null,total=0,alerta=false;
+ let state={coins:0,matches:0,xp:0,trophies:0,characters:[]},titulo={texto:'Vigilante'},moldura=null,visuais=0,passe=null,patamar=null,total=0,alerta=false,podio=false;
  try{if(C){state=C.perfil();titulo=C.equipado(state,'titulo');moldura=C.equipado(state,'moldura');visuais=state.cosmetics?.owned?.length||0;
   passe=C.statusPasse?.(state)||null;patamar=C.patamar?.(state.trophies)||null;total=C.COLECAO?.length||0;
-  alerta=!!state.pendingCharacterPack||!!state.pendingSupportPack||state.usedWelcomeSupportPack!==true;}}catch{}
+  alerta=!!state.pendingCharacterPack||!!state.pendingSupportPack||state.usedWelcomeSupportPack!==true;
+  podio=!!C.statusPodio?.(state)?.pode;}}catch{}
  let nome='';try{nome=globalThis.GoghosPlacar?.nickname?.()||'';}catch{}
  const xp=count(state.xp);
- return {state,title:titulo?.texto||'',moldura,visuais,passe,patamar,alerta,nome:nome||'Jogador',
+ return {state,title:titulo?.texto||'',moldura,visuais,passe,patamar,alerta,podio,nome:nome||'Jogador',
   nivel:1+Math.floor(xp/100),xpNivel:xp%100,personagens:(state.characters||[]).length,total,
   avatar:globalThis.GoghosPlacar?.PLAYER_AVATAR||'',mode:{name:'5×5',tag:'GOGHOS'}};
 }
@@ -58,7 +61,7 @@ function html(){
  <div class="cosmos-logo cosmos-pop" style="--delay:.5s"><div class="cosmos-float"><img src="${BASE}logo.webp" alt="GOGHOS — The Nightmare Is Coming" draggable="false"><i class="cosmos-shine" aria-hidden="true"></i></div></div>
  <div class="cosmos-dock" aria-hidden="true"></div>
  <button type="button" class="cosmos-decor cosmos-shortcut cosmos-passe cosmos-pop cosmos-button" style="--delay:.75s;--passe:${ps.f.toFixed(3)}" aria-label="Passe da Temporada 1 · nível ${ps.nivel}${ps.pendentes?' · '+ps.pendentes+' para resgatar':''}"><span class="cosmos-passe-selo"><img src="assets/menu-v041/season.png" alt="" draggable="false"><b>S1</b></span><span class="cosmos-passe-info"><small>PASSE · TEMPORADA 1</small><strong>Sonho de Unicórnio</strong><span class="cosmos-passe-barra"><i></i><em>Nível <b class="cosmos-passe-nivel">${ps.nivel}</b></em></span></span><i class="cosmos-alerta cosmos-passe-alerta"${ps.pendentes?'':' hidden'}>${ps.pendentes}</i></button>
- <div class="cosmos-shortcuts"><button type="button" class="cosmos-decor cosmos-shortcut cosmos-personagens cosmos-pop cosmos-button" style="--delay:.85s" aria-label="Personagens">${art('deck','class="cosmos-personagens-arte"')}<b class="cosmos-personagens-conta">${d.personagens}/${d.total||29}</b><span>Personagens</span></button><button type="button" class="cosmos-decor cosmos-shortcut cosmos-shop cosmos-pop cosmos-button" style="--delay:.9s" aria-label="Loja">${art('shop')}<span>Loja</span><i class="cosmos-alerta cosmos-loja-alerta"${d.alerta?'':' hidden'}>!</i></button><button type="button" class="cosmos-decor cosmos-shortcut cosmos-deck cosmos-pop cosmos-button" style="--delay:1s" aria-label="Deck">${art('deck')}<span>Deck</span></button><button type="button" class="cosmos-decor cosmos-shortcut cosmos-ranked cosmos-pop cosmos-button" style="--delay:1.1s" aria-label="Ranking">${art('trophy')}<span>Ranked</span></button></div>
+ <div class="cosmos-shortcuts"><button type="button" class="cosmos-decor cosmos-shortcut cosmos-personagens cosmos-pop cosmos-button" style="--delay:.85s" aria-label="Personagens">${art('deck','class="cosmos-personagens-arte"')}<b class="cosmos-personagens-conta">${d.personagens}/${d.total||29}</b><span>Personagens</span></button><button type="button" class="cosmos-decor cosmos-shortcut cosmos-shop cosmos-pop cosmos-button" style="--delay:.9s" aria-label="Loja">${art('shop')}<span>Loja</span><i class="cosmos-alerta cosmos-loja-alerta"${d.alerta?'':' hidden'}>!</i></button><button type="button" class="cosmos-decor cosmos-shortcut cosmos-deck cosmos-pop cosmos-button" style="--delay:1s" aria-label="Deck">${art('deck')}<span>Deck</span></button><button type="button" class="cosmos-decor cosmos-shortcut cosmos-ranked cosmos-pop cosmos-button" style="--delay:1.1s" aria-label="Ranking${d.podio?' · prêmio do pódio para resgatar':''}">${art('trophy')}<span>Ranked</span><i class="cosmos-alerta cosmos-ranked-alerta"${d.podio?'':' hidden'}>!</i></button></div>
  <span class="cosmos-decor cosmos-mode cosmos-pop cosmos-button" style="--delay:1.2s"><small>${safe(mode.tag)}</small><strong>${safe(modeLabel)}</strong></span>
  <span class="cosmos-decor cosmos-play cosmos-pop cosmos-button" style="--delay:1.3s"><span class="cosmos-float">${art('play')}<b>Play</b></span></span>
  <div class="cosmos-stars" aria-hidden="true">${particles}</div>
@@ -142,6 +145,7 @@ function mount(host){
   if(passe){passe.style.setProperty('--passe',ps.f.toFixed(3));passe.setAttribute('aria-label','Passe da Temporada 1 · nível '+ps.nivel+(ps.pendentes?' · '+ps.pendentes+' para resgatar':''));
    const al=passe.querySelector('.cosmos-passe-alerta');if(al){al.hidden=!ps.pendentes;al.textContent=String(ps.pendentes);}}
   const lojaAlerta=menu.querySelector('.cosmos-loja-alerta');if(lojaAlerta)lojaAlerta.hidden=!d.alerta;
+  const rankAlerta=menu.querySelector('.cosmos-ranked-alerta');if(rankAlerta){rankAlerta.hidden=!d.podio;menu.querySelector('.cosmos-ranked')?.setAttribute('aria-label','Ranking'+(d.podio?' · prêmio do pódio para resgatar':''));}
   menu.querySelector('.cosmos-stat-visuais')?.setAttribute('aria-label',visuais+' visuais na coleção');
   menu.querySelector('.cosmos-stat-matches')?.setAttribute('aria-label',count(state.matches)+' partidas concluídas');
   const profile=menu.querySelector('.cosmos-profile');
@@ -161,6 +165,8 @@ function mount(host){
  listen(globalThis.document,'visibilitychange',visibility);
  if(typeof ResizeObserver==='function'){s.observer=new ResizeObserver(fit);s.observer.observe(menu);}else listen(globalThis,'resize',fit);
  fit();preferences();visibility();
+ // v1.9.0: fecha a temporada que terminou (o aviso do pódio aparece no botão Ranked pelo evento da conta).
+ try{globalThis.GoghosPlacar?.fecharTemporada?.()?.then?.(refresh,()=>{});}catch{}
  s.desktop=G.DesktopCharacter?.mount(menu);
  const enter=()=>{if(active===s){s.raf=null;menu.classList.add('cosmos-ready');s.desktop?.enter();}};
  if(typeof requestAnimationFrame==='function')s.raf=requestAnimationFrame(enter);else enter();

@@ -19,7 +19,10 @@
    - v1.6.0 (pedido do autor): o Passe dura 15 dias a partir do primeiro acesso da conta à temporada; as missões de
      moedas saem em lotes de 3 a cada 2 horas (a concluída paga na hora e não é trocada até a janela virar) e, a cada
      5 horas, entram 3 missões novas do Passe, além das da temporada. As janelas são da hora do relógio (iguais para
-     todos os aparelhos) e o lote de cada janela é sorteado pelo número dela, então a lista não muda ao recarregar. */
+     todos os aparelhos) e o lote de cada janela é sorteado pelo número dela, então a lista não muda ao recarregar.
+   - v1.9.0 (pedido do autor): recompensa do pódio no fim da temporada (E.PODIO). O placar (js/ui/placar.js) congela o
+     Ranking quando a temporada termina e grava em podium o lugar de quem joga e o pódio final; os três primeiros ganham
+     moedas, um Booster de personagem grátis e título e moldura exclusivos. Quem joga resgata no Ranking (uma vez). */
 (function(root){
 'use strict';
 const isNode=typeof module!=='undefined'&&module.exports;
@@ -36,6 +39,7 @@ const MIN_MONTE=2;   // antigo mínimo do monte (até a v1.2.1); fica exportado 
 const DECK_APOIOS=3,MAX_LENDARIAS=1,ORDEM_APOIO=['lendario','epico','raro','comum'];
 const cartasApoio=()=>{try{return isNode?require('../lab/supports'):(root.GoghosSupports||null);}catch{return null;}};
 const PASSE=E.PASSE;
+const PODIO=E.PODIO||null;
 const rotativaPorId=new Map((PASSE?.rotativas?.lista||[]).map(m=>[m.id,m]));
 // Personagens exclusivos de um Passe (nome → id do Passe): só chegam pela trilha Premium dele.
 const EXCLUSIVOS=new Map(PASSE?[[PASSE.personagem,PASSE.id]]:[]);
@@ -143,7 +147,16 @@ function normalizar(p){
  out.ultras=unicos(lista(a.ultras).filter(id=>ultraPorId.has(id)));
  out.seenUltras=unicos(lista(a.seenUltras).filter(id=>out.ultras.includes(id)));
  if(a.pendingUltraPack&&!out.ultras.includes(a.pendingUltraPack.id))delete out.pendingUltraPack;
+ // v1.9.0: pódio final da temporada (gravado uma vez pelo placar) e o prêmio já resgatado.
+ out.podium=podioNormal(a.podium);if(!out.podium)delete out.podium;
  return out;
+}
+function podioNormal(pd){
+ if(!pd||typeof pd!=='object'||typeof pd.season!=='string'||!pd.season)return null;
+ const podio=(Array.isArray(pd.podio)?pd.podio:[]).filter(r=>r&&typeof r==='object').slice(0,3).map(r=>({id:String(r.id||''),name:String(r.name||''),avatar:String(r.avatar||''),
+  trophies:inteiro(r.trophies),lugar:inteiro(r.lugar),human:r.human===true}));
+ return {season:pd.season,fechadaEm:inteiro(pd.fechadaEm),lugar:inteiro(pd.lugar),total:inteiro(pd.total),trophies:inteiro(pd.trophies),podio,
+  premio:pd.premio&&typeof pd.premio==='object'?pd.premio:null};
 }
 function anotar(a,tipo,texto,extra={}){
  (a.history||(a.history=[])).push({t:agora(),tipo,texto,...extra});
@@ -302,6 +315,8 @@ function statusCosmetico(a,id){
  const c=cosmeticoPorId.get(id);
  if(!c)return {id,can:false,reason:'invalid',price:0};
  if(lista(a.cosmetics?.owned).includes(id))return {id,can:false,reason:'owned',price:c.preco??0};
+ // v1.9.0: os do pódio da temporada só chegam como prêmio do 1º, 2º e 3º lugar.
+ if(c.podio)return {id,can:false,reason:'podio',price:0,podio:c.podio,lugar:c.lugar||0};
  if(c.passe||!Number.isFinite(c.preco))return {id,can:false,reason:'passe',price:0,passe:c.passe||null};
  const coins=inteiro(a.coins);
  if(coins<c.preco)return {id,can:false,reason:'coins',price:c.preco,missing:c.preco-coins};
@@ -640,6 +655,59 @@ function missoesBot(a,random=Math.random){
  return total;
 }
 
+// ——— Pódio da temporada (v1.9.0) ———
+// O prêmio de cada lugar (E.PODIO): moedas, um Booster de personagem grátis (só personagem que a conta ainda não tem; com a
+// coleção dele completa, o preço do Booster em moedas) e o título e a moldura exclusivos daquele lugar.
+function premioPodio(lugar){return PODIO?.lugares?.find(l=>l.lugar===inteiro(lugar))||null;}
+function infoPremio(pr){
+ if(!pr)return null;
+ const b=E.BOOSTERS_PERSONAGEM[pr.booster]||null;
+ return {lugar:pr.lugar,nome:pr.nome,medalha:pr.medalha,moedas:pr.moedas,booster:pr.booster,boosterNome:b?.nome||'',boosterFrase:b?.frase||'',boosterPreco:b?.preco||0,
+  cosmeticos:pr.cosmeticos.map(id=>cosmeticoPorId.get(id)).filter(Boolean)};
+}
+function entregarPodio(a,lugar,random=Math.random){
+ const pr=premioPodio(lugar);if(!pr)return {error:'invalid'};
+ const b=E.BOOSTERS_PERSONAGEM[pr.booster]||null,ids=pr.cosmeticos.filter(id=>cosmeticoPorId.has(id));
+ const out={lugar:pr.lugar,nome:pr.nome,moedas:pr.moedas,booster:pr.booster,boosterNome:b?.nome||'',cosmeticos:ids,personagem:null,raridade:null,boosterMoedas:0};
+ a.coins=inteiro(a.coins)+pr.moedas;
+ a.cosmetics={owned:unicos([...lista(a.cosmetics?.owned),...ids]),equipped:{...(a.cosmetics?.equipped||{})}};
+ if(b&&candidatos(a,pr.booster).length){
+  const nome=sortear(a,pr.booster,random);
+  a.characters=unicos([...lista(a.characters),nome]);out.personagem=nome;out.raridade=raridade(nome);
+ }else if(b){out.boosterMoedas=inteiro(b.preco);a.coins=inteiro(a.coins)+out.boosterMoedas;}
+ out.total=out.moedas+out.boosterMoedas;
+ anotar(a,'podio','Pódio da Temporada '+(PASSE?.temporada||'')+': '+pr.lugar+'º lugar ('+pr.nome+'). +'+out.total+' moedas'+
+  (out.personagem?', '+out.boosterNome+' grátis: '+out.personagem:', '+out.boosterNome+' (coleção completa) em moedas')+', título e moldura exclusivos.',{valor:out.total,item:pr.nome});
+ return out;
+}
+// Situação do pódio para as telas: prêmios de cada lugar, prazo da temporada e, depois do fim, o pódio final e o resgate.
+function statusPodio(a){
+ if(!PODIO)return null;
+ const ps=a?.pass?.season===PASSE?.id?a.pass:null,t=agora(),termina=ps?fimPasse(ps):null;
+ const pd=podioNormal(a?.podium),fechado=!!pd&&pd.season===PODIO.temporada,lugar=fechado?pd.lugar:0,noPodio=lugar>=1&&lugar<=3;
+ return {temporada:PODIO.temporada,numero:PASSE?.temporada||1,nome:PASSE?.nome||'',premios:PODIO.lugares.map(infoPremio),
+  termina,restanteMs:termina===null?null:Math.max(0,termina-t),encerrada:!!ps&&passeEncerrado(ps,t),
+  fechado,lugar,total:fechado?pd.total:0,podio:fechado?pd.podio:[],fechadaEm:fechado?pd.fechadaEm:0,
+  noPodio,premio:fechado?pd.premio:null,resgatado:fechado&&!!pd.premio,pode:noPodio&&!pd.premio,meu:noPodio?infoPremio(premioPodio(lugar)):null};
+}
+// Grava o pódio final na conta de quem joga (uma vez por temporada; chamado pelo placar).
+function gravarPodio(a,final){
+ if(!PODIO||a?.podium?.season===PODIO.temporada)return {error:'repetido'};
+ a.podium=podioNormal({...final,season:PODIO.temporada,premio:null});
+ const l=a.podium.lugar;
+ anotar(a,'podio','Temporada '+(PASSE?.temporada||'')+' encerrada: você terminou em '+l+'º lugar no Ranking'+(l>=1&&l<=3?' — prêmio do pódio para resgatar no Ranking.':'.'));
+ return {ok:true,lugar:l};
+}
+function resgatarPodio(a,random=Math.random){
+ const st=statusPodio(a);
+ if(!st?.fechado)return {error:'aberta'};
+ if(!st.noPodio)return {error:'fora'};
+ if(st.resgatado)return {error:'resgatado'};
+ const out=entregarPodio(a,st.lugar,random);if(out.error)return out;
+ a.podium.premio=out;
+ return out;
+}
+
 // ——— Perfil de quem joga, salvo neste navegador ———
 let memoria=null,soMemoria=false,migrado=false;
 function lerBruto(){
@@ -717,6 +785,7 @@ const api=Object.freeze({
  renovarPasse,passeEncerrado,agora,definirRelogio,HORA,
  MISSOES,statusMissoes,previaMissoes,avancarMissoes,missoesBot,valorMissao,
  RANKS,rankDe,proximoRank,pontosRanked,statusRank,
+ PODIO,premioPodio,entregarPodio,statusPodio,gravarPodio,resgatarPodioConta:resgatarPodio,
  ULTRAS,possuiUltra,ultraUsavel,ultrasUsaveis,ultraDe,statusUltra,candidatosUltra,statusBoosterUltra,abrirBoosterUltra,
  nova,normalizar,possui,ajustarTrofeus,patamar,proximoPatamar,trofeusPartida,statusPersonagem,comprarPersonagem,candidatos,chancesBooster,statusBooster,abrirBooster,
  statusCosmetico,comprarCosmetico,equipar,desequipar,equipado,recompensas,aplicarPartida,statusRanked,anotar,apoiosAtivos,alternarApoio,MIN_MONTE,
@@ -750,6 +819,9 @@ const api=Object.freeze({
  usarApoio:(id,ativo)=>transacao(null,p=>alternarApoio(p,id,ativo)),
  trocarApoio:(entra,sai=null)=>transacao(null,p=>trocarApoioDeck(p,entra,sai)),
  deck:()=>apoiosAtivos(ler()),
+ // v1.9.0: pódio da temporada.
+ podio:()=>statusPodio(ler()),
+ resgatarPodio:(random=Math.random)=>transacao(null,p=>resgatarPodio(p,random)),
  avisar
 });
 if(isNode)module.exports=api;else root.GoghosConta=api;

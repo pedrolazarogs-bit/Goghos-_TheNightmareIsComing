@@ -236,7 +236,7 @@ function abrir(op={}){
    '<section class="loja-aba" id="loja-painel-cosmeticos" data-aba="cosmeticos" role="tabpanel" aria-labelledby="loja-aba-cosmeticos" hidden>'+
     [['titulo','Títulos','Aparecem no seu perfil do menu e no ranking.'],['moldura','Molduras','Mudam a moldura do seu perfil no menu e no ranking.']].map(([tipo,nome,frase])=>
      '<section class="loja-cosmeticos" data-tipo="'+tipo+'"><header><h3>'+nome+'</h3><p>'+frase+'</p></header><div class="cosm-lista">'+
-      C.COSMETICOS.filter(c=>c.tipo===tipo&&!c.passe).map((c,i)=>'<article class="cosm-item" data-id="'+esc(c.id)+'" data-r="'+esc(c.raridade)+'" style="--i:'+i+'">'+previaCosmetico(c)+
+      C.COSMETICOS.filter(c=>c.tipo===tipo&&!c.passe&&!c.podio).map((c,i)=>'<article class="cosm-item" data-id="'+esc(c.id)+'" data-r="'+esc(c.raridade)+'" style="--i:'+i+'">'+previaCosmetico(c)+
        '<span class="cosm-raridade">'+esc(C.raridadeInfo(c.raridade)?.nome||'')+'</span><h4>'+esc(c.nome)+'</h4><p class="cosm-estado"></p>'+
        '<button type="button" class="loja-botao cosm-botao"><span></span></button></article>').join('')+
      '</div></section>').join('')+

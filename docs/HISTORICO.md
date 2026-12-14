@@ -1,5 +1,31 @@
 # Histórico de versões
 
+## v1.9.0 — Prêmio do pódio no fim da temporada
+
+- **Pedido do autor:** "agora crie uma recompensa geneerosa para os jogadors que terminarem a temporada que estao estiverem nos podios 1 2 e 3".
+- **Economia** (`js/ui/economia.js`): `PODIO` (temporada `s1`). Valores de balanceamento meus, até o autor mandar uma tabela:
+  - 1º: 15.000 moedas + Ultimate Booster.
+  - 2º: 10.000 moedas + Premium Booster.
+  - 3º: 7.000 moedas + Premium Booster.
+  - Seis cosméticos exclusivos com `podio:'s1'`, sem preço: os títulos Campeão, Vice-campeão e 3º lugar, e as molduras do Campeão (prisma dourado), de Prata (prisma) e de Bronze.
+- **Conta** (`js/ui/conta.js`):
+  - `entregarPodio(conta, lugar)` entrega moedas, cosméticos e um personagem novo sorteado pelo Booster (ou o preço do Booster em moedas, se a coleção dele estiver completa) e anota no histórico.
+  - `statusPodio` fornece os prêmios, o prazo, o pódio final, o lugar e se dá para resgatar.
+  - `gravarPodio` grava o pódio uma vez por temporada.
+  - `resgatarPodio` / `GoghosConta.resgatarPodio()` permite um resgate só.
+  - `podium` foi incluído na conta normalizada, e `statusCosmetico` devolve `podio` para os exclusivos.
+- **Placar** (`js/ui/placar.js`):
+  - `fecharTemporada()`: com a temporada do Passe encerrada, congela o `standings()` daquele momento, grava o pódio final na conta de quem joga e paga na hora os bots do pódio. `podios` nos dados dos bots impede pagar duas vezes. Chamadas simultâneas compartilham a mesma promessa.
+  - `register()` e o fim da série (`js/ui/estatisticas.js`) fecham a temporada antes de somar a série nova.
+- **Ranking** (`js/ui/rank.js`, `css/rank.css`):
+  - O botão da temporada mostra o prazo, os prêmios, o pódio final e o resgate, e o degrau do pódio mostra a etiqueta do prêmio.
+  - O painel dos prêmios (2º, 1º e 3º, como no pódio) mostra moedas, Booster, título e moldura e, depois do fim, quem ficou em cada lugar e o botão "Resgatar prêmio".
+  - A revelação mostra medalha, raios, moedas contando, o personagem novo, o título e a moldura, com o botão "Equipar título e moldura".
+  - Com prêmio para resgatar, o painel abre sozinho.
+- **Menu** (`js/ui/cosmos_menu.js`): aviso "!" no botão Ranked com prêmio para resgatar; ao abrir, fecha a temporada que terminou.
+- **Loja e DECK:** os exclusivos do pódio não aparecem na Loja. No DECK, mostram "Bloqueado · Nº lugar no pódio da Temporada 1" e o botão "Ver o Ranking".
+- **Versões:** `economia.js`, `conta.js`, `placar.js`, `loja.js`, `deck.js`, `rank.js`, `rank.css`, `cosmos_menu.js` e `estatisticas.js` com `?v=1.9.0`; `G.CONFIG.version` e `package.json` 1.9.0.
+
 ## v1.8.1 — Efeitos de habilidade ajustados à carta (Jonh principalmente)
 
 - **Pedido do autor:** "Agora você vai rever alguns efeitos das habilidades, porque algumas, como a do John principalmente, elas não estão coerentes contornando a carta corretamente, nem o desenho da guitarra está muito grande. Então tente balancear melhor e colocar conforme a carta, coerente."
