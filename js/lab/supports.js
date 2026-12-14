@@ -88,7 +88,7 @@ const cards=[
     "id": "recruta",
     "rarity": "lendario",
     "name": "Recruta",
-    "description": "Recruta um aliado aleatório entre os personagens disponíveis para lutar nesta rodada.",
+    "description": "Recruta um aliado aleatório entre os personagens liberados na conta de quem usa (pode repetir quem já está na partida) para lutar nesta rodada.",
     "effect": "recruit",
     "pending": "",
     "icon": "assets/supports-v051/recruta-icon.png",

@@ -12,28 +12,15 @@ function recruta(s){
  turn(s,'blue-0');
 }
 const iniciais=['Mike','Stally','Elish'].map(id);
-// Conta nova no Casual: os três iniciais em campo (com repetição) e nenhum outro na coleção.
+// Conta nova no Casual: os três iniciais em campo (com repetição). v1.7.4: o Recruta traz um deles repetido (ver v174).
 {
- const s=M.create(true);
- assert(M.start(s,0,{blue:['Mike','Stally','Elish','Mike'].map(id),red:['Stally','Elish','Mike','Elish'].map(id),player:'blue-0',recrutaveis:{blue:iniciais,red:iniciais}}));
- recruta(s);
- assert.deepEqual(M.supportTargets(s,0),[]);
- assert.equal(M.supportReason(s,0,'blue-0'),'Recruta: todos os 3 personagens da sua coleção (Mike, Stally, Elish) já estão em campo ou banidos. Libere mais personagens para ter quem recrutar.');
- assert.equal(M.activateSupport(s,0,'blue-0',10),null);
- // Com um personagem a mais na coleção, o Recruta funciona e traz esse.
+ // Com um personagem a mais na coleção, o Recruta funciona e traz um dos liberados.
  const t=M.create(true);
  assert(M.start(t,0,{blue:['Mike','Stally','Elish','Mike'].map(id),red:['Stally','Elish','Mike','Elish'].map(id),player:'blue-0',recrutaveis:{blue:[...iniciais,id('Sheriff')]}}));
  recruta(t);
  assert.equal(M.supportReason(t,0,'blue-0'),'');
  assert(M.activateSupport(t,0,'blue-0',10));
- assert.equal(t.cards.find(c=>c.recruited).name,'Sheriff');
-}
-// Um personagem só na coleção.
-{
- const s=M.create(true);
- assert(M.start(s,0,{blue:['Mike','Stally','Elish','Zuri'].map(id),red:['Sam','Fonior','Petra','Barn'].map(id),player:'blue-0',recrutaveis:{blue:[id('Mike')]}}));
- recruta(s);
- assert.match(M.supportReason(s,0,'blue-0'),/^Recruta: o único personagem da sua coleção \(Mike\) já está em campo ou banidos?/);
+ assert([...iniciais,id('Sheriff')].map(i=>M.roster[i]).includes(t.cards.find(c=>c.recruited).name));
 }
 // A equipe já tem um recrutado nesta rodada (por exemplo, pelo Recruta de um bot aliado): o motivo diz isso.
 {
@@ -53,8 +40,8 @@ const iniciais=['Mike','Stally','Elish'].map(id);
 // Arquivos: versão e chave de cache.
 {
  const html=read('arena-batalha.html');
- assert(html.includes('js/penxy/battle.js?v=1.7.3'));
- assert(read('js/config.js').includes("version:'1.7.3'"));
+ assert(/js\/penxy\/battle\.js\?v=1\.7\.\d+/.test(html));
+ assert(/version:'1\.7\.\d+'/.test(read('js/config.js')));
  assert(read('js/penxy/battle.js').includes("if(reason.startsWith('Este apoio precisa')&&card?.effect==='recruit')return recruitReason(s,owner)||card.description;"));
 }
 console.log('PASS v1.7.3: o Recruta explica por que não pode ser usado (coleção toda em campo, já recrutou na rodada, carga), e funciona com alguém livre na coleção.');

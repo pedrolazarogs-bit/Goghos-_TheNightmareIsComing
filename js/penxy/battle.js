@@ -1298,13 +1298,16 @@ function extraSlot(s,team){
 // v1.7.0 (pedido do autor): o Recruta só traz personagens liberados na conta de quem é dono do deck da equipe (a conta de
 // quem joga; numa equipe só de bots, o Líder bot). Sem a coleção informada (testes antigos), vale o baralho todo.
 // v1.7.1: o bot com mão própria recruta da coleção dele (s.recruitPools[id da carta]); sem ela, vale a da equipe.
+// v1.7.4 (pedido do autor): qualquer personagem liberado na conta serve, mesmo que já esteja na partida (pode repetir).
+// Ficam de fora só os deuses e os banidos da partida.
 function recruitPool(s,team,key=team){
- const excluded=new Set([...GOD_ARTS,...s.cards.map(c=>c.art),...(s.draft?.bans||[]).map(b=>b.index??roster.indexOf(b.name))]);
+ const excluded=new Set([...GOD_ARTS,...(s.draft?.bans||[]).map(b=>b.index??roster.indexOf(b.name))]);
  const list=Array.isArray(s.recruitPools?.[key])?s.recruitPools[key]:s.recruitPools?.[team];
  const own=Array.isArray(list)?new Set(list):null;
  return deck.map((_,i)=>i).filter(i=>!excluded.has(i)&&(!own||own.has(i)));
 }
 // v1.7.3: quando o Recruta não tem quem trazer, a mão diz o motivo (antes repetia só a descrição da carta).
+// v1.7.4: quem já está em campo também pode vir, então só sobra o caso da coleção vazia ou toda banida.
 function recruitReason(s,owner){
  if(!owner)return '';
  if(s.desafio)return 'Recruta: não vale no Desafio.';
@@ -1312,9 +1315,9 @@ function recruitReason(s,owner){
  if(s.cards.some(c=>c.team===owner.team&&c.recruited))return 'Recruta: sua equipe já recrutou um aliado nesta rodada.';
  if(recruitPool(s,owner.team,handKey(s,owner)).length)return '';
  const key=handKey(s,owner),list=Array.isArray(s.recruitPools?.[key])?s.recruitPools[key]:s.recruitPools?.[owner.team];
- if(!Array.isArray(list)||!list.length)return 'Recruta: nenhum personagem livre para recrutar.';
+ if(!Array.isArray(list)||!list.length)return 'Recruta: nenhum personagem liberado para recrutar.';
  const names=[...new Set(list.map(i=>roster[i]))];
- return 'Recruta: '+(names.length===1?'o único personagem da sua coleção ('+names[0]+') já está':'todos os '+names.length+' personagens da sua coleção ('+names.join(', ')+') já estão')+' em campo ou banidos. Libere mais personagens para ter quem recrutar.';
+ return 'Recruta: '+(names.length===1?'o único personagem da sua coleção ('+names[0]+') está banido':'todos os '+names.length+' personagens da sua coleção ('+names.join(', ')+') estão banidos')+' nesta partida.';
 }
 function supportSlot(s,i,owner){return s.supports[handKey(s,owner)]?.[i];}
 function handSupport(s,i,owner){const slot=supportSlot(s,i,owner);return slot&&rules.supportCards.find(c=>c.id===slot.id);}

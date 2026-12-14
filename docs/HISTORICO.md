@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## v1.7.4 — Recruta traz qualquer personagem liberado, mesmo repetido
+
+- **Pedido do autor:** "O Recruta pode recrutar qualquer um que esteja liberado na conta do bot ou do jogador. Não precisa ser único, pode estar repetido na partida."
+- **Motor** (`js/penxy/battle.js`): `recruitPool` não tira mais quem está em campo; tira só os deuses (`GOD_ARTS`) e os banidos (`s.draft.bans`). A coleção continua sendo a do dono da mão (`s.recruitPools[mão]`, com a da equipe como reserva). `recruitReason`: "Recruta: nenhum personagem liberado para recrutar." ou "Recruta: todos os N personagens da sua coleção (…) estão banidos nesta partida."
+- **Carta** (`js/lab/supports.js`): "Recruta um aliado aleatório entre os personagens liberados na conta de quem usa (pode repetir quem já está na partida) para lutar nesta rodada." A arte ("+1 aliado em sua equipe") continua valendo.
+- **Versões:** `penxy/battle.js?v=1.7.4`, `lab/supports.js?v=1.7.4` (arena, menu e pacotes); `G.CONFIG.version` e `package.json` 1.7.4.
+
 ## v1.7.3 — O Recruta explica por que não pode ser usado
 
 - **Pergunta do autor:** "Não tô conseguindo utilizar o Recruta. Por quê?"

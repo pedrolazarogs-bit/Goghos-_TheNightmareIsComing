@@ -1,5 +1,9 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.7.4 — Recruta traz qualquer personagem liberado, mesmo repetido**
+
+**Recruta.** O Recruta traz um personagem aleatório entre **todos os liberados na conta de quem usa**: a do jogador ou, no caso de um bot com a própria mão, a dele. Ele **pode repetir** quem já está na partida, então uma conta só com Mike, Stally e Elish recruta um deles mesmo com os três em campo. Ficam de fora só os deuses e os banidos da partida. A descrição da carta diz isso. Se não houver ninguém (coleção toda banida), a mão mostra o motivo.
+
 **v1.7.3 — O Recruta explica por que não pode ser usado**
 
 **Recruta.** Desde a v1.7.0, o Recruta só traz personagens **da sua coleção** que **ainda não estão em campo** (nem banidos). Numa conta com poucos personagens (por exemplo, só os iniciais Mike, Stally e Elish), os bots do Casual costumam escolher os mesmos, e aí não sobra ninguém para recrutar. Antes, ao tocar na carta, a mão só repetia a descrição; agora ela diz o motivo: "Recruta: todos os 3 personagens da sua coleção (Mike, Elish, Stally) já estão em campo ou banidos. Libere mais personagens para ter quem recrutar." Também avisa quando a equipe já recrutou um aliado na rodada. Os outros avisos continuam: carga (Lendária: 10 turnos corridos), 1 vez por partida e a vez da sua equipe. A regra não mudou.

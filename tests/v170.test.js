@@ -18,7 +18,7 @@ function recruta(s){
  // Sem a coleção (testes antigos), vale o baralho todo.
  const livre=M.create(true);assert(M.start(livre,0,{...lineup}));recruta(livre);
  assert.equal(livre.recruitPools,undefined);assert.equal(M.supportTargets(livre,0).length,1);
- // Com a coleção: o Recruta só traz quem está liberado (e fora de campo).
+ // Com a coleção: o Recruta só traz quem está liberado (v1.7.4: mesmo quem já está em campo).
  for(let k=0;k<12;k++){
   const s=M.create(true);
   const own=['Unicorn','Mike','Elish','Zuri','Sheriff','Nully'].map(id);
@@ -28,14 +28,18 @@ function recruta(s){
   assert.equal(M.supportReason(s,0,'blue-0'),'');
   assert(M.activateSupport(s,0,'blue-0',10),'Recruta usado');
   const novo=s.cards.find(c=>c.recruited);
-  assert(['Sheriff','Nully'].includes(novo.name),'só liberados fora de campo: '+novo.name);
+  assert(own.map(i=>M.roster[i]).includes(novo.name),'só liberados: '+novo.name);
  }
- // Todos os liberados já estão em campo: o Recruta não tem quem trazer.
+ // v1.7.4: todos os liberados já estão em campo e o Recruta traz um deles repetido; coleção vazia não traz ninguém.
  const s=M.create(true);
  assert(M.start(s,0,{...lineup,recrutaveis:{blue:lineup.blue,red:[]}}));
  recruta(s);
- assert.deepEqual(M.supportTargets(s,0),[]);
- assert.match(M.supportReason(s,0,'blue-0'),/^Recruta: todos os 4 personagens da sua coleção .* já estão em campo/);
+ assert.equal(M.supportReason(s,0,'blue-0'),'');
+ const vazio=M.create(true);
+ assert(M.start(vazio,0,{...lineup,recrutaveis:{blue:[],red:[]}}));
+ recruta(vazio);
+ assert.deepEqual(M.supportTargets(vazio,0),[]);
+ assert.equal(M.supportReason(vazio,0,'blue-0'),'Recruta: nenhum personagem liberado para recrutar.');
  // Índices inválidos são ignorados.
  const t=M.create(true);assert(M.start(t,0,{...lineup,recrutaveis:{blue:[-1,9999,'x',id('Sheriff')]}}));
  assert.deepEqual(t.recruitPools,{blue:[id('Sheriff')]});

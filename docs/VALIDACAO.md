@@ -1,3 +1,10 @@
+# v1.7.4
+
+- **Testes de unidade: 63 de 63 passam** (`npm test` agora inclui `v174`).
+  - `v174` (novo): conta nova com Mike, Stally e Elish em campo → o Recruta traz um deles repetido (30 sorteios, ids únicos, carta viva na fila, texto "X entrou como aliado nesta rodada"); coleção completa sorteia vários e nunca um deus; banidos ficam de fora e a coleção toda banida mostra o motivo; bot com a própria mão recruta da coleção dele (Stally, já em campo); descrição da carta; chaves de cache e versão.
+  - `v170` e `v173`: o Recruta com todos os liberados em campo agora funciona; coleção vazia mostra "nenhum personagem liberado".
+- **Navegador** (porta 8301): partida real pela seleção com conta nova e o Recruta no deck; com a carta carregada, na vez do jogador, tocar no Recruta trouxe a Stally (repetida) para a equipe azul (5/5), com o anúncio "Recruta · Stally entrou como aliado nesta rodada." e a carta marcada como usada; sem erros no console.
+
 # v1.7.3
 
 - **Testes de unidade: 62 de 62 passam** (`npm test` agora inclui `v173`).
