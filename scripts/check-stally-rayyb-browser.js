@@ -82,14 +82,15 @@ async function ability(page,id,name){await page.locator('[data-battle-card="'+id
    // As estrelinhas com o contador ficam na camada sobre a arte da Unicorn.
    await page.waitForFunction(()=>!!document.querySelector('[data-battle-card="red-0"] .card-fx-host [aria-label^="Atordoado"]'),null,{timeout:20000});
    if(shots)await page.locator('[data-battle-card="red-0"]').screenshot({path:shots+'/stally-stun.png'});
-   // Na vez da Unicorn, ela perde a vez e uma estrelinha vai embora (faltam 2).
+   // v1.7.0: o stun conta turnos corridos. No fim do primeiro turno depois da Voadora (de qualquer carta) uma estrelinha vai
+   // embora (faltam 2); se a vez da Unicorn cair nesse meio, ela perde a vez.
    await page.waitForFunction(()=>window.FX.some(x=>x.tag==='stally.passaTurno'&&x.fim!==null),null,{timeout:120000});
    const [p]=await calls(page,'stally.passaTurno');
-   assert.equal(p.fim,2,'faltam 2 depois da primeira vez perdida');
+   assert.equal(p.fim,2,'faltam 2 depois do primeiro turno corrido');
    assert(p.host,'a estrelinha sai da camada sobre a arte');
    s=await snap(page);
-   assert(s.events.some(e=>e.text==='Unicorn · Atordoado · faltam 2 turnos'));
-   assert.equal(card(s,'red-0').status.find(e=>e.type==='stun')?.ownTurns,2);
+   assert(s.events.filter(e=>/^Unicorn · Atordoado/.test(e.text)).every(e=>/^Unicorn · Atordoado · faltam [1-3] turnos? corridos?$/.test(e.text)),'vez perdida em turnos corridos');
+   assert([2,1].includes(card(s,'red-0').status.find(e=>e.type==='stun')?.ownTurns),'o stun desce 1 por turno corrido');
    // Kick: o ataque comum com o combo de três chutes e o dano real (90).
    await myTurn(page);
    const hp=card(await snap(page),'red-1').hp;
@@ -113,7 +114,7 @@ async function ability(page,id,name){await page.locator('[data-battle-card="'+id
    assert.equal(card(s,'red-2').hp,hp2);assert(!card(s,'red-2').status.some(e=>e.type==='stun'));
    assert.equal(await page.locator('[data-battle-card="red-2"] .card-fx-host [aria-label^="Atordoado"]').count(),0);
    assert.deepEqual(errors,[]);
-   console.log('ok   Stally: carta nova (90/530), Voadora com 1 (170 e stun de 3, estrelinhas na arte), uma estrelinha a menos na vez perdida, Kick (90) e Voadora com 5 (erra)');
+   console.log('ok   Stally: carta nova (90/530), Voadora com 1 (170 e stun de 3, estrelinhas na arte), uma estrelinha a menos por turno corrido, Kick (90) e Voadora com 5 (erra)');
    await page.close();
   }
   // 2) Rayyb: Soninho (o "Zzz" fica na arte), 1 por rodada, dado de acordar com 6 (continua dormindo) e Sleeping Pill.

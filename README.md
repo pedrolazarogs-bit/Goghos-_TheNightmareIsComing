@@ -1,5 +1,17 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.7.0 — Deck de apoio na seleção, Recruta da coleção, Cardume 1 por rodada, stun em turnos corridos e Modo ULTRA do Cavaleiro (em teste)**
+
+**Deck de apoio escolhido na hora.** Logo depois de escolher o personagem, o jogador vê **toda a coleção de cartas de apoio**, com as 3 do deck da conta **já marcadas** (selo com a ordem e a etiqueta "Do deck"). Dá para trocar uma, duas ou as três: clicar numa marcada tira, clicar em outra põe (no máximo 3 e só 1 Lendária; uma Lendária nova troca a antiga). "Confirmar deck" fecha a escolha; se o tempo acabar, vale o que estiver marcado, completado pelo deck da conta. O deck escolhido vale só para essa partida (o deck salvo na tela DECK não muda). Os bots usam o próprio deck sozinhos. O passo só aparece quando existe alguma carta fora do deck para trocar.
+
+**Recruta só da coleção.** A carta **Recruta** só traz personagens que o dono do deck já liberou: a coleção da conta do jogador ou, na equipe dos bots, a do Líder.
+
+**DD-X · Cardume 1 vez por rodada.** Os quatro peixes de 70 do Cardume agora podem ser usados **uma vez a cada rodada**.
+
+**Stally · stun em turnos corridos.** O atordoamento da **Voadora** dura **3 turnos corridos** (qualquer vez da fila conta, a partir do turno seguinte ao da Voadora), não mais 3 vezes do próprio alvo. Quem tiver a vez nesse meio perde a vez; as estrelinhas somem uma a cada turno corrido.
+
+**Modo ULTRA do Cavaleiro (em teste).** Com os efeitos do autor (`js/penxy/cavaleiro-efeitos.js`): na vez do Cavaleiro, com pelo menos 1 Fragmento Primordial na equipe, a habilidade oferece o **Modo ULTRA**. O fragmento sai da bandeja e entra na carta, a armadura estoura (**sem a redução de 70%**) e a vida sobe **500** (720 → 1220 de vida máxima), até o fim da rodada. A ação não gasta a vez. No ULTRA a carta fica com a aura e o selo ULTRA e o ataque vira a Scalibur do autor (a espada descendo sobre o alvo), com o dano real. Os bots também usam.
+
 **v1.6.0 — Boosters de apoio mais caros, Passe de 15 dias e missões por tempo**
 
 **Boosters de apoio.** O **Booster de Apoio** passa de 150 para **300 moedas** (o primeiro continua grátis) e o **Booster Brilhante** de 400 para **800**. As chances ficaram mais proporcionais à raridade, com cada raridade saindo de 2 a 3 vezes menos que a de baixo: Apoio **Comum 60%, Rara 27%, Épica 10%, Lendária 3%** (antes 45/35/16/4); Brilhante **Épica 90%, Lendária 10%** (antes 85/15). O monte da arena usa os mesmos pesos.

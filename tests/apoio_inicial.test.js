@@ -37,7 +37,7 @@ for(let i=0;i<20;i++){
 // Seleção: o passo do apoio inicial não abre mais e a gema da vaga some.
 {
  const tela=read('js/selecao/tela.js');
- assert(tela.includes("const desafio=challenge(),picked=t.type==='pick',opensSupport=false;"));
+ assert(tela.includes("const desafio=challenge(),picked=t.type==='pick',opensSupport=picked&&how!=='tempo'&&needsDeckStep(t.seat);"),'v1.7.0: o passo volta, agora para montar o deck');
  assert(!tela.includes('apoios[t.seat.id]=botSupport('),'os bots também não levam apoio inicial');
  assert(!tela.includes("'Apoio inicial: ':'Apoio sugerido: '"),'o painel não sugere apoio');
  assert(read('css/selecao.css').includes('.sel-gema{display:none}'));

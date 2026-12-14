@@ -154,7 +154,7 @@ const TODAS=['bandeide','na-moleira','escudo-volatil','papakill','brisa','sortud
 // ---------- Seleção, DECK e textos ----------
 {
  const tela=read('js/selecao/tela.js'),deckJs=read('js/ui/deck.js'),css=read('css/deck.css');
- assert(tela.includes("pools[team]=members.some(seat=>seat.controller==='player')?[...own]:[...(lider?seatsSupports[lider.id]:own)];"),'equipe de bots: o deck do Líder');
+ assert(tela.includes("pools[team]=humano?[...(decks[humano.id]||own)]:[...(lider?seatsSupports[lider.id]:own)];"),'equipe de bots: o deck do Líder (v1.7.0: a de quem joga, o deck montado na seleção)');
  assert(tela.includes("seatsSupports[seat.id]=col?.deck||col?.supports||own;"),'cada bot com o próprio deck');
  for(const s of ['Seu deck','Máx. 1 Lendária','Trocar esta carta','Pôr no deck','Cancelar troca','C.trocarApoio(entra,sai)','No deck','Fora do deck'])assert(deckJs.includes(s),'DECK: '+s);
  assert(!/Tirar do monte|Pôr no monte|No monte/.test(deckJs),'o monte saiu do DECK');

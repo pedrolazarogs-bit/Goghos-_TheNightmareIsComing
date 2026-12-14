@@ -11,7 +11,7 @@ music.init();
 const FX=window.PenxyFX, ZFX=window.ZzusFX;
 const mikeFx=GoghosFx.forName('Mike'),knightFx=GoghosFx.forName('Cavaleiro'), knightIntroduced=new WeakSet();
 const canvasReady=!!document.createElement('canvas').getContext('2d');
-const auras=new Map(),celestialAuras=new Map(),oniAuras=new Map(),endrikAuras=new Map(),sleepHosts=new Map(),stunHosts=new Map();
+const auras=new Map(),celestialAuras=new Map(),oniAuras=new Map(),endrikAuras=new Map(),sleepHosts=new Map(),stunHosts=new Map(),ultraHosts=new Map();
 const cardElement=id=>stage.querySelector('[data-battle-card="'+id+'"]');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function fullEffects(){return !reduced&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&canvasReady;}
@@ -724,7 +724,7 @@ async function presentTurnStart(move,signal){
  for(const tick of move?.stunTicks||[]){
   if(signal.aborted||!await whenPlaying(signal))return;
   const c=state.cards.find(x=>x.id===tick.id);
-  say('Atordoamento · '+c.name+' perde a vez'+(tick.left?' · faltam '+tick.left+(tick.left===1?' turno.':' turnos.'):' · última vez perdida, o stun acabou.'));
+  say('Atordoamento · '+c.name+(tick.left?' · faltam '+tick.left+(tick.left===1?' turno corrido.':' turnos corridos.'):' · o stun acabou.'));
   if(!fullEffects()||!window.Efeitos?.stally)continue;
   // Atordoado nesta mesma ação (era o próximo da fila): as estrelinhas entram com o valor de antes da vez perdida.
   let host=stunHosts.get(tick.id);
@@ -768,12 +768,32 @@ function syncKnightArmor(){
   if(!['armor','rearguard'].includes(c.skill))continue;
   const fx=c.skill==='armor'?knightFx:mikeFx;
   const card=cardElement(c.id);
-  const active=state.phase==='active'&&c.hp>0;
+  const active=state.phase==='active'&&c.hp>0&&!c.ultra;
   if(card.classList.contains('gfx-has-aura')!==active)fx.aura(card,active);
   if(active&&!knightIntroduced.has(c)){
    knightIntroduced.add(c);
    if(fullEffects())fx.ability({card,keepAura:false}).catch(error=>console.warn('Impenetrável',error));
   }
+ }
+}
+// v1.7.0 · Modo ULTRA do Cavaleiro (efeitos do autor): a aura de nanquim e o selo ULTRA ficam na carta até o fim da rodada.
+function ultraCard(id){const card=cardElement(id);if(card)ArenaCardEffects.artHost(card);return card;}
+function syncUltra(){
+ const U=window.Efeitos?.cavaleiro;
+ if(!U||busy)return;
+ const on=fullEffects()&&state.phase==='active';
+ for(const [id,card] of ultraHosts){
+  const c=state.cards.find(x=>x.id===id);
+  if(!card.isConnected){U.remover(card);ultraHosts.delete(id);}
+  else if(!on||!c?.hp||!c.ultra){U.aura(card,false);card.removeAttribute('data-ultra');ultraHosts.delete(id);}
+ }
+ for(const c of state.cards){
+  const card=cardElement(c.id);
+  if(!card)continue;
+  const ultra=state.phase==='active'&&c.hp>0&&!!c.ultra;
+  if(card.hasAttribute('data-ultra')!==ultra)card.toggleAttribute('data-ultra',ultra);
+  if(!on||!ultra)continue;
+  if(ultraHosts.get(c.id)!==card||!U.emUltra(card)){ultraCard(c.id);ultraHosts.set(c.id,card);U.aura(card,true,ArenaCardEffects.sound()).catch(error=>console.warn('Aura ULTRA',error));}
  }
 }
 function syncBond(){
@@ -1205,7 +1225,7 @@ function render(){hideTip();queueMicrotask(syncSwitchAura);
  document.body.dataset.phase=state.phase;document.body.dataset.desafio=state.desafio||"";
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:M.winsNeeded(state,team)},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
  seriesRule();
- renderHand();syncHunts();syncGuitars();syncCelestialAuras();syncOniAuras();syncEndrikAuras();syncSleepStun();syncKnightArmor();syncHypnosis();renderFragments();syncGods();
+ renderHand();syncHunts();syncGuitars();syncCelestialAuras();syncOniAuras();syncEndrikAuras();syncSleepStun();syncKnightArmor();syncUltra();syncHypnosis();renderFragments();syncGods();
  syncTurnClock();
  $('red-alive').textContent=alive('red').length+'/'+state.cards.filter(c=>c.team==='red').length;$('blue-alive').textContent=alive('blue').length+'/'+state.cards.filter(c=>c.team==='blue').length;
  $('pass-turn').disabled=state.phase!=='active'||state.paused||busy||selectedSupport!==null||isAutomatic()||!!M.pendingSupportReward(state);
@@ -1404,10 +1424,10 @@ function perform(targetId,controller='player',mana){
  const rayvilinRoll=undefined;
  // Sheriff (v0.72.0): os dados do I Magnum e do Duelista saem antes da animação; o ensaio diz quem cai de fato.
  const magnum=M.prepareMagnum(actor,state),duel=M.prepareDuel(actor,victim,state),heart=actor.skill==='switch'&&!!actor.secondForm;
- const plan=magnum||duel||['switch','stone','fish','heal','katana','shark','combo','fire','kick','sleep'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
+ const plan=magnum||duel||actor.skill==='armor'&&actor.ultra||['switch','stone','fish','heal','katana','shark','combo','fire','kick','sleep'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
  const planned=plan?.result||null,landed=!planned||planned.damage>0;
  const ownNumber=(johnFx&&actor.skill==='guitar')||['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal','katana','shark'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune')||
-  (actor.skill==='kick'&&!!window.Efeitos?.stally)||(actor.skill==='sleep'&&!!window.Efeitos?.rayyb);
+  (actor.skill==='kick'&&!!window.Efeitos?.stally)||(actor.skill==='sleep'&&!!window.Efeitos?.rayyb)||(actor.skill==='armor'&&!!actor.ultra&&!!window.Efeitos?.cavaleiro);
  let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null,nullyExecution=false,contactTiming;
  const contactEffects=[];
  // Fim da animação do ataque: a carta que defendeu um golpe único fica protegida da reação de dano até aqui.
@@ -1538,6 +1558,13 @@ function perform(targetId,controller='player',mana){
     say('Oxtail · Rayvilin → '+victim.name);
     // O número do açoite é o dano real (armadura, esquiva e proteção mudam o valor); com 0, o efeito não mostra número.
     await Efeitos.oxtail(source,target,{...effectOptions(signal),dano:planned?planned.damage:actor.baseAtk,onImpacto:impact});
+   }else if(visuals&&actor.skill==='armor'&&actor.ultra&&window.Efeitos?.cavaleiro){
+    // v1.7.0: no Modo ULTRA, a Scalibur do autor (a espada-obelisco descendo sobre o alvo) com o dano real do ensaio.
+    say('Scalibur · ULTRA · '+actor.name+' → '+victim.name);
+    ultraCard(actor.id);
+    await Efeitos.cavaleiro.ataque(source,target,{...effectOptions(signal),dano:planned&&planned.damage>0?planned.damage:null,onImpacto:()=>{
+     if(!state.paused&&!dialog.open&&!document.hidden)impact();
+    }});
    }else if(visuals&&actor.skill==='armor'){
     say('Scalibur · '+actor.name+' → '+victim.name);
     await knightFx.attack({source,target,onImpact:()=>{
@@ -1767,6 +1794,24 @@ async function cast(actor,choice){
   }finally{finishAction(signal);}
   return;
  }
+ if(choice.action==='ultra'){
+  // v1.7.0 · Modo ULTRA (efeitos do autor): o Fragmento Primordial sai da bandeja e entra na carta, a armadura estoura e a
+  // vida sobe. A regra vale no estouro (onTroca); a vez continua com o Cavaleiro.
+  const card=ultraCard(actor.id),signal=lockAction(),before=actor.hp,after=Math.min(actor.maxHp+M.ULTRA.bonus,actor.hp+M.ULTRA.bonus);
+  const n=state.fragments?.[actor.team]||0,fragment=n?fragmentTray.querySelector('.fragment-group[data-team="'+actor.team+'"] .fragment-slot[data-slot="'+(n-1)+'"]'):null;
+  let move;
+  const impact=()=>{if(!move&&!signal.aborted){move=apply();render();}};
+  try{
+   say('Modo ULTRA · '+actor.name+' gasta 1 Fragmento Primordial: a armadura quebra e a vida sobe.');
+   if(fullEffects()&&window.Efeitos?.cavaleiro&&card)
+    await Efeitos.cavaleiro.ultra(card,{...effectOptions(signal),fragmento:fragment,consumir:false,vidaAntes:before,vida:after,reducao:70,onTroca:impact});
+  }catch(error){console.warn('Modo ULTRA',error);}
+  try{
+   if(!move&&await whenPlaying(signal))impact();
+   if(move?.result&&!signal.aborted)await presentMove(move,signal);
+  }finally{finishAction(signal);}
+  return;
+ }
  if(choice.action==='celestial'&&fullEffects()){
   const ally=state.cards.find(c=>c.id===choice.target),signal=lockAction();
   let move;
@@ -1856,7 +1901,7 @@ async function cast(actor,choice){
    try{
     if(!move&&await whenPlaying(signal))impact();
     if(move?.result&&!signal.aborted){
-     say('Voadora · '+(kick.lands?kick.defended?victim.name+' defendeu.':(kick.damage?'−'+kick.damage+' PV em '+victim.name:victim.name+' não perdeu vida')+(kick.stunned?' · atordoado por '+M.KICK.turns+' turnos dele':''):'errou: sem dano e sem atordoamento.'));
+     say('Voadora · '+(kick.lands?kick.defended?victim.name+' defendeu.':(kick.damage?'−'+kick.damage+' PV em '+victim.name:victim.name+' não perdeu vida')+(kick.stunned?' · atordoado por '+M.KICK.turns+' turnos corridos':''):'errou: sem dano e sem atordoamento.'));
      await presentMove(move,signal);
      const card=cardElement(choice.target);
      if(card&&!state.cards.find(c=>c.id===choice.target).hp){
@@ -1972,6 +2017,7 @@ function schedule(){
    if(preferAttack&&!['kick','fish'].includes(o.action))return false;
    if(o.action==='celestial')return !state.cards.find(t=>t.id===o.target).status.some(e=>e.type==='celestial');
    if(o.action==='switch')return actor.reserveHp===undefined||actor.reserveHp>actor.hp;
+   if(o.action==='ultra')return actor.hp<=actor.maxHp/2;
    if(['sleep','stone','hypnosis'].includes(o.action)&&state.cards.find(t=>t.id===o.target).status.some(e=>['sleep','stone','hypnosis','stun'].includes(e.type)))return false;
    if(o.action==='hypnosis'&&actor.releasedLastTurn)return false;
    return !['heal','release','rescue'].includes(o.action)&&!actor.link;
@@ -2104,7 +2150,7 @@ document.querySelectorAll('[data-slot]').forEach(el=>el.addEventListener('click'
  const ability=el.dataset.slot==='ability',c=player();
  if(ability&&!c)return;
  if(ability&&(busy||selectedSupport!==null))return;
- if(ability&&['armor','rearguard'].includes(c.skill)&&c.hp&&state.phase==='active'&&fullEffects()&&!state.paused){
+ if(ability&&['armor','rearguard'].includes(c.skill)&&c.hp&&state.phase==='active'&&fullEffects()&&!state.paused&&!playerChoices(c).some(o=>o.action==='ultra')){
   (c.skill==='armor'?knightFx:mikeFx).ability({card:cardElement(c.id),keepAura:false}).catch(error=>console.warn('Impenetrável',error));
   return;
  }

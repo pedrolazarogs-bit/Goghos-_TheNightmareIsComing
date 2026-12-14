@@ -52,8 +52,12 @@ const SOUL_ATTACK=5;
 // (proteção do Z-Zus, guitarra do Jonh, hipnose do Barn).
 const IMMOBILE=Object.freeze(['stone','sleep','stun','hypnosis']);
 // v1.4.0 · Voadora da Stally (referência do autor): o d6 rola antes do golpe. Com 1 ou 2 ela acerta (ataque + 80) e atordoa o
-// alvo por 3 turnos dele; de 3 a 6 ela erra (sem dano e sem atordoamento).
+// alvo por 3 turnos corridos (v1.7.0; antes, 3 vezes dele); de 3 a 6 ela erra (sem dano e sem atordoamento).
 const KICK=Object.freeze({lands:Object.freeze([1,2]),bonus:80,turns:3});
+// v1.7.0 · Modo ULTRA do Cavaleiro (efeitos do autor, js/penxy/cavaleiro-efeitos.js, em teste): na vez dele, gastando 1
+// Fragmento Primordial da equipe, a armadura quebra: perde a redução de 70% do dano dos ataques e a vida sobe 500
+// (720 → 1220, máxima e atual). Não gasta a vez (ele ainda age) e vale até o fim da rodada. O fragmento volta ao monte.
+const ULTRA=Object.freeze({fragments:1,bonus:500});
 function immobile(s,c){
  return !!c?.status?.some(e=>IMMOBILE.includes(e.type)&&(!byId(s,e.source)?.hp||sameWorld(s,c,byId(s,e.source))));
 }
@@ -77,6 +81,7 @@ function advance(s,now){
    }
   }
  }
+ stunTicks(s);
  s.turnNumber++;
  sortQueue(s,actor.id);
  const cycles=s.completedCycles;
@@ -343,7 +348,7 @@ function setupRound(s,now,nextRound=false){
  }
  s.classTributeTurns=0;
  s.celestialUsed=[];
- s.zuriUsed=[];s.protectUsed=[];s.sleepUsed=[];
+ s.zuriUsed=[];s.protectUsed=[];s.sleepUsed=[];s.fishUsed=[];
  s.haunt=null;s.hauntPicker=null;s.markRequests=[];s.pendingTurn=null;
  s.cards=['blue','red'].flatMap(team=>s.lineups[team].map((art,i)=>makeCard(s,team,i,art)));
  s.supportEffects=s.supportEffects.filter(e=>!e.roundScoped);
@@ -366,7 +371,7 @@ function makeCard(s,team,i,art){
   ...(GOD_ARTS.includes(art)?{god:true}:{}),
   controller:s.singlePlayer?(rules.humans(s).includes(id)?'player':'bot'):null};
 }
-function create(singlePlayer=true){const seed=Math.floor(Math.random()*4294967296);return {...rules.create({seed,cycleRewards:false}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[],sleepUsed:[],
+function create(singlePlayer=true){const seed=Math.floor(Math.random()*4294967296);return {...rules.create({seed,cycleRewards:false}),singlePlayer,turnNumber:0,haunt:null,celestialUsed:[],zuriUsed:[],sleepUsed:[],fishUsed:[],
  // v0.91.0: as cartas chegam do monte (drawCycleCards), não mais do sorteio de apoios do laboratório.
  fragments:{void:FRAGMENTS,blue:0,red:0,last:null},god:null,godChoice:null,summonedGods:[],draws:[],drawSequence:0,row:{blue:[],red:[]}};}
 // v0.97.0: apoio inicial escolhido na seleção (choice.apoios: lugar → apoio). Quem joga recebe a carta pronta na mão
@@ -465,6 +470,11 @@ function start(s,now,choice){
  s.botSkill=drafted&&choice.botSkill&&typeof choice.botSkill==='object'?{...choice.botSkill}:{};
  if(drafted&&choice.apoiosPorEquipe&&typeof choice.apoiosPorEquipe==='object')s.supportPools={blue:[...(choice.apoiosPorEquipe.blue||[])],red:[...(choice.apoiosPorEquipe.red||[])]};
  if(drafted&&choice.apoiosLiberados&&typeof choice.apoiosLiberados==='object')s.seatSupports=JSON.parse(JSON.stringify(choice.apoiosLiberados));
+ // v1.7.0: personagens liberados do dono do deck de cada equipe (índices do baralho), para o Recruta.
+ if(drafted&&choice.recrutaveis&&typeof choice.recrutaveis==='object'){
+  s.recruitPools={};
+  for(const team of ['blue','red'])if(Array.isArray(choice.recrutaveis[team]))s.recruitPools[team]=choice.recrutaveis[team].filter(i=>Number.isInteger(i)&&i>=0&&i<roster.length);
+ }
  s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);dealDecks(s,now);beginTurn(s,now);
  if(s.draft?.bans?.length)record(s,'seleção','Banidos: '+s.draft.bans.map(b=>b.name).join(', ')+'.',now);
  record(s,'início',(challenge?'Série iniciada: os azuis vencem com '+winsNeeded(s,'blue')+' vitória e '+deck[lineups.red[0]].name+' precisa de '+winsNeeded(s,'red')+'. '+deck[lineups.red[0]].name+' não recupera vida entre as rodadas.':'Série iniciada: vence quem alcançar '+winsNeeded(s,'blue')+' pontos.')+(challenge?' Desafio: '+s.lineups.blue.map(i=>deck[i].name).join(', ')+' contra '+deck[lineups.red[0]].name+'.':s.humans.length>1?' Dois jogadores: '+s.humans.map((id,i)=>placar.playerName(i+1,true)+' com '+byId(s,id).name).join(' e ')+'.':''),now);
@@ -719,7 +729,7 @@ function zediaImmune(s,victim,source,now){
 // Capture resolved recipients only for the action being presented, including area and end-of-turn damage.
 const moveCollectors=new WeakMap();
 function resolveHits(s,action){
- const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[],haunts:[],series:[],guitarWeakening:[],kicks:[],wakes:[],stunTicks:[],postures:[],charged:[]};moveCollectors.set(s,move);
+ const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[],haunts:[],series:[],guitarWeakening:[],kicks:[],wakes:[],stunTicks:[],postures:[],charged:[],ultras:[]};moveCollectors.set(s,move);
  try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){
@@ -760,7 +770,7 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,direct=fals
  }
  const before=victim.hp,form=victim.secondForm;
  // A hipnose do Barn é dano fixo: não sofre redução de dano.
- const reduction=hypnosis||presence||victim.skill==='armor'&&!basic?0:profileOf(victim).damageReduction||0;
+ const reduction=hypnosis||presence||victim.ultra||victim.skill==='armor'&&!basic?0:profileOf(victim).damageReduction||0;
  const tankResists=execution&&victim.role==='Tank';
  let damage=execution?(tankResists?Math.min(before,Math.round(victim.maxHp*0.30)):before):Math.max(0,amount);
  if(tankResists)record(s,'resistência do Tank','A execução contra '+victim.name+' virou '+damage+' PV de dano (30% da vida máxima).',now);
@@ -852,13 +862,11 @@ function beginTurn(s,now,skipMark=false){
   record(s,'controle',c.name+(woke?' acordou com '+face+' no d6.':' continua dormindo ('+face+' no d6).'),now);
   moveCollectors.get(s)?.wakes.push({id:c.id,face,woke});
  }
- // Voadora (v1.4.0): o atordoamento conta as vezes do próprio alvo. Cada vez perdida tira uma estrela; na terceira, o stun sai.
+ // Voadora: atordoado, o alvo perde a vez enquanto o stun durar. v1.7.0 (pedido do autor): a duração conta turnos
+ // corridos (stunTicks, a cada vez que a fila anda), não as vezes do próprio alvo.
  const stun=c.status.find(e=>e.type==='stun'&&Number.isInteger(e.ownTurns)&&(!byId(s,e.source)?.hp||sameWorld(s,c,byId(s,e.source))));
  if(stun){
-  stun.ownTurns=Math.max(0,stun.ownTurns-1);
-  if(!stun.ownTurns)c.status=c.status.filter(e=>e!==stun);
-  moveCollectors.get(s)?.stunTicks.push({id:c.id,left:stun.ownTurns});
-  s.blockedTurn=stun.name+(stun.ownTurns?' · faltam '+stun.ownTurns+(stun.ownTurns===1?' turno':' turnos'):' · último turno perdido');
+  s.blockedTurn=stun.name+' · faltam '+stun.ownTurns+(stun.ownTurns===1?' turno corrido':' turnos corridos');
   record(s,'controle',c.name+' · '+s.blockedTurn,now);return;
  }
  const blocked=c.status.find(e=>IMMOBILE.includes(e.type)&&(!byId(s,e.source)?.hp||sameWorld(s,c,byId(s,e.source)))&&!(e.type==='hypnosis'&&immobile(s,byId(s,e.source))));
@@ -871,6 +879,17 @@ function beginTurn(s,now,skipMark=false){
 }
 // Hipnose do Barn (v0.87.0, referência do autor): no começo de cada vez do Barn, o oponente hipnotizado
 // sofre dano fixo igual ao ataque impresso dele (160 · Hypnosis). Barn imobilizado não mantém a hipnose ativa.
+// v1.7.0: cada turno corrido tira 1 do atordoamento da Voadora (o turno da própria Voadora não conta). Com 3, o stun
+// cobre os 3 turnos corridos seguintes; quem tiver a vez nesse meio perde a vez.
+function stunTicks(s){
+ for(const c of s.cards){
+  const stun=c.hp&&c.status.find(e=>e.type==='stun'&&Number.isInteger(e.ownTurns));
+  if(!stun||stun.start===s.turnNumber)continue;
+  stun.ownTurns=Math.max(0,stun.ownTurns-1);
+  if(!stun.ownTurns)c.status=c.status.filter(e=>e!==stun);
+  moveCollectors.get(s)?.stunTicks.push({id:c.id,left:stun.ownTurns});
+ }
+}
 function hypnosisDamage(s,c,now){
  if(c.skill!=='hypnosis'||!c.link||!c.hp||immobile(s,c))return;
  const t=byId(s,c.link);
@@ -1124,14 +1143,15 @@ function options(s,c,controller){
  if(c.skill==='zuri'&&!s.zuriUsed.includes(c.id)&&available.some(t=>t.team===c.team&&t.id!==c.id&&t.hp<t.maxHp))self('zuriHeal','Cura Vitalícia · restaurar aliados');
  if(c.skill==='protect'&&!s.protectUsed.includes(c.id))for(const t of available.filter(t=>t.team===c.team&&t!==c&&t.skill!=='immune'))add('protect',t,'Proteger '+t.name);
  if(c.skill==='switch'&&!c.switchLost)self('switch',c.secondForm?'Voltar à primeira forma':'Ativar Player 2');
+ if(c.skill==='armor'&&!c.ultra&&!s.desafio&&!s.godChoice&&(s.fragments?.[c.team]||0)>=ULTRA.fragments)self('ultra','Modo ULTRA · gastar 1 Fragmento Primordial');
  if(c.skill==='hypnosis'&&c.link&&available.some(t=>t.id===c.link&&t.status.some(e=>e.type==='hypnosis'&&e.source===c.id)))
   add('keepHypnosis',byId(s,c.link),'Manter hipnose em '+byId(s,c.link).name);
  if(c.link&&['hypnosis','guitar'].includes(c.skill))self('release',c.skill==='guitar'?'Recuperar guitarra':'Encerrar '+deck[c.art].title);
  // v0.91.0: Elish (“Def ou Atk?”) ataca um oponente ou cura um aliado ferido — nunca cura o oponente.
  if(c.skill==='heal')for(const t of available.filter(t=>t.team===c.team&&t.id!==c.id&&t.hp<t.maxHp))add('heal',t,'Curar '+t.name);
  const labels={sleep:'Adormecer',guitar:'Cravar guitarra em',hypnosis:'Hipnotizar',kick:'Voadora em',fish:'Cardume em'};
- // Soninho (v1.4.0): 1 uso por rodada.
- if(labels[c.skill]&&!(c.link&&['book','guitar','stone'].includes(c.skill))&&!(c.skill==='sleep'&&s.sleepUsed?.includes(c.id)))for(const t of foes.filter(t=>t.id!==c.link))add(c.skill,t,labels[c.skill]+' '+t.name);
+ // Soninho (v1.4.0) e Cardume do DD-X (v1.7.0, pedido do autor): 1 uso por rodada.
+ if(labels[c.skill]&&!(c.link&&['book','guitar','stone'].includes(c.skill))&&!(c.skill==='sleep'&&s.sleepUsed?.includes(c.id))&&!(c.skill==='fish'&&s.fishUsed?.includes(c.id)))for(const t of foes.filter(t=>t.id!==c.link))add(c.skill,t,labels[c.skill]+' '+t.name);
  return out;
 }
 function unlink(s,c){
@@ -1170,12 +1190,23 @@ function useSkill(s,id,action,targetId,now,controller='player',plannedRoll,duel=
   break;
  }
  case 'release': unlink(s,c);break;
+ case 'ultra': {
+  const f=s.fragments;
+  if(!f||(f[c.team]||0)<ULTRA.fragments||c.ultra)return false;
+  f[c.team]-=ULTRA.fragments;f.void+=ULTRA.fragments;
+  const before=c.hp,max=c.maxHp;
+  c.ultra=true;c.maxHp+=ULTRA.bonus;c.hp=Math.min(c.maxHp,c.hp+ULTRA.bonus);
+  moveCollectors.get(s)?.ultras.push({id:c.id,before,hp:c.hp,maxBefore:max,maxHp:c.maxHp});
+  note='gastou 1 Fragmento Primordial: a armadura quebrou (sem a redução de 70%) e a vida subiu de '+before+' para '+c.hp+' PV';
+  break;
+ }
  case 'protect': s.protectUsed.push(c.id);c.link=t.id;break;
  case 'sleep': (s.sleepUsed||=[]).push(c.id);setStatus(t,'sleep',id,'Dormindo');break;
  case 'keepHypnosis': note='manteve a hipnose';break;
  case 'hypnosis': unlink(s,c);c.link=t.id;setStatus(t,'hypnosis',id,'Hipnotizado');break;
  case 'guitar': c.link=t.id;setStatus(t,'guitar',id,'Guitarra · −65% de ataque',null,GUITAR_DAMAGE);break;
  case 'fish': {
+  (s.fishUsed||=[]).push(c.id);
   if(duelDraw(s,c,t,now,duel)?.drawn)break;
   guitarAttackMultiplier(s,c,true);
   const {fishDamage,fishHits}=profileOf(c);
@@ -1199,15 +1230,15 @@ function useSkill(s,id,action,targetId,now,controller='player',plannedRoll,duel=
    t.status=t.status.filter(e=>e.type!=='stun');   // uma Voadora nova renova o atordoamento (não soma)
    const stun=setStatus(t,'stun',id,'Atordoado');stun.ownTurns=KICK.turns;stun.start=s.turnNumber;kick.stunned=true;
   }
-  note='em '+t.name+' · '+face+' no d6 · acertou'+(kick.stunned?' e atordoou por '+KICK.turns+' turnos':'');
+  note='em '+t.name+' · '+face+' no d6 · acertou'+(kick.stunned?' e atordoou por '+KICK.turns+' turnos corridos':'');
   break;
  }
  default:return false;
  }
  s.waitTurns=0;s.revision++;
- const title=action==='rescue'?'Libertar aliado':deck[c.art].title;
+ const title=action==='rescue'?'Libertar aliado':action==='ultra'?'Modo ULTRA':deck[c.art].title;
  record(s,'habilidade',note?title+' · '+note:c.name+' · '+title+' · '+t.name,now);
- if(!['celestial','protect'].includes(action)&&!settleRound(s,now))advance(s,now);
+ if(!['celestial','protect','ultra'].includes(action)&&!settleRound(s,now))advance(s,now);
  return true;
 }
 function supportTurnReason(s,owner){
@@ -1226,9 +1257,12 @@ function extraSlot(s,team){
  const first=s.cards.filter(c=>c.team===team&&c.slot>=4).map(c=>c.slot);
  return first.includes(4)?5:4;
 }
-function recruitPool(s){
+// v1.7.0 (pedido do autor): o Recruta só traz personagens liberados na conta de quem é dono do deck da equipe (a conta de
+// quem joga; numa equipe só de bots, o Líder bot). Sem a coleção informada (testes antigos), vale o baralho todo.
+function recruitPool(s,team){
  const excluded=new Set([...GOD_ARTS,...s.cards.map(c=>c.art),...(s.draft?.bans||[]).map(b=>b.index??roster.indexOf(b.name))]);
- return deck.map((_,i)=>i).filter(i=>!excluded.has(i));
+ const own=Array.isArray(s.recruitPools?.[team])?new Set(s.recruitPools[team]):null;
+ return deck.map((_,i)=>i).filter(i=>!excluded.has(i)&&(!own||own.has(i)));
 }
 function supportSlot(s,i,owner){return s.supports[owner?.team]?.[i];}
 function handSupport(s,i,owner){const slot=supportSlot(s,i,owner);return slot&&rules.supportCards.find(c=>c.id===slot.id);}
@@ -1244,7 +1278,7 @@ function supportTargets(s,i,owner=rules.player(s)){
   const weakest=allies.reduce((a,b)=>!a||b.hp<a.hp?b:a,null);
   return weakest&&allies.some(c=>c.hp>weakest.hp)?[weakest]:[];
  }
- case 'recruit': return !s.desafio&&!inHaunt(s,current(s))&&!s.cards.some(c=>c.team===owner.team&&c.recruited)&&recruitPool(s).length&&current(s)?.team===owner.team?[current(s)]:[];
+ case 'recruit': return !s.desafio&&!inHaunt(s,current(s))&&!s.cards.some(c=>c.team===owner.team&&c.recruited)&&recruitPool(s,owner.team).length&&current(s)?.team===owner.team?[current(s)]:[];
  default: return rules.supportTargets(s,i,owner);
  }
 }
@@ -1256,7 +1290,7 @@ function applyExtraSupport(s,slot,effect,target,owner,now){
   return target.name+' copiou '+hp+' PV (+ '+(target.hp-before)+').';
  }
  if(effect==='recruit'){
-  const pool=recruitPool(s),art=pool[Math.floor(Math.random()*pool.length)];
+  const pool=recruitPool(s,owner.team),art=pool[Math.floor(Math.random()*pool.length)];
   const recruit=makeCard(s,owner.team,extraSlot(s,owner.team),art);
   recruit.recruited=true;
   s.cards.push(recruit);
@@ -1318,6 +1352,6 @@ function continueRound(s,now){
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,KICK,PARRY_STREAK,SUPPORT_CHARGE,chargeNeed,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,KICK,ULTRA,PARRY_STREAK,SUPPORT_CHARGE,chargeNeed,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

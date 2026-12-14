@@ -1,3 +1,17 @@
+# v1.7.0
+
+- **Testes de unidade: 59 de 59 passam** (`npm test` agora inclui `v170`).
+  - `v170` (novo): Recruta só com os personagens da coleção do dono do deck (sem a lista, o elenco inteiro como antes); fontes da seleção (deck na hora, Lendária única, tempo esgotado, `recrutaveis`); Cardume 1 vez por rodada (volta na rodada seguinte); Modo ULTRA (opção com 1 fragmento, fragmento gasto e devolvido ao monte, vida 400 → 900 de 1220, a vez continua, com vida cheia 720 → 1220, sem a redução de 70% no dano recebido, sem opção repetida); arena com `cavaleiro-efeitos.js`.
+  - `stally_rayyb`: o stun desce 1 por turno corrido (o turno da Voadora não conta) e acaba depois de 3; quem tiver a vez nesse meio perde a vez; textos com "turnos corridos".
+  - `selecao_tela`, `desafio`, `apoio_inicial` e `deck_apoios`: o passo do deck abre depois da escolha do jogador quando há o que trocar; tempo esgotado; mão da equipe pelo deck escolhido.
+  - Chaves de cache `?v=1.7.0` atualizadas nos testes que conferem o HTML.
+  - `tests/deuses.test.js` (fora do `npm test`) já falhava na linha 153 antes desta versão; não mudou.
+- **Checagens de navegador** (porta 8301), todas passaram:
+  - `check-deck-selecao` (novo): depois da escolha do personagem o painel mostra a coleção com as 3 do deck marcadas; tirar e pôr cartas, troca da Lendária, "Falta 1 carta" desabilitado, "Confirmar deck"; tempo esgotado completa o deck ("Tempo esgotado! Seu deck de apoio: Bandeide, Brisa, Escudo Volátil."); a mão da batalha sai do deck escolhido.
+  - `check-ultra` (novo): com 1 fragmento azul, a habilidade do Cavaleiro abre "Modo ULTRA · gastar 1 Fragmento Primordial"; o efeito recebe o fragmento da bandeja, vida 400 → 900, redução 70%; carta ULTRA com 1220 de vida máxima, fragmento gasto, a vez continua; aura e selo ULTRA sem a aura da armadura; a Scalibur ULTRA na Petra tira os 130 mostrados; sem erros no console.
+  - `check-stally-rayyb`: estrelinhas do stun sobem na arte e uma some no fim do primeiro turno corrido (faltam 2); vez perdida com "turnos corridos"; o resto igual.
+  - `check-selecao`, `check-selecao-tela`, `check-monte`, `check-desafio`, `check-sem-banimentos`, `check-apoios-ativos` e `check-painel-jogador`: sem mudança.
+
 # v1.6.0
 
 - **Testes de unidade: 58 de 58 passam** (`npm test` agora inclui `temporizadores`).

@@ -437,3 +437,13 @@ body.reduced .sel-chefe-carta,body.reduced .sel-chefe-aura{animation:none}
 .sel-apoios:has(.sel-apoio:nth-child(8)) .sel-apoios-cartas{gap:25px}
 /* v1.5.0: sem apoio inicial na seleção (o deck já entra na mão da batalha), a gema do apoio na vaga sai. */
 .sel-gema{display:none}
+/* v1.7.0: deck de apoio depois do personagem. As 3 do deck vêm marcadas (número da ordem e "NO DECK"); "Do deck" marca as
+   que já estavam no deck da conta. A carta fora do modo (Recruta no desafio) some. */
+.sel-apoio[hidden]{display:none}
+.sel-apoio.is-selected:after{content:'NO DECK';font-size:14px}
+.sel-apoio-ordem{position:absolute;left:-10px;top:14px;z-index:2;display:none;width:30px;height:30px;border:3px solid var(--sel-ink);border-radius:50%;font-size:17px;line-height:26px;text-align:center;color:var(--sel-ink);background:var(--sel-gold);box-shadow:0 3px 0 #0008}
+.sel-apoio.is-selected .sel-apoio-ordem{display:block;animation:sel-apoio-ordem .3s var(--mola)}
+.sel-apoio:not(.is-selected) .sel-apoio-carta{filter:saturate(.55) brightness(.78)}
+.sel-apoio.is-hint .sel-apoio-dica{right:-10px;top:auto;bottom:16px;rotate:-8deg;font-size:12px}
+.sel-apoios .sel-apoio-dica{pointer-events:none}
+@keyframes sel-apoio-ordem{from{transform:scale(.2)}}

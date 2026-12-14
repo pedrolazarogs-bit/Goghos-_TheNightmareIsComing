@@ -93,7 +93,8 @@ const T=ctx.GoghosSelecaoTela;
  // v1.0.0: o bot leva um apoio da coleção da conta dele (placar), não um apoio qualquer.
  // v1.3.0: do deck do bot (as 3 cartas dele).
  // v1.5.0: ninguém leva apoio inicial (o deck já entra na mão da batalha); o passo do apoio não abre.
- assert(!tela.includes('apoios[t.seat.id]=botSupport('));assert(tela.includes("opensSupport=false;"));
+ // v1.7.0: depois do personagem, quem joga monta o deck de apoio da partida (as 3 do deck marcadas); os bots usam o deck deles.
+ assert(!tela.includes('apoios[t.seat.id]=botSupport('));assert(tela.includes("opensSupport=picked&&how!=='tempo'&&needsDeckStep(t.seat);"));
  store['goghos.sanctuary.v1']=JSON.stringify({dataVersion:1,reset:'v1.0.0',ownedSupports:['escudo-volatil','papakill','brisa'],supportDeck:['brisa','escudo-volatil','papakill']});
  assert.equal(sug('Elish','Suporte'),'escudo-volatil','sem Bandeide nem Na Moleira no deck: a primeira carta do deck');
  store['goghos.sanctuary.v1']=JSON.stringify({dataVersion:1,reset:'v1.0.0',ownedSupports:['escudo-volatil','papakill'],supportDeck:['bandeide','escudo-volatil','papakill']});
@@ -102,11 +103,11 @@ const T=ctx.GoghosSelecaoTela;
  for(const c of battle.deck)assert(['bandeide','na-moleira'].includes(T.botSupport(c,['bandeide','na-moleira'])),c.name+': bot com conta nova usa só os apoios iniciais');
  assert(!tela.includes("apoios[t.seat.id]=suggestedSupport(deck[index],startingCards);"),'v1.5.0: nem com o tempo esgotado entra apoio inicial');
  assert(tela.includes('if(opensSupport)openSupport(t.seat,index);else startStep();'));
- assert(tela.includes("if(apoioStep){if(now>=deadline)chooseSupport(apoioStep.selected||apoioStep.hint,'tempo');"),'o tempo do apoio leva o marcado ou o sugerido');
+ assert(tela.includes("if(apoioStep){if(now>=deadline)chooseSupport('tempo');"),'v1.7.0: o tempo completa o deck com as do deck da conta');
  assert(tela.includes('const supportMs=()=>testing().apoio??Math.round(turnMs()/2);'),'15 s para escolher o apoio');
  assert(tela.includes('options.onStart?.({...result,modo:st.mode,apoios:{...apoios},draft:'),'os apoios vão para a batalha');
  assert(!tela.includes("'Apoio inicial: ':'Apoio sugerido: '"),'v1.5.0: o detalhe não sugere apoio');
- assert(tela.includes("heading=ap?(st.mode==='solo'?'ESCOLHA SEU APOIO!':'APOIO DO '+ap.seat.name.toUpperCase()+'!')"));
+ assert(tela.includes("heading=ap?(st.mode==='solo'?'SEU DECK DE APOIO!':'DECK DO '+ap.seat.name.toUpperCase()+'!')"));
  for(const s of ['.sel-apoios{','.sel-apoio.is-selected{','.sel-apoio.is-hint .sel-apoio-dica{display:block}','.sel.sel-apoio-vez .sel-grid{opacity:0;','.sel-gema.vazia:before{','.sel-gema.escolhendo{','.sel-fx .sel-apoio-voo{'])assert(css.includes(s),s);
  for(const n of ['sel-gema-espera','sel-gema-nova','sel-apoio-entra','sel-apoio-sai'])assert(css.includes('@keyframes '+n+'{'),n);
  assert(!/partnerSupport|supportGem|Apoio parceiro/.test(tela),'o apoio parceiro deu lugar ao apoio inicial');
@@ -264,7 +265,7 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=1.5.0','js/selecao/modelo.js?v=1.0.1','js/selecao/tela.js?v=1.5.0','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v1.0.0'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=1.7.0','js/selecao/modelo.js?v=1.0.1','js/selecao/tela.js?v=1.7.0','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v1.0.0'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');

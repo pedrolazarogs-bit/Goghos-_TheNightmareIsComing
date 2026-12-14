@@ -175,7 +175,7 @@ const loseRound=(s,now,bossHp)=>{M.challengeBoss(s).hp=bossHp;for(const c of s.c
  assert(/S\.isMode\(options\.modo\)/.test(tela)&&/!S\.isMode\(mode\)/.test(tela),'a tela aceita o desafio');
  assert(/DESAFIO_POS=Object\.freeze\(\[\[1070,286\],\[1007,372\],\[944,458\],\[880,544\]\]\)/.test(tela));
  assert(/slot\('blue-4',false,DESAFIO_POS\[3\],4\)/.test(tela),'5ª vaga criada só no desafio');
- assert(/opensSupport=false;/.test(tela),'v1.5.0: sem apoio inicial (nem no desafio)');
+ assert(tela.includes("opensSupport=picked&&how!=='tempo'&&needsDeckStep(t.seat);"),'v1.7.0: deck de apoio depois do personagem (no desafio, sem o Recruta)');
  assert(/class="sel-chefe"/.test(tela)&&/\.sel\.sel-desafio \.sel-chefe\{display:block/.test(css));
  assert(/\.sel\.sel-desafio \.sel-row\.blue \.sel-slot\{scale:\.8/.test(css));
  assert(/const twoPlayers=\(\)=>!state\.desafio&&/.test(arena),'um jogador só no desafio');

@@ -1,5 +1,26 @@
 # Histórico de versões
 
+## v1.7.0 — Deck de apoio na seleção, Recruta da coleção, Cardume 1 por rodada, stun em turnos corridos e Modo ULTRA do Cavaleiro
+
+- **Pedidos do autor:** a Recruta só recruta personagens que o jogador (ou o bot) já tem liberados; escolher as 3 cartas de apoio logo depois de escolher o personagem, com as do deck já marcadas e podendo trocar uma, duas ou todas; o Cardume do DD-X uma vez por rodada; o Modo ULTRA do Cavaleiro com o arquivo de efeitos do autor (em teste); o atordoamento da Voadora do Stally em turnos corridos.
+- **Recruta** (`js/penxy/battle.js`): `start()` aceita `recrutaveis {blue, red}` (índices do elenco) e guarda em `s.recruitPools`; `recruitPool(s, team)` filtra por essa lista (sem a lista, como antes). `supportTargets` e `applyExtraSupport` passam a equipe de quem usa a carta. Na seleção (`js/selecao/tela.js`, `begin()`), a lista sai de `st.colecoes` do dono do deck: o jogador humano da equipe, senão o Líder bot.
+- **Deck de apoio na seleção** (`js/selecao/tela.js`, `css/selecao.css`):
+  - `supportCollection()` lista as cartas de apoio liberadas na conta; `initialDeck()` lê o deck da conta (no máximo 1 Lendária); `deckLimit()` é o menor entre 3 e o que há para escolher;
+  - `needsDeckStep(seat)`: só para o jogador, ainda sem deck escolhido, e só quando há carta fora do deck inicial; `perform` abre o passo depois da escolha do personagem (não no tempo esgotado);
+  - `toggleSupport(id)` tira ou põe; Lendária nova troca a antiga ("Só 1 Lendária no deck: X saiu e Y entrou."); deck cheio avisa "O deck já tem N cartas: clique numa marcada para tirar.";
+  - `chooseSupport('jogador'|'tempo')`: no tempo esgotado completa com o deck inicial e depois com a coleção; grava `decks[seat]` e anuncia "Seu deck de apoio: …";
+  - painel "SEU DECK DE APOIO!", fase "CARTAS DE APOIO n/3 · clique para tirar ou pôr", selo com a ordem, "NO DECK" nas marcadas, "Do deck" nas do deck da conta, botão "Confirmar deck" ou "Falta(m) N carta(s)";
+  - a mão da equipe na batalha sai de `decks[humano]` (bots: o deck do Líder); no desafio a Recruta não aparece; o deck salvo da conta não muda.
+- **DD-X · Cardume:** `s.fishUsed` (zerado em `setupRound`); `options()` some com o Cardume de quem já usou na rodada. Texto da carta: "1 vez por rodada: lança quatro peixes de 70 de dano cada no mesmo alvo, com defesa separada."
+- **Stally · stun em turnos corridos:** `stunTicks(s)` roda em `advance()` antes de `turnNumber++` e tira 1 de `ownTurns` de cada stun que não começou neste turno; em 0 o stun sai. `beginTurn` só bloqueia a vez ("Atordoado · faltam N turnos corridos"). A interface tira uma estrelinha por turno corrido (`stunTicks` no movimento). Textos da carta, do registro e da dica de carregamento com "3 turnos corridos".
+- **Modo ULTRA do Cavaleiro** (em teste):
+  - `js/penxy/cavaleiro-efeitos.js`: cópia do arquivo enviado pelo autor (`Efeitos.cavaleiro`: `ultra`, `ataque`, `aura`, `emUltra`, `remover`), carregado na arena depois de `stally-efeitos.js`;
+  - motor: `ULTRA {fragments: 1, bonus: 500}`; opção "Modo ULTRA · gastar 1 Fragmento Primordial" na vez do Cavaleiro (fora do desafio e da escolha de deus); gasta 1 fragmento da equipe (volta ao monte), `ultra = true`, vida atual e máxima +500 até o fim da rodada; `hit()` não aplica a redução de 70% em carta ULTRA; ação livre (não passa a vez), como `celestial` e `protect`; registro "Modo ULTRA";
+  - interface: o fragmento sai da bandeja (`.fragment-slot`) e entra na carta com `Efeitos.cavaleiro.ultra` (vida antes e depois, redução 70%); aura e selo ULTRA na carta (`syncUltra`), sem a aura da armadura; ataque com `Efeitos.cavaleiro.ataque` e o dano real do ensaio (sem número quando o golpe não entra: Parry, esquiva);
+  - IA: a simulação conta a carta ULTRA sem redução; a IA clássica entra no ULTRA com metade da vida ou menos;
+  - ATK continua 130 (o 100 do arquivo foi tratado como o exemplo da animação); ainda não há arte ULTRA do Cavaleiro, então a arte da carta não troca.
+- **Versões:** `battle.js`, `interface.js`, `ia.js`, `profiles.js`, `selecao/tela.js`, `recarregamento.js` e `selecao.css` com `?v=1.7.0`; `cavaleiro-efeitos.js?v=1.7.0` novo na arena; `G.CONFIG.version` e `package.json` 1.7.0.
+
 ## v1.6.0 — Boosters de apoio mais caros, Passe de 15 dias e missões por tempo
 
 - **Pedido do autor:** aumentar o custo dos Boosters de apoio e deixar as chances mais proporcionais à raridade; contagem de 15 dias do Passe; missões de moedas limitadas a 3 a cada 2 horas, com recompensa de 15 a no máximo 100 moedas, proporcional à dificuldade; 3 missões novas de XP do Passe a cada 5 horas. Os números que o pedido não trouxe (preços, chances, valores de cada missão, lista das missões novas) são escolhas de balanceamento e estão abaixo.

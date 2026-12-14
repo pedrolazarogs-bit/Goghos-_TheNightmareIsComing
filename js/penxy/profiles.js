@@ -28,10 +28,10 @@ const rows=[
  ['Barn','Hipnose','Suporte','hypnosis','Barn hipnotiza um oponente e nenhum dos dois age. Na própria vez, o alvo sofre 160 de dano fixo e continua hipnotizado. Barn pode manter a hipnose, trocar de alvo ou encerrá-la.'],
  ['Nully','Corte Preciso','Assassin','katana','Rola o d6: de 1 a 5, o corte causa 50 × o dado (50, 100, 150, 200 ou 250 de dano). Com 6, executa o alvo.'],
  ['Chama','Esquentadinho','Mago','fire','Ao atacar, incendeia o rival por 6 pulsos de 50. Ao sofrer um ataque, queima o agressor por 3 pulsos de 35.'],
- ['Vaglar · azul','Voadora','Fighter','kick','O segundo ataque, a Voadora, causa +80 de dano. Antes do golpe, rola o d6: com 1 ou 2 acerta e atordoa o alvo por 3 turnos dele; de 3 a 6 erra (sem dano e sem atordoamento).','Stally'],
+ ['Vaglar · azul','Voadora','Fighter','kick','O segundo ataque, a Voadora, causa +80 de dano. Antes do golpe, rola o d6: com 1 ou 2 acerta e atordoa o alvo por 3 turnos corridos; de 3 a 6 erra (sem dano e sem atordoamento).','Stally'],
  ['Petra','Desgaste','Destroyer','wear','Com 180 PV ou mais, tem 7 VEL e 300 ATQ. De 100 a 179, tem 4 VEL e 190 ATQ. Abaixo de 100, tem 2 VEL e 70 ATQ.'],
- ['DD-X','Cardume','Fighter','fish','Lança quatro peixes de 70 de dano cada no mesmo alvo, com defesa separada.'],
- ['Cavaleiro','Impenetrável','Tank','armor','Sua armadura celestial bloqueia 70% do dano dos ataques.'],
+ ['DD-X','Cardume','Fighter','fish','1 vez por rodada: lança quatro peixes de 70 de dano cada no mesmo alvo, com defesa separada.'],
+ ['Cavaleiro','Impenetrável','Tank','armor','Sua armadura celestial bloqueia 70% do dano dos ataques. Modo ULTRA (em teste): na vez dele, gastando 1 Fragmento Primordial, a armadura quebra (sem os 70%) e a vida sobe 500 (720 → 1220) até o fim da rodada.'],
  ['Sheriff · verde','Duelista','Assassin','duel','I Magnum: rola um d6; com 1, 2 ou 3 o alvo é eliminado na hora e com 4, 5 ou 6 o tiro passa raspando. Duelista: quem ataca o Sheriff rola um d6; com 1, 2 ou 3 o ataque acerta e com 4, 5 ou 6 o Sheriff saca primeiro e elimina o atacante.','Sheriff']
 ];
 const absent={

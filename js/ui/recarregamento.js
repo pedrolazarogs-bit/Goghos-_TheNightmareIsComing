@@ -28,7 +28,7 @@ const TIPS=[
  ['P.ULLYS também acerta os vizinhos do alvo.','P.ULLYS'],
  ['Penxy leva um rival para dentro da mente e duela com ele.','Penxy'],
  ['Draktar causa 240 de dano contra a presa marcada.','Draktar'],
- ['Stally rola o dado antes da Voadora: com 1 ou 2 acerta (+80) e atordoa o alvo por 3 vezes dele.','Stally'],
+ ['Stally rola o dado antes da Voadora: com 1 ou 2 acerta (+80) e atordoa o alvo por 3 turnos corridos.','Stally'],
  ['Rayyb faz um rival dormir uma vez por rodada; ele só acorda com 1 ou 2 no dado.','Rayyb'],
  ['Enquanto Zédia vive, os aliados dela não caem, exceto Sarck.','Zédia'],
  ['Bana primeiro quem mais ameaça a sua equipe.',null,'selecao'],

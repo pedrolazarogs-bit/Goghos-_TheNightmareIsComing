@@ -1,6 +1,6 @@
 // v1.4.0: Stally (Voadora) e Rayyb (Soninho) pelas referências do autor (Stally___Voadora.html e rayyb-efeitos.js).
 // Stally: carta nova (530 de vida, 90 de ataque, 3 VEL, fôlego 4, escudo de Parry 4). Voadora: o d6 rola antes do golpe; com 1 ou
-// 2 acerta (ataque + 80) e atordoa por 3 vezes do próprio alvo; de 3 a 6 erra (sem dano e sem atordoamento).
+// 2 acerta (ataque + 80) e atordoa por 3 turnos corridos (v1.7.0; antes, 3 vezes do próprio alvo); de 3 a 6 erra (sem dano e sem atordoamento).
 // Rayyb: Soninho 1 vez por rodada; na vez do adormecido, o d6 rola e 1 ou 2 acorda.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
@@ -32,7 +32,7 @@ function untilTurnOf(s,c,face=6){
  assert.equal(st.name,'Stally');assert.equal(st.title,'Voadora');assert.equal(st.role,'Fighter');assert.equal(st.skill,'kick');
  assert.deepEqual([st.maxHp,st.baseAtk,st.speed,st.breath,st.cardBadge,st.attackName],[530,90,3,4,4,'Kick']);
  assert.equal(st.image,'assets/arena/stally.webp');
- assert.match(st.description,/\+80 de dano/);assert.match(st.description,/1 ou 2 acerta e atordoa o alvo por 3 turnos dele/);
+ assert.match(st.description,/\+80 de dano/);assert.match(st.description,/1 ou 2 acerta e atordoa o alvo por 3 turnos corridos/);
  assert.match(st.description,/de 3 a 6 erra \(sem dano e sem atordoamento\)/);
  assert.deepEqual(M.KICK,{lands:[1,2],bonus:80,turns:3});
  const webp=fs.readFileSync(path.join(root,'assets/arena/stally.webp'));
@@ -50,7 +50,7 @@ for(let face=1;face<=6;face++){
  assert.deepEqual([kick.face,kick.lands,kick.stunned],[face,lands,lands],'face '+face);
  assert.equal(t.maxHp-t.hp,lands?170:0,'dano com '+face);
  assert.equal(t.status.some(e=>e.type==='stun'),lands);
- if(lands){const stun=t.status.find(e=>e.type==='stun');assert.equal(stun.ownTurns,3);assert.equal(stun.turns,undefined,'não conta turnos corridos');}
+ if(lands){const stun=t.status.find(e=>e.type==='stun');assert.equal(stun.ownTurns,3);assert(Number.isInteger(stun.start),'guarda o turno da Voadora');}
  assert.match(s.events.map(e=>e.text).join('\n'),lands?/acertou e atordoou por 3 turnos/:/errou \(sem dano e sem atordoamento\)/);
 }
 
@@ -62,23 +62,32 @@ for(let face=1;face<=6;face++){
  assert(move.defenses.some(d=>d.kind==='parry'));assert.equal(t.hp,t.maxHp);assert(!t.status.some(e=>e.type==='stun'));
 }
 
-// O stun conta as vezes do próprio alvo: perde 3 vezes (estrelinhas 2, 1, 0) e joga na quarta; os turnos dos outros não contam.
+// v1.7.0 (pedido do autor): o stun conta turnos corridos (cada vez que a fila anda), não as vezes do alvo. A vez da própria
+// Voadora não conta; cada turno corrido depois dela tira uma estrela (2, 1, 0) e, no terceiro, o stun sai. Quem tiver a vez
+// enquanto o stun dura perde a vez; depois, joga normalmente.
 {
  const {s,a,t}=fixture(['Stally'],['Elish']);
  dice(1,()=>use(s,a,'kick',t));
- const lefts=[];
+ const stun=()=>t.status.find(e=>e.type==='stun');
+ assert.equal(stun().ownTurns,3,'a vez da Voadora não conta');
+ const lefts=[];let blocked=0;
  for(let k=0;k<3;k++){
-  const move=untilTurnOf(s,t);
-  assert.deepEqual(move.stunTicks,[{id:t.id,left:2-k}],'vez '+(k+1));lefts.push(move.stunTicks[0].left);
-  assert.match(s.blockedTurn,/^Atordoado/);
-  if(k<2)assert.equal(t.status.find(e=>e.type==='stun').ownTurns,2-k);
-  else assert(!t.status.some(e=>e.type==='stun'),'na terceira vez perdida o stun sai');
+  const before=stun()?.ownTurns;
+  const move=dice(6,()=>M.resolveHits(s,()=>M.pass(s,k+2)));
+  assert.deepEqual(move.stunTicks,[{id:t.id,left:before-1}],'turno corrido '+(k+1));lefts.push(move.stunTicks[0].left);
+  if(M.current(s)===t&&stun()){assert.match(s.blockedTurn,/^Atordoado · faltam \d turnos? corridos?$/);blocked++;}
  }
- assert.deepEqual(lefts,[2,1,0]);
- const fourth=untilTurnOf(s,t);
- assert.deepEqual(fourth.stunTicks,[]);assert.equal(s.blockedTurn,'','na quarta vez ele joga');
+ assert.deepEqual(lefts,[2,1,0]);assert(!stun(),'no terceiro turno corrido o stun sai');
+ const after=untilTurnOf(s,t);
+ assert.deepEqual(after.stunTicks,[]);assert.equal(s.blockedTurn,'','depois do stun ele joga');
+ // Atordoado com a vez chegando logo: perde a vez sem gastar estrela extra.
+ const x=fixture(['Stally'],['Elish']);
+ dice(1,()=>use(x.s,x.a,'kick',x.t));
+ const st=x.t.status.find(e=>e.type==='stun');st.ownTurns=5;
+ const move=untilTurnOf(x.s,x.t);
+ assert.match(x.s.blockedTurn,/^Atordoado · faltam \d turnos? corridos?$/,'perde a vez enquanto o stun dura');
+ assert(move.stunTicks.every(tick=>tick.id===x.t.id&&tick.left>=0));
 }
-
 // Uma Voadora nova no alvo já atordoado renova o contador para 3 (não soma).
 {
  const {s,a,t}=fixture(['Stally'],['Elish']);
@@ -111,7 +120,7 @@ for(let face=1;face<=6;face++){
 // Efeitos do autor na arena (arquivos com os patches) e ligação na interface.
 {
  const html=read('arena-batalha.html'),ui=read('js/penxy/interface.js'),art=read('js/penxy/art.js');
- for(const f of ['js/penxy/rayyb-efeitos.js?v=1.4.0','js/penxy/stally-efeitos.js?v=1.4.0','js/penxy/battle.js?v=1.5.0','js/penxy/profiles.js?v=1.4.0','js/penxy/art.js?v=1.4.0','js/penxy/interface.js?v=1.5.0'])
+ for(const f of ['js/penxy/rayyb-efeitos.js?v=1.4.0','js/penxy/stally-efeitos.js?v=1.4.0','js/penxy/battle.js?v=1.7.0','js/penxy/profiles.js?v=1.7.0','js/penxy/art.js?v=1.4.0','js/penxy/interface.js?v=1.7.0'])
   assert(html.includes('<script src="'+f+'"></script>'),f);
  assert(html.indexOf('rayyb-efeitos.js')<html.indexOf('interface.js'));
  for(const [file,api] of [['js/penxy/rayyb-efeitos.js','Efeitos.rayyb'],['js/penxy/stally-efeitos.js','Efeitos.stally']]){
@@ -136,5 +145,5 @@ for(let face=1;face<=6;face++){
    "move?.wakes?.length||move?.stunTicks?.length","move.deferTurnStart=true","await presentTurnStart(finalMove,signal)"])
   assert(ui.includes(s),s);
 }
-console.log('PASS Stally: carta nova (530/90/VEL 3/fôlego 4/escudo 4), Voadora com dado antes (1–2 acerta +80 e atordoa por 3 vezes do alvo; 3–6 erra), Parry e contagem do stun.');
+console.log('PASS Stally: carta nova (530/90/VEL 3/fôlego 4/escudo 4), Voadora com dado antes (1–2 acerta +80 e atordoa por 3 turnos corridos; 3–6 erra), Parry e contagem do stun.');
 console.log('PASS Rayyb: Soninho 1 vez por rodada, dado de acordar na vez do adormecido e efeitos do autor com os patches da arena.');

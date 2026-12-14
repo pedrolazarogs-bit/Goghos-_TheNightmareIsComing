@@ -33,7 +33,7 @@ function threat(M,s,c){
 }
 function worth(M,s,c,depth=0,W=WEIGHTS){
  if(!c.hp)return 0;
- const reduction=Math.min(0.7,profileOf(M,c).damageReduction||0);
+ const reduction=c.ultra?0:Math.min(0.7,profileOf(M,c).damageReduction||0);
  let hp=c.hp/(1-reduction)+(c.reserveHp?c.reserveHp*0.5:0);
  if(c.skill==='oni'&&c.lease)hp+=200;                    // Adrenalina Oni: imortal por alguns turnos
  let act=1;
@@ -160,6 +160,7 @@ function classic(M,s,options={}){
    if(preferAttack&&!['kick','fish'].includes(o.action))return false;
    if(o.action==='celestial')return !byId(o.target).status.some(e=>e.type==='celestial');
    if(o.action==='switch')return actor.reserveHp===undefined||actor.reserveHp>actor.hp;
+   if(o.action==='ultra')return actor.hp<=actor.maxHp/2;
    if(['sleep','stone','hypnosis'].includes(o.action)&&byId(o.target).status.some(e=>['sleep','stone','hypnosis','stun'].includes(e.type)))return false;
    if(o.action==='hypnosis'&&actor.releasedLastTurn)return false;
    return !['heal','release','rescue'].includes(o.action)&&!actor.link;

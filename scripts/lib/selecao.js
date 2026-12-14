@@ -9,7 +9,7 @@ async function vezDoJogador(page){
  const handle=await page.waitForFunction(()=>{
   const s=window.GoghosSelecaoTela?.snapshot();
   // v0.97.0: depois de travar o personagem, quem joga escolhe o apoio inicial.
-  if(s?.apoio)return {type:'apoio',step:s.step,seat:s.apoio.seat,human:s.apoio.human,hint:s.apoio.hint};
+  if(s?.apoio)return {type:'apoio',step:s.step,seat:s.apoio.seat,human:s.apoio.human,picked:s.apoio.picked};
   if(!s||!s.turn)return {done:true};
   return s.turn.seat.controller==='player'?{type:s.turn.type,step:s.step}:false;
  },null,{timeout:60000,polling:50});
@@ -17,11 +17,17 @@ async function vezDoJogador(page){
 }
 // Bane o primeiro disponível (preservando o personagem desejado) e escolhe o desejado, se ainda estiver livre.
 // modo (v0.81.0): 'solo', 'mesmo' ou 'separados'; com dois jogadores, o teste escolhe pelos dois lugares.
-// apoio (v0.97.0): o apoio inicial (id, ou lista com um por jogador); sem ele, leva o sugerido pelo Líder.
+// apoio (v0.97.0): o apoio inicial (id, ou lista com um por jogador). v1.7.0: o passo monta o deck de apoio da partida (as 3
+// do deck da conta já vêm marcadas); com apoio, as cartas pedidas entram no deck (no lugar das outras); sem ele, confirma.
 async function escolherApoio(page,turn,apoio){
- const ids=[].concat(apoio||[]),wanted=ids.length?ids[turn.human-1]??ids[0]:turn.hint;
- const card=page.locator('.sel-apoio[data-apoio="'+wanted+'"]');
- await card.click();await card.click();
+ const wanted=[].concat(apoio||[]);
+ for(const id of wanted){
+  const st=await page.evaluate(()=>window.GoghosSelecaoTela.snapshot().apoio);
+  if(!st||st.picked.includes(id))continue;
+  if(st.picked.length>=st.limite){const out=st.picked.find(x=>!wanted.includes(x));if(out)await page.locator('.sel-apoio[data-apoio="'+out+'"]').click();}
+  await page.locator('.sel-apoio[data-apoio="'+id+'"]').click();
+ }
+ await page.locator('#sel-confirm').click();
  await page.waitForFunction(seat=>{const s=window.GoghosSelecaoTela?.snapshot();return !s||!s.apoio||s.apoio.seat!==seat;},turn.seat);
 }
 async function concluirSelecao(page,{personagem=null,iniciar=true,modo='solo',apoio=null}={}){

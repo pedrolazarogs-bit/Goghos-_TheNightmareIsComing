@@ -157,6 +157,10 @@ function supportCatalog(){
  const all=root.GoghosPacotes.unlocked(),ativos=root.GoghosConta?.ativos?.();
  return Array.isArray(ativos)?all.filter(card=>ativos.includes(card.id)):all;
 }
+// v1.7.0: todas as cartas de apoio da coleção que funcionam na batalha (a escolha do deck depois de travar o personagem).
+function supportCollection(){
+ return root.GoghosPacotes.unlocked().filter(card=>{const a=supportInfo(card.id);return a.effect&&a.card&&RARIDADES[a.rarity];});
+}
 function supportInfo(id){
  const card=(root.GoghosSupports||[]).find(s=>s.id===id);
  return {id,name:card?.name||id,description:card?.description||'',icon:card?.icon||'assets/supports-v051/'+id+'-icon.png',card:card?.card||'',rarity:card?.rarity||'',effect:card?.effect||null};
@@ -222,7 +226,7 @@ function floorPainter(canvas){
 let active=null;
 function open(options){
  close();
- const deck=options.deck,host=options.host||document.body,startingCards=supportCatalog();
+ const deck=options.deck,host=options.host||document.body,startingCards=supportCollection();
  // Modo (v0.81.0): 'solo', 'mesmo' (2 jogadores na equipe azul) ou 'separados' (Jogador 2 na equipe vermelha).
  // Sem modo informado, a tela pergunta antes de começar (nos testes automatizados, segue com 1 jogador).
  const askMode=!S.isMode(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
@@ -286,9 +290,9 @@ function open(options){
   '<div class="sel-info" id="sel-info" hidden></div>'+
   // v0.97.0: escolha do apoio inicial, no lugar da grade, logo depois de travar o personagem.
   '<div class="sel-apoios" id="sel-apoios" role="group" aria-labelledby="sel-apoios-titulo" hidden><h3 id="sel-apoios-titulo"></h3>'+
-  '<p class="sel-apoios-sub">A carta começa na sua mão de apoios: use quando quiser na batalha.</p><div class="sel-apoios-cartas">'+
+  '<p class="sel-apoios-sub">As 3 do seu deck já vêm marcadas. Clique para tirar ou pôr uma carta (no máximo 1 Lendária).</p><div class="sel-apoios-cartas">'+
   startingCards.map((a,i)=>'<button type="button" class="sel-apoio" data-apoio="'+esc(a.id)+'" data-raridade="'+esc(a.rarity)+'" style="--i:'+i+'" aria-pressed="false" aria-label="'+esc(a.name+': '+a.description)+'">'+
-   '<span class="sel-apoio-carta" style="background-image:url(\''+esc(a.card)+'\')"></span><span class="sel-apoio-raridade">'+esc(RARIDADES[a.rarity]||'')+'</span><span class="sel-apoio-dica">Sugestão</span></button>').join('')+
+   '<span class="sel-apoio-carta" style="background-image:url(\''+esc(a.card)+'\')"></span><span class="sel-apoio-raridade">'+esc(RARIDADES[a.rarity]||'')+'</span><span class="sel-apoio-dica">Do deck</span><span class="sel-apoio-ordem" aria-hidden="true"></span></button>').join('')+
   '</div></div>'+
   bubble('red')+bubble('blue')+'<p class="sel-live" id="sel-say" role="status" aria-live="polite"></p><div class="sel-fx" aria-hidden="true"></div>'+
   // v0.89.0: a pergunta do modo é a tela de modos da referência (js/selecao/modos.js).
@@ -306,7 +310,7 @@ function open(options){
  // A trilha do menu acompanha a seleção (começa no primeiro clique ou tecla); a batalha troca para a trilha da arena.
  try{root.GOGHOS?.Soundtrack?.setContext('menu');}catch{}
  // Apoio inicial de cada lugar (v0.97.0) e o passo de escolha aberto para quem joga.
- const apoios={};let apoioStep=null;
+ const apoios={},decks={};let apoioStep=null;
  let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null,waiting=!!options.aguardar||askMode,lastTick=null,lastTurnKey='',entryUntil=0;
  const ctl={screen,state:st};
  const timers=new Set();
@@ -447,35 +451,74 @@ function open(options){
   later(()=>gem.classList.remove('nova'),900);
   later(()=>{if(!gem.isConnected)return;const p=stagePos(gem);burst(p.x+p.w/2,p.y+p.h/2,{cores:['#fff','#ffd21f','#8ff3ff'],n:12,forca:70});},360);
  }
- // v0.97.0: depois de travar o personagem, quem joga escolhe o apoio inicial (as cartas sobem no lugar da grade).
+ // v1.7.0 (pedido do autor): depois de travar o personagem, quem joga monta o deck de apoio desta partida. As 3 cartas do
+ // deck da conta já vêm marcadas; dá para trocar uma, duas ou as três por outras da coleção (no máximo 1 Lendária).
+ // Sem nada para trocar (a coleção inteira já está no deck), o passo não abre. Os bots usam o deck da própria conta.
+ function supportsFor(){return startingCards.filter(a=>!(challenge()&&supportInfo(a.id).effect==='recruit')).map(a=>a.id);}
+ function initialDeck(){
+  const ok=supportsFor(),out=[];let legend=false;
+  for(const card of supportCatalog()){
+   if(out.length>=3||!ok.includes(card.id)||out.includes(card.id))continue;
+   if(supportInfo(card.id).rarity==='lendario'){if(legend)continue;legend=true;}
+   out.push(card.id);
+  }
+  return out;
+ }
+ function deckLimit(){return Math.min(3,supportsFor().length);}
+ function needsDeckStep(seat){
+  if(seat.controller!=='player'||decks[seat.id])return false;
+  const ok=supportsFor(),start=initialDeck();
+  return ok.some(id=>!start.includes(id));
+ }
  function openSupport(seat,index){
-  const c=deck[index],suggested=suggestedSupport(c,startingCards),solo=st.mode==='solo';
-  apoioStep={seat,index,hint:suggested,selected:null};
+  const c=deck[index],solo=st.mode==='solo',inicial=initialDeck(),ok=supportsFor();
+  apoioStep={seat,index,inicial,picked:[...inicial]};
   selected=null;hint=null;plan=null;botAt=null;markEye(null);lastTick=null;
   deadline=clock()+supportMs();
   const panel=$('#sel-apoios');
-  panel.querySelector('h3').textContent=solo?'Apoio inicial de '+c.name:seat.name+': apoio inicial de '+c.name;
+  panel.querySelector('h3').textContent=solo?'Deck de apoio para '+c.name:seat.name+': deck de apoio para '+c.name;
   panel.dataset.team=seat.team;
-  for(const b of panel.querySelectorAll('.sel-apoio')){b.classList.toggle('is-hint',b.dataset.apoio===suggested);b.classList.remove('is-selected');b.setAttribute('aria-pressed','false');}
+  for(const b of panel.querySelectorAll('.sel-apoio')){b.hidden=!ok.includes(b.dataset.apoio);b.classList.toggle('is-hint',inicial.includes(b.dataset.apoio));}
   panel.classList.remove('sai');panel.hidden=false;
   if(!calm()){panel.classList.remove('entra');void panel.offsetWidth;panel.classList.add('entra');}
-  const leader=leaderOf(seat.team).name,name=supportInfo(suggested).name;
-  speak(seat.team,leader,(solo?'Boa escolha! ':seat.name+', boa escolha! ')+c.name+' no time. Agora o apoio: sugiro '+name+'.',
-   (solo?'Você escolheu ':seat.name+' escolheu ')+c.name+'. Escolha o apoio inicial; '+leader+' sugere '+name+'.');
+  const leader=leaderOf(seat.team).name;
+  speak(seat.team,leader,(solo?'Boa escolha! ':seat.name+', boa escolha! ')+c.name+' no time. Confira as 3 cartas de apoio: troque as que quiser.',
+   (solo?'Você escolheu ':seat.name+' escolheu ')+c.name+'. Monte o deck de apoio: as 3 do deck já estão marcadas.');
   som('sel-vez');
   render();
  }
- function chooseSupport(id,how){
-  if(!apoioStep||!startingCards.some(s=>s.id===id))return false;
-  const {seat}=apoioStep,a=supportInfo(id),solo=st.mode==='solo',panel=$('#sel-apoios');
-  const card=panel.querySelector('.sel-apoio[data-apoio="'+id+'"]');
-  apoios[seat.id]=id;apoioStep=null;
-  if(!calm()&&card)flySupport(card,seat.id,a);
+ function toggleSupport(id){
+  if(!apoioStep||!supportsFor().includes(id))return false;
+  const ap=apoioStep,a=supportInfo(id),limit=deckLimit(),team=ap.seat.team,leader=leaderOf(team).name;
+  if(ap.picked.includes(id)){ap.picked=ap.picked.filter(x=>x!==id);som('sel-marcar');render();return true;}
+  const legend=a.rarity==='lendario'?ap.picked.find(x=>supportInfo(x).rarity==='lendario'):null;
+  if(legend){ap.picked=ap.picked.map(x=>x===legend?id:x);speak(team,leader,'Só 1 Lendária no deck: '+supportInfo(legend).name+' saiu e '+a.name+' entrou.');}
+  else if(ap.picked.length>=limit){speak(team,leader,'O deck já tem '+limit+' cartas: clique numa marcada para tirar.');som('sel-marcar');render();return false;}
+  else ap.picked.push(id);
+  som('sel-marcar');render();
+  return true;
+ }
+ function chooseSupport(how){
+  if(!apoioStep)return false;
+  const ap=apoioStep,limit=deckLimit(),solo=st.mode==='solo',panel=$('#sel-apoios');
+  if(how==='tempo'){
+   // Tempo esgotado: completa com as do deck e depois com as outras da coleção (sem passar de 1 Lendária).
+   for(const id of [...ap.inicial,...supportsFor()]){
+    if(ap.picked.length>=limit)break;
+    if(ap.picked.includes(id))continue;
+    if(supportInfo(id).rarity==='lendario'&&ap.picked.some(x=>supportInfo(x).rarity==='lendario'))continue;
+    ap.picked.push(id);
+   }
+  }
+  if(!ap.picked.length||(how!=='tempo'&&ap.picked.length<limit))return false;
+  const {seat}=ap,names=ap.picked.map(id=>supportInfo(id).name);
+  decks[seat.id]=[...ap.picked];apoioStep=null;
+  if(!calm()){const first=panel.querySelector('.sel-apoio[data-apoio="'+ap.picked[0]+'"]');if(first)flySupport(first,seat.id,supportInfo(ap.picked[0]));}
   panel.classList.add('sai');
   later(()=>{if(!apoioStep){panel.hidden=true;panel.classList.remove('sai','entra');}},calm()?0:320);
-  const leader=leaderOf(seat.team).name;
-  speak(seat.team,leader,how==='tempo'?'Tempo esgotado! '+a.name+' vai com '+(solo?'você':seat.name)+'.':a.name+' na mão! Bora!',
-   (how==='tempo'?'Tempo esgotado! ':'')+(solo?'Seu apoio inicial: ':'Apoio inicial de '+seat.name+': ')+a.name+'.');
+  const leader=leaderOf(seat.team).name,lista=names.join(', ');
+  speak(seat.team,leader,how==='tempo'?'Tempo esgotado! Vamos com '+lista+'.':'Deck pronto: '+lista+'!',
+   (how==='tempo'?'Tempo esgotado! ':'')+(solo?'Seu deck de apoio: ':'Deck de apoio de '+seat.name+': ')+lista+'.');
   som('sel-escolher',{equipe:seat.team});
   startStep();
   return true;
@@ -535,14 +578,14 @@ function open(options){
   screen.dataset.human=(ap?ap.seat.human:t?.seat.human)||'';screen.dataset.modo=st.mode;screen.classList.toggle('sel-sem-bans',!!st.semBanimentos);
   const desafio=challenge();
   if(screen.classList.contains('sel-desafio')!==desafio){screen.classList.toggle('sel-desafio',desafio);placeSlots();}
-  const title=$('#sel-title'),heading=ap?(st.mode==='solo'?'ESCOLHA SEU APOIO!':'APOIO DO '+ap.seat.name.toUpperCase()+'!'):!t?(desafio?'EQUIPE PRONTA!':'EQUIPES PRONTAS!'):t.seat.controller==='player'?(st.mode==='solo'||desafio?'SUA VEZ!':(/^jogador\b/i.test(t.seat.name)?'VEZ DO ':'VEZ DE ')+t.seat.name.toUpperCase()+'!'):'VEZ DE '+t.seat.name.toUpperCase();
+  const title=$('#sel-title'),heading=ap?(st.mode==='solo'?'SEU DECK DE APOIO!':'DECK DO '+ap.seat.name.toUpperCase()+'!'):!t?(desafio?'EQUIPE PRONTA!':'EQUIPES PRONTAS!'):t.seat.controller==='player'?(st.mode==='solo'||desafio?'SUA VEZ!':(/^jogador\b/i.test(t.seat.name)?'VEZ DO ':'VEZ DE ')+t.seat.name.toUpperCase()+'!'):'VEZ DE '+t.seat.name.toUpperCase();
   if(title.textContent!==heading){
    title.textContent=heading;
    if(!calm())title.animate([{transform:'translateY(14px) scale(.8)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.65},{transform:'none'}],{duration:420,easing:'ease-out'});
   }
   const who=st.mode==='solo'||desafio?'':t?.seat.name+': ';
   const filaTag=desafio?'DESAFIO · ':st.fila==='ranked'?'RANKED · ':'CASUAL · ';
-  $('#sel-phase').textContent=ap?'APOIO INICIAL · '+(st.mode==='solo'?'':ap.seat.name+': ')+'clique em uma carta':!t?(desafio?'5 CONTRA ZENEERIAN':filaTag+'TUDO PRONTO'):filaTag+(t.type==='ban'?'BANIMENTO DO LÍDER ':'ESCOLHA ')+t.number+'/'+t.total+(t.seat.controller==='player'?' · '+who+(t.type==='ban'?'clique em quem banir':'clique em quem jogar'):'');
+  $('#sel-phase').textContent=ap?'CARTAS DE APOIO '+ap.picked.length+'/'+deckLimit()+' · '+(st.mode==='solo'?'':ap.seat.name+': ')+'clique para tirar ou pôr':!t?(desafio?'5 CONTRA ZENEERIAN':filaTag+'TUDO PRONTO'):filaTag+(t.type==='ban'?'BANIMENTO DO LÍDER ':'ESCOLHA ')+t.number+'/'+t.total+(t.seat.controller==='player'?' · '+who+(t.type==='ban'?'clique em quem banir':'clique em quem jogar'):'');
   const choices=playerTurn()?new Set(S.optionsFor(st,t)):new Set();
   picks.forEach((button,index)=>{
    const status=S.statusOf(st,index),c=deck[index],locked=lockedForPlayer(index),can=choices.has(index);
@@ -558,15 +601,20 @@ function open(options){
    button.setAttribute('aria-label',c.name+(status?(status.type==='boss'?', chefe do desafio: você enfrenta este personagem':status.type==='god'?', deus: só entra na batalha com os 3 Fragmentos Primordiais':(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name):locked?', bloqueado na sua coleção':', disponível')+(can&&status?', ainda pode ser escolhido por você':'')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&can?', sugerido pelo Líder':''));
   });
   renderSlots(ap?{seat:ap.seat,type:'apoio'}:t);
-  for(const b of screen.querySelectorAll('.sel-apoio')){const on=!!ap&&ap.selected===b.dataset.apoio;b.classList.toggle('is-selected',on);b.setAttribute('aria-pressed',String(on));}
+  for(const b of screen.querySelectorAll('.sel-apoio')){
+   const at=ap?ap.picked.indexOf(b.dataset.apoio):-1,on=at>=0;
+   b.classList.toggle('is-selected',on);b.setAttribute('aria-pressed',String(on));
+   const n=b.querySelector('.sel-apoio-ordem');if(n&&n.textContent!==(on?String(at+1):''))n.textContent=on?String(at+1):'';
+  }
   // O relógio fica ao lado da vaga da vez (por fora); com as equipes prontas, junto do botão de iniciar.
   const home=ap?slotOf(ap.seat.id):t?slotOf(t.seat.id):screen;
   if(timerBox.parentElement!==home)home.append(timerBox);
   const confirm=$('#sel-confirm');
   if(ap){
    showInfo(null);
-   confirm.hidden=!ap.selected;confirm.disabled=!ap.selected;
-   confirm.textContent=ap.selected?'Levar '+supportInfo(ap.selected).name:'';
+   const falta=deckLimit()-ap.picked.length;
+   confirm.hidden=false;confirm.disabled=falta>0;
+   confirm.textContent=falta>0?'Falta'+(falta===1?' 1 carta':'m '+falta+' cartas'):'Confirmar deck';
   }else if(!t){
    showInfo(null);
    confirm.hidden=false;confirm.textContent=desafio?'Enfrentar '+S.challengeOf(st).boss:'Iniciar batalha';confirm.disabled=false;confirm.removeAttribute('aria-label');
@@ -634,7 +682,7 @@ function open(options){
   // No desafio não há apoio inicial: as cartas chegam só do monte durante a batalha.
   // v1.5.0 (pedido do autor): ninguém escolhe apoio na seleção. As 3 cartas do deck já entram na mão de apoios da batalha,
   // descarregadas; o passo do apoio inicial e a gema da vaga saíram.
-  const desafio=challenge(),picked=t.type==='pick',opensSupport=false;
+  const desafio=challenge(),picked=t.type==='pick',opensSupport=picked&&how!=='tempo'&&needsDeckStep(t.seat);
   const extra=picked&&how==='tempo'&&apoios[t.seat.id]?' Apoio: '+supportInfo(apoios[t.seat.id]).name+'.':'';
   if(desafio){const left=st.order.length-st.step;speak('blue',leader,(how==='tempo'?'Tempo esgotado! '+name+' foi escolhido para você.':name+' no time!')+(left?' Faltam '+left+'.':''),
    (how==='tempo'?'Tempo esgotado! '+name+' foi escolhido automaticamente.':'Você escolheu '+name+'.')+(left?' Faltam '+left+' personagens.':''));}
@@ -667,15 +715,20 @@ function open(options){
   finished=true;
   // v1.0.0: cartas de apoio de cada equipe e de cada lugar. v1.3.0: só as do deck (3 cartas escolhidas no DECK, no máximo
   // 1 Lendária). A equipe de quem joga usa o deck da conta; uma equipe só de bots usa o deck do Líder dela.
-  const own=supportCatalog().map(card=>card.id),seatsSupports={human:own},pools={blue:[],red:[]};
+  // v1.7.0: a equipe de quem joga usa o deck montado depois do personagem (sem o passo, o deck da conta).
+  const own=supportCatalog().map(card=>card.id),seatsSupports={human:own},pools={blue:[],red:[]},recrutaveis={};
   for(const seat of st.seats){
    if(seat.controller==='bot'&&seat.botId){const col=root.GoghosPlacar?.collectionOf?.(seat.botId);seatsSupports[seat.id]=col?.deck||col?.supports||own;}
   }
   for(const team of ['blue','red']){
    const members=st.seats.filter(seat=>seat.team===team),lider=members.find(seat=>seat.leader&&seatsSupports[seat.id])||members.find(seat=>seatsSupports[seat.id]);
-   pools[team]=members.some(seat=>seat.controller==='player')?[...own]:[...(lider?seatsSupports[lider.id]:own)];
+   const humano=members.find(seat=>seat.controller==='player'&&decks[seat.id])||members.find(seat=>seat.controller==='player');
+   pools[team]=humano?[...(decks[humano.id]||own)]:[...(lider?seatsSupports[lider.id]:own)];
+   // v1.7.0: o Recruta só traz personagens liberados de quem é dono do deck da equipe (a conta de quem joga ou o Líder bot).
+   const dono=humano||members.find(seat=>seat.leader)||members[0],col=dono&&st.colecoes?.[dono.id];
+   if(Array.isArray(col))recrutaveis[team]=[...col];
   }
-  result.apoiosPorEquipe=pools;result.apoiosLiberados=seatsSupports;
+  result.apoiosPorEquipe=pools;result.apoiosLiberados=seatsSupports;if(Object.keys(recrutaveis).length)result.recrutaveis=recrutaveis;
   // onStart pode devolver uma promessa (fade para a recarga); a seleção fica na tela até ela terminar.
   Promise.resolve(options.onStart?.({...result,modo:st.mode,apoios:{...apoios},draft:{bans:st.bans.map(b=>({seat:b.seat,name:deck[b.index].name,index:b.index})),history:st.history.map(h=>({...h}))}}))
    .then(ok=>{if(ok===false){finished=false;return;}if(active===ctl)close();},error=>{finished=false;console.error('Início da batalha',error);});
@@ -684,7 +737,7 @@ function open(options){
   const now=clock(),dt=now-last;last=now;
   if(waiting)return;
   if(document.hidden){deadline+=dt;if(botAt!==null){botAt+=dt;plan.from+=dt;plan.to+=dt;}return;}
-  if(apoioStep){if(now>=deadline)chooseSupport(apoioStep.selected||apoioStep.hint,'tempo');else updateTimer();return;}
+  if(apoioStep){if(now>=deadline)chooseSupport('tempo');else updateTimer();return;}
   const t=turn();
   if(!t){if(now>=deadline)begin();else updateTimer();return;}
   if(plan){
@@ -701,9 +754,7 @@ function open(options){
   const card=event.target.closest('.sel-apoio');
   if(card){
    if(!apoioStep)return;
-   const id=card.dataset.apoio;
-   if(apoioStep.selected===id){chooseSupport(id,'jogador');return;}
-   apoioStep.selected=id;som('sel-marcar');render();return;
+   toggleSupport(card.dataset.apoio);return;
   }
   const button=event.target.closest('.sel-pick');
   if(!button)return;
@@ -713,7 +764,7 @@ function open(options){
   if(selected===index){perform(index,'jogador');return;}
   selected=index;inspected=null;som('sel-marcar');render();
  });
- $('#sel-confirm').addEventListener('click',()=>{if(apoioStep){if(apoioStep.selected)chooseSupport(apoioStep.selected,'jogador');return;}if(!turn())begin();else if(playerTurn()&&selected!==null)perform(selected,'jogador');});
+ $('#sel-confirm').addEventListener('click',()=>{if(apoioStep){chooseSupport('jogador');return;}if(!turn())begin();else if(playerTurn()&&selected!==null)perform(selected,'jogador');});
  const look=event=>{const button=event.target.closest?.('.sel-pick');if(!button)return;const index=Number(button.dataset.index);if(inspected===index)return;inspected=index;if(playerTurn()&&S.optionsFor(st).includes(index))som('sel-passar');render();};
  const unlook=event=>{const button=event.target.closest?.('.sel-pick');if(!button||button.contains(event.relatedTarget))return;inspected=null;render();};
  const grid=$('.sel-grid');
@@ -739,8 +790,8 @@ function open(options){
  paint(0);if(!calm())floorFrame=requestAnimationFrame(floor);
  const timer=setInterval(tick,100);
  ctl.close=()=>{clearInterval(timer);cancelAnimationFrame(floorFrame);for(const id of timers)clearTimeout(id);timers.clear();screen.remove();};
- ctl.snapshot=()=>({...JSON.parse(JSON.stringify(st)),turn:turn(),selected,hint,eyed,remainingMs:Math.max(0,deadline-clock()),apoios:{...apoios},
-  apoio:apoioStep?{seat:apoioStep.seat.id,human:apoioStep.seat.human||1,index:apoioStep.index,hint:apoioStep.hint,selected:apoioStep.selected}:null});
+ ctl.snapshot=()=>({...JSON.parse(JSON.stringify(st)),turn:turn(),selected,hint,eyed,remainingMs:Math.max(0,deadline-clock()),apoios:{...apoios},decks:JSON.parse(JSON.stringify(decks)),
+  apoio:apoioStep?{seat:apoioStep.seat.id,human:apoioStep.seat.human||1,index:apoioStep.index,inicial:[...apoioStep.inicial],picked:[...apoioStep.picked],limite:deckLimit()}:null});
  active=ctl;
  // Abertura: quem começa (sorteado) e em que lugar cada pessoa escolhe.
  function speakOrder(prefix={}){
