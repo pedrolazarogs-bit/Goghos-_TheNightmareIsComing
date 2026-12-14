@@ -28,6 +28,7 @@ const KEY='goghos.sanctuary.v1';
 const RARIDADES=E.RARIDADES_PERSONAGEM,ORDEM=RARIDADES.map(r=>r.id);
 const COLECAO=Object.freeze(Object.keys(E.RARIDADE_DE));
 const COSMETICOS=E.COSMETICOS,cosmeticoPorId=new Map(COSMETICOS.map(c=>[c.id,c]));
+const ULTRAS=E.ULTRAS||[],ultraPorId=new Map(ULTRAS.map(u=>[u.id,u]));
 const INICIAIS_COSMETICOS=COSMETICOS.filter(c=>c.inicial);
 const MIN_MONTE=2;   // antigo mínimo do monte (até a v1.2.1); fica exportado só para compatibilidade
 // v1.3.0 · Deck de apoios: 3 cartas, no máximo 1 Lendária. O catálogo de apoios (js/lab/supports.js) é lido na hora,
@@ -72,7 +73,8 @@ function nova(){
   characters:[...E.INICIAL.personagens],seenCharacters:[...E.INICIAL.personagens],
   ownedSupports:[...E.INICIAL.apoios],seenSupports:[...E.INICIAL.apoios],usedWelcomeSupportPack:false,
   cosmetics:{owned:INICIAIS_COSMETICOS.map(c=>c.id),equipped:equipadosIniciais()},
-  favoriteSupport:null,supportDeck:[...E.INICIAL.apoios],history:[],purchases:[],series:[],pass:passeNovo(),quests:questsNovas()};
+  favoriteSupport:null,supportDeck:[...E.INICIAL.apoios],history:[],purchases:[],series:[],pass:passeNovo(),quests:questsNovas(),
+  ultras:[],seenUltras:[]};
 }
 function passeNovo(t=agora()){return {season:PASSE?.id||'',inicio:t,xp:0,premium:false,claimed:{gratis:[],premium:[]},counters:{},missions:[],rotativas:rotacaoNova({},t)};}
 const CONTADORES=['series','vitorias','ranked','mvp','destaques','personagem'];
@@ -137,6 +139,10 @@ function normalizar(p){
  if(out.pass!==base.pass){out.pass.inicio=inteiro(ps.inicio)||base.pass.inicio;out.pass.rotativas=normalizarRotativas(ps.rotativas,out.pass.counters);}
  out.quests=normalizarQuests(a.quests);
  if(a.pendingCharacterPack&&!out.characters.includes(a.pendingCharacterPack.name)&&!a.pendingCharacterPack.duplicate)delete out.pendingCharacterPack;
+ // v1.8.0: cartas ULTRA da coleção (podem estar sem o personagem: ficam bloqueadas até ele ser liberado).
+ out.ultras=unicos(lista(a.ultras).filter(id=>ultraPorId.has(id)));
+ out.seenUltras=unicos(lista(a.seenUltras).filter(id=>out.ultras.includes(id)));
+ if(a.pendingUltraPack&&!out.ultras.includes(a.pendingUltraPack.id))delete out.pendingUltraPack;
  return out;
 }
 function anotar(a,tipo,texto,extra={}){
@@ -254,6 +260,41 @@ function abrirBooster(a,pack,random=Math.random){
  a.pendingCharacterPack={name:nome,rarity:out.rarity,pack,duplicate:repetido,refund:reembolso};
  anotar(a,'booster',E.BOOSTERS_PERSONAGEM[pack].nome+': '+nome+(repetido?' (repetido'+(reembolso?', +'+reembolso+' moedas':'')+')':'')+'.',{valor:-st.price+reembolso,item:nome});
  return out;
+}
+
+// ——— Cartas ULTRA (v1.8.0) ———
+// A carta vale na partida só com o personagem dela na coleção; sem ele, fica guardada e bloqueada.
+function possuiUltra(a,id){return lista(a?.ultras).includes(id);}
+function ultraUsavel(a,id){const u=ultraPorId.get(id);return !!u&&possuiUltra(a,id)&&possui(a,u.personagem);}
+function ultrasUsaveis(a){return ULTRAS.filter(u=>ultraUsavel(a,u.id)).map(u=>u.id);}
+function ultraDe(nome){return ULTRAS.find(u=>u.personagem===nome)||null;}
+function statusUltra(a,id){
+ const u=ultraPorId.get(id);if(!u)return {id,owned:false,usable:false,reason:'invalid'};
+ const owned=possuiUltra(a,id),personagem=possui(a,u.personagem);
+ return {id,owned,usable:owned&&personagem,personagem:u.personagem,hasCharacter:personagem,reason:!owned?'missing':!personagem?'character':''};
+}
+function candidatosUltra(a){return ULTRAS.filter(u=>!possuiUltra(a,u.id)).map(u=>u.id);}
+function statusBoosterUltra(a,pack='ultra'){
+ const info=E.BOOSTERS_ULTRA?.[pack];
+ if(!info)return {pack,can:false,reason:'invalid',price:0};
+ if(a.pendingUltraPack)return {pack,can:true,reason:'pending',price:0};
+ const left=candidatosUltra(a).length,price=info.preco;
+ if(!left)return {pack,can:false,reason:'complete',price,left};
+ const coins=inteiro(a.coins);
+ if(coins<price)return {pack,can:false,reason:'coins',price,left,missing:price-coins};
+ return {pack,can:true,reason:'',price,left};
+}
+function abrirBoosterUltra(a,pack='ultra',random=Math.random){
+ if(a.pendingUltraPack){const u=ultraPorId.get(a.pendingUltraPack.id);return {...a.pendingUltraPack,name:u?.nome,personagem:u?.personagem,usable:ultraUsavel(a,a.pendingUltraPack.id),resumed:true};}
+ const st=statusBoosterUltra(a,pack);
+ if(!st.can)return {error:st.reason,missing:st.missing};
+ const ids=candidatosUltra(a),id=ids[Math.min(ids.length-1,Math.floor(random()*ids.length))],u=ultraPorId.get(id);
+ a.coins=inteiro(a.coins)-st.price;
+ a.ultras=unicos([...lista(a.ultras),id]);
+ a.pendingUltraPack={id,pack};
+ const usable=ultraUsavel(a,id);
+ anotar(a,'booster',E.BOOSTERS_ULTRA[pack].nome+': '+u.nome+(usable?'.':' (bloqueada até liberar '+u.personagem+').'),{valor:-st.price,item:u.nome});
+ return {id,pack,name:u.nome,personagem:u.personagem,usable,price:st.price};
 }
 
 // Cosméticos.
@@ -676,12 +717,18 @@ const api=Object.freeze({
  renovarPasse,passeEncerrado,agora,definirRelogio,HORA,
  MISSOES,statusMissoes,previaMissoes,avancarMissoes,missoesBot,valorMissao,
  RANKS,rankDe,proximoRank,pontosRanked,statusRank,
+ ULTRAS,possuiUltra,ultraUsavel,ultrasUsaveis,ultraDe,statusUltra,candidatosUltra,statusBoosterUltra,abrirBoosterUltra,
  nova,normalizar,possui,ajustarTrofeus,patamar,proximoPatamar,trofeusPartida,statusPersonagem,comprarPersonagem,candidatos,chancesBooster,statusBooster,abrirBooster,
  statusCosmetico,comprarCosmetico,equipar,desequipar,equipado,recompensas,aplicarPartida,statusRanked,anotar,apoiosAtivos,alternarApoio,MIN_MONTE,
  DECK_APOIOS,MAX_LENDARIAS,deckApoios,trocarApoioDeck,apoioUsavel,
  migrar,perfil:ler,pedido,registrarPartida,transacao,comTrava,
  personagens:()=>ler().characters,
  possuiPersonagem:nome=>possui(ler(),nome),
+ // v1.8.0: cartas ULTRA (todas as da coleção e as que valem na partida, com o personagem liberado).
+ ultras:()=>ler().ultras,
+ ultrasLiberadas:()=>ultrasUsaveis(ler()),
+ abrirUltra:(id=pedido(),random=Math.random,pack='ultra')=>transacao(id,p=>abrirBoosterUltra(p,pack,random)),
+ confirmarUltra:uid=>transacao(null,p=>{if(p.pendingUltraPack?.id!==uid)return {ok:true};delete p.pendingUltraPack;if(!p.seenUltras.includes(uid))p.seenUltras.push(uid);return {ok:true};}),
  ranked:()=>statusRanked(ler()),
  rank:()=>statusRank(ler()),
  comprar:(nome,id=pedido())=>transacao(id,p=>comprarPersonagem(p,nome)),

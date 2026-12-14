@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## v1.8.0 — Booster ULTRA e todos os boosters numa página só da Loja
+
+- **Pedido do autor:** "Do mesmo jeito que você criou boosters dos personagens e dos apoios, cria um agora para as cartas ultra. Elas devem ser desbloqueadas para usar os personagens. O jogador que comprar o bot não precisa ter necessariamente o personagem para ter o ultra. Ele pode sim ganhar a carta ultra, porém fica bloqueado, porque ele não tem o personagem para poder usar durante a partida, entendeu? E junta todos os boosters e coloca em uma loja só, porém organizado por scroll e também é tudo em uma página só." ("bot" lido como "booster".)
+- **Economia** (`js/ui/economia.js`): `ULTRAS` (Cavaleiro ULTRA com a arte `assets/ultra-v172/cavaleiro-ultra.webp` e os números da carta: 1220, 100, 3) e `BOOSTERS_ULTRA.ultra` a **4.500** moedas, valor de balanceamento meu (igual ao Premium Booster) até o autor mandar uma tabela.
+- **Conta** (`js/ui/conta.js`): `ultras` e `seenUltras` na conta; `statusUltra` (na coleção, usável, falta o personagem), `statusBoosterUltra` (pendente, coleção completa, moedas), `abrirBoosterUltra` (sorteia só entre as que faltam; pacote pendente retoma sem cobrar de novo), `ultrasUsaveis` (carta + personagem), `confirmarUltra`. O histórico anota "Booster ULTRA: Cavaleiro ULTRA (bloqueada até liberar Cavaleiro)."
+- **Bots** (`js/ui/placar.js`): compram o Booster ULTRA só com o personagem; `collectionOf` devolve `ultras` (só as usáveis).
+- **Seleção** (`js/selecao/tela.js`): `result.ultras` por lugar (jogador: `Conta.ultrasLiberadas()`; bot: a coleção dele).
+- **Motor** (`js/penxy/battle.js`): `ULTRA.card`, `s.ultraCards`, `ultraUnlocked` e `ultraLock` (exportados). Sem a carta, a opção ULTRA some e `useSkill` recusa; sem lista (laboratório e testes antigos) continua liberado. O Recruta herda a coleção de quem recrutou (`ultraOwner`).
+- **Arena** (`js/penxy/interface.js`): tocar na habilidade sem a carta mostra o motivo na faixa de mensagens.
+- **Loja** (`js/ui/loja.js`, `css/loja.css`): abas Personagens, **Boosters** e Cosméticos. A aba Boosters é uma página com rolagem (`.loja-rolagem`) com as seções Personagens, Apoio e ULTRA e os atalhos "Ir para" com aviso por seção; `?aba=apoio` e `?aba=ultra` abrem a seção certa. Vitrine do Booster ULTRA (pacote arco-íris, chance por carta), coleção ULTRA com cadeado, faixa "BLOQUEADA", números e o botão "Ver <personagem>". Revelação própria ("NOVA CARTA ULTRA" ou "CARTA ULTRA · BLOQUEADA (falta o Cavaleiro)", selo "ULTRA!!") e a carta voa para a vaga dela na coleção.
+- **DECK** (`js/ui/deck.js`, `css/deck.css`): estado da carta ULTRA na ficha do personagem, contador "Cartas ULTRA" no inventário (4 colunas) e o Booster ULTRA na lista de pacotes esperando.
+- **Correção:** o palco da Loja rolava 36 px para cima ao focar ou clicar perto da borda (já acontecia na v1.7.5); agora a rolagem do palco volta a zero.
+- **Versões:** `economia.js`, `conta.js`, `placar.js`, `loja.js`, `loja.css`, `deck.js`, `deck.css`, `selecao/tela.js`, `penxy/battle.js` e `penxy/interface.js` com `?v=1.8.0`; `G.CONFIG.version` e `package.json` 1.8.0.
+
 ## v1.7.5 — Com 3 personagens ou menos em campo, os apoios param de carregar
 
 - **Pedido do autor:** "Quando houver apenas 3 personagens no campo inteiro, 3 ou menos, as cartas de apoio não se recarregam mais."

@@ -1,6 +1,8 @@
 // v0.99.13: Ranking e Loja de Boosters no navegador. v1.0.0: a Loja, o DECK e o Ranking abrem pelo menu principal; a Loja
 // tem quatro abas (Personagens, Boosters de personagens, Boosters de apoio e Cosméticos) e cobra pela conta; a tela de
 // modos perdeu o atalho da Loja (o Ranking continua). Conta nova: 0 moedas, Mike, Stally e Elish, Bandeide e Na Moleira.
+// v1.8.0: três abas (Personagens, Boosters, Cosméticos); a aba Boosters é uma página com rolagem e atalhos para as seções
+// Personagens, Apoio e ULTRA. O Booster ULTRA dá a carta do Cavaleiro ULTRA, que fica bloqueada sem o Cavaleiro.
 // Uso: ARENA_URL=http://127.0.0.1:8301/arena-batalha.html node scripts/check-rank-loja-browser.js
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -65,11 +67,13 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   assert.equal(await page.evaluate(()=>GoghosPlacar.playerName()),'Mestreb');
   await page.keyboard.press('Escape');await rank.waitFor({state:'detached'});
 
-  // ---------- Loja: quatro abas ----------
+  // ---------- Loja: três abas (v1.8.0) ----------
   await page.click('button.cosmos-shop');
   const loja=page.locator('.loja[role=dialog]');await loja.waitFor();
   assert.equal(await page.locator('#loja-titulo').textContent(),'Loja');
-  for(const aba of ['personagens','boosters','apoio','cosmeticos'])assert.equal(await page.locator('#loja-aba-'+aba).count(),1,'aba '+aba);
+  for(const aba of ['personagens','boosters','cosmeticos'])assert.equal(await page.locator('#loja-aba-'+aba).count(),1,'aba '+aba);
+  assert.equal(await page.locator('#loja-aba-apoio').count(),0,'Boosters de apoio viraram uma seção da aba Boosters');
+  assert.deepEqual(await page.locator('.loja-aba-botao span').allTextContents(),['Personagens','Boosters','Cosméticos']);
   // Personagens: 29 na vitrine; v1.0.1: Sam é Lendário (12.500 moedas), bloqueado e sem saldo.
   assert.equal(await page.locator('.loja-heroi').count(),29);
   const chips=await page.locator('.loja-filtro[data-filtro-r]').evaluateAll(b=>b.map(x=>x.textContent));
@@ -106,6 +110,12 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   if(shots)await page.screenshot({path:shots+'-loja-personagens.png'});
   // Boosters de personagens: Basic 1.000, Premium 4.500, Ultimate 10.000.
   await page.click('#loja-aba-boosters');
+  // v1.8.0: uma página só, com as três seções e os atalhos fixos.
+  assert.deepEqual(await page.locator('#loja-painel-boosters .loja-secao').evaluateAll(s=>s.map(x=>x.dataset.secao)),['personagens','apoio','ultra']);
+  assert.deepEqual(await page.locator('.loja-atalho span').allTextContents(),['Personagens','Apoio','ULTRA']);
+  assert.equal(await page.locator('.loja-atalho.ativo').getAttribute('data-ir'),'personagens');
+  assert(await page.evaluate(()=>{const r=document.querySelector('#loja-painel-boosters .loja-rolagem');return r.scrollHeight>r.clientHeight+400&&getComputedStyle(r).overflowY==='auto';}),'a página de Boosters rola');
+  if(shots)await page.screenshot({path:shots+'-loja-boosters.png'});
   for(const [id,preco] of [['basic','1.000'],['premium','4.500'],['ultimate','10.000']]){
    const v=page.locator('.loja-vitrine[data-pack="'+id+'"]');assert.equal(await v.count(),1,id);
    assert.match(await v.locator('.loja-botao').textContent(),new RegExp(preco.replace('.','\\.')),id+': '+preco);
@@ -125,7 +135,9 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   assert.equal(await page.evaluate(()=>GoghosConta.perfil().pendingCharacterPack||null),null);
   assert.equal(await moedas(page),300);
   // Boosters de apoio: o primeiro é grátis; depois 300; Brilhante 800 (v1.6.0).
-  await page.click('#loja-aba-apoio');
+  await page.click('.loja-atalho[data-ir="apoio"]');
+  await page.waitForFunction(()=>{const r=document.querySelector('#loja-painel-boosters .loja-rolagem'),s=document.querySelector('#loja-secao-apoio');
+   return document.querySelector('.loja-atalho.ativo')?.dataset.ir==='apoio'&&Math.abs(s.getBoundingClientRect().top-r.getBoundingClientRect().top)<200;},null,{timeout:5000});
   const apoio=page.locator('.loja-vitrine[data-pack=apoio]'),brilho=page.locator('.loja-vitrine[data-pack=brilhante]');
   assert.match(await apoio.locator('.loja-botao').textContent(),/grátis/i);
   assert.match(await brilho.locator('.loja-botao').textContent(),/800/);assert.match(await brilho.textContent(),/Faltam 500 moedas/);
@@ -143,6 +155,44 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   for(const [k,ini] of [[1,'27%Raro'],[2,'10%Épico'],[3,'3%Lendário']])assert(linhas[k].startsWith(ini),'chance fixa '+ini+': '+linhas);
   const brilhoLinhas=await brilho.locator('.loja-chances li').evaluateAll(l=>l.map(x=>x.textContent));
   assert(brilhoLinhas.length===2&&brilhoLinhas[0].startsWith('90%Épico')&&brilhoLinhas[1].startsWith('10%Lendário'),'Brilhante 90/10: '+brilhoLinhas);
+  // v1.8.0 · Booster ULTRA (4.500): carta do Cavaleiro ULTRA; sem o Cavaleiro ela chega, mas fica bloqueada.
+  await darMoedas(page,5000);
+  await page.click('.loja-atalho[data-ir="ultra"]');
+  await page.waitForFunction(()=>document.querySelector('.loja-atalho.ativo')?.dataset.ir==='ultra',null,{timeout:5000});
+  const ultra=page.locator('.loja-vitrine[data-pack="ultra"]'),cartaUltra=page.locator('.ultra-item[data-id="cavaleiro-ultra"]');
+  assert.match(await ultra.locator('.loja-botao').textContent(),/4\.500/);
+  assert.deepEqual(await ultra.locator('.loja-chances li').allTextContents(),['100%Cavaleiro']);
+  assert.match(await cartaUltra.locator('.ultra-estado').textContent(),/Bloqueada · vem no Booster ULTRA/);
+  assert.deepEqual(await cartaUltra.locator('.ultra-stats b').allTextContents(),['1220','100','3'],'números da carta ULTRA');
+  assert.equal(await page.locator('.ultras-contagem').textContent(),'0 / 1');
+  if(shots)await page.screenshot({path:shots+'-loja-ultra.png'});
+  await ultra.locator('.loja-botao').click();
+  await page.locator('.abre-pacote').waitFor();await page.click('.abre-pacote');
+  await page.locator('[data-guardar]').waitFor({state:'visible',timeout:15000});
+  assert.match(await page.locator('.loja-abre .abre-info .nova').textContent(),/CARTA ULTRA · BLOQUEADA \(falta o Cavaleiro\)/);
+  assert.equal(await page.locator('.loja-abre .abre-selo').textContent(),'ULTRA!!');
+  assert.deepEqual(await page.evaluate(()=>[GoghosConta.perfil().ultras,GoghosConta.perfil().pendingUltraPack?.id]),[['cavaleiro-ultra'],'cavaleiro-ultra']);
+  if(shots)await page.screenshot({path:shots+'-loja-ultra-abre.png'});
+  await page.click('[data-guardar]');await page.locator('.loja-abre').waitFor({state:'detached',timeout:15000});
+  assert.equal(await moedas(page),500,'4.500 cobrados');
+  assert.equal(await page.evaluate(()=>GoghosConta.perfil().pendingUltraPack||null),null);
+  assert(/\btravada\b/.test(await cartaUltra.getAttribute('class')),'carta na coleção, bloqueada');
+  assert.match(await cartaUltra.locator('.ultra-estado').textContent(),/bloqueada: libere o Cavaleiro/);
+  assert.equal(await page.locator('.ultras-contagem').textContent(),'1 / 1');
+  assert.match(await ultra.locator('.loja-botao').textContent(),/Coleção completa/);
+  assert.deepEqual(await page.evaluate(()=>GoghosConta.ultrasLiberadas()),[],'sem o Cavaleiro, o Modo ULTRA não libera');
+  if(shots)await page.screenshot({path:shots+'-loja-ultra-travada.png'});
+  // O botão "Ver Cavaleiro" leva à ficha dele na aba Personagens.
+  await cartaUltra.locator('.ultra-heroi').click();
+  assert.equal(await page.locator('#loja-aba-personagens').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('.loja-ficha .ficha-nome').textContent(),'Cavaleiro');
+  // Com o Cavaleiro, a carta fica pronta.
+  await page.evaluate(()=>{const p=GoghosConta.perfil();p.characters=[...p.characters,'Cavaleiro'];localStorage.setItem(GoghosConta.KEY,JSON.stringify(p));GoghosConta.avisar();});
+  await page.click('#loja-aba-boosters');await page.click('.loja-atalho[data-ir="ultra"]');
+  await page.waitForFunction(()=>document.querySelector('.ultra-item[data-id="cavaleiro-ultra"]').classList.contains('usavel'));
+  assert.match(await cartaUltra.locator('.ultra-estado').textContent(),/pronta/);
+  assert.deepEqual(await page.evaluate(()=>GoghosConta.ultrasLiberadas()),['cavaleiro-ultra']);
+  await page.evaluate(()=>{const p=GoghosConta.perfil();p.characters=p.characters.filter(n=>n!=='Cavaleiro');localStorage.setItem(GoghosConta.KEY,JSON.stringify(p));GoghosConta.avisar();});
   // Cosméticos: preços e equipar.
   await page.click('#loja-aba-cosmeticos');
   assert(await page.locator('.cosm-item').count()>=8);
@@ -159,7 +209,7 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   await page.click('button.cosmos-deck');
   const deck=page.locator('.deck[role=dialog]');await deck.waitFor();
   for(const aba of ['personagens','apoios','cosmeticos','inventario'])assert.equal(await page.locator('#deck-aba-'+aba).count(),1,'aba '+aba);
-  assert.equal(await page.locator('.deck-grade .loja-heroi.tem').count(),5,'Mike, Stally, Elish, Sam e o do Booster');
+  assert.equal(await page.locator('.deck-grade .loja-heroi.tem').count(),5,'Mike, Stally, Elish, DD-X e o do Booster');
   await page.click('#deck-aba-inventario');await page.waitForTimeout(300);
   assert.match(await deck.textContent(),/Ranked/);
   if(shots)await page.screenshot({path:shots+'-deck.png'});
@@ -205,8 +255,13 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   const hostErrors=[];host.on('pageerror',e=>hostErrors.push(String(e)));
   await host.goto(new URL('pacotes.html',arena).href);
   await host.locator('.loja[role=dialog]').waitFor();
-  assert.equal(await host.locator('[id^="loja-aba-"]').count(),4);
+  assert.equal(await host.locator('[id^="loja-aba-"]').count(),3);
+  // v1.8.0: o link antigo ?aba=apoio abre a aba Boosters já na seção de apoio.
+  await host.goto(new URL('pacotes.html?aba=apoio',arena).href);
+  await host.locator('.loja[role=dialog]').waitFor();
+  assert.equal(await host.locator('#loja-aba-boosters').getAttribute('aria-selected'),'true');
+  assert.equal(await host.locator('.loja-atalho.ativo').getAttribute('data-ir'),'apoio');
   assert.deepEqual(hostErrors,[]);
-  console.log('PASS Ranking, Loja e DECK pelo menu: conta nova, pódio e 21 linhas, rank em cada linha e escada dos 7 ranks, apelido, 4 abas da Loja (compra direta uma vez só, Booster de personagem, apoio grátis, cosmético), DECK, modos sem Loja e pacotes.html.');
+  console.log('PASS Ranking, Loja e DECK pelo menu: conta nova, pódio e 21 linhas, rank em cada linha e escada dos 7 ranks, apelido, 3 abas da Loja (compra direta uma vez só; Boosters numa página com rolagem: personagem, apoio grátis e ULTRA bloqueada sem o Cavaleiro; cosmético), DECK, modos sem Loja e pacotes.html.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

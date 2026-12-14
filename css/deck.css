@@ -90,6 +90,13 @@
 .deck-ranked b{font-size:36px;font-weight:400;color:#ffb4bf}
 .deck-ranked.ok b{color:var(--ouro)}
 .deck-ranked span{font-size:24px;color:#e6c8ff}
+/* v1.8.0: 10 números (entrou "Cartas ULTRA") em 4 colunas; o bloco do Ranked ocupa as 2 vagas da última linha. */
+.deck-numeros{grid-template-columns:repeat(4,1fr);gap:14px}
+.deck-numero{height:146px}
+.deck-numero b{font-size:50px}
+.deck-numero span{font-size:21px;text-align:center;line-height:1.05}
+.deck-numeros .deck-ranked{grid-column:span 2;flex-wrap:wrap;align-content:center;gap:4px 14px;padding:12px 18px 8px}
+.deck-numeros .deck-ranked span{font-size:20px}
 /* v1.2.0: emblema do rank do Ranked no inventário. */
 .deck-ranked-rank{width:96px;height:96px;margin:-18px -6px -14px -12px;object-fit:contain;flex:none}
 .deck-ranked:has(.deck-ranked-rank) b{margin-right:auto;white-space:nowrap}

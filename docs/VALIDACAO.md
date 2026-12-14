@@ -1,3 +1,16 @@
+# v1.8.0
+
+- **Testes de unidade: 65 de 65 passam** (`npm test` agora inclui `v180`).
+  - `v180` (novo): catálogo e preço; números da carta iguais ao `ultraForm` do Cavaleiro; compra sem o personagem (carta bloqueada, moedas descontadas, coleção completa, sem repetir), pacote pendente retomado sem cobrar, carta liberada ao ganhar o personagem, normalização da conta; bots só compram com o personagem; seleção passa `ultras`; motor sem lista (liberado), sem a carta (sem opção, `useSkill` recusa, motivo), bot azul com a carta usa o ULTRA, bot vermelho sem a carta não usa, Recruta herda a coleção; textos da arena, Loja, CSS, DECK, versão e chaves de cache.
+  - `placar_loja`: `collectionOf` devolve `ultras`. `v172` a `v175`: conferências de versão mais flexíveis; chaves `?v=1.8.0` nos testes que conferem o HTML.
+- **Navegador** (porta 8301), todas passaram:
+  - `check-rank-loja` (ampliado): 3 abas; a aba Boosters rola e tem as 3 seções e os atalhos; Booster ULTRA a 4.500 com "100% Cavaleiro"; com 5.000 moedas e sem o Cavaleiro, a compra revela "CARTA ULTRA · BLOQUEADA (falta o Cavaleiro)" e "ULTRA!!", sobram 500, a carta fica bloqueada, a vitrine diz "Coleção completa" e `ultrasLiberadas()` fica vazio; "Ver Cavaleiro" abre o personagem; com o Cavaleiro a carta fica pronta; `pacotes.html?aba=apoio` abre na seção Apoio.
+  - `check-ultra-bloqueio` (novo): sem a carta, a habilidade mostra "Modo ULTRA bloqueado: falta a carta Cavaleiro ULTRA (Booster ULTRA na Loja)." e o fragmento fica; com a carta, o ULTRA entra e gasta o fragmento.
+  - `check-ultra`: continua passando.
+  - Partida real pela seleção: conta sem a carta → `ultraCards` do jogador vazio e ULTRA bloqueado; com a carta → `["cavaleiro-ultra"]` e liberado.
+  - DECK: inventário "1 / 1 · 1 bloqueada", Booster ULTRA esperando; "Abrir na Loja" retoma a revelação na seção ULTRA sem cobrar; sem erros no console.
+- **Observação:** o teste `v171` ("série completa") falha às vezes (2 em 30 agora, 5 em 30 na v1.7.5): numa série só de bots, o último vermelho vivo fica preso na Assombração do Penxy e a partida não termina. É anterior a esta versão; precisa de uma regra do autor.
+
 # v1.7.5
 
 - **Testes de unidade: 64 de 64 passam** (`npm test` agora inclui `v175`).

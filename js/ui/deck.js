@@ -175,8 +175,11 @@ function abrir(op={}){
   caixa.querySelector('.ficha-habilidade').textContent=c.descricao;
   caixa.querySelector('.deck-tributos').innerHTML=c.tributos.map(t=>'<li>'+esc(t)+'</li>').join('')||'<li>Sem tributo de classe.</li>';
   const passe=!tem&&!!C.exclusivo?.(c.nome);
-  caixa.querySelector('.deck-estado').textContent=tem?(c.inicial?'Personagem inicial · liberado na seleção.':'Liberado · disponível na seleção.'):
-   passe?'Bloqueado · exclusiva do Passe da Temporada 1 (trilha Premium).':'Bloqueado · '+nf.format(c.preco)+' moedas na Loja ou nos Boosters de personagens.';
+  // v1.8.0: personagem com carta ULTRA mostra se o Modo ULTRA está liberado (carta + personagem).
+  const u=C.ultraDe?.(c.nome),uSt=u?C.statusUltra(p,u.id):null;
+  const ultra=!uSt?'':uSt.usable?' '+u.nome+': na coleção, Modo ULTRA liberado.':uSt.owned?' '+u.nome+': na coleção, bloqueada até liberar '+c.nome+'.':' '+u.nome+': falta a carta (Booster ULTRA na Loja).';
+  caixa.querySelector('.deck-estado').textContent=(tem?(c.inicial?'Personagem inicial · liberado na seleção.':'Liberado · disponível na seleção.'):
+   passe?'Bloqueado · exclusiva do Passe da Temporada 1 (trilha Premium).':'Bloqueado · '+nf.format(c.preco)+' moedas na Loja ou nos Boosters de personagens.')+ultra;
   const loja=caixa.querySelector('.deck-loja');loja.hidden=tem||!(passe?root.GoghosPasse:root.GoghosLoja);
   loja.dataset.passe=passe?'1':'';loja.querySelector('span').textContent=passe?'Ver o Passe S1':'Ver na Loja';
  }
@@ -351,6 +354,8 @@ function abrir(op={}){
    ['taxa','Vitórias',taxa+'%',''],
    ['personagens','Personagens',herois.filter(c=>C.possui(p,c.nome)).length+' / '+herois.length,''],
    ['apoios','Cartas de apoio',v.unlocked.length+' / '+apoios.length,''],
+   // v1.8.0: cartas ULTRA (as bloqueadas, sem o personagem, também contam como da coleção).
+   ['ultras','Cartas ULTRA'+((p.ultras||[]).length>C.ultrasUsaveis(p).length?' · '+((p.ultras||[]).length-C.ultrasUsaveis(p).length)+' bloqueada':''),(p.ultras||[]).length+' / '+C.ULTRAS.length,''],
    ['cosmeticos','Cosméticos',(p.cosmetics?.owned?.length||0)+' / '+C.COSMETICOS.length,'']
   ];
   tela.querySelector('.deck-numeros').innerHTML=blocos.map(([id,nome,valor,icone],i)=>'<div class="deck-numero" data-id="'+id+'" style="--i:'+i+'">'+icone+'<b>'+esc(valor)+'</b><span>'+esc(nome)+'</span></div>').join('')+
@@ -360,6 +365,7 @@ function abrir(op={}){
   if(p.pendingCharacterPack)pend.push(['boosters',E.BOOSTERS_PERSONAGEM[p.pendingCharacterPack.pack]?.nome||'Booster de personagem','Um personagem espera a revelação.']);
   if(v.pending)pend.push(['apoio',P.PACKS[p.pendingSupportPackType]?.name||'Booster de apoio','Uma carta de apoio espera a revelação.']);
   if(v.free)pend.push(['apoio','Booster de Apoio grátis','O primeiro Booster de Apoio é grátis.']);
+  if(p.pendingUltraPack)pend.push(['ultra',E.BOOSTERS_ULTRA?.ultra?.nome||'Booster ULTRA','Uma carta ULTRA espera a revelação.']);
   tela.querySelector('.deck-pendentes').innerHTML='<h3>Boosters</h3>'+(pend.length?pend.map(([aba,nome,texto])=>'<div class="deck-pendente"><b>'+esc(nome)+'</b><span>'+esc(texto)+'</span>'+
    (root.GoghosLoja?'<button type="button" class="loja-botao" data-loja="'+aba+'"><span>Abrir na Loja</span></button>':'')+'</div>').join(''):'<p class="deck-nada">Nenhum Booster esperando. Compre Boosters na Loja.</p>');
   tela.querySelectorAll('.deck-pendentes [data-loja]').forEach(b=>b.addEventListener('click',()=>abrirLoja({aba:b.dataset.loja})));
@@ -372,7 +378,7 @@ function abrir(op={}){
   const p=perfil();
   tela.querySelector('.loja-saldo').textContent=nf.format(p.coins);
   renderPersonagens(p);renderApoios(p);renderCosmeticos(p);renderInventario(p);
-  tela.querySelector('#deck-aba-inventario .loja-aba-alerta').hidden=!(p.pendingCharacterPack||P.view(p).pending);
+  tela.querySelector('#deck-aba-inventario .loja-aba-alerta').hidden=!(p.pendingCharacterPack||P.view(p).pending||p.pendingUltraPack);
  }
 
  // ---------- Ligações ----------

@@ -14,18 +14,27 @@
    v1.1.0: a Unicorn é exclusiva do Passe da Temporada 1: na Loja ela aparece com o selo "Passe S1" e o botão leva ao
    Passe; os cosméticos do Passe não ficam à venda.
    Cada compra confere o saldo, recusa repetidos e passa pela conta (js/ui/conta.js) com um número de pedido: o mesmo
-   pedido nunca cobra duas vezes, mesmo com duas abas abertas. Sem movimento reduzido, tudo acontece direto. */
+   pedido nunca cobra duas vezes, mesmo com duas abas abertas. Sem movimento reduzido, tudo acontece direto.
+   v1.8.0 (pedido do autor): todos os Boosters ficam numa aba só, "Boosters", numa página com rolagem e atalhos fixos no
+   topo para as seções Personagens (Basic, Premium, Ultimate), Apoio (Apoio e Brilhante) e ULTRA (Booster ULTRA). As
+   abas antigas "apoio" e "ultra" (links do DECK, pacotes.html?aba=apoio) abrem a aba Boosters já na seção certa.
+   O Booster ULTRA dá uma carta ULTRA que a conta ainda não tem; sem o personagem dela, a carta vem e fica guardada,
+   mas bloqueada: o Modo ULTRA só aparece na partida com a carta e o personagem. */
 (function(root){
 'use strict';
 const doc=root.document;
 const MOEDA='assets/estatisticas-v090/moeda.webp',LOGO='assets/menu-v036/logo.webp',ESTRELA='assets/menu-v036/star.webp',MOLDURA='assets/menu-v036/frame.webp';
-const ARTE={apoio:'assets/modos-v089/mike.webp',brilhante:'assets/modos-v089/unicorn.webp',basic:'assets/modos-v089/sam.webp',premium:'assets/modos-v089/nully.webp',ultimate:'assets/modos-v089/demonio-roxo.webp'};
-const PALAVRA={apoio:'APOIO',brilhante:'BRILHANTE',basic:'BASIC',premium:'PREMIUM',ultimate:'ULTIMATE'};
-const SELO={comum:'COMUM',raro:'RARO!',epico:'ÉPICO!',mitico:'MÍTICO!',lendario:'LENDÁRIO!',secreto:'SECRETO!!'};
-const COR={comum:'#5aa8ff',raro:'#41e087',epico:'#b45cff',mitico:'#ff4d6d',lendario:'#ffd84a',secreto:'#7dffe0'};
-const GRANDE=new Set(['epico','mitico','lendario','secreto']),EPICA=new Set(['lendario','secreto']);
+const ARTE={apoio:'assets/modos-v089/mike.webp',brilhante:'assets/modos-v089/unicorn.webp',basic:'assets/modos-v089/sam.webp',premium:'assets/modos-v089/nully.webp',ultimate:'assets/modos-v089/demonio-roxo.webp',
+ ultra:'assets/ultra-v172/cavaleiro-ultra.webp'};
+const PALAVRA={apoio:'APOIO',brilhante:'BRILHANTE',basic:'BASIC',premium:'PREMIUM',ultimate:'ULTIMATE',ultra:'ULTRA'};
+const SELO={comum:'COMUM',raro:'RARO!',epico:'ÉPICO!',mitico:'MÍTICO!',lendario:'LENDÁRIO!',secreto:'SECRETO!!',ultra:'ULTRA!!'};
+const COR={comum:'#5aa8ff',raro:'#41e087',epico:'#b45cff',mitico:'#ff4d6d',lendario:'#ffd84a',secreto:'#7dffe0',ultra:'#ff7ac8'};
+const GRANDE=new Set(['epico','mitico','lendario','secreto','ultra']),EPICA=new Set(['lendario','secreto','ultra']);
 const ARCO=['#ff9ad5','#ffe27a','#8ff7c7','#9ac8ff','#ffffff'];
-const ABAS=[['personagens','Personagens'],['boosters','Boosters de personagens'],['apoio','Boosters de apoio'],['cosmeticos','Cosméticos']];
+const ABAS=[['personagens','Personagens'],['boosters','Boosters'],['cosmeticos','Cosméticos']];
+// v1.8.0: seções da página de Boosters (atalhos fixos no topo) e as abas antigas que viraram seções.
+const SECOES=[['personagens','Personagens'],['apoio','Apoio'],['ultra','ULTRA']];
+const ABA_ANTIGA={apoio:'apoio',ultra:'ultra'};
 const PACOTES_HEROI=['basic','premium','ultimate'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('pt-BR');
@@ -65,7 +74,8 @@ function ruido(dur,de,para,ganho){
   src.connect(f);f.connect(g);g.connect(a.ctx.destination);src.start(t);
  }catch{}
 }
-const ACORDES={comum:[523,659],raro:[523,659,784],epico:[523,659,784,1046],mitico:[523,659,784,1046,1318],lendario:[523,659,784,1046,1318,1568],secreto:[392,523,659,784,1046,1318,1568,2093]};
+const ACORDES={comum:[523,659],raro:[523,659,784],epico:[523,659,784,1046],mitico:[523,659,784,1046,1318],lendario:[523,659,784,1046,1318,1568],secreto:[392,523,659,784,1046,1318,1568,2093],
+ ultra:[330,392,523,659,784,1046,1318,1568,2093]};
 const SONS={
  abre:()=>tons([[300,620,0,.22,'triangle',.07]]),
  toque:()=>tons([[660,880,0,.07,'triangle',.05]]),
@@ -134,6 +144,20 @@ function vitrine(id,nome,frase){
   '<button type="button" class="loja-botao" data-comprar="'+id+'"><span></span></button>'+
   '<p class="loja-motivo" role="status" aria-live="polite"></p></section>';
 }
+// O brilho holográfico da carta ULTRA segue o recorte da arte (a carta tem fundo transparente).
+const mascara=arte=>"-webkit-mask-image:url('"+esc(arte)+"');mask-image:url('"+esc(arte)+"')";
+function cabecalho(id,titulo,frase){
+ return '<header class="secao-cabeca"><h3 id="loja-secao-'+id+'-titulo">'+esc(titulo)+'</h3><p>'+esc(frase)+'</p></header>';
+}
+function ultraItem(u,i){
+ return '<article class="ultra-item" data-id="'+esc(u.id)+'" style="--i:'+i+'">'+
+  '<div class="ultra-carta"><img src="'+esc(u.arte)+'" alt="" draggable="false"><span class="holo" style="'+mascara(u.arte)+'"></span><span class="ultra-cadeado" aria-hidden="true"></span></div>'+
+  '<div class="ultra-texto"><span class="ultra-selo">ULTRA</span><h4>'+esc(u.nome)+'</h4>'+
+   '<ul class="ficha-stats ultra-stats" aria-label="Atributos no Modo ULTRA"><li><b>'+esc(u.vida)+'</b>PV</li><li><b>'+esc(u.ataque)+'</b>ATQ</li><li><b>'+esc(u.velocidade)+'</b>VEL</li></ul>'+
+   '<p class="ultra-desc">'+esc(u.descricao)+'</p><p class="ultra-estado"></p>'+
+   '<button type="button" class="loja-botao ultra-heroi" hidden><span></span></button>'+
+  '</div></article>';
+}
 function carta(card,i){
  return '<button type="button" class="colecao-carta" data-id="'+esc(card.id)+'" data-r="'+esc(card.rarity)+'" style="--i:'+i+'">'+
   '<span class="colecao-moldura"><img src="'+esc(card.card)+'" alt="" draggable="false"></span><span class="colecao-nome">'+esc(card.name)+'</span></button>';
@@ -149,10 +173,10 @@ function previaCosmetico(c){
 }
 
 function abrir(op={}){
- if(aberta){if(op.aba)aberta.aba(op.aba);return aberta;}
+ if(aberta){if(op.aba)aberta.aba(op.aba,op.secao);return aberta;}
  const P=root.GoghosPacotes,C=conta(),K=catalogo(),E=economia();
  if(!P||!C||!K||!E||!doc?.body)return null;
- const herois=K.personagens(),RAR=C.RARIDADES;
+ const herois=K.personagens(),RAR=C.RARIDADES,ULTRAS=E.ULTRAS||[],BU=E.BOOSTERS_ULTRA?.ultra||{nome:'Booster ULTRA',frase:''};
  const volta=doc.activeElement;
  const tela=doc.createElement('div');
  tela.className='loja'+(calmo()?' calmo':'');
@@ -179,20 +203,35 @@ function abrir(op={}){
      '<div class="loja-herois">'+herois.map(heroi).join('')+'</div><p class="loja-vazio" hidden>Nenhum personagem com esses filtros.</p>'+
     '</div>'+
    '</section>'+
-   // Boosters de personagens
+   // v1.8.0 · Boosters: uma página só, com rolagem e atalhos para Personagens, Apoio e ULTRA
    '<section class="loja-aba" id="loja-painel-boosters" data-aba="boosters" role="tabpanel" aria-labelledby="loja-aba-boosters" hidden>'+
-    PACOTES_HEROI.map(id=>vitrine(id,E.BOOSTERS_PERSONAGEM[id].nome,E.BOOSTERS_PERSONAGEM[id].frase)).join('')+
-    '<div class="loja-trilha" aria-label="Personagens da coleção"><span class="trilha-titulo">Coleção</span><div class="trilha-rostos">'+
-     herois.map(c=>'<i data-nome="'+esc(c.nome)+'" data-r="'+c.raridade+'" title="'+esc(c.nome)+'"><img class="'+(c.inteira?'':'carta')+'" src="'+esc(c.arte)+'" alt="" loading="lazy"></i>').join('')+
-    '</div><b class="trilha-contagem"></b></div>'+
-   '</section>'+
-   // Boosters de apoio (v0.99.13)
-   '<section class="loja-aba" id="loja-painel-apoio" data-aba="apoio" role="tabpanel" aria-labelledby="loja-aba-apoio" hidden>'+
-    vitrine('apoio',P.PACKS.apoio.name,P.PACKS.apoio.tagline)+vitrine('brilhante',P.PACKS.brilhante.name,P.PACKS.brilhante.tagline)+
-    '<section class="loja-colecao" aria-labelledby="loja-colecao-titulo"><header><h3 id="loja-colecao-titulo">Seus apoios</h3><span class="loja-contagem"></span></header>'+
-     '<div class="loja-progresso" aria-hidden="true">'+P.catalog.map(c=>'<i data-id="'+esc(c.id)+'" data-r="'+esc(c.rarity)+'"></i>').join('')+'</div>'+
-     '<div class="loja-grade">'+P.catalog.map(carta).join('')+'</div></section>'+
-   '</section>'+
+    '<nav class="loja-atalhos" aria-label="Seções dos Boosters"><span class="loja-atalhos-ir" aria-hidden="true">Ir para</span>'+SECOES.map(([id,nome],i)=>'<button type="button" class="loja-atalho" data-ir="'+id+'" aria-controls="loja-secao-'+id+'" style="--i:'+i+'"><span>'+esc(nome)+'</span><b class="loja-aba-alerta" hidden>!</b></button>').join('')+
+     '<span class="loja-atalhos-dica" aria-hidden="true">ou role a página ↓</span></nav>'+
+    '<div class="loja-rolagem" tabindex="-1">'+
+    // Boosters de personagens
+    '<section class="loja-secao" id="loja-secao-personagens" data-secao="personagens" aria-labelledby="loja-secao-personagens-titulo">'+
+     cabecalho('personagens','Boosters de personagens','Personagens novos para a sua coleção.')+
+     '<div class="secao-linha">'+PACOTES_HEROI.map(id=>vitrine(id,E.BOOSTERS_PERSONAGEM[id].nome,E.BOOSTERS_PERSONAGEM[id].frase)).join('')+'</div>'+
+     '<div class="loja-trilha" aria-label="Personagens da coleção"><span class="trilha-titulo">Coleção</span><div class="trilha-rostos">'+
+      herois.map(c=>'<i data-nome="'+esc(c.nome)+'" data-r="'+c.raridade+'" title="'+esc(c.nome)+'"><img class="'+(c.inteira?'':'carta')+'" src="'+esc(c.arte)+'" alt="" loading="lazy"></i>').join('')+
+     '</div><b class="trilha-contagem"></b></div>'+
+    '</section>'+
+    // Boosters de apoio (v0.99.13)
+    '<section class="loja-secao" id="loja-secao-apoio" data-secao="apoio" aria-labelledby="loja-secao-apoio-titulo">'+
+     cabecalho('apoio','Boosters de apoio','Cartas de apoio para montar o seu deck de 3.')+
+     '<div class="secao-linha">'+vitrine('apoio',P.PACKS.apoio.name,P.PACKS.apoio.tagline)+vitrine('brilhante',P.PACKS.brilhante.name,P.PACKS.brilhante.tagline)+
+     '<section class="loja-colecao" aria-labelledby="loja-colecao-titulo"><header><h3 id="loja-colecao-titulo">Seus apoios</h3><span class="loja-contagem"></span></header>'+
+      '<div class="loja-progresso" aria-hidden="true">'+P.catalog.map(c=>'<i data-id="'+esc(c.id)+'" data-r="'+esc(c.rarity)+'"></i>').join('')+'</div>'+
+      '<div class="loja-grade">'+P.catalog.map(carta).join('')+'</div></section></div>'+
+    '</section>'+
+    // v1.8.0 · Booster ULTRA
+    '<section class="loja-secao" id="loja-secao-ultra" data-secao="ultra" aria-labelledby="loja-secao-ultra-titulo">'+
+     cabecalho('ultra','Booster ULTRA','A carta ULTRA libera o Modo ULTRA do personagem na partida. Sem o personagem, ela fica guardada e bloqueada.')+
+     '<div class="secao-linha">'+vitrine('ultra',BU.nome,BU.frase)+
+      '<section class="loja-ultras" aria-labelledby="loja-ultras-titulo"><header><h3 id="loja-ultras-titulo">Suas cartas ULTRA</h3><span class="ultras-contagem"></span></header>'+
+       '<div class="ultras-lista">'+ULTRAS.map(ultraItem).join('')+'</div></section></div>'+
+    '</section>'+
+   '</div></section>'+
    // Cosméticos
    '<section class="loja-aba" id="loja-painel-cosmeticos" data-aba="cosmeticos" role="tabpanel" aria-labelledby="loja-aba-cosmeticos" hidden>'+
     [['titulo','Títulos','Aparecem no seu perfil do menu e no ranking.'],['moldura','Molduras','Mudam a moldura do seu perfil no menu e no ranking.']].map(([tipo,nome,frase])=>
@@ -233,13 +272,42 @@ function abrir(op={}){
   e==='repetido'?'Esta compra já foi feita.':'O navegador não conseguiu salvar. Nenhuma moeda foi gasta.';
 
  // ---------- Abas ----------
- function aba(id){
+ // v1.8.0: "apoio" e "ultra" (abas antigas) abrem a aba Boosters na seção certa.
+ function aba(id,secao){
+  if(ABA_ANTIGA[id]){secao=ABA_ANTIGA[id];id='boosters';}
   if(!ABAS.some(a=>a[0]===id))id='personagens';
   abaAtual=id;
   tela.dataset.aba=id;
   for(const b of tela.querySelectorAll('.loja-aba-botao')){const sim=b.dataset.aba===id;b.setAttribute('aria-selected',String(sim));b.tabIndex=sim?0:-1;b.classList.toggle('ativa',sim);}
   for(const p of tela.querySelectorAll('.loja-aba'))p.hidden=p.dataset.aba!==id;
   try{root.sessionStorage?.setItem('goghos.loja.aba',id);}catch{}
+  if(id==='boosters')secao?irPara(secao,false):marcarSecao(secaoVisivel());
+ }
+ // ---------- Página de Boosters: rolagem e atalhos ----------
+ const painelBoosters=tela.querySelector('#loja-painel-boosters'),rolagem=painelBoosters.querySelector('.loja-rolagem'),atalhos=painelBoosters.querySelector('.loja-atalhos');
+ const posicao=el=>{const k=Number(getComputedStyle(tela).getPropertyValue('--k'))||1;return rolagem.scrollTop+(el.getBoundingClientRect().top-rolagem.getBoundingClientRect().top)/k;};
+ function irPara(secao,suave){
+  const alvo=rolagem.querySelector('.loja-secao[data-secao="'+secao+'"]');if(!alvo||painelBoosters.hidden)return;
+  const top=Math.max(0,Math.round(posicao(alvo)));
+  try{rolagem.scrollTo({top,behavior:suave&&!calmo()?'smooth':'auto'});}catch{rolagem.scrollTop=top;}
+  marcarSecao(secao);
+ }
+ function secaoVisivel(){
+  const secoes=[...rolagem.querySelectorAll('.loja-secao')];
+  if(rolagem.scrollTop+rolagem.clientHeight>=rolagem.scrollHeight-6&&rolagem.scrollTop>0)return secoes.at(-1).dataset.secao;
+  const linha=rolagem.scrollTop+160;let atual=secoes[0].dataset.secao;
+  for(const sec of secoes)if(posicao(sec)<=linha)atual=sec.dataset.secao;
+  return atual;
+ }
+ function marcarSecao(secao){
+  for(const b of atalhos.querySelectorAll('.loja-atalho')){const sim=b.dataset.ir===secao;b.classList.toggle('ativo',sim);if(sim)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');}
+ }
+ // Deixa um elemento da página de Boosters à vista (para a carta voar até ele ao guardar).
+ function mostrarNaPagina(el){
+  if(!el||painelBoosters.hidden||!rolagem.contains(el))return;
+  const topo=posicao(el),fim=topo+el.offsetHeight,de=rolagem.scrollTop,ate=rolagem.scrollTop+rolagem.clientHeight;
+  if(topo>=de&&fim<=ate)return;
+  rolagem.scrollTop=Math.max(0,Math.round(topo-60));
  }
 
  // ---------- Render ----------
@@ -333,6 +401,24 @@ function abrir(op={}){
     vazio:'Você já tem todas as cartas Épicas e Lendárias.',completo:'Todos os apoios já estão na sua coleção.'});
   }
  }
+ // v1.8.0 · Booster ULTRA e as cartas ULTRA (bloqueadas sem a carta ou sem o personagem).
+ function renderUltra(p){
+  const caixa=tela.querySelector('.loja-vitrine[data-pack="ultra"]'),faltam=C.candidatosUltra(p);
+  renderChances(caixa,ULTRAS.map(u=>({rarity:'ultra',chance:faltam.includes(u.id)?1/faltam.length:0,name:u.personagem})));
+  renderBotao(caixa,C.statusBoosterUltra(p,'ultra'),BU.nome,{pendente:'Revelar carta ULTRA',aviso:'Há uma carta ULTRA esperando a revelação.',
+   vazio:'',completo:'Todas as cartas ULTRA já estão na sua coleção.'});
+  let n=0;
+  for(const item of tela.querySelectorAll('.ultra-item')){
+   const st=C.statusUltra(p,item.dataset.id),u=ULTRAS.find(x=>x.id===item.dataset.id);if(st.owned)n++;
+   item.classList.toggle('tem',st.owned);item.classList.toggle('usavel',st.usable);item.classList.toggle('travada',st.owned&&!st.usable);
+   item.querySelector('.ultra-estado').textContent=st.usable?'Na coleção · pronta: o Modo ULTRA aparece na partida.':
+    st.owned?'Na coleção · bloqueada: libere o '+st.personagem+' para usar.':'Bloqueada · vem no Booster ULTRA.';
+   item.setAttribute('aria-label',(u?.nome||'')+' · '+item.querySelector('.ultra-estado').textContent);
+   const b=item.querySelector('.ultra-heroi');b.hidden=!(st.owned&&!st.usable);b.dataset.personagem=st.personagem||'';
+   b.querySelector('span').textContent='Ver '+(st.personagem||'personagem');
+  }
+  tela.querySelector('.ultras-contagem').textContent=n+' / '+ULTRAS.length;
+ }
  function renderCosmeticos(p){
   for(const item of tela.querySelectorAll('.cosm-item')){
    const c=C.COSMETICOS.find(x=>x.id===item.dataset.id),st=C.statusCosmetico(p,c.id),tem=st.reason==='owned',equipado=p.cosmetics?.equipped?.[c.tipo]===c.id;
@@ -348,9 +434,10 @@ function abrir(op={}){
  function render(){
   const p=perfil();
   mostrarSaldo(p.coins,false);
-  renderPersonagens(p);renderBoosters(p);renderApoio();renderCosmeticos(p);
-  tela.querySelector('#loja-aba-boosters .loja-aba-alerta').hidden=!p.pendingCharacterPack;
-  tela.querySelector('#loja-aba-apoio .loja-aba-alerta').hidden=!P.view(p).pending;
+  renderPersonagens(p);renderBoosters(p);renderApoio();renderUltra(p);renderCosmeticos(p);
+  const espera_={personagens:!!p.pendingCharacterPack,apoio:!!P.view(p).pending,ultra:!!p.pendingUltraPack};
+  tela.querySelector('#loja-aba-boosters .loja-aba-alerta').hidden=!(espera_.personagens||espera_.apoio||espera_.ultra);
+  for(const b of atalhos.querySelectorAll('.loja-atalho'))b.querySelector('.loja-aba-alerta').hidden=!espera_[b.dataset.ir];
  }
 
  // ---------- Compras ----------
@@ -406,6 +493,22 @@ function abrir(op={}){
   if(!r.resumed&&r.spent-(r.refund||0)!==0)gastou(r.spent-(r.refund||0),antes.coins);
   await revelar(itemApoio(r),r.pack||id,!!r.resumed);
  }
+ async function comprarUltra(botao){
+  if(ocupado)return;
+  const antes=perfil(),st=C.statusBoosterUltra(antes,'ultra');
+  if(!st.can){recusa(botao,st.reason);return;}
+  ocupado=true;
+  let r;
+  try{r=await C.abrirUltra(C.pedido());}catch{r={error:'storage'};}
+  if(!r?.id){ocupado=false;render();tela.querySelector('.loja-vitrine[data-pack="ultra"] .loja-motivo').textContent=erroTexto(r?.error);som('erro');return;}
+  if(!r.resumed)gastou(r.price,antes.coins);
+  await revelar(itemUltra(r),'ultra',!!r.resumed);
+ }
+ function itemUltra(r){
+  const u=ULTRAS.find(x=>x.id===r.id),personagem=r.personagem||u?.personagem||'';
+  return {tipo:'ultra',id:r.id,name:r.name||u?.nome||'Carta ULTRA',rarity:'ultra',rarityName:'ULTRA',card:u?.arte||ARTE.ultra,inteira:true,usable:!!r.usable,personagem,
+   description:(u?.descricao||'')+(r.usable?'':' Bloqueada até você liberar o '+personagem+'.'),duplicate:false,refund:0};
+ }
  async function cosmetico(item,botao){
   if(ocupado)return;
   const p=perfil(),c=C.COSMETICOS.find(x=>x.id===item.dataset.id),st=C.statusCosmetico(p,c.id),motivo=tela.querySelector('.cosm-motivo');
@@ -427,16 +530,17 @@ function abrir(op={}){
  async function revelar(item,id,retomada){
   ocupado=true;
   const camada=doc.createElement('div');
-  camada.className='loja-abre';camada.dataset.r=item.rarity;camada.dataset.tipo=item.tipo;
+  camada.className='loja-abre'+(item.tipo==='ultra'&&!item.usable?' travada':'');camada.dataset.r=item.rarity;camada.dataset.tipo=item.tipo;
   camada.setAttribute('role','dialog');camada.setAttribute('aria-modal','true');
-  camada.setAttribute('aria-label','Abertura do '+(P.PACKS[id]?.name||E.BOOSTERS_PERSONAGEM[id]?.nome||'Booster'));
-  const novo=item.tipo==='personagem'?(item.duplicate?'REPETIDO'+(item.refund?' · +'+nf.format(item.refund)+' moedas':''):'NOVO PERSONAGEM'):
+  camada.setAttribute('aria-label','Abertura do '+(P.PACKS[id]?.name||E.BOOSTERS_PERSONAGEM[id]?.nome||E.BOOSTERS_ULTRA?.[id]?.nome||'Booster'));
+  const novo=item.tipo==='ultra'?(item.usable?'NOVA CARTA ULTRA':'CARTA ULTRA · BLOQUEADA (falta o '+item.personagem+')'):
+   item.tipo==='personagem'?(item.duplicate?'REPETIDO'+(item.refund?' · +'+nf.format(item.refund)+' moedas':''):'NOVO PERSONAGEM'):
    item.duplicate?'REPETIDA'+(item.refund?' · +'+nf.format(item.refund)+' moedas':''):'NOVA CARTA';
   camada.innerHTML='<span class="abre-raios" aria-hidden="true"></span><span class="abre-flash" aria-hidden="true"></span>'+
    '<p class="abre-dica">Arraste no lacre para rasgar<small>ou toque no pacote</small></p>'+
    '<div class="abre-pacote" role="button" tabindex="0" aria-label="Rasgar o pacote">'+pacote(id)+'<span class="abre-seta" aria-hidden="true"></span></div>'+
    '<div class="abre-carta" aria-hidden="true"><div class="abre-giro"><div class="abre-verso"><img class="logo" src="'+LOGO+'" alt=""><img class="estrela" src="'+ESTRELA+'" alt=""></div>'+
-    '<div class="abre-frente'+(item.inteira?' inteira':'')+'"><img src="'+esc(item.card)+'" alt=""><span class="holo"></span></div></div></div>'+
+    '<div class="abre-frente'+(item.inteira?' inteira':'')+'"><img src="'+esc(item.card)+'" alt=""><span class="holo"'+(item.tipo==='ultra'?' style="'+mascara(item.card)+'"':'')+'></span></div></div></div>'+
    '<span class="abre-faiscas" aria-hidden="true"></span><span class="abre-confete" aria-hidden="true"></span>'+
    '<div class="abre-selo" aria-hidden="true">'+SELO[item.rarity]+'</div>'+
    '<div class="abre-info"><span class="nova">'+novo+'</span><h3>'+esc(item.name)+'</h3><p>'+esc(item.description)+'</p>'+
@@ -473,11 +577,12 @@ function abrir(op={}){
   await espera(950);
   if(GRANDE.has(item.rarity)){
    camada.classList.add('carregando');som('carga');faiscas(faisca,COR[item.rarity],10,180);
-   await espera(item.rarity==='secreto'?1500:item.rarity==='lendario'?1100:item.rarity==='mitico'?850:650);camada.classList.remove('carregando');
+   await espera(item.rarity==='secreto'||item.rarity==='ultra'?1500:item.rarity==='lendario'?1100:item.rarity==='mitico'?850:650);camada.classList.remove('carregando');
   }
   camada.classList.add('revelada');
   som('revela',item.rarity);
-  aviso.textContent=item.duplicate?item.name+' ('+item.rarityName+') já é sua: carta repetida'+(item.refund?', +'+nf.format(item.refund)+' moedas':'')+'.':
+  aviso.textContent=item.tipo==='ultra'?'Você ganhou a carta '+item.name+(item.usable?': o Modo ULTRA já pode ser usado na partida.':', bloqueada até você liberar o '+item.personagem+'.'):
+   item.duplicate?item.name+' ('+item.rarityName+') já é sua: carta repetida'+(item.refund?', +'+nf.format(item.refund)+' moedas':'')+'.':
    (item.tipo==='personagem'?'Você desbloqueou ':'Você ganhou ')+item.name+', '+item.rarityName+'.';
   faiscas(faisca,EPICA.has(item.rarity)?'arco':COR[item.rarity],item.rarity==='comum'?22:item.rarity==='raro'?30:42,EPICA.has(item.rarity)?520:400);
   if(EPICA.has(item.rarity)){confete(camada.querySelector('.abre-confete'),item.rarity==='secreto'?110:70);setTimeout(()=>faiscas(faisca,'arco',30,600),500);}
@@ -494,8 +599,11 @@ function abrir(op={}){
   await guardar_;
   som('guarda');
   if(item.tipo==='personagem'){await C.confirmar(item.name);await C.marcarVisto(item.name);}
+  else if(item.tipo==='ultra')await C.confirmarUltra(item.id);
   else await P.acknowledge(item.id);
-  const slot=item.tipo==='personagem'?tela.querySelector('.trilha-rostos i[data-nome="'+CSS.escape(item.name)+'"]'):tela.querySelector('.colecao-carta[data-id="'+CSS.escape(item.id)+'"] .colecao-moldura');
+  const slot=item.tipo==='personagem'?tela.querySelector('.trilha-rostos i[data-nome="'+CSS.escape(item.name)+'"]'):
+   item.tipo==='ultra'?tela.querySelector('.ultra-item[data-id="'+CSS.escape(item.id)+'"] .ultra-carta'):tela.querySelector('.colecao-carta[data-id="'+CSS.escape(item.id)+'"] .colecao-moldura');
+  mostrarNaPagina(item.tipo==='ultra'?slot?.parentElement:slot);
   await guardar(camada,slot);
   camada.remove();
   ocupado=false;
@@ -551,12 +659,21 @@ function abrir(op={}){
  });
  for(const caixa of tela.querySelectorAll('.loja-vitrine')){
   const id=caixa.dataset.pack,botao=caixa.querySelector('.loja-botao'),pac=caixa.querySelector('.pacote');
-  const compra=PACOTES_HEROI.includes(id)?()=>comprarBoosterHeroi(id,botao):()=>comprarApoio(id,botao);
+  const compra=PACOTES_HEROI.includes(id)?()=>comprarBoosterHeroi(id,botao):id==='ultra'?()=>comprarUltra(botao):()=>comprarApoio(id,botao);
   botao.addEventListener('click',compra);
   pac.addEventListener('click',compra);
   inclinar(caixa.querySelector('.loja-estante'),pac,16);
   botao.addEventListener('pointerenter',()=>som('toque'));
  }
+ atalhos.querySelectorAll('.loja-atalho').forEach(b=>b.addEventListener('click',()=>{som('aba');irPara(b.dataset.ir,true);}));
+ let quadro=0;
+ rolagem.addEventListener('scroll',()=>{if(quadro)return;quadro=root.requestAnimationFrame(()=>{quadro=0;if(!painelBoosters.hidden)marcarSecao(secaoVisivel());});},{passive:true});
+ // Carta ULTRA bloqueada por falta do personagem: o botão leva à ficha dele na aba Personagens.
+ tela.querySelectorAll('.ultra-heroi').forEach(b=>b.addEventListener('click',()=>{
+  if(ocupado||!b.dataset.personagem||!K.porNome(b.dataset.personagem))return;
+  escolhido=b.dataset.personagem;som('aba');aba('personagens');renderPersonagens(perfil());
+  tela.querySelector('.loja-heroi[data-nome="'+CSS.escape(escolhido)+'"]')?.focus({preventScroll:true});
+ }));
  tela.querySelectorAll('.loja-heroi').forEach(b=>b.addEventListener('click',()=>{
   if(escolhido===b.dataset.nome)return;
   escolhido=b.dataset.nome;som('toque');
@@ -585,6 +702,9 @@ function abrir(op={}){
  };
  root.addEventListener('storage',aoMudar);
  root.addEventListener('goghos:conta',aoMudar);
+ // v1.8.0: a tela da Loja nunca rola (só a página de Boosters). Sem isto, focar algo perto da borda (Tab ou um clique
+ // durante a animação de entrada) deslocava o palco inteiro uns 36 px para cima.
+ tela.addEventListener('scroll',()=>{if(tela.scrollTop||tela.scrollLeft){tela.scrollTop=0;tela.scrollLeft=0;}});
  tela.querySelector('.loja-voltar').addEventListener('click',fechar);
  tela.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!tela.querySelector('.loja-detalhe,.loja-abre')){e.preventDefault();fechar();}
@@ -600,8 +720,8 @@ function abrir(op={}){
  if(!inicial){try{inicial=root.sessionStorage?.getItem('goghos.loja.aba');}catch{}}
  const p0=perfil();
  escolhido=(op.personagem&&K.porNome(op.personagem)?K.porNome(op.personagem):herois.find(c=>!C.possui(p0,c.nome))||herois[0])?.nome||null;
- aba(inicial||'personagens');
  render();
+ aba(inicial||'personagens',op.secao);
  som('abre');
  tela.querySelector('.loja-voltar').focus({preventScroll:true});
  aberta={tela,fechar,render,aba};
@@ -609,14 +729,17 @@ function abrir(op={}){
  const retomar=()=>{
   const p=perfil();
   if(p.pendingCharacterPack){
-   ocupado=true;aba('boosters');
+   ocupado=true;aba('boosters','personagens');
    C.abrir(p.pendingCharacterPack.pack).then(r=>{if(r?.name)revelar(itemHeroi(r),r.pack||'basic',true);else{ocupado=false;render();}}).catch(()=>{ocupado=false;});
   }else if(P.view(p).pending){
-   ocupado=true;aba('apoio');
+   ocupado=true;aba('boosters','apoio');
    P.open().then(r=>{if(r?.card)revelar(itemApoio(r),r.pack||'apoio',true);else{ocupado=false;render();}}).catch(()=>{ocupado=false;});
+  }else if(p.pendingUltraPack){
+   ocupado=true;aba('boosters','ultra');
+   C.abrirUltra().then(r=>{if(r?.id)revelar(itemUltra(r),r.pack||'ultra',true);else{ocupado=false;render();}}).catch(()=>{ocupado=false;});
   }
  };
- if(p0.pendingCharacterPack||P.view(p0).pending){ocupado=true;setTimeout(()=>{ocupado=false;retomar();},calmo()?0:500);}
+ if(p0.pendingCharacterPack||P.view(p0).pending||p0.pendingUltraPack){ocupado=true;setTimeout(()=>{ocupado=false;retomar();},calmo()?0:500);}
  return aberta;
 }
 function fechar(){aberta?.fechar();}

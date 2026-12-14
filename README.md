@@ -1,5 +1,15 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.8.0 — Booster ULTRA e todos os boosters numa página só da Loja**
+
+**Booster ULTRA.** A Loja tem um booster novo, o **Booster ULTRA** (4.500 moedas, o mesmo preço do Premium). Ele dá uma **carta ULTRA que a conta ainda não tem**, sem repetir, e esgota quando a coleção ULTRA está completa (hoje, 1 carta: **Cavaleiro ULTRA**, 1220 de vida, 100 de ataque, velocidade 3). Dá para ganhar a carta **sem ter o personagem**: ela entra na coleção **bloqueada** ("Na coleção · bloqueada: libere o Cavaleiro para usar") e tem o botão "Ver Cavaleiro", que abre o personagem na aba Personagens. Quando o personagem é liberado, a carta fica pronta.
+
+**Modo ULTRA só com a carta.** Na partida, o Modo ULTRA do Cavaleiro só aparece para quem tem **a carta Cavaleiro ULTRA e o Cavaleiro**: o jogador e cada bot (pela coleção do bot). Sem a carta, tocar na habilidade mostra "Modo ULTRA bloqueado: falta a carta Cavaleiro ULTRA (Booster ULTRA na Loja)." e o Fragmento Primordial não é gasto. Um Cavaleiro trazido pelo Recruta usa a coleção de quem recrutou. Os bots só compram o Booster ULTRA quando já têm o personagem.
+
+**Uma aba de Boosters com rolagem.** Os boosters de Personagens, de Apoio e ULTRA ficam **numa aba só, "Boosters"**, numa página com rolagem dividida em três seções (Personagens, Apoio e ULTRA). Os atalhos "Ir para" no topo levam direto a cada seção e acendem conforme a rolagem; cada atalho tem o próprio aviso de pacote esperando. As abas Personagens e Cosméticos continuam separadas. Os links antigos (`pacotes.html?aba=apoio`) abrem a aba Boosters já na seção Apoio. A tela DECK mostra as cartas ULTRA ("1 / 1 · 1 bloqueada"), o estado da carta na ficha do personagem e o Booster ULTRA esperando revelação.
+
+**Correção.** A Loja inteira podia subir 36 px ao clicar perto da borda (o palco rolava sozinho); agora ela fica no lugar.
+
 **v1.7.5 — Com 3 personagens ou menos em campo, os apoios param de carregar**
 
 **Carga parada.** Quando sobram **3 personagens ou menos vivos no campo inteiro** (as duas equipes somadas), as cartas de apoio **param de carregar**: as que estão carregando e as que recarregam depois de usadas, do jogador e dos bots. As que já estão carregadas continuam prontas para usar. Se o campo voltar a ter mais de 3 (Recruta, deus invocado ou a rodada seguinte), a carga continua de onde parou. Na mão, as cartas paradas ficam cinzas, com o selo de carga em vermelho e o sinal de pausa; tocar nelas mostra "Carga parada: 3 personagens ou menos em campo". O registro da partida anota quando a carga para e quando volta.

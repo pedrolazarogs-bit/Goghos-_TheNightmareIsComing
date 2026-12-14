@@ -61,7 +61,7 @@ const KICK=Object.freeze({lands:Object.freeze([1,2]),bonus:80,turns:3});
 // ataque (Scalibur), velocidade 3 (a arte traz 2; o autor corrigiu para 3), 1220 de vida, fôlego 0 e o escudo "-" (sem
 // redução). A cada 200 PV abaixo da vida máxima do ULTRA (1220) ele ganha +15 de ataque; o bônus não volta com cura
 // (conta o maior número de faixas de 200 já perdidas).
-const ULTRA=Object.freeze({fragments:1,bonus:500,atk:100,speed:3,step:200,gain:15});
+const ULTRA=Object.freeze({fragments:1,bonus:500,atk:100,speed:3,step:200,gain:15,card:'cavaleiro-ultra'});
 // Faixas de 200 PV perdidas (abaixo da vida máxima do ULTRA): cada faixa nova dá +15 de ataque, com registro e aviso.
 function ultraGrowth(s,c,now){
  if(!c?.ultra||!c.hp)return 0;
@@ -72,6 +72,16 @@ function ultraGrowth(s,c,now){
  record(s,'habilidade',c.name+' · ULTRA · '+(steps*ULTRA.step)+' PV perdidos: +'+(gained*ULTRA.gain)+' de ataque ('+before+' → '+c.atk+').',now);
  moveCollectors.get(s)?.ultraGains.push({id:c.id,gain:gained*ULTRA.gain,before,atk:c.atk,steps});
  return gained;
+}
+// v1.8.0 (pedido do autor): o Modo ULTRA precisa da carta ULTRA na coleção de quem controla a carta (o lugar dela; o
+// recrutado usa a de quem recrutou). A seleção só manda as cartas que valem (com o personagem liberado).
+function ultraUnlocked(s,c){
+ if(!s.ultraCards)return true;
+ return (s.ultraCards[c?.ultraOwner||c?.id]||[]).includes(ULTRA.card);
+}
+function ultraLock(s,c){
+ if(c?.skill!=='armor'||c.ultra||s.desafio||s.godChoice||(s.fragments?.[c.team]||0)<ULTRA.fragments||ultraUnlocked(s,c))return '';
+ return 'Modo ULTRA bloqueado: falta a carta Cavaleiro ULTRA (Booster ULTRA na Loja).';
 }
 function immobile(s,c){
  return !!c?.status?.some(e=>IMMOBILE.includes(e.type)&&(!byId(s,e.source)?.hp||sameWorld(s,c,byId(s,e.source))));
@@ -519,6 +529,11 @@ function start(s,now,choice){
   s.recruitPools={};
   // v1.7.1: também por lugar (id da carta do bot), para o Recruta de cada bot.
   for(const key of Object.keys(choice.recrutaveis))if(/^(blue|red)(-\d+)?$/.test(key)&&Array.isArray(choice.recrutaveis[key]))s.recruitPools[key]=choice.recrutaveis[key].filter(i=>Number.isInteger(i)&&i>=0&&i<roster.length);
+ }
+ // v1.8.0: cartas ULTRA de cada lugar (o Modo ULTRA só vale com a carta). Sem a lista (testes, laboratório), vale para todos.
+ if(drafted&&choice.ultras&&typeof choice.ultras==='object'){
+  s.ultraCards={};
+  for(const key of Object.keys(choice.ultras))if(/^(blue|red)-\d+$/.test(key)&&Array.isArray(choice.ultras[key]))s.ultraCards[key]=choice.ultras[key].filter(x=>typeof x==='string');
  }
  s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);dealDecks(s,now);beginTurn(s,now);
  if(s.draft?.bans?.length)record(s,'seleção','Banidos: '+s.draft.bans.map(b=>b.name).join(', ')+'.',now);
@@ -1189,7 +1204,7 @@ function options(s,c,controller){
  if(c.skill==='zuri'&&!s.zuriUsed.includes(c.id)&&available.some(t=>t.team===c.team&&t.id!==c.id&&t.hp<t.maxHp))self('zuriHeal','Cura Vitalícia · restaurar aliados');
  if(c.skill==='protect'&&!s.protectUsed.includes(c.id))for(const t of available.filter(t=>t.team===c.team&&t!==c&&t.skill!=='immune'))add('protect',t,'Proteger '+t.name);
  if(c.skill==='switch'&&!c.switchLost)self('switch',c.secondForm?'Voltar à primeira forma':'Ativar Player 2');
- if(c.skill==='armor'&&!c.ultra&&!s.desafio&&!s.godChoice&&(s.fragments?.[c.team]||0)>=ULTRA.fragments)self('ultra','Modo ULTRA · gastar 1 Fragmento Primordial');
+ if(c.skill==='armor'&&!c.ultra&&!s.desafio&&!s.godChoice&&(s.fragments?.[c.team]||0)>=ULTRA.fragments&&ultraUnlocked(s,c))self('ultra','Modo ULTRA · gastar 1 Fragmento Primordial');
  if(c.skill==='hypnosis'&&c.link&&available.some(t=>t.id===c.link&&t.status.some(e=>e.type==='hypnosis'&&e.source===c.id)))
   add('keepHypnosis',byId(s,c.link),'Manter hipnose em '+byId(s,c.link).name);
  if(c.link&&['hypnosis','guitar'].includes(c.skill))self('release',c.skill==='guitar'?'Recuperar guitarra':'Encerrar '+deck[c.art].title);
@@ -1238,7 +1253,7 @@ function useSkill(s,id,action,targetId,now,controller='player',plannedRoll,duel=
  case 'release': unlink(s,c);break;
  case 'ultra': {
   const f=s.fragments;
-  if(!f||(f[c.team]||0)<ULTRA.fragments||c.ultra)return false;
+  if(!f||(f[c.team]||0)<ULTRA.fragments||c.ultra||!ultraUnlocked(s,c))return false;
   f[c.team]-=ULTRA.fragments;f.void+=ULTRA.fragments;
   const before=c.hp,max=c.maxHp,atkBefore=c.atk,speedBefore=c.speed;
   c.ultra=true;c.ultraSteps=0;c.maxHp+=ULTRA.bonus;c.hp=Math.min(c.maxHp,c.hp+ULTRA.bonus);
@@ -1358,7 +1373,7 @@ function applyExtraSupport(s,slot,effect,target,owner,now){
  if(effect==='recruit'){
   const pool=recruitPool(s,owner.team,handKey(s,owner)),art=pool[Math.floor(Math.random()*pool.length)];
   const recruit=makeCard(s,owner.team,extraSlot(s,owner.team),art);
-  recruit.recruited=true;
+  recruit.recruited=true;recruit.ultraOwner=owner.id;
   s.cards.push(recruit);
   if(['hunt','stone','book'].includes(recruit.skill))requestMark(s,recruit,now);
   sortQueue(s,current(s).id);
@@ -1419,6 +1434,6 @@ function continueRound(s,now){
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,KICK,ULTRA,handKey,SUPPORT_FREEZE,chargeFrozen,PARRY_STREAK,SUPPORT_CHARGE,chargeNeed,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,KICK,ULTRA,ultraUnlocked,ultraLock,handKey,SUPPORT_FREEZE,chargeFrozen,PARRY_STREAK,SUPPORT_CHARGE,chargeNeed,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

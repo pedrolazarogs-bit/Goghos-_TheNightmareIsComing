@@ -40,8 +40,8 @@ const iniciais=['Mike','Stally','Elish'].map(id);
 // Arquivos: versão e chave de cache.
 {
  const html=read('arena-batalha.html');
- assert(/js\/penxy\/battle\.js\?v=1\.7\.\d+/.test(html));
- assert(/version:'1\.7\.\d+'/.test(read('js/config.js')));
+ assert(/js\/penxy\/battle\.js\?v=1\.[7-9]\.\d+/.test(html));
+ assert(/version:'1\.[7-9]\.\d+'/.test(read('js/config.js')));
  assert(read('js/penxy/battle.js').includes("if(reason.startsWith('Este apoio precisa')&&card?.effect==='recruit')return recruitReason(s,owner)||card.description;"));
 }
 console.log('PASS v1.7.3: o Recruta explica por que não pode ser usado (coleção toda em campo, já recrutou na rodada, carga), e funciona com alguém livre na coleção.');

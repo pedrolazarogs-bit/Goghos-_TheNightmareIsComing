@@ -120,7 +120,10 @@ function spend(a,id,random=Math.random){
   }else{
    const r=random(),skill=skillOf(a);
    const sup=P?P.status('apoio',P.view(a)):null;
-   if(sup?.can&&coins>=sup.price&&r<.35)done=P.openFor(a,'apoio',random);
+   // v1.8.0: Booster ULTRA quando o bot já tem o personagem de uma carta ULTRA que ainda não é dele.
+   const ultra=C.statusBoosterUltra?C.statusBoosterUltra(a):null,querUltra=!!ultra?.can&&C.ULTRAS.some(u=>!C.possuiUltra(a,u.id)&&C.possui(a,u.personagem));
+   if(querUltra&&coins>=ultra.price&&r<.12+.08*skill)done=C.abrirBoosterUltra(a,'ultra',random);
+   else if(sup?.can&&coins>=sup.price&&r<.35)done=P.openFor(a,'apoio',random);
    else if(C.statusBooster(a,'ultimate').can&&coins>=E.BOOSTERS_PERSONAGEM.ultimate.preco&&r<.25+.2*skill)done=C.abrirBooster(a,'ultimate',random);
    else if(C.statusBooster(a,'premium').can&&coins>=E.BOOSTERS_PERSONAGEM.premium.preco&&r<.45)done=C.abrirBooster(a,'premium',random);
    else{
@@ -131,7 +134,7 @@ function spend(a,id,random=Math.random){
   }
   if(!done||done.error)break;
   // Conta simulada: sem tela de revelação, o pacote aberto já está na coleção.
-  delete a.pendingCharacterPack;delete a.pendingSupportPack;delete a.pendingSupportPackType;
+  delete a.pendingCharacterPack;delete a.pendingSupportPack;delete a.pendingSupportPackType;delete a.pendingUltraPack;
   bought.push(done.name||done.card?.name||done.id);
  }
  if(a.history.length>E.BOTS.historico)a.history=a.history.slice(-E.BOTS.historico);
@@ -227,7 +230,7 @@ function standings(){
 }
 // Coleção de cada lugar de bot (nomes dos personagens e ids das cartas de apoio), para a seleção e a batalha.
 // v1.3.0: deck = as 3 cartas de apoio que o bot leva para a partida (no máximo 1 Lendária), montado como o de quem joga.
-function collectionOf(id){const a=botAccount(id);return a?{characters:[...a.characters],supports:[...a.ownedSupports],deck:C.apoiosAtivos(a),skill:skillOf(a)}:null;}
+function collectionOf(id){const a=botAccount(id);return a?{characters:[...a.characters],supports:[...a.ownedSupports],deck:C.apoiosAtivos(a),skill:skillOf(a),ultras:C.ultrasUsaveis?C.ultrasUsaveis(a):[]}:null;}
 const api=Object.freeze({profiles,profile,playerName,nickname,setNickname,draw,matchId,register,commit,standings,tierOf,nextTier,TIERS,PLAYER_AVATAR,
  botAccount,botSkill,collectionOf,skillOf,spend,backgroundSeries,read});
 if(isNode)module.exports=api;else root.GoghosPlacar=api;

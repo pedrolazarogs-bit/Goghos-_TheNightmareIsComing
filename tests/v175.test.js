@@ -93,7 +93,7 @@ assert.equal(M.SUPPORT_FREEZE,3);
   "$('support-hand').classList.toggle('support-frozen',frozen);","button.classList.toggle('support-paused',charging&&frozen);",
   "' · carga parada: 3 personagens ou menos em campo'"])assert(ui.includes(f),f);
  assert(css.includes('#support-hand button.support-paused img{filter:grayscale(.85) brightness(.8)}'));
- for(const f of ['js/penxy/battle.js?v=1.7.5','js/penxy/interface.js?v=1.7.5','css/penxy-hud.css?v=1.7.5'])assert(html.includes(f),f);
- assert(read('js/config.js').includes("version:'1.7.5'"));
+ for(const f of ['js/penxy/battle.js?v=1.8.0','js/penxy/interface.js?v=1.8.0','css/penxy-hud.css?v=1.7.5'])assert(html.includes(f),f);
+ assert(/version:'1\.(7\.[5-9]|[89]\.\d+)'/.test(read('js/config.js')));
 }
 console.log('PASS v1.7.5: com 3 personagens ou menos vivos no campo inteiro, as cartas de apoio (jogador e bots) param de carregar; as carregadas continuam usáveis; com mais de 3 de novo, a carga volta.');

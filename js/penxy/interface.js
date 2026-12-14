@@ -2179,13 +2179,16 @@ document.querySelectorAll('[data-slot]').forEach(el=>el.addEventListener('click'
  const ability=el.dataset.slot==='ability',c=player();
  if(ability&&!c)return;
  if(ability&&(busy||selectedSupport!==null))return;
+ // v1.8.0: com fragmento e sem a carta Cavaleiro ULTRA, a habilidade avisa por que o Modo ULTRA não aparece.
+ const ultraLock=ability&&c.skill==='armor'&&c.hp&&state.phase==='active'?M.ultraLock?.(state,c):'';
+ if(ultraLock)say(ultraLock);
  if(ability&&['armor','rearguard'].includes(c.skill)&&c.hp&&state.phase==='active'&&fullEffects()&&!state.paused&&!playerChoices(c).some(o=>o.action==='ultra')){
   (c.skill==='armor'?knightFx:mikeFx).ability({card:cardElement(c.id),keepAura:false}).catch(error=>console.warn('Impenetrável',error));
   return;
  }
  if(ability&&playerChoices(c).length){skillMenu(c);return;}
  const title=ability?'Habilidade de '+c.name:'Espaço de item';
- const text=ability?abilityText(c):'Nenhum item equipado.';
+ const text=ability?abilityText(c)+(ultraLock?' '+ultraLock:''):'Nenhum item equipado.';
  if(compact){note(el,title+' · '+text);return;}
  openDialog('info',title,(ability?ArenaArt.emblem(c):'')+'<p>'+escape(text)+'</p>',
   [{label:'Voltar ao campo',run:closeDialog}]);

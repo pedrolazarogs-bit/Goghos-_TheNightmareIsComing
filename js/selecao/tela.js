@@ -732,6 +732,16 @@ function open(options){
    for(const seat of members)if(seat.controller==='bot'&&Array.isArray(st.colecoes?.[seat.id]))recrutaveis[seat.id]=[...st.colecoes[seat.id]];
   }
   result.apoiosPorEquipe=pools;result.apoiosLiberados=seatsSupports;if(Object.keys(recrutaveis).length)result.recrutaveis=recrutaveis;
+  // v1.8.0: cartas ULTRA de cada lugar, só as que valem (carta e personagem na coleção). Quem joga usa a conta deste
+  // aparelho; cada bot, a dele. Sem contas (testes antigos), o motor libera o Modo ULTRA como antes.
+  if(Conta&&options.colecoes!==false){
+   const ultras={};
+   for(const seat of st.seats){
+    if(seat.controller==='player')ultras[seat.id]=[...(Conta.ultrasLiberadas?.()||[])];
+    else if(seat.botId)ultras[seat.id]=[...(root.GoghosPlacar?.collectionOf?.(seat.botId)?.ultras||[])];
+   }
+   result.ultras=ultras;
+  }
   // onStart pode devolver uma promessa (fade para a recarga); a seleção fica na tela até ela terminar.
   Promise.resolve(options.onStart?.({...result,modo:st.mode,apoios:{...apoios},draft:{bans:st.bans.map(b=>({seat:b.seat,name:deck[b.index].name,index:b.index})),history:st.history.map(h=>({...h}))}}))
    .then(ok=>{if(ok===false){finished=false;return;}if(active===ctl)close();},error=>{finished=false;console.error('Início da batalha',error);});

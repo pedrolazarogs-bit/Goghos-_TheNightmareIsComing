@@ -16,7 +16,7 @@ const ultra=(s,hp)=>{const c=s.cards.find(x=>x.name==='Cavaleiro');turn(s,c.id);
  assert(M.useSkill(s,c.id,'ultra',c.id,5));return c;};
 
 // Regra e carta.
-assert.deepEqual(M.ULTRA,{fragments:1,bonus:500,atk:100,speed:3,step:200,gain:15});
+assert.deepEqual({...M.ULTRA,card:undefined},{fragments:1,bonus:500,atk:100,speed:3,step:200,gain:15,card:undefined});
 const perfil=M.deck[id('Cavaleiro')];
 assert.deepEqual(perfil.ultraForm,{face:'assets/ultra-v172/cavaleiro-ultra.webp',maxHp:1220,baseAtk:100,speed:3,breath:0,cardBadge:'-',damageReduction:0});
 assert(fs.existsSync(path.join(__dirname,'..','assets/ultra-v172/cavaleiro-ultra.webp')),'arte ULTRA nova');
@@ -83,6 +83,6 @@ assert.match(perfil.description,/o ataque fica 100 e a velocidade 3 até o fim d
  assert(html.includes('js/penxy/cavaleiro-forca.js?v=1.7.2')&&html.indexOf('cavaleiro-forca.js')<html.indexOf('interface.js'));
  for(const f of ['js/penxy/profiles.js'])assert(html.includes(f+'?v=1.7.2'),'cache '+f);
  assert(fx.includes('Efeitos.cavaleiroForca = forca;')&&fx.includes("const txt = '+' + ganho + ' ATK!'"));
- assert(/version:'1\.7\.\d+'/.test(read('js/config.js')));
+ assert(/version:'1\.[7-9]\.\d+'/.test(read('js/config.js')));
 }
 console.log('PASS v1.7.2: Cavaleiro ULTRA com a carta nova do autor (100 de ataque, velocidade 3, 1220, fôlego 0, escudo "-"), +15 de ataque a cada 200 PV perdidos (sem voltar com cura) e a animação do aumento de ataque.');

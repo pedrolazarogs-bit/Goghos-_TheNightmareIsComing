@@ -97,6 +97,19 @@ const BOOSTERS_APOIO={
  apoio:{id:'apoio',nome:'Booster de Apoio',preco:300,min:'comum',chances:{comum:60,raro:27,epico:10,lendario:3},frase:'Qualquer raridade. O primeiro é grátis.',primeiroGratis:true},
  brilhante:{id:'brilhante',nome:'Booster Brilhante',preco:800,min:'epico',chances:{epico:90,lendario:10},frase:'Só cartas Épicas ou Lendárias.'}
 };
+// v1.8.0 (pedido do autor) · Cartas ULTRA: liberam o Modo ULTRA do personagem na partida. Vêm do Booster ULTRA e podem
+// chegar sem o personagem: nesse caso ficam na coleção, bloqueadas, até o personagem ser liberado. Por enquanto existe só
+// a do Cavaleiro (arte do autor da v1.7.2).
+const ULTRAS=[
+ {id:'cavaleiro-ultra',personagem:'Cavaleiro',nome:'Cavaleiro ULTRA',arte:'assets/ultra-v172/cavaleiro-ultra.webp',vida:1220,ataque:100,velocidade:3,
+  descricao:'Modo ULTRA do Cavaleiro: com 1 Fragmento Primordial, a armadura quebra, a vida sobe 500 (1220), o ataque fica 100 e a velocidade 3 até o fim da rodada; a cada 200 PV perdidos, +15 de ataque.'}
+];
+// Booster ULTRA: uma carta ULTRA que a conta ainda não tem (como os Boosters de personagem, sem repetidas); com todas na
+// coleção, fica esgotado. Preço: valor de balanceamento meu, igual ao do Premium Booster (4.500), até o autor mandar a
+// tabela dele (a carta só vale com um personagem Lendário e ainda gasta 1 Fragmento Primordial na partida).
+const BOOSTERS_ULTRA={
+ ultra:{id:'ultra',nome:'Booster ULTRA',preco:4500,frase:'Uma carta ULTRA que você ainda não tem.'}
+};
 // Moedas devolvidas por carta de apoio repetida, por raridade.
 const REPETIDA_APOIO={comum:40,raro:60,epico:120,lendario:200};
 // Pesos de referência das raridades de apoio (os do Booster de Apoio).
@@ -263,6 +276,6 @@ const BOTS={
  chanceVitoriaMin:.25,chanceVitoriaMax:.75
 };
 
-const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,PASSE,RECOMPENSAS,MISSOES,TROFEUS,INICIAL,RANKED,RANKS,BOTS});
+const api=deepFreeze({DADOS,RARIDADES_PERSONAGEM,PRECO_PERSONAGEM,RARIDADE_DE,BOOSTERS_PERSONAGEM,DUPLICADOS,BOOSTERS_APOIO,ULTRAS,BOOSTERS_ULTRA,REPETIDA_APOIO,PESOS_APOIO,COSMETICOS,PASSE,RECOMPENSAS,MISSOES,TROFEUS,INICIAL,RANKED,RANKS,BOTS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosEconomia=api;
 })(globalThis);

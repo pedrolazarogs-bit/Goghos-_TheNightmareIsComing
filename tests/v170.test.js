@@ -106,7 +106,7 @@ function recruta(s){
  const normal=dano(false),quebrada=dano(true);
  assert(quebrada>normal*2,'ULTRA sem redução: '+normal+' → '+quebrada);
  // No desafio não há ULTRA; a IA vê a armadura quebrada.
- assert(read('js/penxy/battle.js').includes("if(c.skill==='armor'&&!c.ultra&&!s.desafio&&!s.godChoice&&(s.fragments?.[c.team]||0)>=ULTRA.fragments)"));
+ assert(read('js/penxy/battle.js').includes("if(c.skill==='armor'&&!c.ultra&&!s.desafio&&!s.godChoice&&(s.fragments?.[c.team]||0)>=ULTRA.fragments"));
  assert(read('js/penxy/ia.js').includes('const reduction=c.ultra?0:Math.min(0.7,profileOf(M,c).damageReduction||0);'));
  assert.deepEqual([M.ULTRA.fragments,M.ULTRA.bonus],[1,500]);
  assert.match(M.deck[id('Cavaleiro')].description,/Modo ULTRA \(em teste\): na vez dele, gastando 1 Fragmento Primordial, a armadura quebra \(sem os 70%\),? (e )?a vida sobe 500 \(720 → 1220\)/);

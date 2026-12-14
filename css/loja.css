@@ -1,8 +1,9 @@
 /* GOGHOS · Loja (v1.0.0; Boosters de apoio desde a v0.99.13). Palco de 1920 × 1080 escalado para a janela (--k), no
    estilo das telas de modos, seleção e estatísticas: céu do menu, fonte German Beauty, placas inclinadas com contorno de
-   tinta e brilhos. Quatro abas: Personagens (ficha + vitrine com filtros), Boosters de personagens (Basic, Premium e
-   Ultimate + trilha da coleção), Boosters de apoio (Apoio e Brilhante + coleção de apoios) e Cosméticos (títulos e
-   molduras). Abrir um Booster leva à camada de abertura: rasgar o lacre, a carta sobe de costas, gira e mostra a raridade. */
+   tinta e brilhos. Três abas (v1.8.0): Personagens (ficha + vitrine com filtros), Boosters (uma página com rolagem e
+   atalhos fixos: Boosters de personagens + trilha da coleção, Boosters de apoio + coleção de apoios e Booster ULTRA +
+   cartas ULTRA) e Cosméticos (títulos e molduras). Abrir um Booster leva à camada de abertura: rasgar o lacre, a carta
+   sobe de costas, gira e mostra a raridade. */
 @font-face{font-family:'German Beauty';src:url('../assets/menu-v036/german_beauty.ttf') format('truetype');font-display:swap}
 .loja{position:fixed;inset:0;z-index:9000;overflow:hidden;color:#fff;font-family:'German Beauty',Georgia,serif;-webkit-user-select:none;user-select:none;
  --k:1;--mola:cubic-bezier(.2,1.35,.4,1);--tinta:#120a1e;--ouro:#ffd84a;--inicial:#d9e1ee;--comum:#5aa8ff;--raro:#41e087;--epico:#b45cff;--mitico:#ff4d6d;--lendario:#ffd84a;--secreto:#7dffe0;
@@ -219,14 +220,15 @@
 .loja-fechar:hover,.loja-fechar:focus-visible{transform:scale(1.1) rotate(8deg);outline:none}
 
 /* v1.0.0 · Boosters de personagens: Basic (azul), Premium (carmim) e Ultimate (abissal, brilho do Secreto) */
-.loja-aba[data-aba="boosters"] .loja-vitrine{width:560px;height:654px}
-.loja-aba[data-aba="boosters"] .loja-vitrine[data-pack="basic"]{left:60px;--atraso:.1s;--brilho:#5aa8ff44}
-.loja-aba[data-aba="boosters"] .loja-vitrine[data-pack="premium"]{left:680px;--atraso:.18s;--brilho:#ff4d6d40}
-.loja-aba[data-aba="boosters"] .loja-vitrine[data-pack="ultimate"]{left:1300px;--atraso:.26s;--brilho:#7dffe050}
-.loja-aba[data-aba="boosters"] .loja-vitrine::before{top:10px}
-.loja-aba[data-aba="boosters"] .loja-estante{height:340px;grid-template-rows:340px}
-.loja-aba[data-aba="boosters"] .loja-estante .pacote{scale:.74}
-.loja-aba[data-aba="boosters"] .loja-chances li{min-width:100px}
+.loja-secao[data-secao="personagens"] .loja-vitrine{width:560px;height:654px}
+.loja-secao:is([data-secao="apoio"],[data-secao="ultra"]) .loja-vitrine{width:500px;height:654px}
+.loja-vitrine[data-pack="basic"]{--atraso:.1s;--brilho:#5aa8ff44}
+.loja-vitrine[data-pack="premium"]{--atraso:.18s;--brilho:#ff4d6d40}
+.loja-vitrine[data-pack="ultimate"]{--atraso:.26s;--brilho:#7dffe050}
+.loja-secao .loja-vitrine::before{top:10px}
+.loja-secao .loja-estante{height:340px;grid-template-rows:340px}
+.loja-secao .loja-estante .pacote{scale:.74}
+.loja-secao[data-secao="personagens"] .loja-chances li{min-width:100px}
 .loja-vitrine[data-pack="premium"] .loja-nome{color:#ff9db0}
 .loja-vitrine[data-pack="ultimate"] .loja-nome{color:var(--secreto)}
 .pacote[data-pack="basic"] .pacote-corpo{background:radial-gradient(circle at 50% 62%,#bfe6ff 0,transparent 46%),linear-gradient(165deg,#5ab8ff,#2a5fd0 56%,#16246e)}
@@ -350,6 +352,89 @@
 .cosm-botao{min-width:230px;padding:10px 20px 6px;font-size:32px}
 .cosm-botao img{width:34px;height:34px}
 .cosm-motivo{position:absolute;right:70px;top:186px;margin:0;font-size:26px;color:var(--ouro);text-shadow:0 3px 0 var(--tinta)}
+
+/* v1.8.0 · Boosters numa página só: rolagem, com os atalhos (Personagens, Apoio, ULTRA) fixos na linha das abas */
+.loja-rolagem{position:absolute;left:30px;right:30px;top:250px;bottom:12px;padding:6px 30px 70px;overflow-x:hidden;overflow-y:auto;pointer-events:auto;outline:none;
+ overscroll-behavior:contain;scrollbar-width:auto;scrollbar-color:var(--ouro) #24123fcc;-webkit-mask:linear-gradient(#000 calc(100% - 46px),transparent);mask:linear-gradient(#000 calc(100% - 46px),transparent)}
+.loja-rolagem::-webkit-scrollbar{width:20px}
+.loja-rolagem::-webkit-scrollbar-track{margin:10px 0 40px;background:#24123fcc;border:4px solid var(--tinta);border-radius:12px}
+.loja-rolagem::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#ffe98f,#f5a93b);border:4px solid var(--tinta);border-radius:12px}
+.loja-atalhos{position:absolute;left:830px;right:60px;top:170px;display:flex;align-items:center;gap:14px}
+.loja-atalhos-ir{font-size:28px;color:#c8acf0;text-shadow:0 3px 0 var(--tinta)}
+.loja-atalho{position:relative;height:58px;padding:8px 28px 2px;font:inherit;font-size:32px;line-height:1;color:#e6c8ff;cursor:pointer;border:5px solid var(--tinta);border-radius:12px;
+ background:linear-gradient(#3c1f66,#24123f);box-shadow:0 5px 0 var(--tinta),inset 0 3px 0 #ffffff26;transform:skewX(-8deg);transition:transform .18s var(--mola),filter .18s;
+ animation:loja-sobe .4s ease-out calc(.1s + var(--i) * .05s) both}
+.loja-atalho span{display:inline-block;transform:skewX(8deg)}
+.loja-atalho:hover,.loja-atalho:focus-visible{transform:skewX(-8deg) translateY(-3px);filter:brightness(1.18);outline:none}
+.loja-atalho:focus-visible{box-shadow:0 5px 0 var(--tinta),0 0 0 4px #fff}
+.loja-atalho.ativo{color:var(--tinta);background:linear-gradient(#ffe98f,#f5a93b);box-shadow:0 5px 0 var(--tinta),inset 0 4px 0 #ffffffa0,0 0 24px #ffc43c55}
+.loja-atalho[data-ir="ultra"]:not(.ativo){color:#fff;background:linear-gradient(110deg,#c2448f,#7d3cc8 45%,#2f6fc0)}
+.loja-atalho .loja-aba-alerta{right:-12px;top:-14px;width:32px;height:32px;font-size:22px}
+.loja-atalhos-dica{margin-left:auto;font-size:24px;color:#c8acf0;animation:loja-dica 1.4s ease-in-out infinite alternate}
+.loja-secao{position:relative;padding:4px 0 46px}
+.loja-secao+.loja-secao{padding-top:22px;border-top:4px dashed #ffffff26}
+.secao-cabeca{display:flex;align-items:baseline;gap:26px;margin:0 0 18px}
+.secao-cabeca h3{margin:0;font-size:60px;font-weight:400;line-height:1;color:var(--ouro);transform:rotate(-1.5deg);-webkit-text-stroke:2px var(--tinta);paint-order:stroke fill;text-shadow:0 6px 0 #c2541b}
+.secao-cabeca p{margin:0;font-size:26px;line-height:1.1;color:#e6c8ff}
+.loja-secao[data-secao="ultra"] .secao-cabeca h3{color:#ffb3e6;text-shadow:0 6px 0 #7d3cc8,0 0 26px #ff7ac880}
+.secao-linha{display:flex;align-items:stretch;justify-content:space-between;gap:30px}
+.loja-secao .loja-vitrine,.loja-secao .loja-colecao,.loja-secao .loja-trilha{position:relative;left:auto;top:auto;flex:none}
+.loja-secao .loja-colecao{flex:1;width:auto;min-width:0;height:654px;padding:22px 26px}
+.loja-secao .loja-grade{grid-template-columns:repeat(5,1fr);gap:14px 12px}
+.loja-secao .colecao-moldura{width:112px;height:150px}
+.loja-secao .colecao-nome{font-size:21px;white-space:nowrap}
+.loja-secao .loja-trilha{width:auto;margin-top:34px}
+/* Booster ULTRA: pacote prisma com a carta do Cavaleiro ULTRA */
+.loja-vitrine[data-pack="ultra"]{--atraso:.12s;--brilho:#ff7ac866}
+.loja-vitrine[data-pack="ultra"] .loja-nome{color:#ffb3e6}
+.pacote[data-pack="ultra"] .pacote-corpo{background:radial-gradient(circle at 50% 56%,#ffffffd0 0,transparent 30%),conic-gradient(from 210deg at 50% 58%,#ff7ac8,#ffb35c,#ffe66b,#7ef0a8,#6cc8ff,#b48cff,#ff7ac8)}
+.pacote[data-pack="ultra"] .pacote-topo{background:linear-gradient(90deg,#ffd0ec,#fff3b0,#c8ffe4,#cfe6ff)}
+.pacote[data-pack="ultra"] .pacote-holo{opacity:.8}
+.pacote[data-pack="ultra"] .pacote-arte{left:50%;bottom:74px;width:214px;height:286px;margin-left:-107px;transform:rotate(-5deg)}
+.pacote[data-pack="ultra"] .pacote-palavra{font-size:66px;letter-spacing:4px;color:#fff;text-shadow:0 5px 0 var(--tinta),0 0 18px #ff7ac8}
+.loja-chances li[data-r="ultra"]{--cor:linear-gradient(110deg,#ff9ad5,#ffe27a,#8ff7c7,#9ac8ff);min-width:150px}
+.loja-ultras{position:relative;flex:1;min-width:0;height:654px;padding:22px 30px;border:6px solid var(--tinta);border-radius:26px;
+ background:linear-gradient(180deg,#3a1d63ee,#22113ff2);box-shadow:0 12px 0 var(--tinta),0 0 46px #ff7ac833;animation:loja-vitrine .7s var(--mola) .24s both}
+.loja-ultras header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.loja-ultras h3{margin:0;font-size:54px;font-weight:400;line-height:1;text-shadow:0 5px 0 var(--tinta)}
+.ultras-contagem{font-size:40px;color:var(--ouro);text-shadow:0 4px 0 var(--tinta)}
+.ultras-lista{display:flex;flex-direction:column;gap:26px}
+.ultra-item{display:flex;align-items:center;gap:44px;padding:18px 26px;border:5px solid var(--tinta);border-radius:20px;background:#140a26aa;box-shadow:0 0 0 2px #ffffff14;
+ animation:loja-pop .5s var(--mola) calc(.4s + var(--i) * .06s) both}
+.ultra-item.usavel{box-shadow:0 0 0 3px #7ef0a8,0 0 26px #7ef0a855}
+.ultra-item.travada{box-shadow:0 0 0 3px #ff8c9a,0 0 26px #ff8c9a44}
+.ultra-carta{position:relative;flex:none;width:378px;height:504px;filter:drop-shadow(0 10px 0 #0008)}
+.ultra-carta img{width:100%;height:100%;object-fit:contain}
+.ultra-carta .holo,.loja-abre[data-r="ultra"] .abre-frente .holo{-webkit-mask-position:50% 50%;mask-position:50% 50%;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.ultra-carta .holo{position:absolute;inset:0;mix-blend-mode:color-dodge;opacity:0;pointer-events:none;
+ background:linear-gradient(115deg,transparent 20%,#ff9ad5 32%,#ffe27a 40%,#8ff7c7 48%,#9ac8ff 56%,transparent 68%);background-size:300% 100%;animation:loja-holo 3s linear infinite}
+.ultra-item.tem .ultra-carta .holo{opacity:.45}
+.ultra-item:not(.tem) .ultra-carta img{filter:brightness(0) saturate(0);opacity:.55}
+.ultra-item:not(.tem) .ultra-cadeado::before{content:'?';position:absolute;inset:0;display:grid;place-items:center;font-size:200px;color:#ffffff40;text-shadow:0 6px 0 #0008}
+.ultra-item.travada .ultra-carta img{filter:saturate(.35) brightness(.72)}
+.ultra-item.travada .ultra-cadeado::before{content:'BLOQUEADA';position:absolute;left:50%;top:46%;padding:8px 24px 2px;font-size:46px;line-height:1;white-space:nowrap;color:#fff;
+ background:#ff5a6e;border:5px solid var(--tinta);border-radius:12px;box-shadow:0 6px 0 var(--tinta);transform:translate(-50%,-50%) rotate(-12deg)}
+.ultra-item.chegou .ultra-carta{animation:loja-chegou .8s var(--mola)}
+.ultra-texto{flex:1;min-width:0}
+.ultra-selo{display:inline-block;padding:6px 18px 2px;font-size:28px;color:var(--tinta);border:4px solid var(--tinta);border-radius:10px;transform:skewX(-8deg);
+ background:linear-gradient(110deg,#ff9ad5,#ffe27a,#8ff7c7,#9ac8ff,#ff9ad5);background-size:200% 100%;animation:loja-arco 3s linear infinite}
+.ultra-texto h4{margin:12px 0 12px;font-size:72px;font-weight:400;line-height:1;text-shadow:0 6px 0 var(--tinta)}
+.ultra-stats{justify-content:flex-start}
+.ultra-stats li{text-align:center}
+.ultra-desc{margin:14px 0 10px;font-size:27px;line-height:1.2;color:#f0ddff}
+.ultra-estado{margin:0 0 16px;font-size:30px;line-height:1.1;color:#cbb3ea}
+.ultra-item.usavel .ultra-estado{color:#8dffb0}
+.ultra-item.travada .ultra-estado{color:#ffb4bf}
+.ultra-heroi{min-width:300px;font-size:36px}
+/* Abertura do Booster ULTRA */
+.loja-abre[data-r="ultra"]{--cor:#ff7ac8}
+.loja-abre[data-r="ultra"].revelada .abre-raios{background:repeating-conic-gradient(from 0deg,#ff9ad5 0 4deg,transparent 4deg 9deg,#ffe27a 9deg 13deg,transparent 13deg 18deg,#8ff7c7 18deg 22deg,transparent 22deg 27deg,#9ac8ff 27deg 31deg,transparent 31deg 36deg)}
+.loja-abre[data-r="ultra"] .abre-selo{background:linear-gradient(110deg,#ff9ad5,#ffe27a,#8ff7c7,#9ac8ff,#b48cff,#ff9ad5);background-size:200% 100%}
+.loja-abre.revelada[data-r="ultra"] .abre-selo{animation:loja-selo .55s var(--mola) .45s both,loja-arco 2s linear 1s infinite}
+.loja-abre[data-r="ultra"] .abre-frente{border:0;border-radius:0;box-shadow:none;background:none;overflow:visible;filter:drop-shadow(0 0 40px #ff7ac8) drop-shadow(0 16px 0 #0008)}
+.loja-abre[data-r="ultra"] .abre-frente img{object-fit:contain;filter:none}
+.loja-abre[data-r="ultra"] .abre-frente .holo{opacity:.5}
+.loja-abre.travada .abre-info .nova{color:#fff;background:#ff5a6e}
 
 .loja.calmo,.loja.calmo *{animation:none!important;transition:none!important}
 .loja.calmo .loja-abre.revelada .abre-selo,.loja.calmo .loja-abre.revelada .abre-info{opacity:1}
