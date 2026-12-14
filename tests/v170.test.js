@@ -87,7 +87,7 @@ function recruta(s){
  assert.deepEqual([s.fragments.blue,s.fragments.void],[0,3],'o fragmento volta ao monte');
  assert.equal(M.current(s).id,cav.id,'não gasta a vez');
  assert(!M.options(s,cav,'player').some(o=>o.action==='ultra'),'uma vez só');
- assert(s.events.some(e=>/Modo ULTRA · gastou 1 Fragmento Primordial: a armadura quebrou \(sem a redução de 70%\) e a vida subiu de 300 para 800 PV/.test(e.text)));
+ assert(s.events.some(e=>/Modo ULTRA · gastou 1 Fragmento Primordial: a armadura quebrou \(sem a redução de 70%\),? (e )?a vida subiu de 300 para 800 PV/.test(e.text)));
  // Vida cheia: 720 → 1220.
  const c=nova(),k=c.cards.find(x=>x.name==='Cavaleiro');turn(c,k.id);c.fragments.blue=2;
  assert(M.useSkill(c,k.id,'ultra',k.id,7));assert.deepEqual([k.hp,k.maxHp,c.fragments.blue],[1220,1220,1]);
@@ -104,8 +104,8 @@ function recruta(s){
  // No desafio não há ULTRA; a IA vê a armadura quebrada.
  assert(read('js/penxy/battle.js').includes("if(c.skill==='armor'&&!c.ultra&&!s.desafio&&!s.godChoice&&(s.fragments?.[c.team]||0)>=ULTRA.fragments)"));
  assert(read('js/penxy/ia.js').includes('const reduction=c.ultra?0:Math.min(0.7,profileOf(M,c).damageReduction||0);'));
- assert.deepEqual(M.ULTRA,{fragments:1,bonus:500});
- assert.match(M.deck[id('Cavaleiro')].description,/Modo ULTRA \(em teste\): na vez dele, gastando 1 Fragmento Primordial, a armadura quebra \(sem os 70%\) e a vida sobe 500 \(720 → 1220\)/);
+ assert.deepEqual([M.ULTRA.fragments,M.ULTRA.bonus],[1,500]);
+ assert.match(M.deck[id('Cavaleiro')].description,/Modo ULTRA \(em teste\): na vez dele, gastando 1 Fragmento Primordial, a armadura quebra \(sem os 70%\),? (e )?a vida sobe 500 \(720 → 1220\)/);
  // Arena: efeitos do autor carregados antes da interface e ligados.
  const html=read('arena-batalha.html'),ui=read('js/penxy/interface.js'),fx=read('js/penxy/cavaleiro-efeitos.js');
  assert(html.includes('js/penxy/cavaleiro-efeitos.js?v=1.7.0')&&html.indexOf('cavaleiro-efeitos.js')<html.indexOf('interface.js'));

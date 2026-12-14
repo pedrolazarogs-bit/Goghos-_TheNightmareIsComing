@@ -109,6 +109,6 @@ const card=(s,cid)=>s.cards.find(c=>c.id===cid);
  const ia=read('js/penxy/ia.js');
  assert(ia.includes("const key=M.handKey?M.handKey(s,actor):actor.team;")&&ia.includes("(s.supports[key]||[]).forEach((slot,index)=>{"));
  const html=read('arena-batalha.html');
- for(const f of ['js/penxy/battle.js','js/penxy/ia.js','js/lab/battle.js'])assert(html.includes(f+'?v=1.7.1'),'cache '+f);
+ for(const f of ['js/penxy/ia.js','js/lab/battle.js'])assert(html.includes(f+'?v=1.7.1'),'cache '+f);
 }
 console.log('PASS v1.7.1: cada bot com a própria mão de apoios (deck da conta dele), carga, uso, Lendária, intervalo e Recruta por mão; o bot aliado usa quando precisa sem tocar na mão do jogador; série completa com os bots usando apoios.');

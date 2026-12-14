@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## v1.7.2 — Carta ULTRA do Cavaleiro (100 de ataque, velocidade 3, +15 a cada 200 PV perdidos)
+
+- **Pedido do autor** (com a carta ULTRA em branco e impressa: velocidade 2, fôlego 0, escudo "-", CAVALEIRO, "| Scalibur", 100 Atk, 1220 Life): "O dano vai ser de 100, a cada 200 PV perdidos ele ganha +15 pontos de ataque (fazer animação de aumento de ataque coerente com a animação da carta), velocidade é 3, não 2."
+- **Arte:** `assets/ultra-v172/cavaleiro-ultra.webp` (arte em branco do autor, 960×1280). Os números saem do jogo, não da imagem, então a velocidade aparece 3 (a arte impressa dizia 2).
+- **Perfil** (`js/penxy/profiles.js`): `ultraForms.Cavaleiro = {face, maxHp: 1220, baseAtk: 100, speed: 3, breath: 0, cardBadge: '-', damageReduction: 0}`, ligado ao perfil como `ultraForm`; a descrição do Cavaleiro termina com "o ataque fica 100 e a velocidade 3 até o fim da rodada; a cada 200 PV perdidos, +15 de ataque".
+- **Motor** (`js/penxy/battle.js`):
+  - `ULTRA = {fragments: 1, bonus: 500, atk: 100, speed: 3, step: 200, gain: 15}`;
+  - `profileOf` usa o `ultraForm` enquanto a carta está em ULTRA (arte, fôlego e escudo da carta);
+  - `case 'ultra'`: `ultraSteps = 0`, ataque base 100, velocidade 3 e `sortQueue` na hora; a nota diz "o ataque ficou 100 e a velocidade 3"; o coletor `ultras` leva o ataque e a velocidade de antes e de depois; em seguida `ultraGrowth` conta os PV que já faltavam;
+  - `ultraGrowth(s, carta)`: faixas = ⌊(vida máxima − vida) / 200⌋; só as faixas novas somam 15 cada (`ultraSteps` guarda a maior, então a cura não tira); registro e coletor `ultraGains {id, gain, before, atk, steps}`. Chamado em `hit()` depois de cada dano numa carta em ULTRA viva;
+  - no fim da rodada a carta volta aos números normais, como antes.
+- **Arena** (`js/penxy/interface.js`):
+  - a carta do Cavaleiro troca de face (`dataset.face` = `ultra`/`cavaleiro`) e é redesenhada com `ArenaArt.card` (a aura do autor é refeita);
+  - `presentUltraGains`: depois da animação do golpe, anuncia "ULTRA · Cavaleiro · +15 de ataque (115 → 130)" e toca `Efeitos.cavaleiroForca` na carta; também roda quando o ganho vem fora de um ataque (`finishMove`).
+- **Efeito novo** (`js/penxy/cavaleiro-forca.js`): `Efeitos.cavaleiroForca(carta, {de, para, ganho, …})` no estilo do `cavaleiro-efeitos.js` (tinta, contorno roxo #5a2bb0, dourado): brilho no ataque impresso que conta de `de` até `para`, anéis, faíscas de quatro pontas, gotas de tinta, carimbo "+N ATK!", linha da Scalibur acesa e som (afiar + dois sinos). Respeita pausa, cancelamento e movimento reduzido.
+- **Versões:** `profiles.js`, `penxy/battle.js` e `interface.js` com `?v=1.7.2`, `cavaleiro-forca.js?v=1.7.2` novo; `G.CONFIG.version` e `package.json` 1.7.2.
+
 ## v1.7.1 — Cada bot com os próprios apoios
 
 - **Pedido do autor:** os bots da equipe aliada devem ter os próprios apoios e usá-los conforme o necessário na partida.

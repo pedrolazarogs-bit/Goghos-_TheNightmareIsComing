@@ -499,6 +499,7 @@ async function presentMove(move,signal){
   }
   await presentJohnDamage(move,signal);
   await presentSouls(move,signal);
+  await presentUltraGains(move,signal);
   for(const [id,mark] of bookMarks){
    if(!state.cards.some(c=>c.hp&&c.status.some(e=>e.type==='book'&&e.source===id))){
     mark.remove();bookMarks.delete(id);
@@ -705,6 +706,21 @@ function clearSleepStun(){
  sleepHosts.clear();stunHosts.clear();
 }
 // Começo da vez (v1.4.0): o adormecido rola o dado de acordar (1 ou 2 acorda) e o atordoado perde uma estrelinha.
+// v1.7.2: Cavaleiro ULTRA ganha +15 de ataque a cada 200 PV perdidos. Depois do golpe (fim da animação do ataque), a
+// espada da carta brilha, o carimbo "+15 ATK!" entra e o número do ataque conta até o valor novo.
+async function presentUltraGains(move,signal){
+ const gains=move?.ultraGains||[];
+ if(!gains.length)return;
+ if(move.visualDone)await move.visualDone;
+ for(const gain of gains){
+  const card=cardElement(gain.id),c=state.cards.find(x=>x.id===gain.id);
+  if(c)say('ULTRA · '+c.name+' · +'+gain.gain+' de ataque ('+gain.before+' → '+gain.atk+')');
+  if(!card||signal.aborted||!fullEffects()||!window.Efeitos?.cavaleiroForca||!await whenPlaying(signal))continue;
+  try{await Efeitos.cavaleiroForca(card,{...effectOptions(signal),de:gain.before,para:gain.atk,ganho:gain.gain});}
+  catch(error){console.warn('Força ULTRA',error);}
+ }
+ if(!signal.aborted)render();
+}
 async function presentTurnStart(move,signal){
  for(const w of move?.wakes||[]){
   if(signal.aborted||!await whenPlaying(signal))return;
@@ -1018,6 +1034,12 @@ function renderTeam(team){
    if(button.dataset.form&&button.dataset.form!==form&&!button.dataset.swapping){ArenaCardEffects.remove?.(button);button.innerHTML=ArenaArt.card(c,true)+'<span class="card-hit" aria-hidden="true"></span>';}
    if(!button.dataset.swapping){button.dataset.form=form;button.dataset.personagem=form;}
    ArenaArt.setAttackName?.(button,c.secondForm?'Heart Attack':ArenaArt.printedAttack(c));
+  }
+  // v1.7.2: Cavaleiro ULTRA troca para a carta ULTRA do autor (100 de ataque, velocidade 3, fôlego 0, escudo "-").
+  if(c.skill==='armor'){
+   const face=c.ultra&&c.hp?'ultra':'cavaleiro';
+   if(button.dataset.face&&button.dataset.face!==face){window.Efeitos?.cavaleiro?.remover?.(button);ultraHosts.delete(c.id);ArenaCardEffects.remove?.(button);button.innerHTML=ArenaArt.card(c,true)+'<span class="card-hit" aria-hidden="true"></span>';}
+   button.dataset.face=face;
   }
   ArenaArt.updateHealth(button,c);
   syncCloak(button,c);
@@ -1688,7 +1710,7 @@ function perform(targetId,controller='player',mana){
 }
 function finishMove(text,move){
  if(!state.haunt&&FX.haunt.active)FX.haunt.exit(true);
- if((move?.wakes?.length||move?.stunTicks?.length||move?.haunts?.length||move?.godFalls?.length||move?.sharks?.length||move?.presence?.length||move?.hypnosisHits?.length||move?.guitarHits?.length||move?.guitarWeakening?.length||move?.johnHits?.length||move?.johnDeaths?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
+ if((move?.wakes?.length||move?.stunTicks?.length||move?.ultraGains?.length||move?.haunts?.length||move?.godFalls?.length||move?.sharks?.length||move?.presence?.length||move?.hypnosisHits?.length||move?.guitarHits?.length||move?.guitarWeakening?.length||move?.johnHits?.length||move?.johnDeaths?.length||move?.defenses?.length||move?.marks.length||move?.draktarHits.length||move?.draktarDeaths.length||move?.oniDeaths.length||move?.heals.length||move?.blocks.length||move?.changed||move?.reactions.length||move?.starFallen||move?.starHits?.length||move?.soulsGained?.length||move?.stoneExecutions?.length||move?.bookExecutions?.length||move?.bookWarnings?.length||move?.bookBackfires?.length)&&fullEffects()){
   const signal=lockAction();
   render();if(text)say(text);
   presentMove(move,signal).catch(error=>console.warn('Efeito de combate',error)).finally(()=>finishAction(signal));

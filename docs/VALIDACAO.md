@@ -1,3 +1,13 @@
+# v1.7.2
+
+- **Testes de unidade: 61 de 61 passam** (`npm test` agora inclui `v172`).
+  - `v172` (novo): constante `ULTRA` (100, 3, 200, 15); `ultraForm` do Cavaleiro e a arte no disco; descrição; ULTRA com vida cheia → 1220/1220, 100 de ataque, velocidade 3, face ULTRA, fôlego 0, escudo "-", nota com "o ataque ficou 100 e a velocidade 3"; golpe da Petra que passa de 200 perdidos dá +15 com registro; cura não tira o ganho; entrar com 400 PV → 900 de 1220 e 115; com 100 PV → 600 e 145 (3 faixas); `resolveHits` devolve `ultraGains` no formato certo; no fim da rodada volta a 130 de ataque, velocidade 2 e 720 de vida; textos da arena, HTML e versão.
+  - `v170`: o ULTRA aceita a frase nova ("…a vida subiu de X para Y PV, o ataque ficou 100 e a velocidade 3").
+  - `stally_rayyb`, `v171` e os que conferem o HTML: chaves `?v=1.7.2`.
+- **Checagens de navegador** (porta 8301), todas passaram:
+  - `check-ultra` (ampliado): ao entrar no ULTRA com 400 PV, a carta troca para a arte ULTRA (`assets/ultra-v172/cavaleiro-ultra.webp`) e mostra velocidade 3, ataque 115, fôlego 0, escudo "-" e 900 de vida; a Scalibur na Petra tira os 115 mostrados; com o Cavaleiro em 830 PV, o golpe do bot vermelho passa de 400 perdidos e toca `Efeitos.cavaleiroForca` (115 → 130, com a tela da animação), e o ataque impresso termina em 130; sem erros no console.
+  - `check-apoios-bots`, `check-painel-jogador`, `check-apoios-ativos` e `check-stally-rayyb`: sem mudança.
+
 # v1.7.1
 
 - **Testes de unidade: 60 de 60 passam** (`npm test` agora inclui `v171`).

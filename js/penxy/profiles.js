@@ -31,7 +31,7 @@ const rows=[
  ['Vaglar · azul','Voadora','Fighter','kick','O segundo ataque, a Voadora, causa +80 de dano. Antes do golpe, rola o d6: com 1 ou 2 acerta e atordoa o alvo por 3 turnos corridos; de 3 a 6 erra (sem dano e sem atordoamento).','Stally'],
  ['Petra','Desgaste','Destroyer','wear','Com 180 PV ou mais, tem 7 VEL e 300 ATQ. De 100 a 179, tem 4 VEL e 190 ATQ. Abaixo de 100, tem 2 VEL e 70 ATQ.'],
  ['DD-X','Cardume','Fighter','fish','1 vez por rodada: lança quatro peixes de 70 de dano cada no mesmo alvo, com defesa separada.'],
- ['Cavaleiro','Impenetrável','Tank','armor','Sua armadura celestial bloqueia 70% do dano dos ataques. Modo ULTRA (em teste): na vez dele, gastando 1 Fragmento Primordial, a armadura quebra (sem os 70%) e a vida sobe 500 (720 → 1220) até o fim da rodada.'],
+ ['Cavaleiro','Impenetrável','Tank','armor','Sua armadura celestial bloqueia 70% do dano dos ataques. Modo ULTRA (em teste): na vez dele, gastando 1 Fragmento Primordial, a armadura quebra (sem os 70%), a vida sobe 500 (720 → 1220), o ataque fica 100 e a velocidade 3 até o fim da rodada; a cada 200 PV perdidos, +15 de ataque.'],
  ['Sheriff · verde','Duelista','Assassin','duel','I Magnum: rola um d6; com 1, 2 ou 3 o alvo é eliminado na hora e com 4, 5 ou 6 o tiro passa raspando. Duelista: quem ataca o Sheriff rola um d6; com 1, 2 ou 3 o ataque acerta e com 4, 5 ou 6 o Sheriff saca primeiro e elimina o atacante.','Sheriff']
 ];
 const absent={
@@ -84,13 +84,17 @@ const faces={'Nully':'nully','Jonh':'jonh','Barn':'barn','Unicorn':'unicorn','Sa
 // Nome, nome do ataque e fôlego vêm impressos na arte; velocidade, ataque e vida são escritos pelo jogo.
 const secondForms={'Dashow Only':{name:'WOHS',role:'Assassin',maxHp:160,baseAtk:130,hits:1,speed:7,breath:10,attackName:'Heart Attack',damageReduction:0,
  face:'assets/cartas-virgens-v066/wohs.webp',image:'assets/cartas-virgens-v066/wohs.webp',portrait:'assets/cartas-virgens-v066/wohs.webp',queueArt:null,sheet:null,printed:['name','attackName','breath']}};
+// Modo ULTRA (v1.7.2): carta ULTRA do Cavaleiro enviada pelo autor (arte nova, sem números). Valores da carta: 100 de ataque
+// (| Scalibur), 1220 de vida, fôlego 0 e o escudo "-" (sem a redução de 70%); velocidade 3 (a arte traz 2, o autor
+// corrigiu). Só aparece no ULTRA; o jogo escreve os valores (o ataque sobe +15 a cada 200 PV perdidos).
+const ultraForms={'Cavaleiro':{face:'assets/ultra-v172/cavaleiro-ultra.webp',maxHp:1220,baseAtk:100,speed:3,breath:0,cardBadge:'-',damageReduction:0}};
 function deck(characters){
  const names=['Unicorn','Sam','Sarck','Nully','Mike','Penxy',...rows.map(row=>row[0])];
  return [...new Set(names)].map(source=>{
   const index=characters.findIndex(c=>c.name===source),base=characters[index]||absent[source];
   const [,title,role,skill,description,alias]=rows.find(row=>row[0]===source)||[];
   const face=faces[source]?'assets/cartas-virgens-v066/'+faces[source]+'.webp':(revised[source]?.face||null);
-  return {...base,...revised[source],face,index,name:alias||source,title,role:role||({Unicorn:'Suporte',Mike:'Destroyer',Penxy:'Assassin'})[source],skill,description,...(secondForms[source]?{secondForm:secondForms[source]}:{})};
+  return {...base,...revised[source],face,index,name:alias||source,title,role:role||({Unicorn:'Suporte',Mike:'Destroyer',Penxy:'Assassin'})[source],skill,description,...(secondForms[source]?{secondForm:secondForms[source]}:{}),...(ultraForms[source]?{ultraForm:ultraForms[source]}:{})};
  });
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=deck;else root.GoghosProfileDeck=deck;

@@ -57,7 +57,22 @@ const KICK=Object.freeze({lands:Object.freeze([1,2]),bonus:80,turns:3});
 // v1.7.0 · Modo ULTRA do Cavaleiro (efeitos do autor, js/penxy/cavaleiro-efeitos.js, em teste): na vez dele, gastando 1
 // Fragmento Primordial da equipe, a armadura quebra: perde a redução de 70% do dano dos ataques e a vida sobe 500
 // (720 → 1220, máxima e atual). Não gasta a vez (ele ainda age) e vale até o fim da rodada. O fragmento volta ao monte.
-const ULTRA=Object.freeze({fragments:1,bonus:500});
+// v1.7.2 (carta ULTRA do autor): no ULTRA a carta troca (assets/ultra-v172/cavaleiro-ultra.webp) e ele fica com 100 de
+// ataque (Scalibur), velocidade 3 (a arte traz 2; o autor corrigiu para 3), 1220 de vida, fôlego 0 e o escudo "-" (sem
+// redução). A cada 200 PV abaixo da vida máxima do ULTRA (1220) ele ganha +15 de ataque; o bônus não volta com cura
+// (conta o maior número de faixas de 200 já perdidas).
+const ULTRA=Object.freeze({fragments:1,bonus:500,atk:100,speed:3,step:200,gain:15});
+// Faixas de 200 PV perdidas (abaixo da vida máxima do ULTRA): cada faixa nova dá +15 de ataque, com registro e aviso.
+function ultraGrowth(s,c,now){
+ if(!c?.ultra||!c.hp)return 0;
+ const steps=Math.floor(Math.max(0,c.maxHp-c.hp)/ULTRA.step),gained=steps-(c.ultraSteps||0);
+ if(gained<=0)return 0;
+ const before=c.atk;
+ c.ultraSteps=steps;c.baseAtk+=gained*ULTRA.gain;c.atk=c.baseAtk*(c.hits||1);
+ record(s,'habilidade',c.name+' · ULTRA · '+(steps*ULTRA.step)+' PV perdidos: +'+(gained*ULTRA.gain)+' de ataque ('+before+' → '+c.atk+').',now);
+ moveCollectors.get(s)?.ultraGains.push({id:c.id,gain:gained*ULTRA.gain,before,atk:c.atk,steps});
+ return gained;
+}
 function immobile(s,c){
  return !!c?.status?.some(e=>IMMOBILE.includes(e.type)&&(!byId(s,e.source)?.hp||sameWorld(s,c,byId(s,e.source))));
 }
@@ -346,7 +361,7 @@ function applyMark(s,source,target,now){
  return mark;
 }
 // Perfil da forma em campo: o WOHS (segunda forma do Dashow Only) tem carta e atributos próprios.
-function profileOf(c){const p=c&&deck[c.art];return c?.secondForm&&p?.secondForm?{...p,...p.secondForm}:p;}
+function profileOf(c){const p=c&&deck[c.art];return c?.secondForm&&p?.secondForm?{...p,...p.secondForm}:c?.ultra&&p?.ultraForm?{...p,...p.ultraForm}:p;}
 // Campos que pertencem a cada forma; a forma que sai leva os dela (inclusive bônus) para a reserva.
 const FORM_KEYS=['name','role','maxHp','baseAtk','hits','atk','speed','starDamage','starSpeed'];
 // Dashow Only ⇄ WOHS: cada forma tem a própria carta, vida e atributos; a que sai descansa na reserva.
@@ -748,7 +763,7 @@ function zediaImmune(s,victim,source,now){
 // Capture resolved recipients only for the action being presented, including area and end-of-turn damage.
 const moveCollectors=new WeakMap();
 function resolveHits(s,action){
- const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[],haunts:[],series:[],guitarWeakening:[],kicks:[],wakes:[],stunTicks:[],postures:[],charged:[],ultras:[]};moveCollectors.set(s,move);
+ const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[],haunts:[],series:[],guitarWeakening:[],kicks:[],wakes:[],stunTicks:[],postures:[],charged:[],ultras:[],ultraGains:[]};moveCollectors.set(s,move);
  try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){
@@ -803,6 +818,7 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,direct=fals
  else victim.hp-=damage;
  const lost=form!==victim.secondForm?before:before-victim.hp;
  if(lost>0){stat(s,victim).taken+=lost;if(source&&source.team!==victim.team)stat(s,source).damage+=lost;}
+ if(lost>0&&victim.ultra)ultraGrowth(s,victim,now);
  if(damage>0)strike?.add(victim.id);
  const event={target:target.id,recipient:victim.id,damage:lost,source:source?.id,burn};
  if(guitar)event.guitar=true;
@@ -1213,10 +1229,13 @@ function useSkill(s,id,action,targetId,now,controller='player',plannedRoll,duel=
   const f=s.fragments;
   if(!f||(f[c.team]||0)<ULTRA.fragments||c.ultra)return false;
   f[c.team]-=ULTRA.fragments;f.void+=ULTRA.fragments;
-  const before=c.hp,max=c.maxHp;
-  c.ultra=true;c.maxHp+=ULTRA.bonus;c.hp=Math.min(c.maxHp,c.hp+ULTRA.bonus);
-  moveCollectors.get(s)?.ultras.push({id:c.id,before,hp:c.hp,maxBefore:max,maxHp:c.maxHp});
-  note='gastou 1 Fragmento Primordial: a armadura quebrou (sem a redução de 70%) e a vida subiu de '+before+' para '+c.hp+' PV';
+  const before=c.hp,max=c.maxHp,atkBefore=c.atk,speedBefore=c.speed;
+  c.ultra=true;c.ultraSteps=0;c.maxHp+=ULTRA.bonus;c.hp=Math.min(c.maxHp,c.hp+ULTRA.bonus);
+  // v1.7.2: carta ULTRA do autor: 100 de ataque e velocidade 3 (a fila se reorganiza, a vez continua com ele).
+  c.baseAtk=ULTRA.atk;c.atk=c.baseAtk*(c.hits||1);c.speed=ULTRA.speed;sortQueue(s,c.id);
+  moveCollectors.get(s)?.ultras.push({id:c.id,before,hp:c.hp,maxBefore:max,maxHp:c.maxHp,atkBefore,atk:c.atk,speedBefore,speed:c.speed});
+  note='gastou 1 Fragmento Primordial: a armadura quebrou (sem a redução de 70%), a vida subiu de '+before+' para '+c.hp+' PV, o ataque ficou '+c.atk+' e a velocidade '+c.speed;
+  ultraGrowth(s,c,now);
   break;
  }
  case 'protect': s.protectUsed.push(c.id);c.link=t.id;break;
