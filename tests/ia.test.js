@@ -52,7 +52,15 @@ const nameOf=(s,d)=>s.cards.find(c=>c.id===d.target)?.name;
  // v1.3.0: só cartas na fila (a Escrita Mortal do Vaglar pode tirar um rival da fila logo no início, por sorteio).
  const naFila=c=>c.hp>0&&s.order.includes(c.id);
  const ally=s.cards.find(c=>c.team==='blue'&&c.controller==='bot'&&naFila(c)),foe=s.cards.find(c=>c.team==='red'&&naFila(c));
+ // v1.7.1: cada bot tem a própria mão. Com a mão dele vazia, o aliado não gasta a mão de quem joga; com uma carta
+ // pronta na mão dele, usa (Bandeide num aliado ferido). O rival usa a mão dele, não a da equipe.
+ s.supports[ally.id]=[null,null,null];s.supports[foe.id]=[slot('bandeide'),null,null];s.supports.red=[null,null,null];
  turnOf(s,ally);assert.equal(IA.chooseSupport(M,s),null,'o bot aliado não usa a mão de quem joga');
+ s.supports[ally.id]=[null,slot('bandeide'),null];
+ const mine=IA.chooseSupport(M,s);assert(mine&&mine.card.id==='bandeide'&&mine.index===1,'o bot aliado usa a própria mão');
+ assert.equal(s.cards.find(c=>c.id===mine.target).team,'blue');
+ assert(M.activateSupport(s,mine.index,mine.target,5,ally),'Bandeide do aliado');
+ assert.equal(s.supports[ally.id][1].status,'spent');assert.equal(s.supports.blue[0].status,'ready','a mão de quem joga fica intacta');
  turnOf(s,foe);const pick=IA.chooseSupport(M,s);assert(pick&&pick.card.id==='bandeide','o bot rival usa a própria mão');
  assert.equal(s.cards.find(c=>c.id===pick.target).team,'red');}
-console.log('PASS IA: golpe final, foco na ameaça, Cura Vitalícia, sem curar inimigo, respeita o Duelista, mana na medida, sem efeitos colaterais, série completa, apoios só na mão do próprio bot.');
+console.log('PASS IA: golpe final, foco na ameaça, Cura Vitalícia, sem curar inimigo, respeita o Duelista, mana na medida, sem efeitos colaterais, série completa, apoios só na mão do próprio bot (aliados também usam a deles).');

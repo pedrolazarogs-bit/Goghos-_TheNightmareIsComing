@@ -93,10 +93,11 @@ function recruta(s){
  assert(M.useSkill(c,k.id,'ultra',k.id,7));assert.deepEqual([k.hp,k.maxHp,c.fragments.blue],[1220,1220,1]);
  // Sem a armadura, o ataque entra inteiro (antes, 70% bloqueados).
  const dano=ultra=>{
-  const b=nova(),alvo=b.cards.find(x=>x.name==='Cavaleiro'),sam=b.cards.find(x=>x.name==='Sam');
+  // v1.7.1: a Petra (golpe único) no lugar do Sam, cuja série de golpes muda o dano a cada sorteio.
+  const b=nova(),alvo=b.cards.find(x=>x.name==='Cavaleiro'),petra=b.cards.find(x=>x.name==='Petra');
   if(ultra){turn(b,alvo.id);b.fragments.blue=1;assert(M.useSkill(b,alvo.id,'ultra',alvo.id,7));}
-  turn(b,sam.id);b.supports.blue=[null,null,null];b.supports.red=[null,null,null];
-  const antes=alvo.hp;assert(M.attack(b,sam.id,alvo.id,9,'bot'));return antes-alvo.hp;
+  turn(b,petra.id);b.supports.blue=[null,null,null];b.supports.red=[null,null,null];
+  const antes=alvo.hp;assert(M.attack(b,petra.id,alvo.id,9,'bot'));return antes-alvo.hp;
  };
  const normal=dano(false),quebrada=dano(true);
  assert(quebrada>normal*2,'ULTRA sem redução: '+normal+' → '+quebrada);

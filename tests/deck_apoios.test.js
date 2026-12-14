@@ -102,7 +102,10 @@ const TODAS=['bandeide','na-moleira','escudo-volatil','papakill','brisa','sortud
  {
   const s=nova({'blue-0':'na-moleira'});
   same(plain(s.supports.blue.map(x=>[x.id,x.charge,x.need,x.status,x.deck])),[['bandeide',0,3,'ready',true],['escudo-volatil',0,5,'ready',true],['papakill',0,10,'ready',true]],'deck na mão, descarregado');
-  same(plain(s.supports.red.map(x=>x&&x.id).filter(Boolean).sort()),['brisa','na-moleira'],'mão vermelha: o deck do Líder bot');
+  // v1.7.1: na equipe só de bots cada bot tem a própria mão (sem o deck do lugar, o deck do Líder); a da equipe fica vazia.
+  same(plain(s.supports.red),[null,null,null],'mão vermelha da equipe vazia');
+  for(const id of ['red-0','red-1','red-2','red-3'])same(plain(s.supports[id].map(x=>x&&x.id).filter(Boolean).sort()),['brisa','na-moleira'],'mão de '+id+': o deck do Líder bot');
+  for(const id of ['blue-1','blue-2','blue-3'])assert.equal(s.supports[id].filter(Boolean).length,3,'bot aliado '+id+' com mão própria');
   assert(!s.events.some(e=>e.type==='apoio inicial'),'o apoio vindo da seleção não entra mais');
   same(plain(M.SUPPORT_CHARGE),{comum:3,raro:5,epico:7,lendario:10});
   let me=vez(s);me.hp=100;

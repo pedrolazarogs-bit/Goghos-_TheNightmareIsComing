@@ -179,7 +179,9 @@ function chooseSupport(M,s){
  const actor=M.current(s);
  if(actor?.controller!=='bot'||s.blockedTurn)return null;
  // v0.99.13: a mão de apoios de uma equipe com pessoa jogando é dela — os bots aliados não gastam essas cartas.
- if((M.humanTeams?.(s)||[]).includes(actor.team))return null;
+ // v1.7.1: cada bot tem a própria mão (o deck da conta dele) e usa as cartas dela quando precisa.
+ const key=M.handKey?M.handKey(s,actor):actor.team;
+ if(key===actor.team&&(M.humanTeams?.(s)||[]).includes(actor.team))return null;
  const rivals=s.cards.filter(c=>c.hp&&c.team!==actor.team&&M.sameWorld(s,actor,c));
  if(!rivals.length)return null;
  const canAttack=rivals.some(c=>M.attackTarget(s,actor.id,c.id,'bot'))||actor.skill==='immune';
@@ -188,7 +190,7 @@ function chooseSupport(M,s){
  const chanceToRoll=['katana','combo','duel','stone','shark','immune','kick'].includes(actor.skill)||
   ['Assassin','Fighter','Destroyer'].includes(actor.role);
  let best=null;
- s.supports[actor.team].forEach((slot,index)=>{
+ (s.supports[key]||[]).forEach((slot,index)=>{
   if(slot?.status!=='ready'||slot.starting)return;
   const card=M.supportCards.find(c=>c.id===slot.id);
   for(const target of M.supportTargets(s,index,actor)){

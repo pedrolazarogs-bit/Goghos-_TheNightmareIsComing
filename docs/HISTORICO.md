@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## v1.7.1 — Cada bot com os próprios apoios
+
+- **Pedido do autor:** os bots da equipe aliada devem ter os próprios apoios e usá-los conforme o necessário na partida.
+- **Motor** (`js/penxy/battle.js`):
+  - mão por lugar: `dealDecks` dá a cada bot `s.supports[id da carta]` com o deck da conta dele (`s.seatSupports[lugar]`, que a seleção já mandava em `apoiosLiberados`); sem o deck do lugar, numa equipe só de bots vale o deck da equipe (o do Líder) e numa equipe com pessoa, 3 cartas sorteadas (no máximo 1 Lendária); `s.deckHands` lista equipes e lugares;
+  - a mão da equipe (`s.supports[equipe]`) fica para quem joga; numa equipe só de bots ela fica vazia; sem bots nem pessoas (laboratório) continua como antes;
+  - `handKey(s, dono)` (exportado) escolhe a mão: a do bot, se ele tiver, senão a da equipe. `supportSlot`, `supportBlocked`, `supportUses`, o intervalo entre apoios (`lastSupportTurnByTeam`) e o Recruta (`recruitPool(s, equipe, mão)`) contam por mão;
+  - `chargeSupports` carrega todas as mãos; registros "Deck de Mike (azul) na mão: …" e "… carregou: pronta para usar (Mike (azul))."
+- **Regras base** (`js/lab/battle.js`): `handOf(s, dono)` no lugar de `s.supports[dono.team]` em `supportTargets`, `supportReason` e `activateSupport` (sem mãos de bot, igual a antes).
+- **IA** (`js/penxy/ia.js`): `chooseSupport` usa a mão do próprio bot; um bot sem mão própria numa equipe com pessoa continua sem gastar a mão de quem joga. A pontuação de necessidade é a mesma dos rivais (cura só com aliado ferido, Escudo com pouca vida, Papakill num rival abaixo de 40 PV…).
+- **Seleção** (`js/selecao/tela.js`): `recrutaveis[lugar]` com a coleção de cada bot, para o Recruta dele; o motor aceita chaves de equipe e de lugar.
+- **Arena:** sem mudança de código; a vez do bot aliado já passava por `chooseSupport` e o anúncio "X usou …".
+- **Versões:** `lab/battle.js`, `penxy/battle.js`, `ia.js` e `selecao/tela.js` com `?v=1.7.1`; `G.CONFIG.version` e `package.json` 1.7.1.
+
 ## v1.7.0 — Deck de apoio na seleção, Recruta da coleção, Cardume 1 por rodada, stun em turnos corridos e Modo ULTRA do Cavaleiro
 
 - **Pedidos do autor:** a Recruta só recruta personagens que o jogador (ou o bot) já tem liberados; escolher as 3 cartas de apoio logo depois de escolher o personagem, com as do deck já marcadas e podendo trocar uma, duas ou todas; o Cardume do DD-X uma vez por rodada; o Modo ULTRA do Cavaleiro com o arquivo de efeitos do autor (em teste); o atordoamento da Voadora do Stally em turnos corridos.

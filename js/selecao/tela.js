@@ -716,6 +716,7 @@ function open(options){
   // v1.0.0: cartas de apoio de cada equipe e de cada lugar. v1.3.0: só as do deck (3 cartas escolhidas no DECK, no máximo
   // 1 Lendária). A equipe de quem joga usa o deck da conta; uma equipe só de bots usa o deck do Líder dela.
   // v1.7.0: a equipe de quem joga usa o deck montado depois do personagem (sem o passo, o deck da conta).
+  // v1.7.1: cada bot (aliado ou adversário) leva o deck da conta dele (apoiosLiberados[lugar]) numa mão própria.
   const own=supportCatalog().map(card=>card.id),seatsSupports={human:own},pools={blue:[],red:[]},recrutaveis={};
   for(const seat of st.seats){
    if(seat.controller==='bot'&&seat.botId){const col=root.GoghosPlacar?.collectionOf?.(seat.botId);seatsSupports[seat.id]=col?.deck||col?.supports||own;}
@@ -727,6 +728,8 @@ function open(options){
    // v1.7.0: o Recruta só traz personagens liberados de quem é dono do deck da equipe (a conta de quem joga ou o Líder bot).
    const dono=humano||members.find(seat=>seat.leader)||members[0],col=dono&&st.colecoes?.[dono.id];
    if(Array.isArray(col))recrutaveis[team]=[...col];
+   // v1.7.1: cada bot tem a própria mão de apoios; o Recruta dele traz só personagens da coleção dele.
+   for(const seat of members)if(seat.controller==='bot'&&Array.isArray(st.colecoes?.[seat.id]))recrutaveis[seat.id]=[...st.colecoes[seat.id]];
   }
   result.apoiosPorEquipe=pools;result.apoiosLiberados=seatsSupports;if(Object.keys(recrutaveis).length)result.recrutaveis=recrutaveis;
   // onStart pode devolver uma promessa (fade para a recarga); a seleção fica na tela até ela terminar.

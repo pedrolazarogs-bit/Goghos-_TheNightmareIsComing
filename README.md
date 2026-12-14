@@ -1,5 +1,9 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.7.1 — Cada bot com os próprios apoios**
+
+**Apoios dos bots.** Os bots da sua equipe agora têm **as próprias cartas de apoio** (o deck de 3 cartas da conta de cada bot, no máximo 1 Lendária) e usam na vez deles quando precisam: Bandeide num aliado ferido, Escudo Volátil quando estão com pouca vida, Na Moleira antes de atacar, Papakill num rival com menos de 40 PV e assim por diante. A sua mão continua só sua: os bots nunca gastam as suas cartas. Para a partida ficar justa, cada bot adversário também tem a própria mão (antes, a equipe de bots dividia o deck do Líder). As cartas de cada bot carregam por turnos corridos como as suas (Comum 3, Rara 5, Épica 7, Lendária 10); cada mão tem o próprio intervalo entre apoios, então o uso de um bot não trava o seu. O Recruta de cada bot traz só personagens da coleção dele. O registro da partida mostra o deck de cada bot e o anúncio diz quem usou ("Mike usou Bandeide · +70 PV em Elish").
+
 **v1.7.0 — Deck de apoio na seleção, Recruta da coleção, Cardume 1 por rodada, stun em turnos corridos e Modo ULTRA do Cavaleiro (em teste)**
 
 **Deck de apoio escolhido na hora.** Logo depois de escolher o personagem, o jogador vê **toda a coleção de cartas de apoio**, com as 3 do deck da conta **já marcadas** (selo com a ordem e a etiqueta "Do deck"). Dá para trocar uma, duas ou as três: clicar numa marcada tira, clicar em outra põe (no máximo 3 e só 1 Lendária; uma Lendária nova troca a antiga). "Confirmar deck" fecha a escolha; se o tempo acabar, vale o que estiver marcado, completado pelo deck da conta. O deck escolhido vale só para essa partida (o deck salvo na tela DECK não muda). Os bots usam o próprio deck sozinhos. O passo só aparece quando existe alguma carta fora do deck para trocar.

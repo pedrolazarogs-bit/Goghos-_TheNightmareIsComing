@@ -15,7 +15,9 @@ const start=choice=>{const s=M.create(true);assert(M.start(s,1000,{...lineup,pla
 {
  const s=start({apoios:{'blue-2':'papakill','blue-0':'escudo-volatil','red-1':'na-moleira','red-3':'escudo-volatil'}});
  assert.deepEqual(s.supports.blue.map(x=>[x.id,x.charge,x.need]),[['bandeide',0,3],['escudo-volatil',0,5],['papakill',0,10]]);
- assert.deepEqual(s.supports.red.filter(Boolean).map(x=>x.id),['na-moleira','brisa']);
+ // v1.7.1: numa equipe só de bots cada bot tem a própria mão; sem o deck do lugar, vale o deck da equipe (o do Líder).
+ assert.deepEqual(s.supports.red,[null,null,null],'a mão da equipe de bots fica vazia');
+ for(const id of ['red-0','red-1','red-2','red-3'])assert.deepEqual(s.supports[id].filter(Boolean).map(x=>[x.id,x.charge]),[['na-moleira',0],['brisa',0]],'mão de '+id);
  assert.deepEqual(s.supportEffects,[],'nenhum apoio armado no começo');
  assert(!s.events.some(e=>e.type==='apoio inicial'));
  assert(s.events.some(e=>e.text==='Deck azul na mão: Bandeide (3), Escudo Volátil (5), Papakill (10). As cartas começam descarregadas e carregam 1 a cada turno corrido.'));
@@ -24,6 +26,17 @@ const start=choice=>{const s=M.create(true);assert(M.start(s,1000,{...lineup,pla
 {
  const s=start({player2:'red-2'});
  assert.deepEqual(s.supports.blue.map(x=>x.id),deck.blue);assert.deepEqual(s.supports.red.filter(Boolean).map(x=>x.id),deck.red);
+ // Os bots das duas equipes têm mão própria (sem deck do lugar numa equipe com pessoa: 3 cartas sorteadas).
+ for(const id of ['blue-0','blue-1','blue-3','red-0','red-1','red-3'])assert.equal(s.supports[id].filter(Boolean).length,3,'mão de '+id);
+ assert.equal(s.supports['blue-2'],undefined);assert.equal(s.supports['red-2'],undefined);
+}
+// Deck do lugar (apoiosLiberados): cada bot leva o deck da conta dele; o jogador, o deck da equipe.
+{
+ const s=start({apoiosLiberados:{human:deck.blue,'blue-0':['brisa','sortudo','na-moleira'],'red-1':['papakill','bandeide']}});
+ assert.deepEqual(s.supports.blue.map(x=>x.id),deck.blue);
+ assert.deepEqual(s.supports['blue-0'].map(x=>x.id),['brisa','sortudo','na-moleira']);
+ assert.deepEqual(s.supports['red-1'].filter(Boolean).map(x=>x.id),['papakill','bandeide']);
+ assert(s.events.some(e=>/^Deck de .+ \(azul\) na mão: Brisa \(5\), Sortudo \(7\), Na Moleira \(3\)\./.test(e.text)));
 }
 // Sem deck (laboratório): cada equipe recebe 3 cartas que funcionam, no máximo 1 Lendária.
 for(let i=0;i<20;i++){

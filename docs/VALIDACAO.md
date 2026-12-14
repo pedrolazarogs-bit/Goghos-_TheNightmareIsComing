@@ -1,3 +1,14 @@
+# v1.7.1
+
+- **Testes de unidade: 60 de 60 passam** (`npm test` agora inclui `v171`).
+  - `v171` (novo): mão do jogador com o deck da equipe e cada bot com o deck da conta dele (sem o deck do lugar: 3 sorteadas na equipe com pessoa, deck do Líder na equipe de bots); equipe de bots sem mão comum; `handKey`/`handOf`; registro "Deck de Mike (azul) na mão: …"; carga em todas as mãos; o Mike guarda a Bandeide com todos de vida cheia e cura a Elish ferida (+70) com a mão dele, sem tocar na mão do jogador; uso e intervalo por mão (o jogador usa logo depois; o Mike espera o dele); Recruta do Elish só com a coleção dele (Sheriff) e Lendária gasta só na mão dele; o rival cura com a mão dele; série inteira com bots decidindo termina e os bots aliados usam apoios.
+  - `ia`: aliado sem carta não gasta a mão de quem joga; aliado com Bandeide pronta usa a dele; rival usa a dele.
+  - `apoio_inicial` e `deck_apoios`: equipe de bots sem mão comum e cada bot com a própria mão (deck do Líder sem deck do lugar); 2 jogadores com mãos de bot nas duas equipes; deck do lugar vindo de `apoiosLiberados`.
+  - `v170`: a conferência do dano sem a armadura no ULTRA usa a Petra (golpe único) no lugar do Sam, cuja série muda o dano a cada sorteio.
+- **Checagens de navegador** (porta 8301), todas passaram:
+  - `check-apoios-bots` (novo): na vez do Mike (bot aliado), com a Bandeide carregada na mão dele e a Elish ferida, ele cura a Elish (+70), a carta dele volta a carregar, a mão do jogador fica igual e o anúncio "Mike usou Bandeide" aparece; sem erros.
+  - `check-monte`, `check-apoios-ativos`, `check-deck-selecao`, `check-selecao`, `check-dois-jogadores` e `check-painel-jogador`: sem mudança.
+
 # v1.7.0
 
 - **Testes de unidade: 59 de 59 passam** (`npm test` agora inclui `v170`).

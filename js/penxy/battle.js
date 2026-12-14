@@ -103,9 +103,9 @@ function advance(s,now){
 // Lendária continua valendo 1 vez por partida. Com o deck na mão, uma carta de apoio sorteada no monte não entra.
 const SUPPORT_CHARGE=Object.freeze({comum:3,raro:5,epico:7,lendario:10});
 function chargeNeed(id){return SUPPORT_CHARGE[rules.supportCards.find(c=>c.id===id)?.rarity]||0;}
-function deckCards(s,team){
+function deckCards(s,team,own){
  const usable=rules.supportCards.filter(c=>c.effect&&c.card&&SUPPORT_CHARGE[c.rarity]&&(!s.desafio||c.effect!=='recruit'));
- const pool=Array.isArray(s.supportPools?.[team])?s.supportPools[team]:null;
+ const pool=own!==undefined?(Array.isArray(own)?own:null):Array.isArray(s.supportPools?.[team])?s.supportPools[team]:null;
  const cards=[...new Set(pool||usable.map(c=>c.id))].map(id=>usable.find(c=>c.id===id)).filter(Boolean);
  // Deck da conta (até 3 cartas) entra na ordem; sem deck, o lugar sorteia 3 cartas (no máximo 1 Lendária).
  if(!pool||cards.length>SUPPORT_LIMIT)for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
@@ -117,25 +117,43 @@ function deckCards(s,team){
  }
  return out;
 }
+// v1.7.1 (pedido do autor): cada bot tem a própria mão de apoios, com o deck da conta dele (s.seatSupports[lugar], o mesmo
+// id da carta), e usa as cartas na vez dele quando a IA vê necessidade. Vale para os bots aliados e, para a partida ficar
+// justa, para os bots adversários também. A mão da equipe (s.supports[equipe]) fica só para quem joga; numa equipe só de
+// bots ela fica vazia. Bot sem deck informado (testes, laboratório) recebe 3 cartas sorteadas (no máximo 1 Lendária).
+// Carga, uso por rodada, Lendária por partida e o intervalo entre apoios contam por mão.
+function handKey(s,owner){return owner&&s.supports?.[owner.id]?owner.id:owner?.team;}
+function handLabel(s,key){
+ const c=byId(s,key);
+ return c?c.name+' ('+(c.team==='blue'?'azul':'vermelho')+')':key==='blue'?'azul':'vermelho';
+}
+function dealHand(s,key,cards,now){
+ s.supports[key]=Array.from({length:SUPPORT_LIMIT},(_,i)=>{
+  const c=cards[i];
+  return c?{id:c.id,instanceId:'deck-'+key+'-'+i,status:'ready',targetId:null,deck:true,charge:0,need:SUPPORT_CHARGE[c.rarity],uses:0}:null;
+ });
+ s.deckHands.push(key);
+ if(cards.length)record(s,'apoio','Deck '+(byId(s,key)?'de ':'')+handLabel(s,key)+' na mão: '+cards.map(c=>c.name+' ('+SUPPORT_CHARGE[c.rarity]+')').join(', ')+'. As cartas começam descarregadas e carregam 1 a cada turno corrido.',now);
+}
 function dealDecks(s,now){
  s.deckHands=[];
- for(const team of ['blue','red']){
-  const cards=deckCards(s,team);
-  s.supports[team]=Array.from({length:SUPPORT_LIMIT},(_,i)=>{
-   const c=cards[i];
-   return c?{id:c.id,instanceId:'deck-'+team+'-'+i,status:'ready',targetId:null,deck:true,charge:0,need:SUPPORT_CHARGE[c.rarity],uses:0}:null;
-  });
-  s.deckHands.push(team);
-  if(cards.length)record(s,'apoio','Deck '+(team==='blue'?'azul':'vermelho')+' na mão: '+cards.map(c=>c.name+' ('+SUPPORT_CHARGE[c.rarity]+')').join(', ')+'. As cartas começam descarregadas e carregam 1 a cada turno corrido.',now);
+ const humans=new Set(rules.humans(s).map(id=>byId(s,id)?.team).filter(Boolean));
+ // A mão da equipe fica vazia só numa equipe de bots (cada um tem a dele); sem bots nem pessoas (laboratório), vale a da equipe.
+ for(const team of ['blue','red'])dealHand(s,team,humans.has(team)||!s.cards.some(c=>c.team===team&&c.controller==='bot')?deckCards(s,team):[],now);
+ for(const c of s.cards){
+  if(c.controller!=='bot')continue;
+  // Sem o deck do lugar: numa equipe só de bots, o deck da equipe (o do Líder); numa equipe com pessoa, 3 sorteadas.
+  const own=Array.isArray(s.seatSupports?.[c.id])?s.seatSupports[c.id]:!humans.has(c.team)&&Array.isArray(s.supportPools?.[c.team])?s.supportPools[c.team]:null;
+  dealHand(s,c.id,deckCards(s,c.team,own),now);
  }
 }
 function chargeSupports(s,now){
- for(const team of s.deckHands||[])for(const slot of s.supports[team]||[]){
+ for(const key of s.deckHands||[])for(const slot of s.supports[key]||[]){
   if(!slot?.deck||slot.status!=='ready'||slot.charge>=slot.need)continue;
   slot.charge++;
   if(slot.charge>=slot.need){
-   record(s,'apoio',rules.supportCards.find(c=>c.id===slot.id)?.name+' carregou: pronta para usar (equipe '+(team==='blue'?'azul':'vermelha')+').',now);
-   moveCollectors.get(s)?.charged.push({team,id:slot.id,instanceId:slot.instanceId});
+   record(s,'apoio',rules.supportCards.find(c=>c.id===slot.id)?.name+' carregou: pronta para usar ('+(byId(s,key)?handLabel(s,key):'equipe '+(key==='blue'?'azul':'vermelha'))+').',now);
+   moveCollectors.get(s)?.charged.push({team:byId(s,key)?.team||key,hand:key,id:slot.id,instanceId:slot.instanceId});
   }
  }
 }
@@ -473,7 +491,8 @@ function start(s,now,choice){
  // v1.7.0: personagens liberados do dono do deck de cada equipe (índices do baralho), para o Recruta.
  if(drafted&&choice.recrutaveis&&typeof choice.recrutaveis==='object'){
   s.recruitPools={};
-  for(const team of ['blue','red'])if(Array.isArray(choice.recrutaveis[team]))s.recruitPools[team]=choice.recrutaveis[team].filter(i=>Number.isInteger(i)&&i>=0&&i<roster.length);
+  // v1.7.1: também por lugar (id da carta do bot), para o Recruta de cada bot.
+  for(const key of Object.keys(choice.recrutaveis))if(/^(blue|red)(-\d+)?$/.test(key)&&Array.isArray(choice.recrutaveis[key]))s.recruitPools[key]=choice.recrutaveis[key].filter(i=>Number.isInteger(i)&&i>=0&&i<roster.length);
  }
  s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);dealDecks(s,now);beginTurn(s,now);
  if(s.draft?.bans?.length)record(s,'seleção','Banidos: '+s.draft.bans.map(b=>b.name).join(', ')+'.',now);
@@ -1245,7 +1264,7 @@ function supportTurnReason(s,owner){
  const actor=current(s);
  if(!owner||!actor?.hp||actor.team!==owner.team)return 'Aguarde seu turno ou o de um aliado.';
  if(owner.controller==='bot'&&(actor!==owner||s.blockedTurn))return 'O bot só pode usar apoio na sua vez, sem imobilização.';
- const remaining=SUPPORT_INTERVAL-(s.turnNumber-(s.lastSupportTurnByTeam?.[owner.team]??-Infinity));
+ const remaining=SUPPORT_INTERVAL-(s.turnNumber-(s.lastSupportTurnByTeam?.[handKey(s,owner)]??-Infinity));
  if(remaining>0)return 'Aguarde '+remaining+' '+(remaining===1?'turno corrido':'turnos corridos')+' para usar outro apoio.';
  return '';
 }
@@ -1259,12 +1278,14 @@ function extraSlot(s,team){
 }
 // v1.7.0 (pedido do autor): o Recruta só traz personagens liberados na conta de quem é dono do deck da equipe (a conta de
 // quem joga; numa equipe só de bots, o Líder bot). Sem a coleção informada (testes antigos), vale o baralho todo.
-function recruitPool(s,team){
+// v1.7.1: o bot com mão própria recruta da coleção dele (s.recruitPools[id da carta]); sem ela, vale a da equipe.
+function recruitPool(s,team,key=team){
  const excluded=new Set([...GOD_ARTS,...s.cards.map(c=>c.art),...(s.draft?.bans||[]).map(b=>b.index??roster.indexOf(b.name))]);
- const own=Array.isArray(s.recruitPools?.[team])?new Set(s.recruitPools[team]):null;
+ const list=Array.isArray(s.recruitPools?.[key])?s.recruitPools[key]:s.recruitPools?.[team];
+ const own=Array.isArray(list)?new Set(list):null;
  return deck.map((_,i)=>i).filter(i=>!excluded.has(i)&&(!own||own.has(i)));
 }
-function supportSlot(s,i,owner){return s.supports[owner?.team]?.[i];}
+function supportSlot(s,i,owner){return s.supports[handKey(s,owner)]?.[i];}
 function handSupport(s,i,owner){const slot=supportSlot(s,i,owner);return slot&&rules.supportCards.find(c=>c.id===slot.id);}
 function supportTargets(s,i,owner=rules.player(s)){
  if(!owner)return [];
@@ -1278,7 +1299,7 @@ function supportTargets(s,i,owner=rules.player(s)){
   const weakest=allies.reduce((a,b)=>!a||b.hp<a.hp?b:a,null);
   return weakest&&allies.some(c=>c.hp>weakest.hp)?[weakest]:[];
  }
- case 'recruit': return !s.desafio&&!inHaunt(s,current(s))&&!s.cards.some(c=>c.team===owner.team&&c.recruited)&&recruitPool(s,owner.team).length&&current(s)?.team===owner.team?[current(s)]:[];
+ case 'recruit': return !s.desafio&&!inHaunt(s,current(s))&&!s.cards.some(c=>c.team===owner.team&&c.recruited)&&recruitPool(s,owner.team,handKey(s,owner)).length&&current(s)?.team===owner.team?[current(s)]:[];
  default: return rules.supportTargets(s,i,owner);
  }
 }
@@ -1290,7 +1311,7 @@ function applyExtraSupport(s,slot,effect,target,owner,now){
   return target.name+' copiou '+hp+' PV (+ '+(target.hp-before)+').';
  }
  if(effect==='recruit'){
-  const pool=recruitPool(s,owner.team),art=pool[Math.floor(Math.random()*pool.length)];
+  const pool=recruitPool(s,owner.team,handKey(s,owner)),art=pool[Math.floor(Math.random()*pool.length)];
   const recruit=makeCard(s,owner.team,extraSlot(s,owner.team),art);
   recruit.recruited=true;
   s.cards.push(recruit);
@@ -1306,7 +1327,7 @@ function supportReason(s,i,id,owner=rules.player(s)){
  if(id&&!sameWorld(s,current(s),byId(s,id)))return 'O alvo está em outra dimensão.';
  const slot=supportSlot(s,i,owner);
  if(owner?.controller==='bot'&&slot?.starting)return 'Apoio inicial reservado ao jogador.';
- const blocked=slot?.status==='ready'&&owner&&supportBlocked(s,owner.team,slot.id);
+ const blocked=slot?.status==='ready'&&owner&&supportBlocked(s,handKey(s,owner),slot.id);
  if(blocked)return blocked;
  if(slot?.deck&&slot.status==='ready'&&slot.charge<slot.need){const left=slot.need-slot.charge;return 'Carregando: falta'+(left===1?' 1 turno corrido.':'m '+left+' turnos corridos.');}
  if(slot?.deck&&slot.status==='spent')return 'Carta Lendária: só pode ser usada 1 vez por partida.';
@@ -1324,9 +1345,9 @@ function activateSupport(s,i,id,now,owner=rules.player(s)){
   settleRound(s,now);result.roundWinner=s.roundWinner;result.winner=s.winner;
  },state=>supportTurnReason(state,owner),supportTargets,(effect,target)=>applyExtraSupport(s,slot,effect,target,owner,now),owner);
  if(result){
-  (s.lastSupportTurnByTeam||={})[owner.team]=activationTurn;
+  (s.lastSupportTurnByTeam||={})[handKey(s,owner)]=activationTurn;
   // v1.3.0: a carta fica usada nesta rodada; a Lendária, na partida inteira.
-  const used=supportUses(s,owner.team),card=rules.supportCards.find(c=>c.id===result.supportId);
+  const used=supportUses(s,handKey(s,owner)),card=rules.supportCards.find(c=>c.id===result.supportId);
   used.round.push(result.supportId);if(card?.rarity==='lendario')used.match.push(result.supportId);
   // v1.5.0: a carta do deck volta para a mão descarregada (a Lendária fica gasta até o fim da partida). Um reforço ou
   // bloqueio armado passa para os efeitos ativos, para valer no próximo ataque enquanto a carta recarrega.
@@ -1352,6 +1373,6 @@ function continueRound(s,now){
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,KICK,ULTRA,PARRY_STREAK,SUPPORT_CHARGE,chargeNeed,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,KICK,ULTRA,handKey,PARRY_STREAK,SUPPORT_CHARGE,chargeNeed,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

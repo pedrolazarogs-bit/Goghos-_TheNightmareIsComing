@@ -23,6 +23,8 @@ function humans(s){return s.humans?.length?s.humans:s.playerId?[s.playerId]:[];}
 function humanTeams(s){const teams=[...new Set(humans(s).map(id=>id.split('-')[0]))];return teams.length?teams:['blue'];}
 function handTeam(s){return player(s)?.team||'blue';}
 function hand(s){return s.supports[handTeam(s)];}
+// v1.7.1: um bot com mão própria (s.supports[id da carta]) usa a dele; o resto usa a mão da equipe.
+function handOf(s,owned){return s.supports[owned&&s.supports[owned.id]?owned.id:owned?.team??handTeam(s)];}
 function pendingSupportReward(s){return s.supportRewards.find(r=>!r.claimed&&!r.discarded)||null;}
 function isPlayerTurn(s){return !pendingSupportReward(s)&&s.phase==='active'&&!s.paused&&current(s)?.id===s.playerId&&player(s)?.hp>0;}
 function canPlayerAct(s){return isPlayerTurn(s)&&player(s).atk!==null;}
@@ -116,14 +118,14 @@ function discardSupportReward(s,uid,now){
 }
 function seeSupportReward(s,uid){const reward=s.supportRewards.find(r=>r.uid===uid);if(!reward||reward.seen)return false;reward.seen=true;return true;}
 function supportTargets(s,index,owned=player(s)){
- const slot=s.supports[owned?.team??handTeam(s)][index],definition=slot&&supportCards.find(c=>c.id===slot.id);if(!['heal','boost','guard','execute'].includes(definition?.effect)||!owned)return [];
+ const slot=handOf(s,owned)?.[index],definition=slot&&supportCards.find(c=>c.id===slot.id);if(!['heal','boost','guard','execute'].includes(definition?.effect)||!owned)return [];
  if(definition.effect==='heal')return s.cards.filter(c=>c.team===owned.team&&c.hp>0&&c.hp<c.maxHp);
  if(definition.effect==='execute')return s.cards.filter(c=>c.team!==owned.team&&c.hp>0&&c.hp<40);
  return owned.hp>0&&(definition.effect!=='boost'||owned.atk!==null)?[owned]:[];
 }
 function supportReason(s,index,targetId,turnReason,targets=supportTargets,owned=player(s)){
  if(!Number.isInteger(index)||index<0||index>2)return 'Espaço de apoio inválido.';
- const slot=s.supports[owned?.team??handTeam(s)][index],definition=slot&&supportCards.find(c=>c.id===slot.id);
+ const slot=handOf(s,owned)?.[index],definition=slot&&supportCards.find(c=>c.id===slot.id);
  if(!definition)return 'Nenhum apoio equipado.';
  if(!definition.effect)return definition.pending;
  if(slot.status!=='ready')return 'Este apoio já foi ativado nesta série.';
@@ -140,7 +142,7 @@ function supportReason(s,index,targetId,turnReason,targets=supportTargets,owned=
 }
 function activateSupport(s,index,targetId,now,resolveExecution,turnReason,targets,applyExtra,owned=player(s)){
  if(!Number.isFinite(now)||supportReason(s,index,targetId,turnReason,targets,owned))return null;
- const slot=s.supports[owned.team][index],definition=supportCards.find(c=>c.id===slot.id),target=s.cards.find(c=>c.id===targetId);
+ const slot=handOf(s,owned)[index],definition=supportCards.find(c=>c.id===slot.id),target=s.cards.find(c=>c.id===targetId);
  const result={supportId:slot.id,actor:owned.id,target:target.id,damage:0,healed:0,defeated:false,roundWinner:null,winner:null};
  slot.targetId=target.id;slot.status=['boost','guard'].includes(definition.effect)?'armed':'spent';slot.activatedRound=s.round;s.revision++;
  let detail='';
@@ -164,6 +166,6 @@ function playerPass(s,now){return isPlayerTurn(s)&&pass(s,s.playerId,now);}
 function botPass(s,actorId,now){return current(s)?.controller==='bot'&&pass(s,actorId,now);}
 function continueRound(s,now){if(s.phase!=='round-end')return false;s.round++;setupRound(s);record(s,'rodada','Rodada '+s.round+' iniciada. Equipes restauradas.',now);return true;}
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
-const api=Object.freeze({characters,roster,supportCards,create,start,current,next,player,humans,humanTeams,handTeam,hand,isPlayerTurn,canPlayerAct,playerAttack,botAttack,playerPass,botPass,continueRound,pause,elapsed,opposite,equipSupport,removeSupport,supportTargets,supportReason,activateSupport,supportRewardReason,claimSupportReward,discardSupportReward,pendingSupportReward,seeSupportReward,attackPower,advance,resolveDamage});
+const api=Object.freeze({characters,roster,supportCards,create,start,current,next,player,humans,humanTeams,handTeam,hand,handOf,isPlayerTurn,canPlayerAct,playerAttack,botAttack,playerPass,botPass,continueRound,pause,elapsed,opposite,equipSupport,removeSupport,supportTargets,supportReason,activateSupport,supportRewardReason,claimSupportReward,discardSupportReward,pendingSupportReward,seeSupportReward,attackPower,advance,resolveDamage});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);
