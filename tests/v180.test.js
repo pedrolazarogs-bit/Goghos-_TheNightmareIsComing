@@ -184,8 +184,8 @@ const gravar=(store,mudar)=>{const p=perfil(store);mudar(p);store[KEY]=JSON.stri
 
  // ---------- Versão e cache ----------
  {
-  assert.match(read('js/config.js'),/version:'1\.8\.0'/);
-  assert.equal(JSON.parse(read('package.json')).version,'1.8.0');
+  assert.match(read('js/config.js'),/version:'1\.(8\.\d+|9\.\d+)'/); // v1.8.1+ mantém o Booster ULTRA
+  assert.match(JSON.parse(read('package.json')).version,/^1\.(8\.\d+|9\.\d+)$/);
   for(const [html,lista] of [
    ['arena-batalha.html',['js/ui/economia.js?v=1.8.0','js/ui/conta.js?v=1.8.0','js/ui/placar.js?v=1.8.0','js/selecao/tela.js?v=1.8.0','js/penxy/battle.js?v=1.8.0','js/penxy/interface.js?v=1.8.0']],
    ['index.html',['js/ui/economia.js?v=1.8.0','js/ui/conta.js?v=1.8.0','js/ui/loja.js?v=1.8.0','css/loja.css?v=1.8.0','js/ui/deck.js?v=1.8.0','css/deck.css?v=1.8.0']],

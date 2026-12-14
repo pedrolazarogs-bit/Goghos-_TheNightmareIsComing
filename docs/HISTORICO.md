@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## v1.8.1 — Efeitos de habilidade ajustados à carta (Jonh principalmente)
+
+- **Pedido do autor:** "Agora você vai rever alguns efeitos das habilidades, porque algumas, como a do John principalmente, elas não estão coerentes contornando a carta corretamente, nem o desenho da guitarra está muito grande. Então tente balancear melhor e colocar conforme a carta, coerente."
+- **Molde da carta** (`js/penxy/card-shape.js`): `rect(el)` devolve a moldura pintada como um DOMRect, e `clip(g, el, pad)` recorta o canvas na silhueta. Fora de uma carta desenhada, os dois caem para a caixa do elemento.
+- **Jonh** (`js/penxy/john-fx.js`, JohnFX 1.1.0):
+  - **Medida:** `rectOf` mede a moldura (`GoghosCardShape.bounds`) e guarda a caixa do botão em `box`.
+  - **Tamanho da guitarra:** na mão, `sizeIn` = 40% da altura da moldura (46–150 px); no alvo, `sizeOn` = 50% (50–160 px). Ela cresce de uma medida para a outra no voo e na guitarrada, e encolhe ao voltar. A guitarra levantada gira para ficar na tela (`fitRaised`).
+  - **Guitarra cravada:** a ponta crava em `stuck {0.4, 0.64}` e aponta para o lado livre (`freeSide`). A aura segue a silhueta (`cardPath`). Rachaduras, buraco e brasas ficam recortados na carta, tudo atrás das cartas da frente (`behind`). O selo -65% fica na borda livre (`badgeAt`).
+  - **Escala:** impactos, cortes, ondas, crânio e chamas da derrota seguem a carta. As chamas e a fuligem ficam na silhueta e na faixa de vida.
+  - **Arte:** `artOf` acha a arte em `<image class="card-art">` (SVG), então os fantasmas e a falha voltam a aparecer na arena.
+- **Cura padrão** (`efeito-cura-v0.1.0.js`): mede a moldura; as colunas e a faixa de luz ficam dentro da silhueta e atrás das cartas da frente.
+- **Moldura em vez do botão** (`caixaCarta`): `efeito-zuri-v0.1.0`, `petra-laser`, `efeito-eletric-v0.1.0`, `efeito-linix-v0.1.1`, `efeito-sam-v0.1.1`, `efeito-striker`, `fonior-fx`, `pullys-fx`, `fighter-parry` e `sarck-jumpscare`.
+- **Sem mudança de regra:** atributos, dano e condições das habilidades ficam iguais; só o desenho mudou.
+- **Versões:** os 13 scripts acima com `?v=1.8.1` em `arena-batalha.html`; `G.CONFIG.version` e `package.json` 1.8.1.
+
 ## v1.8.0 — Booster ULTRA e todos os boosters numa página só da Loja
 
 - **Pedido do autor:** "Do mesmo jeito que você criou boosters dos personagens e dos apoios, cria um agora para as cartas ultra. Elas devem ser desbloqueadas para usar os personagens. O jogador que comprar o bot não precisa ter necessariamente o personagem para ter o ultra. Ele pode sim ganhar a carta ultra, porém fica bloqueado, porque ele não tem o personagem para poder usar durante a partida, entendeu? E junta todos os boosters e coloca em uma loja só, porém organizado por scroll e também é tudo em uma página só." ("bot" lido como "booster".)

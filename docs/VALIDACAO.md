@@ -1,3 +1,20 @@
+# v1.8.1
+
+- **Testes de unidade: 66 de 66 passam** (`npm test` agora inclui `v181`).
+  - `v181` (novo): `GoghosCardShape.rect` e `clip` com um SVG simulado. A moldura é menor que o botão, nada é recortado fora de uma carta e o polígono é traçado. Também confere:
+    - a guitarra do Jonh em cartas de 200 e 300 px: até 40% na mão e até 50% no alvo, menor que a de antes;
+    - a medida pela moldura, o lado livre, `behind`, a silhueta, o selo e a arte SVG;
+    - a cura na silhueta e os 10 efeitos com `caixaCarta`;
+    - a versão e as chaves de cache.
+  - `v180`: a conferência de versão aceita 1.8.x.
+- **Navegador** (porta 8301): o Jonh foi conferido com capturas quadro a quadro (guitarrada, Rebelde, tique, aviso -65%, recolher, dano e derrota) nas cartas red-1 (moldura 120 × 200) e blue-0 (180 × 300).
+  - A guitarra na mão mede cerca de 80 px numa carta de 200; a cravada, cerca de 100 px dentro da moldura do alvo.
+  - A aura segue a silhueta e fica atrás da carta da frente; o selo fica na borda livre.
+  - Não houve erros na página.
+  - A cura padrão sobe dentro da silhueta.
+  - Recapturados após a troca para a moldura: Linix, P.ULLYS, Fonior, Petra, Sam, Eletric, Sarck, Striker e Zuri, sem regressão.
+- **Observação:** na captura automática da habilidade do Sarck aparece um erro na página ("Cannot read properties of null (reading 'id')"). Ele já aparecia antes da troca para a moldura e ainda não foi investigado.
+
 # v1.8.0
 
 - **Testes de unidade: 65 de 65 passam** (`npm test` agora inclui `v180`).

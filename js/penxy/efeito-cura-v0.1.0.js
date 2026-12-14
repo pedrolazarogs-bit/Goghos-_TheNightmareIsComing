@@ -19,6 +19,10 @@
   const rnd = (a, b) => a + Math.random() * (b - a), cl = u => Math.max(0, Math.min(1, u)), ease = u => u * u * (3 - 2 * u);
   const pop = u => { const c = 1.70158; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
   const CORES = ['#eafff0', '#7dffa6', '#fff3b0', '#b8ffd6'];
+  // Arena GOGHOS v1.8.1: mede a moldura pintada (sem a faixa de vida); as luzes ficam dentro da silhueta da carta
+  // e atrás das cartas da frente (GoghosCardShape).
+  const FORMA = () => global.GoghosCardShape || null;
+  const caixa = el => (FORMA() ? FORMA().rect(el) : null) || el.getBoundingClientRect();
 
   /* ---------------- DESENHO ---------------- */
   function texto(g, s, x, y, tam, rot, fill, stroke) {
@@ -43,7 +47,7 @@
     const tBurst = origem ? 600 : 320, FIM = tBurst + 1600 + (F > 1.5 ? 300 : 0);
 
     return new Promise(function (resolve) {
-      const rt = alvo.getBoundingClientRect(), ro = origem ? origem.getBoundingClientRect() : null, W = global.innerWidth, H = global.innerHeight;
+      const rt = caixa(alvo), ro = origem ? caixa(origem) : null, W = global.innerWidth, H = global.innerHeight;
       const T = { x: rt.left + rt.width / 2, y: rt.top + rt.height / 2 }, S = ro ? { x: ro.left + ro.width / 2, y: ro.top + ro.height / 2 } : null;
       const esc = Math.max(0.5, Math.min(1.6, Math.sqrt(rt.width * rt.height) / 260));
       const cv = document.createElement('canvas'), dpr = Math.min(global.devicePixelRatio || 1, 2);
@@ -92,16 +96,19 @@
         if (ub >= 0 && ub < 900 && !calmo) { const p = dentro(); sp(p[0], p[1], { k: Math.random() < 0.25 ? '+' : 's', s: rnd(5, 10) * esc }); sp(dentro()[0], dentro()[1]); }
 
         g.save(); g.globalCompositeOperation = 'lighter';
+        if (FORMA()) FORMA().behind(g, alvo);   // perspectiva: não pinta sobre as cartas da frente
         const gl = g.createRadialGradient(T.x, T.y, 0, T.x, T.y, rt.height * (0.55 + 0.4 * pulse)), ga = (origem ? 0 : 0.25 * pre) + 0.55 * pulse;
         gl.addColorStop(0, 'rgba(120,255,170,' + ga + ')'); gl.addColorStop(1, 'rgba(60,220,130,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
         if (ub >= 0 && ub < 1400) {
           const y0 = T.y + rt.height * 0.5;
+          g.save(); if (FORMA()) FORMA().clip(g, alvo, 2);   // as colunas sobem dentro da silhueta da carta
           for (let i = 0; i < 9; i++) {   // colunas de luz subindo
             const bx = rt.left + rt.width * (i + 0.5) / 9, w = rt.width / 9 * (0.4 + 0.5 * Math.abs(Math.sin(i * 3.1))), h = rt.height * (1 + 0.4 * Math.abs(Math.sin(i * 5.7))) * ease(cl(ub / 450)), al = 0.55 * (1 - cl((ub - 300) / 900));
             const bg = g.createLinearGradient(0, y0, 0, y0 - h); bg.addColorStop(0, 'rgba(200,255,220,' + al + ')'); bg.addColorStop(1, 'rgba(200,255,220,0)'); g.fillStyle = bg; g.fillRect(bx - w / 2, y0 - h, w, h);
           }
+          g.restore();
           const us = cl(ub / 700);   // faixa de luz varrendo a carta de baixo para cima
-          if (us < 1) { const by = y0 - rt.height * ease(us), bh = rt.height * 0.16, bg = g.createLinearGradient(0, by - bh, 0, by + bh); bg.addColorStop(0, 'rgba(160,255,200,0)'); bg.addColorStop(0.5, 'rgba(230,255,240,' + 0.8 * (1 - us) + ')'); bg.addColorStop(1, 'rgba(160,255,200,0)'); g.save(); g.beginPath(); g.rect(rt.left - 4, rt.top - 4, rt.width + 8, rt.height + 8); g.clip(); g.fillStyle = bg; g.fillRect(rt.left, by - bh, rt.width, bh * 2); g.restore(); }
+          if (us < 1) { const by = y0 - rt.height * ease(us), bh = rt.height * 0.16, bg = g.createLinearGradient(0, by - bh, 0, by + bh); bg.addColorStop(0, 'rgba(160,255,200,0)'); bg.addColorStop(0.5, 'rgba(230,255,240,' + 0.8 * (1 - us) + ')'); bg.addColorStop(1, 'rgba(160,255,200,0)'); g.save(); if (!(FORMA() && FORMA().clip(g, alvo, 2))) { g.beginPath(); g.rect(rt.left - 4, rt.top - 4, rt.width + 8, rt.height + 8); g.clip(); } g.fillStyle = bg; g.fillRect(rt.left, by - bh, rt.width, bh * 2); g.restore(); }
           for (let k = 0; k < 2; k++) {   // anéis de luz no chão
             const u = cl((ub - k * 160) / 700); if (u <= 0 || u >= 1) continue;
             g.strokeStyle = 'rgba(170,255,205,' + (1 - u) + ')'; g.lineWidth = 3 * esc; g.beginPath(); g.ellipse(T.x, T.y + rt.height * 0.48, rt.width * (0.3 + 1.1 * ease(u)), rt.width * (0.3 + 1.1 * ease(u)) * 0.28, 0, 0, 6.3); g.stroke();

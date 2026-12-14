@@ -30,6 +30,8 @@
  */
 (function (global) {
   'use strict';
+  // Arena GOGHOS v1.8.1: mede a moldura pintada da carta (sem a faixa de vida), como os outros efeitos da arena.
+  const caixaCarta = el => (global.GoghosCardShape && global.GoghosCardShape.rect(el)) || el.getBoundingClientRect();
   const Efeitos = global.Efeitos = global.Efeitos || {};
   const calmoSistema = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const PI2 = Math.PI * 2;
@@ -303,9 +305,9 @@
     const C = rgbDe(op.cor), EN = rgbDe(op.corAtaque), cAc = C.map(Math.round).join(','), cEn = EN.map(Math.round).join(','), cCl = clarear(C, 0.6).map(Math.round).join(','), hexEn = rgbS(EN, 1), ouro = '#ffd35a';
     const contato = !!op.contato, rapido = contato && !!op.rapido;
     const contra = !contato && !!op.contra, dCont = typeof op.contra === 'number' ? op.contra : null;
-    const rd = def.getBoundingClientRect(), W = global.innerWidth, H = global.innerHeight, D = { x: rd.left + rd.width / 2, y: rd.top + rd.height / 2 };
+    const rd = caixaCarta(def), W = global.innerWidth, H = global.innerHeight, D = { x: rd.left + rd.width / 2, y: rd.top + rd.height / 2 };
     let ra, A;
-    if (atq) { ra = atq.getBoundingClientRect(); A = { x: ra.left + ra.width / 2, y: ra.top + ra.height / 2 }; }
+    if (atq) { ra = caixaCarta(atq); A = { x: ra.left + ra.width / 2, y: ra.top + ra.height / 2 }; }
     else {   // sem carta inimiga: o golpe vem de um lado
       const de = op.de; let ang;
       if (typeof de === 'number') ang = de; else if (de === 'esquerda') ang = Math.PI; else if (de === 'direita') ang = 0; else if (de === 'cima') ang = -Math.PI / 2; else if (de === 'baixo') ang = Math.PI / 2;

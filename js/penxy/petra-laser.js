@@ -16,6 +16,8 @@
  */
 (function (global) {
   'use strict';
+  // Arena GOGHOS v1.8.1: mede a moldura pintada da carta (sem a faixa de vida), como os outros efeitos da arena.
+  const caixaCarta = el => (global.GoghosCardShape && global.GoghosCardShape.rect(el)) || el.getBoundingClientRect();
   const Efeitos = global.Efeitos = global.Efeitos || {};
   const calmo = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -64,7 +66,7 @@
     const nivel = Math.max(1, Math.min(3, Math.round(op.nivel) || 1)), P = PERFIL[nivel], cor = COR[nivel];
 
     return new Promise(function (resolve) {
-      const ro = origem.getBoundingClientRect(), rt = alvo.getBoundingClientRect(), W = global.innerWidth, H = global.innerHeight;
+      const ro = caixaCarta(origem), rt = caixaCarta(alvo), W = global.innerWidth, H = global.innerHeight;
       const O = { x: ro.left + ro.width * op.ponto.x, y: ro.top + ro.height * op.ponto.y };
       const T = { x: rt.left + rt.width * op.mira.x, y: rt.top + rt.height * op.mira.y };
       const ang = Math.atan2(T.y - O.y, T.x - O.x), esc = Math.max(0.5, Math.min(1.6, Math.sqrt(ro.width * ro.height) / 260));

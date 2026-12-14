@@ -20,6 +20,8 @@
  */
 (function (global) {
   'use strict';
+  // Arena GOGHOS v1.8.1: mede a moldura pintada da carta (sem a faixa de vida), como os outros efeitos da arena.
+  const caixaCarta = el => (global.GoghosCardShape && global.GoghosCardShape.rect(el)) || el.getBoundingClientRect();
   const Efeitos = global.Efeitos = global.Efeitos || {};
   const calmo = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -37,7 +39,7 @@
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
     return { cv: cv, g: g, W: W, H: H };
   }
-  const ponto = (el, p) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width * p.x, y: r.top + r.height * p.y, w: r.width, h: r.height, r: r }; };
+  const ponto = (el, p) => { const r = caixaCarta(el); return { x: r.left + r.width * p.x, y: r.top + r.height * p.y, w: r.width, h: r.height, r: r }; };
   function texto(g, s, x, y, tam, fill, stroke) {
     g.save(); g.translate(x, y); g.font = '900 ' + tam + 'px "Arial Black",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     g.lineWidth = tam * 0.18; g.strokeStyle = stroke; g.strokeText(s, 0, 0); g.fillStyle = fill; g.fillText(s, 0, 0); g.restore();

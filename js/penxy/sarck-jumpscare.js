@@ -16,6 +16,8 @@
  */
 (function (global) {
   'use strict';
+  // Arena GOGHOS v1.8.1: mede a moldura pintada da carta (sem a faixa de vida), como os outros efeitos da arena.
+  const caixaCarta = el => (global.GoghosCardShape && global.GoghosCardShape.rect(el)) || el.getBoundingClientRect();
   const Efeitos = global.Efeitos = global.Efeitos || {};
   const calmo = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -70,7 +72,7 @@
     const TJ = susto ? 480 : 90, TI = TJ + 110, FIM = TI + 900;   // TJ: mandíbulas começam a descer · TI: mordida
 
     return new Promise(function (resolve) {
-      const ro = origem.getBoundingClientRect(), rt = alvo.getBoundingClientRect(), W = global.innerWidth, H = global.innerHeight;
+      const ro = caixaCarta(origem), rt = caixaCarta(alvo), W = global.innerWidth, H = global.innerHeight;
       const S = { x: ro.left + ro.width / 2, y: ro.top + ro.height / 2 }, T = { x: rt.left + rt.width / 2, y: rt.top + rt.height / 2 };
       const dx = T.x - S.x, dy = T.y - S.y, dist = Math.hypot(dx, dy) || 1, esc = Math.max(0.5, Math.min(1.6, Math.sqrt(rt.width * rt.height) / 260));
       const Wj = rt.width * 1.5, D0 = rt.height * 0.55 + 140 * (Wj / 543);   // largura das mandíbulas e distância de abertura

@@ -22,6 +22,8 @@
  */
 (function (global) {
   'use strict';
+  // Arena GOGHOS v1.8.1: mede a moldura pintada da carta (sem a faixa de vida), como os outros efeitos da arena.
+  const caixaCarta = el => (global.GoghosCardShape && global.GoghosCardShape.rect(el)) || el.getBoundingClientRect();
   const Efeitos = global.Efeitos = global.Efeitos || {};
   const calmo = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -59,7 +61,7 @@
     const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(0.4, c1 + (a * 0.6) + ')'); gr.addColorStop(1, 'rgba(0,200,255,0)');
     g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  const ponto = (el, p) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width * p.x, y: r.top + r.height * p.y, w: r.width, h: r.height, r: r }; };
+  const ponto = (el, p) => { const r = caixaCarta(el); return { x: r.left + r.width * p.x, y: r.top + r.height * p.y, w: r.width, h: r.height, r: r }; };
 
   /* ---------------- SOUL: TRÊS ALMAS EM ESPIRAL ---------------- */
   Efeitos.soul = function (origem, alvo, op) {
@@ -188,7 +190,7 @@
     const T1 = 450, T2 = 1000, FIM = T2 + 900, n = op.almas != null ? op.almas : E.n + 1;
     if (E.parou) return Promise.resolve(n);
     return new Promise(function (resolve) {
-      const el = morta && morta.getBoundingClientRect ? morta : null, rm = el ? el.getBoundingClientRect() : null;
+      const el = morta && morta.getBoundingClientRect ? morta : null, rm = el ? caixaCarta(el) : null;
       const S0 = rm ? { x: rm.left + rm.width / 2, y: rm.top + rm.height * 0.45 } : { x: morta.x, y: morta.y }, P = ponto(fonior, op.ponto);
       const esc = cl(Math.sqrt(P.w * P.h) / 260, 0.5, 1.6), S = sobreposicao(), g = S.g, W = S.W, H = S.H, f0 = el ? el.style.filter : '', o0 = el ? el.style.opacity : '', tr0 = el ? el.style.translate : '', ff0 = fonior.style.filter;
       E.cleanup = function () {

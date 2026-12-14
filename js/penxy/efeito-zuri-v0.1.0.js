@@ -15,6 +15,8 @@
  */
 (function (global) {
   'use strict';
+  // Arena GOGHOS v1.8.1: mede a moldura pintada da carta (sem a faixa de vida), como os outros efeitos da arena.
+  const caixaCarta = el => (global.GoghosCardShape && global.GoghosCardShape.rect(el)) || el.getBoundingClientRect();
   const Efeitos = global.Efeitos = global.Efeitos || {};
   const calmo = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rnd = (a, b) => a + Math.random() * (b - a), cl = u => Math.max(0, Math.min(1, u)), ease = u => u * u * (3 - 2 * u);
@@ -114,7 +116,7 @@
   Efeitos.espadaPrimordial = function (origem, alvo, op) {
     op = op || {};
     const dano = op.dano == null ? 90 : op.dano, tPlunge = 520, tHit = 620, FIM = tHit + 1800;
-    const ro = origem.getBoundingClientRect(), rt = alvo.getBoundingClientRect(), S = ctr(ro), T = ctr(rt), esc = escala(rt);
+    const ro = caixaCarta(origem), rt = caixaCarta(alvo), S = ctr(ro), T = ctr(rt), esc = escala(rt);
     const dx = T.x - S.x, dy = T.y - S.y, dist = Math.hypot(dx, dy) || 1, ux = dx / dist, uy = dy / dist;
     const volta = salva(origem, ['translate', 'scale']), voltaA = salva(alvo, ['translate', 'scale', 'rotate']), P = [];
     if (op.som !== false && audio(op.volume == null ? 0.8 : op.volume)) somEspada(tPlunge, tHit);
@@ -173,9 +175,9 @@
   /* ===== CURA VITALÍCIA: auréola e raios divinos; uma onda de luz alcança cada aliado, que recebe uma coluna de luz e penas ===== */
   Efeitos.curaVitalicia = function (origem, aliados, op) {
     op = op || {};
-    const tBurst = 800, DUR = 1000, FIM = tBurst + DUR + 1800, ro = origem.getBoundingClientRect(), Z = ctr(ro), esc = escala(ro), P = [];
+    const tBurst = 800, DUR = 1000, FIM = tBurst + DUR + 1800, ro = caixaCarta(origem), Z = ctr(ro), esc = escala(ro), P = [];
     const itens = Array.prototype.slice.call(aliados || []).map(function (el, i) {
-      const r = el.getBoundingClientRect(), p = ctr(r);
+      const r = caixaCarta(el), p = ctr(r);
       return { el: el, i: i, r: r, p: p, d: Math.hypot(p.x - Z.x, p.y - Z.y), valor: op.valores ? op.valores[i] : null, base: baseFiltro(el), volta: salva(el, ['filter', 'scale']), on: false, tArr: 0 };
     });
     const Rmax = Math.max(60 * esc, Math.max.apply(null, itens.map(it => it.d).concat([0]))) + 40 * esc;

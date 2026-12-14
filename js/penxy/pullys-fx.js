@@ -14,6 +14,8 @@
  */
 (function (global) {
   'use strict';
+  // Arena GOGHOS v1.8.1: mede a moldura pintada da carta (sem a faixa de vida), como os outros efeitos da arena.
+  const caixaCarta = el => (global.GoghosCardShape && global.GoghosCardShape.rect(el)) || el.getBoundingClientRect();
   const Efeitos = global.Efeitos = global.Efeitos || {};
   const calmo = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rnd = (a, b) => a + Math.random() * (b - a), cl = u => Math.max(0, Math.min(1, u)), ease = u => u * u * (3 - 2 * u);
@@ -91,8 +93,8 @@
   Efeitos.ataqueAereo = function (origem, alvo, vizinhos, op) {
     op = op || {};
     const dano = op.dano == null ? 300 : op.dano, area = op.danoArea == null ? 60 : op.danoArea, tLaunch = 700, tHit = 1000, FIM = tHit + 2300, VEL = 1.6;   // VEL: velocidade da onda de choque (px/ms)
-    const ro = origem.getBoundingClientRect(), rt = alvo.getBoundingClientRect(), S = ctr(ro), T = ctr(rt), esc = escala(rt), Wd = global.innerWidth;
-    const viz = Array.prototype.slice.call(vizinhos || []).map(function (el, i) { const r = el.getBoundingClientRect(), p = ctr(r), d = Math.hypot(p.x - T.x, p.y - T.y); return { el: el, i: i, r: r, p: p, d: d, base: baseFiltro(el), volta: salva(el, ['filter', 'translate', 'scale']), on: false, tArr: tHit + Math.max(40, (d - rt.width * 0.4) / VEL) }; });
+    const ro = caixaCarta(origem), rt = caixaCarta(alvo), S = ctr(ro), T = ctr(rt), esc = escala(rt), Wd = global.innerWidth;
+    const viz = Array.prototype.slice.call(vizinhos || []).map(function (el, i) { const r = caixaCarta(el), p = ctr(r), d = Math.hypot(p.x - T.x, p.y - T.y); return { el: el, i: i, r: r, p: p, d: d, base: baseFiltro(el), volta: salva(el, ['filter', 'translate', 'scale']), on: false, tArr: tHit + Math.max(40, (d - rt.width * 0.4) / VEL) }; });
     const topo = Math.min.apply(null, viz.map(v => v.r.top).concat([rt.top, ro.top])), jy = Math.max(24 * esc, topo - 70 * esc), JW = Wd + 160 * esc, frac = cl((T.x + 80 * esc) / JW), tJ0 = 760 - 700 * frac;   // os caças cruzam a vertical do alvo em t = 760
     const jx = (t, off) => -80 * esc + JW * cl((t - tJ0 - (off || 0)) / 700), J0 = { x: jx(tLaunch), y: jy };
     const base = baseFiltro(alvo), voltaA = salva(alvo, ['filter', 'translate', 'scale']), voltaO = salva(origem, ['translate', 'scale']), P = [], expl = [], tits = [];

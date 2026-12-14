@@ -12,6 +12,8 @@
  */
 (function (global) {
   'use strict';
+  // Arena GOGHOS v1.8.1: mede a moldura pintada da carta (sem a faixa de vida), como os outros efeitos da arena.
+  const caixaCarta = el => (global.GoghosCardShape && global.GoghosCardShape.rect(el)) || el.getBoundingClientRect();
   const Efeitos = global.Efeitos = global.Efeitos || {};
   const calmo = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rnd = (a, b) => a + Math.random() * (b - a), cl = u => Math.max(0, Math.min(1, u)), ease = u => u * u * (3 - 2 * u);
@@ -85,8 +87,8 @@
 
   Efeitos.trovao3000W = function (origem, alvos, op) {
     op = op || {};
-    const dano = op.dano == null ? 200 : op.dano, tRel = 750, FIM = tRel + 1800, ro = origem.getBoundingClientRect(), S = ctr(ro), esc = escala(ro);
-    const itens = Array.prototype.slice.call(alvos || []).map(function (el, i) { const r = el.getBoundingClientRect(); return { el: el, i: i, r: r, p: ctr(r), base: baseFiltro(el), volta: salva(el, ['filter', 'translate', 'scale']), on: false, tHit: 0 }; });
+    const dano = op.dano == null ? 200 : op.dano, tRel = 750, FIM = tRel + 1800, ro = caixaCarta(origem), S = ctr(ro), esc = escala(ro);
+    const itens = Array.prototype.slice.call(alvos || []).map(function (el, i) { const r = caixaCarta(el); return { el: el, i: i, r: r, p: ctr(r), base: baseFiltro(el), volta: salva(el, ['filter', 'translate', 'scale']), on: false, tHit: 0 }; });
     itens.slice().sort((a, b) => a.p.x - b.p.x).forEach((it, k) => { it.tHit = tRel + 60 + 45 * k; });   // o raio acerta da esquerda para a direita, quase junto
     const topo = Math.min.apply(null, itens.map(it => it.r.top).concat([ro.top])), hub = { x: itens.reduce((s, it) => s + it.p.x, 0) / (itens.length || 1) || S.x, y: Math.max(20 * esc, topo - 30 * esc) };
     const volta = salva(origem, ['translate', 'scale']), P = [], arcos = [];

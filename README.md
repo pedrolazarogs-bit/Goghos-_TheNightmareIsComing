@@ -1,5 +1,11 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.8.1 — Efeitos de habilidade ajustados à carta (Jonh principalmente)**
+
+**Jonh.** Os efeitos do Jonh agora medem a **moldura pintada da carta**, e não o botão inteiro com a faixa de vida. A guitarra tem o tamanho da carta: na mão do Jonh ela mede cerca de **40% da altura da carta** e, ao bater ou cravar, **metade da carta alvo**. Antes media uns 204 px numa carta de 200 px, maior que a própria carta. Ao levantar para a guitarrada, ela fica mais em pé e não sai da tela. **Rebelde:** a guitarra cravada fica **dentro da moldura do alvo** e aponta para o lado livre, longe da carta da frente. A aura roxa **contorna a silhueta da carta**, e as rachaduras e brasas ficam dentro dela. As cartas da frente cobrem o efeito, como nos outros. O selo **-65%** fica na borda livre da carta. Impactos, ondas de som, o crânio da derrota e as chamas ficam do tamanho da carta, e as chamas seguem a silhueta. Os fantasmas da guitarrada e a falha do dano agora usam a arte da carta (antes não apareciam na arena).
+
+**Outros efeitos.** A cura padrão (Bandeide e as outras) sobe a luz **dentro da silhueta da carta** e atrás das cartas da frente. Dez efeitos que ainda mediam o botão inteiro passam a medir a moldura: Zuri, laser da Petra, Eletric, Linix, Sam, Striker, Fonior, P.ULLYS, Parry e o susto do Sarck. Assim, miras, garras, raios e marcas ficam centrados na carta. Nenhum número de combate mudou.
+
 **v1.8.0 — Booster ULTRA e todos os boosters numa página só da Loja**
 
 **Booster ULTRA.** A Loja tem um booster novo, o **Booster ULTRA** (4.500 moedas, o mesmo preço do Premium). Ele dá uma **carta ULTRA que a conta ainda não tem**, sem repetir, e esgota quando a coleção ULTRA está completa (hoje, 1 carta: **Cavaleiro ULTRA**, 1220 de vida, 100 de ataque, velocidade 3). Dá para ganhar a carta **sem ter o personagem**: ela entra na coleção **bloqueada** ("Na coleção · bloqueada: libere o Cavaleiro para usar") e tem o botão "Ver Cavaleiro", que abre o personagem na aba Personagens. Quando o personagem é liberado, a carta fica pronta.

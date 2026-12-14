@@ -21,6 +21,23 @@ function bounds(target){
  const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
  return {x,y,w,h,cx:x+w/2,cy:y+h/2,el};
 }
+/**
+ * v1.8.1: a moldura como um DOMRect (left, top, right, bottom, width, height, x, y), para os efeitos que mediam o botão
+ * inteiro (com a faixa de vida). Fora de uma carta desenhada, devolve a caixa do próprio elemento.
+ */
+function rect(target){
+ const el=typeof target==='string'?document.querySelector(target):target;
+ if(!el?.getBoundingClientRect)return null;
+ if(!svgOf(el))return el.getBoundingClientRect();
+ const f=bounds(el);
+ return {left:f.x,top:f.y,right:f.x+f.w,bottom:f.y+f.h,width:f.w,height:f.h,x:f.x,y:f.y};
+}
+/** Recorta o canvas na silhueta da carta (pad em px). Devolve false fora de uma carta desenhada (nada é recortado). */
+function clip(g,target,pad=0){
+ const el=typeof target==='string'?document.querySelector(target):target;
+ if(!svgOf(el))return false;
+ path(g,bounds(el),pad);g.clip();return true;
+}
 /** Caixa da moldura dentro do próprio elemento, em px de layout (sem transformações nem animações). */
 function layoutBox(el){
  const svg=svgOf(el),W=el?.offsetWidth||0,H=el?.offsetHeight||0;
@@ -83,5 +100,5 @@ function freeSide(target){
  return near.r.x+near.r.w/2>cx?-1:1;
 }
 function clipPolygon(){return 'polygon('+POLY.map(([x,y])=>(x*100).toFixed(1)+'% '+(y*100).toFixed(1)+'%').join(',')+')';}
-root.GoghosCardShape=Object.freeze({POLY,FRAME,bounds,layoutBox,path,svgPath,clipPolygon,occluders,behind,freeSide});
+root.GoghosCardShape=Object.freeze({POLY,FRAME,bounds,rect,clip,layoutBox,path,svgPath,clipPolygon,occluders,behind,freeSide});
 })(globalThis);

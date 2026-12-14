@@ -27,6 +27,10 @@
  *
  * Todos os métodos aceitam um Element, um seletor CSS ou {x, y, w, h} (coordenadas da viewport)
  * e retornam uma Promise que resolve quando a animação termina.
+ *
+ * Arena GOGHOS v1.8.1: nas cartas da arena, os efeitos medem a moldura pintada (GoghosCardShape) e não o botão inteiro;
+ * a aura da guitarra cravada contorna a silhueta da carta, a guitarra tem o tamanho da carta em que está (menor na mão,
+ * do tamanho do alvo ao bater ou cravar), o corpo cravado cabe dentro da moldura e as cartas da frente cobrem o efeito.
  */
 (function (global) {
   'use strict';
@@ -546,12 +550,19 @@
   // ---------------------------------------------------------------------------
   // Utilitários
   // ---------------------------------------------------------------------------
-  /** Aceita Element, seletor CSS ou {x,y,w,h} (canto superior esquerdo, px da viewport). */
+  /**
+   * Aceita Element, seletor CSS ou {x,y,w,h} (canto superior esquerdo, px da viewport).
+   * Arena GOGHOS (v1.8.1): numa carta da arena, o retângulo é o da moldura pintada (GoghosCardShape), sem a faixa de vida;
+   * `box` guarda a caixa do botão inteiro e `shaped` diz se dá para contornar a silhueta da carta.
+   */
   function rectOf(t) {
     if (typeof t === 'string') { const q = document.querySelector(t); if (!q) console.warn('JohnFX: elemento não encontrado:', t); t = q; }
     if (t && t.getBoundingClientRect) {
-      const r = t.getBoundingClientRect();
-      return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2, el: t };
+      const b = t.getBoundingClientRect(), S = global.GoghosCardShape;
+      const shaped = !!(S && t.querySelector && t.querySelector('svg.original-card')), f = shaped ? S.bounds(t) : null;
+      const r = f && f.w ? { left: f.x, top: f.y, width: f.w, height: f.h } : b;
+      return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2, el: t, shaped: !!(f && f.w),
+        box: { x: b.left, y: b.top, w: b.width, h: b.height } };
     }
     if (t && typeof t === 'object') {
       const w = t.w || 0, h = t.h || 0;
@@ -740,20 +751,68 @@
   // Pontos de ancoragem (0–1 da carta). A arte do JOHN não mostra a guitarra: ela "aparece" na mão levantada (esquerda).
   const ANCH = {
     hand: { x: 0.22, y: 0.34 },   // onde a guitarra surge na carta do JOHN
-    stuck: { x: 0.46, y: 0.62 }   // onde a ponta da guitarra fica cravada na carta do alvo
+    stuck: { x: 0.4, y: 0.64 }    // onde a ponta da guitarra fica cravada na carta do alvo (v1.8.1: o corpo cabe dentro da moldura)
   };
   const CUT = 0.2;                // parte da guitarra (da ponta) que fica enterrada na carta cravada
   const CM = 0.52;                // centro de massa (a guitarra gira em torno dele quando arremessada)
   const HOLD = 0.24;              // fração do comprimento onde JOHN segura a guitarra (no braço)
-  const STUCK_ANG = -0.98;        // inclinação da guitarra cravada (rad): corpo apontando para cima e para a direita
+  const STUCK_ANG = -1.18;        // inclinação da guitarra cravada (rad): corpo apontando para cima e um pouco para a direita
+  // Tamanho da guitarra (v1.8.1): proporcional à moldura da carta em que ela está. Na mão do JOHN fica menor que a carta
+  // dele; no alvo (golpe ou cravada) cabe dentro da carta do alvo. No voo, o tamanho passa de um para o outro (perspectiva).
+  const sizeIn = (r) => clamp(r.h * 0.4, 46, 150);
+  const sizeOn = (r) => clamp(r.h * 0.5, 50, 160);
   const pt = (r, a) => ({ x: r.x + r.w * a.x, y: r.y + r.h * a.y });
+  /** Lado para onde o corpo da guitarra cravada aponta: 1 = direita, -1 = esquerda (o lado que nenhuma carta da frente cobre). */
+  function stuckDir(r) { const s = r.el && global.GoghosCardShape ? global.GoghosCardShape.freeSide(r.el) : 0; return s < 0 ? -1 : 1; }
+  const stuckTip = (r, dir) => pt(r, { x: dir < 0 ? 1 - ANCH.stuck.x : ANCH.stuck.x, y: ANCH.stuck.y });
+  const stuckAng = (a, dir) => (dir < 0 ? Math.PI - a : a);
+  /** Contorno da carta (silhueta da moldura) ou, fora da arena, um retângulo arredondado. */
+  function cardPath(g, r, pad) {
+    pad = pad || 0;
+    if (r.shaped && global.GoghosCardShape) global.GoghosCardShape.path(g, r, pad);
+    else roundRect(g, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2, Math.min(r.w, r.h) * 0.07);
+  }
+  /** Não pinta por cima das cartas que estão à frente da carta `r` (perspectiva da arena). */
+  function behindFront(g, r) { if (r.el && global.GoghosCardShape) global.GoghosCardShape.behind(g, r.el); }
+  /** Ponto do selo "-65%": na borda lateral da moldura, do lado livre (sem carta da frente por cima), abaixo do corpo da guitarra. */
+  function badgeAt(r, bs, dir) {
+    const y = r.y + r.h * 0.47, s = spanAt(r, y);
+    return { x: (dir || stuckDir(r)) < 0 ? s[0] + bs * 0.2 : s[1] - bs * 0.2, y };
+  }
+  /** Largura da silhueta da carta na altura y (px de tela): [esquerda, direita]. */
+  function spanAt(r, y) {
+    const P = r.shaped && global.GoghosCardShape ? global.GoghosCardShape.POLY : null;
+    if (!P) return [r.x, r.x + r.w];
+    const v = (y - r.y) / r.h, xs = [];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length];
+      if ((a[1] <= v && b[1] > v) || (b[1] <= v && a[1] > v)) xs.push(a[0] + ((v - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
+    }
+    if (xs.length < 2) return [r.cx, r.cx];
+    return [r.x + Math.min.apply(null, xs) * r.w, r.x + Math.max.apply(null, xs) * r.w];
+  }
   const bez = (p0, c, p1, s) => {
     const u = 1 - s;
     return { x: u * u * p0.x + 2 * u * s * c.x + s * s * p1.x, y: u * u * p0.y + 2 * u * s * c.y + s * s * p1.y };
   };
   const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
   const TAU = 6.2832;
-  const imgOf = (r) => r.el && (r.el.tagName === 'IMG' ? r.el : (r.el.querySelector && r.el.querySelector('img')));
+  // Arte da carta: <img> ou, na arena, a <image class="card-art"> do SVG (carregada uma vez como imagem comum).
+  // Devolve { img, x, y, w, h } com a caixa onde a arte está desenhada (a silhueta transparente acompanha a moldura).
+  const artCache = new Map();
+  function artOf(r) {
+    const el = r.el;
+    if (!el || !el.querySelector) return null;
+    const node = el.tagName === 'IMG' ? el : el.querySelector('image.card-art') || el.querySelector('img');
+    if (!node) return null;
+    const b = node.getBoundingClientRect();
+    if (node.tagName === 'IMG') return node.complete && node.naturalWidth ? { img: node, x: b.left, y: b.top, w: b.width, h: b.height } : null;
+    const src = node.getAttribute('href') || node.getAttribute('xlink:href');
+    if (!src) return null;
+    let img = artCache.get(src);
+    if (!img) { img = new Image(); img.decoding = 'async'; img.src = src; artCache.set(src, img); }
+    return img.complete && img.naturalWidth ? { img, x: b.left, y: b.top, w: b.width, h: b.height } : null;
+  }
 
   // ---------------------------------------------------------------------------
   // A guitarra: uma Flying V dourada, pontuda, com espinhos de prata (desenhada uma vez, fora da tela)
@@ -1277,13 +1336,13 @@
 
   /** Rastro da investida: cópias roxas da arte da carta que ficam para trás. */
   function ghosts(from, ms, col) {
-    const r0 = rectOf(from), img = imgOf(r0);
-    if (!img || state.reduceMotion) return Promise.resolve();
-    const tint = tinted(img, col || C.purple), hist = [];
+    const r0 = rectOf(from), art = artOf(r0);
+    if (!art || state.reduceMotion) return Promise.resolve();
+    const tint = tinted(art.img, col || C.purple), hist = [];
     if (!tint) return Promise.resolve();
     return addItem({
       dur: ms / 1000,
-      update() { const r = rectOf(from); hist.push({ x: r.x, y: r.y, w: r.w, h: r.h }); if (hist.length > 16) hist.shift(); },
+      update() { const a = artOf(rectOf(from)); if (a) hist.push({ x: a.x, y: a.y, w: a.w, h: a.h }); if (hist.length > 16) hist.shift(); },
       draw(g) {
         if (hist.length < 2) return;
         const cur = hist[hist.length - 1];
@@ -1299,7 +1358,7 @@
 
   /** Glitch de pedal de distorção: a arte "racha" em canais vermelho/ciano e faixas deslocadas. */
   function glitch(target, ms, power) {
-    const r0 = rectOf(target), img = imgOf(r0);
+    const r0 = rectOf(target), art0 = artOf(r0), img = art0 && art0.img;
     if (!img || state.reduceMotion) return Promise.resolve();
     const tr = tinted(img, '#ff2040'), tc = tinted(img, '#20d8ff');
     if (!tr || !tc) return Promise.resolve();
@@ -1315,10 +1374,10 @@
         }
       },
       draw(g) {
-        const r = rectOf(target), k = 1 - this.t / (ms / 1000), off = (5 + 7 * Math.random()) * power * k;
+        const r = artOf(rectOf(target)) || art0, k = 1 - this.t / (ms / 1000), off = (5 + 7 * Math.random()) * power * k;
         g.globalCompositeOperation = 'lighter';
-        g.globalAlpha = 0.75 * k; g.drawImage(tr, r.x - off, r.y, r.w, r.h);
-        g.globalAlpha = 0.75 * k; g.drawImage(tc, r.x + off, r.y, r.w, r.h);
+        g.globalAlpha = 0.45 * k; g.drawImage(tr, r.x - off, r.y, r.w, r.h); // v1.8.1: mais leve (a arte da carta da arena agora entra no glitch)
+        g.globalAlpha = 0.45 * k; g.drawImage(tc, r.x + off, r.y, r.w, r.h);
         g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, k * 1.4);
         for (const s of slices) {
           const nw = img.naturalWidth, nh = img.naturalHeight;
@@ -1365,7 +1424,7 @@
    */
   function impactBurst(r, o) {
     o = o || {};
-    const col = o.col || C.violet, sc = o.scale || 1, R = Math.max(r.w, r.h) * 0.5 * sc, x = o.x == null ? r.cx : o.x, y = o.y == null ? r.cy : o.y;
+    const col = o.col || C.violet, sc = o.scale || 1, R = r.w * 0.45 * sc, x = o.x == null ? r.cx : o.x, y = o.y == null ? r.cy : o.y; // v1.8.1: do tamanho da carta
     const n = 14 + ((Math.random() * 4) | 0), ph = rand(0, 6.28), rot = rand(0, 6.28);
     addItem({
       dur: 0.5,
@@ -1449,14 +1508,26 @@
     return { d, ux: dx / d, uy: dy / d, ang: Math.atan2(dy, dx) };
   };
 
-  const guitarLen = (a, T) => clamp(Math.max(a.w * 0.9, T.w * 0.8), 80, 260);
+  const guitarLen = (a, T) => sizeOn(T); // tamanho final (no alvo); na mão: sizeIn(a)
   /** lado do giro: o arco passa por cima (guitarra levantada atrás da cabeça) e ângulo da guitarra levantada */
-  const raisedPose = (ang) => { const sgn = Math.sin(ang - 1.25) <= Math.sin(ang + 1.25) ? 1 : -1; return { sgn, raised: ang - sgn * 2.3 }; };
+  const raisedPose = (ang) => { const sgn = Math.sin(ang - 1.25) <= Math.sin(ang + 1.25) ? 1 : -1; return { sgn, raised: ang - sgn * 1.95 }; }; // v1.8.1: mais em pé (fica sobre a carta do JOHN)
+
+  /**
+   * Guitarra levantada que caiba na tela (v1.8.1): na carta da ponta, a pose "atrás da cabeça" jogava o corpo para fora
+   * da janela; gira em direção à vertical até a ponta do corpo ficar dentro (só para a carta do canto).
+   */
+  function fitRaised(a, L, ang, sgn, swing) {
+    const hand = pt(a, ANCH.hand), W = state.w || global.innerWidth || 1e4, m = 6;
+    const out = (q) => { let o = 0; for (const u of [0.85, 1]) for (const v of [-0.27, 0.27]) { const p = guitarPoint(hand.x, hand.y, L, q, HOLD, u, v); o = Math.max(o, m - p.x, p.x - (W - m), m - p.y); } return o; };
+    let best = ang;
+    for (let i = 0; i < 12 && out(best - sgn * (swing || 0)) > 0; i++) best += sgn * 0.08;
+    return best;
+  }
 
   /** Corte em crescente com faíscas na ponta (a "guitarrada" cortando o alvo). */
   function slashCut(r, mid, o) {
     o = o || {};
-    const R = Math.max(r.w, r.h) * (o.big ? 0.9 : 0.72), col = o.col || C.violet, sparks = [];
+    const R = r.h * (o.big ? 0.5 : 0.4), col = o.col || C.violet, sparks = []; // v1.8.1: o corte cruza a carta sem invadir as vizinhas
     let tip = null;
     return addItem({
       dur: 0.5,
@@ -1487,9 +1558,9 @@
     o = o || {};
     const a0 = rectOf(from), T0 = rectOf(to), d0 = dirOf(a0, T0);
     let dmg = o.damage;
-    const L = guitarLen(a0, T0), WIND = 0.36, SWING = 0.2, IMP = WIND + SWING;
+    const L = guitarLen(a0, T0), Lh = sizeIn(a0), WIND = 0.36, SWING = 0.2, IMP = WIND + SWING; // L: no alvo; Lh: na mão
     const rp = raisedPose(d0.ang), sgn = rp.sgn;
-    const angRaised = rp.raised, angHit = d0.ang, BODY = 0.78 - HOLD; // BODY: do cabo até o centro do corpo
+    const angRaised = fitRaised(a0, Lh, rp.raised, sgn, 0.22), angHit = d0.ang, BODY = 0.78 - HOLD; // BODY: do cabo até o centro do corpo
     const lungeD = clamp(d0.d * 0.36, 28, 170);
     let hand = pt(a0, ANCH.hand), startP = null, startAng = 0, endP = null, ctrl = null, impacted = false, dissolved = false, nextEv = 0;
     const hist = [], sparks = [];
@@ -1515,12 +1586,12 @@
           dmg = o.onImpact();
           if (!(dmg > 0)) return;
         }
-        const r = rectOf(to), sc = o.scale || 1, R = Math.max(r.w, r.h);
+        const r = rectOf(to), sc = o.scale || 1, R = r.h;
         SFX.smash(sc);
         slashCut(r, d0.ang + (sgn - 1) * 1.5708, { col: C.violet, big: true });
         setTimeout(() => slashCut(rectOf(to), d0.ang + (sgn - 1) * 1.5708 + 1.5708, { col: C.red, big: true }), 90); // o segundo corte forma o "X"
         impactBurst(r, { col: C.violet, core: C.fire, scale: 1.15 * sc });
-        stringWhips(r.cx, r.cy, R * 0.55, 6);
+        stringWhips(r.cx, r.cy, R * 0.42, 6);
         shake(r.el, 11 * sc, 360);
         hitFlash(r.el, C.violet, 320);
         screenFlash('rgba(123,44,255,.15)', 1, 240);
@@ -1539,7 +1610,7 @@
       onEnd: resolveImpact,
       update(dt) {
         const t = this.t;
-        if (t < WIND && t > 0.1) { const gp = guitarPoint(hand.x, hand.y, L, angRaised, HOLD, 0.75, 0); converge(sparks, gp.x, gp.y, L / 150); }
+        if (t < WIND && t > 0.1) { const gp = guitarPoint(hand.x, hand.y, Lh, angRaised, HOLD, 0.75, 0); converge(sparks, gp.x, gp.y, Lh / 150); }
         for (let i = sparks.length - 1; i >= 0; i--) { sparks[i].age += dt; if (sparks[i].age > sparks[i].life) sparks.splice(i, 1); }
         if (!nextEv && t >= WIND) { nextEv = 1; ghosts(from, 650, C.purple); }
         if (!impacted && t >= IMP) onImpact();
@@ -1547,7 +1618,7 @@
       draw(g) {
         const t = this.t, rA = rectOf(from), rT = rectOf(to);
         hand = pt(rA, ANCH.hand);
-        let x, y, ang, alpha = 1, scale = 1, glow = 0, strum = 0;
+        let x, y, ang, alpha = 1, scale = 1, glow = 0, strum = 0, Lc = Lh;
         if (t < WIND) { // materializa na mão e levanta, juntando energia
           const m = clamp(t / 0.16, 0, 1), w = clamp((t - 0.12) / (WIND - 0.12), 0, 1), e = easeOut(w);
           scale = o.held ? 1 : 0.35 + 0.65 * easeOutBack(m); alpha = o.held ? 1 : clamp(t / 0.08, 0, 1);
@@ -1562,20 +1633,20 @@
           const k = clamp((t - WIND) / SWING, 0, 1), kk = Math.pow(k, 1.6);
           endP = { x: rT.cx - d0.ux * L * BODY, y: rT.cy - d0.uy * L * BODY };
           const p = bez(startP, ctrl, endP, kk);
-          x = p.x; y = p.y; ang = lerp(startAng, angHit, kk); glow = 28; scale = 1;
-          hist.push({ x, y, ang }); if (hist.length > 7) hist.shift();
+          x = p.x; y = p.y; ang = lerp(startAng, angHit, kk); glow = 28; scale = 1; Lc = lerp(Lh, L, kk);
+          hist.push({ x, y, ang, L: Lc }); if (hist.length > 7) hist.shift();
         } else { // impacto: recua, vibra e se desfaz em notas
           const k = clamp((t - IMP) / 0.16, 0, 1), sp = Math.sin(Math.PI * k), dis = clamp((t - IMP - 0.2) / 0.36, 0, 1);
           endP = { x: rT.cx - d0.ux * L * BODY, y: rT.cy - d0.uy * L * BODY };
           x = endP.x - d0.ux * 12 * sp; y = endP.y - d0.uy * 12 * sp; ang = angHit + sgn * 0.12 * sp;
-          strum = 1 - k; glow = 28 * (1 - dis); alpha = 1 - dis; scale = 1 - 0.1 * dis;
+          strum = 1 - k; glow = 28 * (1 - dis); alpha = 1 - dis; scale = 1 - 0.1 * dis; Lc = L;
           if (dis > 0 && !dissolved) { dissolved = true; const bp = guitarPoint(x, y, L, ang, HOLD, 0.78, 0); noteBurst(bp.x, bp.y, 5, null, { min: 60, max: 220, gravity: 160 }); addItem(particleSystem(burst(bp.x, bp.y, 16, { min: 60, max: 260, drag: 0.93, lifeMin: 0.4, lifeMax: 0.9, sizeMin: 3, sizeMax: 7, colors: [C.gold, C.cream, C.violet], shapes: ['spark', 'star'] }), { dur: 1 })); }
         }
         // rastro (cópias esmaecidas) durante o giro
-        if (t >= WIND && t < IMP + 0.02) for (let i = 0; i < hist.length - 1; i++) drawGuitar(g, hist[i].x, hist[i].y, L, hist[i].ang, { pivot: HOLD, alpha: 0.2 * (i / hist.length) });
+        if (t >= WIND && t < IMP + 0.02) for (let i = 0; i < hist.length - 1; i++) drawGuitar(g, hist[i].x, hist[i].y, hist[i].L, hist[i].ang, { pivot: HOLD, alpha: 0.2 * (i / hist.length) });
         g.globalCompositeOperation = 'lighter';
         for (const s of sparks) { const k = s.age / s.life, rr = s.r * (1 - k); g.globalAlpha = k; g.fillStyle = s.col; g.beginPath(); g.arc(s.cx + Math.cos(s.a) * rr, s.cy + Math.sin(s.a) * rr, 2.6, 0, TAU); g.fill(); }
-        if (alpha > 0.01) drawGuitar(g, x, y, L * scale, ang, { pivot: HOLD, alpha, glow, glowCol: t < WIND ? C.violet : C.red, strum, time: t });
+        if (alpha > 0.01) drawGuitar(g, x, y, Lc * scale, ang, { pivot: HOLD, alpha, glow: glow * Lc / 140, glowCol: t < WIND ? C.violet : C.red, strum, time: t });
       }
     });
     await impact;
@@ -1596,10 +1667,12 @@
       wa: o.wa == null ? 0.55 : o.wa, wv: 0, strum: 1, flare: 1, pop: 0, popFlash: 0,
       closing: false, closeAt: 0, closeDur: 0.35, hideGuitar: false,
       skullAt: -9, arcT: 0.6, arcs: [], notes: [], noteT: 0.9, embers: [], emberT: 0,
-      cracks: makeCracks(8, Math.max(r0.w, r0.h) * 0.3), badge: o.badge || '-65%', seed: rand(0, 100), L0: o.L, w0: r0.w || 1
+      cracks: makeCracks(8, r0.w * 0.34), badge: o.badge || '-65%', seed: rand(0, 100), L0: o.L || sizeOn(r0), w0: r0.w || 1,
+      dir: o.dir || stuckDir(r0)
     };
     const handle = { target: to, source: from, active: true };
-    const newArc = (big, dx, dy, delay) => ({ u: rand(0.55, 0.95), v: rand(-0.06, 0.06), dx: dx == null ? rand(-0.5, 0.5) : dx, dy: dy == null ? rand(-0.5, 0.5) : dy, age: -(delay || 0), life: big ? 0.34 : rand(0.14, 0.26), big });
+    // os raios caem dentro da carta (pontos até 0,32 da largura e 0,36 da altura a partir do centro)
+    const newArc = (big, dx, dy, delay) => ({ u: rand(0.55, 0.95), v: rand(-0.06, 0.06), dx: dx == null ? rand(-0.32, 0.32) : dx, dy: dy == null ? rand(-0.36, 0.36) : dy, age: -(delay || 0), life: big ? 0.34 : rand(0.14, 0.26), big });
 
     const item = {
       z: 2,
@@ -1613,7 +1686,7 @@
         if (!st.closing) {
           st.arcT -= dt; if (st.arcT <= 0) { st.arcT = rand(0.6, 1.4); st.arcs.push(newArc(false)); }
           st.noteT -= dt; if (st.noteT <= 0) { st.noteT = rand(0.9, 1.6); st.notes.push({ u: rand(0.55, 0.9), v: rand(-0.1, 0.1), age: 0, life: 1.3, sway: rand(0, 6.28), kind: Math.random() < 0.5 ? 1 : 2, col: pick([C.violet, C.silver, C.gold]) }); }
-          st.emberT -= dt; if (st.emberT <= 0) { st.emberT = rand(0.12, 0.28); const r = rectOf(to), tp = pt(r, ANCH.stuck); st.embers.push({ x: tp.x + rand(-10, 10), y: tp.y + rand(-6, 6), vx: rand(-14, 14), vy: rand(-60, -28), age: 0, life: rand(0.6, 1.1), col: Math.random() < 0.6 ? C.red : C.violet }); }
+          st.emberT -= dt; if (st.emberT <= 0) { st.emberT = rand(0.12, 0.28); const r = rectOf(to), tp = stuckTip(r, st.dir); st.embers.push({ x: tp.x + rand(-10, 10), y: tp.y + rand(-6, 6), vx: rand(-14, 14), vy: rand(-60, -28), age: 0, life: rand(0.6, 1.1), col: Math.random() < 0.6 ? C.red : C.violet }); }
         }
         for (let i = st.arcs.length - 1; i >= 0; i--) { st.arcs[i].age += dt; if (st.arcs[i].age > st.arcs[i].life) st.arcs.splice(i, 1); }
         for (let i = st.notes.length - 1; i >= 0; i--) { st.notes[i].age += dt; if (st.notes[i].age > st.notes[i].life) st.notes.splice(i, 1); }
@@ -1624,24 +1697,31 @@
         if (!r.w || (r.el && !r.el.isConnected)) return;
         const fade = st.closing ? 1 - clamp((t - st.closeAt) / st.closeDur, 0, 1) : clamp(t / 0.2, 0, 1);
         if (fade <= 0) return;
-        const L = st.L0 * (r.w / st.w0), tip = pt(r, ANCH.stuck), ang = STUCK_ANG + st.wa + 0.014 * Math.sin(t * 2.1 + st.seed);
+        const L = st.L0 * (r.w / st.w0), tip = stuckTip(r, st.dir), ang = stuckAng(STUCK_ANG + st.wa + 0.014 * Math.sin(t * 2.1 + st.seed), st.dir);
         const pul = 0.5 + 0.5 * Math.sin(t * 3.1 + st.seed);
 
-        // aura roxa/vermelha em volta da carta
+        // v1.8.1: tudo o que fica na carta do alvo passa por trás das cartas da frente (perspectiva da arena)
         g.save();
-        roundRect(g, r.x - 2, r.y - 2, r.w + 4, r.h + 4, Math.min(r.w, r.h) * 0.07);
+        behindFront(g, r);
+
+        // aura roxa/vermelha no contorno da carta (silhueta da moldura, sem a faixa de vida)
+        g.save();
+        cardPath(g, r, 2);
         const gr = g.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h); gr.addColorStop(0, C.violet); gr.addColorStop(0.5, C.purple); gr.addColorStop(1, C.red);
-        const aA = fade * (0.3 + 0.18 * pul + 0.5 * st.flare);
-        g.globalCompositeOperation = 'lighter'; g.strokeStyle = gr;
-        g.globalAlpha = clamp(aA * 0.14, 0, 1); g.lineWidth = 20 + 14 * st.flare; g.stroke(); // brilho em camadas (sem shadowBlur: roda todo quadro enquanto a guitarra está cravada)
-        g.globalAlpha = clamp(aA * 0.28, 0, 1); g.lineWidth = 11 + 6 * st.flare; g.stroke();
-        g.globalAlpha = clamp(aA, 0, 1); g.lineWidth = 2.4; g.stroke();
+        const aA = fade * (0.3 + 0.18 * pul + 0.5 * st.flare), lk = clamp(r.w / 150, 0.6, 1.2);
+        g.globalCompositeOperation = 'lighter'; g.strokeStyle = gr; g.lineJoin = 'round';
+        g.globalAlpha = clamp(aA * 0.14, 0, 1); g.lineWidth = (16 + 12 * st.flare) * lk; g.stroke(); // brilho em camadas (sem shadowBlur: roda todo quadro enquanto a guitarra está cravada)
+        g.globalAlpha = clamp(aA * 0.28, 0, 1); g.lineWidth = (8 + 5 * st.flare) * lk; g.stroke();
+        g.globalAlpha = clamp(aA, 0, 1); g.lineWidth = 2.2; g.stroke();
         g.restore();
 
-        // buraco + rachaduras onde a guitarra entrou
+        // buraco, rachaduras e brasas ficam dentro da carta
+        g.save();
+        cardPath(g, r, 0); g.clip();
         g.save(); g.translate(tip.x, tip.y); g.rotate(ang); g.globalAlpha = fade; g.fillStyle = C.ink;
         g.beginPath(); g.ellipse(0, 0, L * 0.035, L * 0.075, 0, 0, TAU); g.fill(); g.restore();
         drawCracks(g, tip.x, tip.y, st.cracks, easeOut(clamp(t / 0.22, 0, 1)), fade, 0.5 + 0.5 * Math.sin(t * 4 + st.seed) + st.flare);
+        g.restore();
 
         // brasas subindo das rachaduras
         g.globalCompositeOperation = 'lighter';
@@ -1656,14 +1736,15 @@
         }
 
         // a guitarra
-        if (!st.hideGuitar) drawGuitar(g, tip.x, tip.y, L, ang, { pivot: CUT, cut: CUT, alpha: fade, glow: 6 + 8 * pul + 18 * st.flare, glowCol: st.flare > 0.25 ? C.violet : C.red, strum: st.strum, time: t });
+        if (!st.hideGuitar) drawGuitar(g, tip.x, tip.y, L, ang, { pivot: CUT, cut: CUT, alpha: fade, glow: (6 + 8 * pul + 18 * st.flare) * clamp(L / 140, 0.5, 1), glowCol: st.flare > 0.25 ? C.violet : C.red, strum: st.strum, time: t });
 
         // notas que sobem da guitarra
         for (const n of st.notes) {
           const k = n.age / n.life, p = guitarPoint(tip.x, tip.y, L, ang, CUT, n.u, n.v);
           g.globalCompositeOperation = 'source-over'; g.globalAlpha = (1 - k) * Math.min(1, k * 6) * fade;
-          drawNote(g, p.x + Math.sin(n.sway + k * 5) * 6, p.y - k * L * 0.45, Math.max(4, L * 0.03), Math.sin(n.sway + k * 4) * 0.4, n.col, n.kind);
+          drawNote(g, p.x + Math.sin(n.sway + k * 5) * 6, p.y - k * L * 0.45, Math.max(4, L * 0.04), Math.sin(n.sway + k * 4) * 0.4, n.col, n.kind);
         }
+        g.restore(); // fim do recorte das cartas da frente
 
         // caveira em chamas (ícone do passivo) pisca a cada turno
         const sk = (t - st.skullAt) / 0.8;
@@ -1672,9 +1753,9 @@
           drawSkull(g, sp.x, sp.y - sk * L * 0.12, L * 0.4 * (0.5 + 0.5 * easeOutBack(clamp(sk / 0.35, 0, 1))), { alpha: al * fade, jaw: 0.6 * Math.abs(Math.sin(sk * 14)), t, fire: 1 });
         }
 
-        // selo "-65%" no canto da carta
-        const bs = clamp(r.w * 0.13, 13, 30);
-        drawBadge(g, r.x + r.w - bs * 0.95, r.y + bs * 0.95 + Math.sin(t * 2.4) * 1.5, bs, st.badge, st.pop, st.popFlash, fade);
+        // selo "-65%" no ombro da moldura, do lado que nenhuma carta da frente cobre
+        const bs = clamp(r.w * 0.14, 12, 26), bp = badgeAt(r, bs, st.dir);
+        drawBadge(g, bp.x, bp.y + Math.sin(t * 2.4) * 1.5, bs, st.badge, st.pop, st.popFlash, fade);
       },
       onEnd() { handle.active = false; marks.delete(handle); }
     };
@@ -1685,12 +1766,12 @@
     handle.tick = async (opt) => {
       if (!handle.active) return;
       opt = opt || {};
-      const r = rectOf(to), tip = pt(r, ANCH.stuck), R = Math.max(r.w, r.h), dmg = opt.damage == null ? 30 : opt.damage;
+      const r = rectOf(to), tip = stuckTip(r, st.dir), R = r.h, dmg = opt.damage == null ? 30 : opt.damage;
       SFX.tick();
       st.wv += 7 * (Math.random() < 0.5 ? 1 : -1); st.strum = 1; st.flare = 1; st.skullAt = item.t;
       [[-0.53, -0.53], [0.53, -0.53], [-0.53, 0.53], [0.53, 0.53]].forEach((c, i) => st.arcs.push(newArc(true, c[0], c[1], i * 0.04)));
       shake(r.el, 6, 300); hitFlash(r.el, C.purple, 280); glitch(to, 220, 0.5);
-      ring(tip.x, tip.y, R * 0.5, C.violet, 0.45, 5); soundWave(tip.x, tip.y, R * 0.6, C.violet, 0.5, { w: 4 });
+      ring(tip.x, tip.y, R * 0.4, C.violet, 0.45, 5); soundWave(tip.x, tip.y, R * 0.45, C.violet, 0.5, { w: 4 });
       if (opt.number !== false && dmg > 0) floatText(r, '-' + dmg, { color: '#efe0ff', glow: C.purple, stroke: C.ink, size: 50, rise: 80, dy: r.h * 0.06, dur: 1300 });
       await wait(900);
     };
@@ -1699,10 +1780,10 @@
     handle.weaken = async (opt) => {
       if (!handle.active) return;
       opt = opt || {};
-      const r = rectOf(to), tip = pt(r, ANCH.stuck), R = Math.max(r.w, r.h);
+      const r = rectOf(to), tip = stuckTip(r, st.dir), R = r.h;
       SFX.weaken();
       st.pop = 1; st.popFlash = 1; st.wv += 3.5; st.strum = 0.7;
-      ring(tip.x, tip.y, R * 0.7, C.red, 0.55, 5); soundWave(tip.x, tip.y, R * 0.55, C.violet, 0.5, { w: 4 });
+      ring(tip.x, tip.y, R * 0.45, C.red, 0.55, 5); soundWave(tip.x, tip.y, R * 0.4, C.violet, 0.5, { w: 4 });
       if (r.el && !state.reduceMotion) animate(r.el, [{ filter: 'saturate(1) brightness(1)', scale: '1' }, { filter: 'saturate(.35) brightness(.8)', scale: '.97', offset: 0.3 }, { filter: 'saturate(1) brightness(1)', scale: '1' }], { duration: 520, easing: 'ease-out' });
       floatText(r, opt.text || st.badge, { color: '#ff7088', glow: C.red, stroke: C.ink, size: 44, rise: 70, dy: -r.h * 0.34, dur: 1200 });
       await wait(700);
@@ -1723,17 +1804,17 @@
       if (!handle.active) return;
       opt = opt || {};
       handle.active = false;
-      const src = opt.from || from, aR = rectOf(src), r = rectOf(to), tip = pt(r, ANCH.stuck), R = Math.max(r.w, r.h);
-      const L = st.L0 * (r.w / st.w0), ang0 = STUCK_ANG + st.wa, chain = opt.damage != null || opt.attack;
+      const src = opt.from || from, aR = rectOf(src), r = rectOf(to), tip = stuckTip(r, st.dir), R = r.h;
+      const L = st.L0 * (r.w / st.w0), Lh = sizeIn(aR), ang0 = stuckAng(STUCK_ANG + st.wa, st.dir), chain = opt.damage != null || opt.attack; // volta ao tamanho da mão
       const d1 = dirOf(aR, r), rp = raisedPose(d1.ang), angEnd = rp.raised + rp.sgn * 0.7;
       const YANK = 0.2, BACK = 0.42, END = YANK + BACK;
       SFX.retrieve();
       st.hideGuitar = true; st.closing = true; st.closeAt = item.t; st.closeDur = 0.3;
-      const bs = clamp(r.w * 0.13, 13, 30);
-      addItem(particleSystem(burst(r.x + r.w - bs, r.y + bs, 12, { min: 80, max: 300, gravity: 500, lifeMin: 0.3, lifeMax: 0.7, sizeMin: 3, sizeMax: 7, colors: [C.violet, C.silver, C.purple], shapes: ['shard', 'chip'] }), { dur: 1 }));
+      const bs = clamp(r.w * 0.14, 12, 26), bp = badgeAt(r, bs, st.dir);
+      addItem(particleSystem(burst(bp.x, bp.y, 12, { min: 80, max: 300, gravity: 500, lifeMin: 0.3, lifeMax: 0.7, sizeMin: 3, sizeMax: 7, colors: [C.violet, C.silver, C.purple], shapes: ['shard', 'chip'] }), { dur: 1 }));
       addItem(particleSystem(burst(tip.x, tip.y, 18, { min: 90, max: 340, gravity: 420, lifeMin: 0.3, lifeMax: 0.7, sizeMin: 3, sizeMax: 7, colors: [C.violet, C.red, C.silver, C.cream], shapes: ['chip', 'spark', 'shard'] }), { dur: 1 }));
       shake(r.el, 6, 260); hitFlash(r.el, C.red, 240);
-      ring(tip.x, tip.y, R * 0.55, '#fff', 0.35, 4);
+      ring(tip.x, tip.y, R * 0.4, '#fff', 0.35, 4);
       let startC = null, startAng = 0, ctrl = null, caught = false, chained = null;
       const hist = [];
       await addItem({
@@ -1741,7 +1822,7 @@
         dur: END + (chain ? 0 : 0.2),
         onEnd() { if (chain) chained = attack(src, to, { damage: opt.damage, held: true, scale: opt.scale }); }, // o golpe começa no mesmo quadro em que a guitarra chega à mão
         draw(g) {
-          const t = this.t, rT = rectOf(to), rA = rectOf(src), tipL = pt(rT, ANCH.stuck), hand = pt(rA, ANCH.hand);
+          const t = this.t, rT = rectOf(to), rA = rectOf(src), tipL = stuckTip(rT, st.dir), hand = pt(rA, ANCH.hand);
           const u = { x: Math.cos(ang0), y: Math.sin(ang0) };
           if (t < YANK) { // a guitarra é puxada para fora, tremendo
             const k = t / YANK, j = easeOut(k);
@@ -1750,23 +1831,23 @@
             startC = guitarPoint(x, y, L, ang0, CUT, CM, 0); startAng = ang0;
             return;
           }
-          const e = clamp((t - YANK) / BACK, 0, 1), kk = easeOut(e);
-          const endC = guitarPoint(hand.x, hand.y, L, angEnd, HOLD, CM, 0);
+          const e = clamp((t - YANK) / BACK, 0, 1), kk = easeOut(e), Lc = lerp(L, Lh, kk);
+          const endC = guitarPoint(hand.x, hand.y, Lh, angEnd, HOLD, CM, 0);
           if (!ctrl) { const dd = Math.hypot(endC.x - startC.x, endC.y - startC.y); ctrl = { x: (startC.x + endC.x) / 2 + d1.uy * dd * 0.2 * -rp.sgn, y: (startC.y + endC.y) / 2 - d1.ux * dd * 0.2 * -rp.sgn - dd * 0.1 }; }
           const c = bez(startC, ctrl, endC, kk);
           let delta = ((angEnd - startAng) * rp.sgn) % TAU; if (delta < 0) delta += TAU;
           const ang = startAng + (delta + TAU) * rp.sgn * kk;
           hist.push({ x: c.x, y: c.y }); if (hist.length > 9) hist.shift();
-          trail(g, hist, L * 0.08, C.violet, 1 - e * 0.5);
+          trail(g, hist, Lc * 0.08, C.violet, 1 - e * 0.5);
           if (t >= END && !caught) { caught = true; catchFx(hand); }
           const fadeOut = chain ? 1 : 1 - clamp((t - END) / 0.2, 0, 1);
-          drawGuitar(g, c.x, c.y, L, ang, { pivot: CM, glow: 22 * fadeOut, glowCol: C.violet, alpha: fadeOut });
+          drawGuitar(g, c.x, c.y, Lc, ang, { pivot: CM, glow: 22 * fadeOut * clamp(Lc / 140, 0.5, 1), glowCol: C.violet, alpha: fadeOut });
         }
       });
       function catchFx(hand) { // pegada: clarão na mão e a carta do JOHN "recebe" a guitarra
-        const gp = guitarPoint(hand.x, hand.y, L, angEnd, HOLD, 0.6, 0);
-        ring(gp.x, gp.y, L * 0.5, C.violet, 0.4, 4);
-        addItem({ dur: 0.35, draw(g) { flare(g, gp.x, gp.y, L * 0.7, 1 - this.t / 0.35, C.violet, this.t * 2); } });
+        const gp = guitarPoint(hand.x, hand.y, Lh, angEnd, HOLD, 0.6, 0);
+        ring(gp.x, gp.y, Lh * 0.5, C.violet, 0.4, 4);
+        addItem({ dur: 0.35, draw(g) { flare(g, gp.x, gp.y, Lh * 0.7, 1 - this.t / 0.35, C.violet, this.t * 2); } });
         noteBurst(gp.x, gp.y, 3, null, { min: 60, max: 200, gravity: 120 });
         if (aR.el && !state.reduceMotion) animate(aR.el, [{ scale: '1' }, { scale: '1.06', offset: 0.3 }, { scale: '1' }], { duration: 300, easing: 'ease-out' });
       }
@@ -1783,15 +1864,16 @@
    */
   async function rebelde(from, to, o) {
     o = o || {};
-    const a0 = rectOf(from), T0 = rectOf(to), d0 = dirOf(a0, T0), rp = raisedPose(d0.ang), sgn = rp.sgn, angRaised = rp.raised;
-    const L = guitarLen(a0, T0), CHARGE = 0.62, FLY = clamp(d0.d / 1700, 0.3, 0.46), LAND = CHARGE + FLY, OFF0 = 0.55, angLand = STUCK_ANG + OFF0;
+    const a0 = rectOf(from), T0 = rectOf(to), d0 = dirOf(a0, T0), rp = raisedPose(d0.ang), sgn = rp.sgn;
+    const L = guitarLen(a0, T0), Lh = sizeIn(a0), angRaised = fitRaised(a0, Lh, rp.raised, sgn, 0.3), CHARGE = 0.62, FLY = clamp(d0.d / 1700, 0.3, 0.46), LAND = CHARGE + FLY, OFF0 = 0.55; // L: cravada no alvo; Lh: na mão
+    const dir = stuckDir(T0), angLand = stuckAng(STUCK_ANG + OFF0, dir); // o corpo aponta para o lado livre da carta do alvo
     let hand = pt(a0, ANCH.hand), launched = false, landed = false, startC = null, startAng = 0, ctrl = null, last = null, handle = null;
     const hist = [], sparks = [];
     let resolveLand, rejectLand;
     const landP = new Promise((res, rej) => { resolveLand = res; rejectLand = rej; });
 
     SFX.charge();
-    floatText({ cx: a0.cx, cy: a0.y + a0.h + 12 }, 'REBELDE', { size: 30, color: '#ff4a62', glow: C.purple, stroke: C.ink, rise: -34, dur: 1300 }); // abaixo da carta (a caveira ocupa o alto)
+    floatText({ cx: a0.cx, cy: (a0.box ? a0.box.y + a0.box.h : a0.y + a0.h) + 12 }, 'REBELDE', { size: 30, color: '#ff4a62', glow: C.purple, stroke: C.ink, rise: -34, dur: 1300 }); // abaixo da carta (a caveira ocupa o alto)
     if (a0.el && !state.reduceMotion) {
       const ux = d0.ux, uy = d0.uy, D = 1500, off = (s) => s / (D / 1000);
       animate(a0.el, [
@@ -1804,15 +1886,15 @@
 
     const land = () => {
       landed = true;
-      const r = rectOf(to), tip = pt(r, ANCH.stuck), R = Math.max(r.w, r.h);
+      const r = rectOf(to), tip = stuckTip(r, dir), R = r.h;
       SFX.stick();
       shake(r.el, 9, 340); hitFlash(r.el, C.violet, 300);
       impactBurst({ x: r.x, y: r.y, w: r.w, h: r.h, cx: tip.x, cy: tip.y }, { col: C.violet, core: C.red, scale: 0.85, x: tip.x, y: tip.y });
-      stringWhips(tip.x, tip.y, R * 0.4, 5);
+      stringWhips(tip.x, tip.y, R * 0.32, 5);
       screenFlash('rgba(123,44,255,.12)', 1, 220);
       if (r.el && !state.reduceMotion) animate(r.el, [{ translate: '0px 0px' }, { translate: d0.ux * 9 + 'px ' + d0.uy * 9 + 'px', offset: 0.2 }, { translate: '0px 0px' }], { duration: 340, easing: 'ease-out' });
       if (o.damage != null) floatText(r, '-' + o.damage, { color: '#fff', glow: C.purple, stroke: C.ink, size: 54, rise: 85, dy: -r.h * 0.08, dur: 1300 });
-      handle = spawnMark(from, to, { badge: o.badge, L, wa: OFF0 });
+      handle = spawnMark(from, to, { badge: o.badge, L, wa: OFF0, dir });
       try {
         o.onImpact?.(handle);
         resolveLand(handle);
@@ -1828,11 +1910,11 @@
       onEnd: () => resolveLand(null),
       update(dt) {
         const t = this.t;
-        if (t < CHARGE && t > 0.1) { const gp = guitarPoint(hand.x, hand.y, L, angRaised, HOLD, 0.75, 0); converge(sparks, gp.x, gp.y, L / 150); }
+        if (t < CHARGE && t > 0.1) { const gp = guitarPoint(hand.x, hand.y, Lh, angRaised, HOLD, 0.75, 0); converge(sparks, gp.x, gp.y, Lh / 150); }
         for (let i = sparks.length - 1; i >= 0; i--) { sparks[i].age += dt; if (sparks[i].age > sparks[i].life) sparks.splice(i, 1); }
         if (!launched && t >= CHARGE) {
           launched = true; SFX.throwFly(FLY);
-          if (last) { ring(last.x, last.y, L * 0.55, C.red, 0.3, 4); soundWave(last.x, last.y, L * 0.7, C.red, 0.4, { w: 4 }); }
+          if (last) { ring(last.x, last.y, Lh * 0.55, C.red, 0.3, 4); soundWave(last.x, last.y, Lh * 0.7, C.red, 0.4, { w: 4 }); }
         }
         if (!landed && t >= LAND) land();
       },
@@ -1848,23 +1930,24 @@
           if (sk > 0.01) { const sp = pt(rA, { x: 0.5, y: -0.1 }); drawSkull(g, sp.x, sp.y, rA.w * 0.34 * (0.55 + 0.45 * easeOutBack(clamp((t - 0.1) / 0.3, 0, 1))), { alpha: sk * 0.95, jaw: 0.15 + 0.35 * Math.abs(Math.sin(t * 13)), t, fire: 1 }); }
           g.globalCompositeOperation = 'lighter';
           for (const s of sparks) { const k = s.age / s.life, rr = s.r * (1 - k); g.globalAlpha = k; g.fillStyle = s.col; g.beginPath(); g.arc(s.cx + Math.cos(s.a) * rr, s.cy + Math.sin(s.a) * rr, 2.6, 0, TAU); g.fill(); }
-          drawGuitar(g, x, y, L * (0.35 + 0.65 * easeOutBack(m)), ang, { pivot: HOLD, alpha: clamp(t / 0.08, 0, 1), glow: 8 + 28 * w, glowCol: w > 0.55 ? C.red : C.violet, strum: w * 0.8, time: t });
+          drawGuitar(g, x, y, Lh * (0.35 + 0.65 * easeOutBack(m)), ang, { pivot: HOLD, alpha: clamp(t / 0.08, 0, 1), glow: (8 + 28 * w) * clamp(Lh / 140, 0.5, 1), glowCol: w > 0.55 ? C.red : C.violet, strum: w * 0.8, time: t });
           return;
         }
         // voo: gira em torno do centro até a ponta (paleta) entrar na carta
         const e = clamp((t - CHARGE) / FLY, 0, 1), kk = Math.pow(e, 1.25);
         if (!startC) {
           startAng = last ? last.ang : angRaised;
-          startC = guitarPoint(last ? last.x : hand.x, last ? last.y : hand.y, L, startAng, HOLD, CM, 0);
+          startC = guitarPoint(last ? last.x : hand.x, last ? last.y : hand.y, Lh, startAng, HOLD, CM, 0);
         }
-        const tipE = pt(rT, ANCH.stuck), endC = guitarPoint(tipE.x, tipE.y, L, angLand, CUT, CM, 0);
+        const tipE = stuckTip(rT, dir), endC = guitarPoint(tipE.x, tipE.y, L, angLand, CUT, CM, 0);
         if (!ctrl) { const dd = Math.hypot(endC.x - startC.x, endC.y - startC.y); ctrl = { x: (startC.x + endC.x) / 2 + d0.uy * dd * 0.14 * -sgn, y: (startC.y + endC.y) / 2 - d0.ux * dd * 0.14 * -sgn - dd * 0.08 }; }
         const c = bez(startC, ctrl, endC, kk);
         let delta = ((angLand - startAng) * sgn) % TAU; if (delta < 0) delta += TAU;
         const ang = startAng + (delta + TAU) * sgn * easeOut(e);
+        const Lc = lerp(Lh, L, kk); // o tamanho passa da mão do JOHN para a carta do alvo
         hist.push({ x: c.x, y: c.y }); if (hist.length > 11) hist.shift();
-        trail(g, hist, L * 0.1, C.violet, 1); trail(g, hist.slice(-6), L * 0.05, C.red, 1);
-        drawGuitar(g, c.x, c.y, L, ang, { pivot: CM, glow: 26, glowCol: C.red, cut: CUT * clamp((e - 0.84) / 0.16, 0, 1) });
+        trail(g, hist, Lc * 0.1, C.violet, 1); trail(g, hist.slice(-6), Lc * 0.05, C.red, 1);
+        drawGuitar(g, c.x, c.y, Lc, ang, { pivot: CM, glow: 26 * clamp(Lc / 140, 0.5, 1), glowCol: C.red, cut: CUT * clamp((e - 0.84) / 0.16, 0, 1) });
       }
     });
 
@@ -1889,6 +1972,7 @@
       dur,
       draw(g) {
         const k = this.t / dur;
+        cardPath(g, r, 0); g.clip(); // as rachaduras ficam dentro da carta
         for (const l of lines) drawBolt(g, l, 1.8, (1 - k) * (k < 0.15 ? 1 : 0.8), col);
       }
     });
@@ -1900,14 +1984,14 @@
    */
   async function damage(target, amount, o) {
     o = o || {};
-    const r = rectOf(target), R = Math.max(r.w, r.h);
+    const r = rectOf(target), R = r.h;
     const sc = o.scale || (amount != null ? clamp(amount / 120, 0.4, 1.4) : 0.8);
     SFX.hit(sc);
     hitFlash(r.el, C.red, 280);
     shake(r.el, 7 + 7 * sc, 360);
     glitch(target, 260, sc);
     impactBurst(r, { col: C.red, core: C.violet, scale: 0.65 * sc + 0.1 });
-    stringWhips(r.cx, r.cy, R * 0.45 * sc, 5);
+    stringWhips(r.cx, r.cy, R * 0.36 * sc, 5);
     crackFlash(r, C.red, 0.35);
     if (sc >= 0.9) screenFlash('rgba(255,40,70,.14)', 1, 200);
     if (amount != null && o.number !== false) floatText(r, '-' + amount, { color: '#fff', glow: C.red, stroke: C.ink, size: 52, rise: 80, dy: -r.h * 0.08, dur: 1200 });
@@ -1923,7 +2007,9 @@
    */
   async function death(target, o) {
     o = o || {};
-    const r0 = rectOf(target), el = r0.el, W = r0.w, H = r0.h;
+    // v1.8.1: a linha de queima corre no botão inteiro (B: carta + faixa de vida, o clip-path do elemento);
+    // fuligem e chamas ficam dentro da silhueta da carta; caveira e morcegos usam a moldura (r0).
+    const r0 = rectOf(target), el = r0.el, B = r0.box || r0, W = B.w, H = B.h;
     marks.forEach((h) => { if (h.active && sameTarget(h.target, target)) h.remove(); });
     SFX.death();
     const DUR = 3.4, B0 = 0.3, B1 = 1.85, N = 17;
@@ -1954,8 +2040,15 @@
       return base + n;
     };
     const lineAt = (x, t) => { // y (px de tela) da linha de queima na posição x
-      const u = clamp((x - r0.x) / W, 0, 1) * (N - 1), i0 = Math.floor(u), i1 = Math.min(N - 1, i0 + 1), f = u - i0;
-      return r0.y + (H * lerp(edge[i0], edge[i1], f)) / 100;
+      const u = clamp((x - B.x) / W, 0, 1) * (N - 1), i0 = Math.floor(u), i1 = Math.min(N - 1, i0 + 1), f = u - i0;
+      return B.y + (H * lerp(edge[i0], edge[i1], f)) / 100;
+    };
+    const ribbon = { x: B.x + B.w * 0.2, w: B.w * 0.66 }; // faixa de vida embaixo da moldura
+    const burnSpan = () => { // de onde a onde a linha de queima cruza a carta (silhueta da moldura ou a faixa de vida)
+      const y = lineAt(r0.cx);
+      if (y > r0.y + r0.h * 0.97) return [ribbon.x, ribbon.x + ribbon.w];
+      const sp = spanAt(r0, clamp(y, r0.y + 1, r0.y + r0.h - 1));
+      return sp[1] - sp[0] > 4 ? sp : [r0.cx - 2, r0.cx + 2];
     };
 
     await addItem({
@@ -1969,20 +2062,21 @@
           el.style.clipPath = t >= DUR - 0.001 ? 'none' : 'polygon(' + pts + ')';
         }
         if (t > B0 && prog < 1) { // brasas e fumaça saem da linha de queima
-          for (let k = 0; k < 3; k++) { const x = r0.x + Math.random() * W; embers.push({ x, y: lineAt(x, t) - 4, vx: rand(-30, 30), vy: rand(-170, -60), age: 0, life: rand(0.6, 1.3), s: rand(1.6, 3.6), col: pick([C.fire, C.ember, C.red, C.violet]) }); }
-          if (Math.random() < 0.5) { const x = r0.x + Math.random() * W; smoke.push({ x, y: lineAt(x, t) - 10, vx: rand(-12, 12), vy: rand(-55, -25), age: 0, life: rand(1.0, 1.6), s: rand(14, 28) }); }
+          const sp = burnSpan();
+          for (let k = 0; k < 3; k++) { const x = lerp(sp[0], sp[1], Math.random()); embers.push({ x, y: lineAt(x, t) - 4, vx: rand(-30, 30), vy: rand(-170, -60), age: 0, life: rand(0.6, 1.3), s: rand(1.6, 3.6), col: pick([C.fire, C.ember, C.red, C.violet]) }); }
+          if (Math.random() < 0.5) { const x = lerp(sp[0], sp[1], Math.random()); smoke.push({ x, y: lineAt(x, t) - 10, vx: rand(-12, 12), vy: rand(-55, -25), age: 0, life: rand(1.0, 1.6), s: rand(14, 28) }); }
         }
         for (let i = embers.length - 1; i >= 0; i--) { const e = embers[i]; e.age += dt; e.x += e.vx * dt + Math.sin(e.age * 9 + e.s) * 0.6; e.y += e.vy * dt; e.vy += 40 * dt; if (e.age > e.life) embers.splice(i, 1); }
         for (let i = smoke.length - 1; i >= 0; i--) { const s = smoke[i]; s.age += dt; s.x += s.vx * dt; s.y += s.vy * dt; if (s.age > s.life) smoke.splice(i, 1); }
         for (let i = bats.length - 1; i >= 0; i--) { const b = bats[i]; b.age += dt; b.vy -= 26 * dt; b.x += (b.vx + Math.sin(b.age * 6 + b.ph) * 60) * dt; b.y += b.vy * dt; if (b.age > b.life) bats.splice(i, 1); }
         if (!batsFired && t >= 1.0) { // morcegos saem de dentro da carta
           batsFired = true;
-          for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + rand(-1.5, 1.5), sp = rand(150, 330); bats.push({ x: r0.cx + rand(-0.25, 0.25) * W, y: r0.cy + rand(-0.2, 0.2) * H, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: -i * 0.05, life: rand(1.5, 2.2), s: rand(0.07, 0.12) * Math.max(W, 120), ph: rand(0, 6.28), fr: rand(13, 18) }); }
+          for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + rand(-1.5, 1.5), sp = rand(150, 330); bats.push({ x: r0.cx + rand(-0.25, 0.25) * r0.w, y: r0.cy + rand(-0.2, 0.2) * r0.h, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, age: -i * 0.05, life: rand(1.5, 2.2), s: rand(0.07, 0.12) * Math.max(r0.w, 110), ph: rand(0, 6.28), fr: rand(13, 18) }); }
         }
         if (!screamed && t >= 2.05) { // o grito (junto do bumbo do som): clarão, explosão e onda de choque
           screamed = true;
-          const sy = r0.cy - H * 0.22;
-          soundWave(r0.cx, sy, Math.max(W, H) * 1.6, C.red, 0.85, { w: 8 });
+          const sy = r0.cy - r0.h * 0.22;
+          soundWave(r0.cx, sy, r0.h * 1.1, C.red, 0.85, { w: 8 });
           impactBurst(r0, { col: C.red, core: C.violet, scale: 0.9, y: sy });
           screenFlash('rgba(255,60,70,.22)', 1, 340);
         }
@@ -1991,10 +2085,10 @@
         const t = this.t, prog = progAt(t);
         // faixa de fuligem e brilho logo acima da linha de queima
         if (t > B0 && prog < 1) {
-          const band = H * 0.1, pts = [];
-          for (let i = 0; i < N; i++) pts.push([r0.x + (W * i) / (N - 1), r0.y + (H * edge[i]) / 100]);
+          const band = r0.h * 0.1, pts = [];
+          for (let i = 0; i < N; i++) pts.push([B.x + (W * i) / (N - 1), B.y + (H * edge[i]) / 100]);
           g.save();
-          g.beginPath(); g.rect(r0.x - 2, r0.y - 2, W + 4, H + 4); g.clip();
+          cardPath(g, r0, 1); g.rect(ribbon.x, r0.y + r0.h * 0.9, ribbon.w, B.y + B.h - (r0.y + r0.h * 0.9)); g.clip(); // silhueta + faixa de vida
           for (let pass = 0; pass < 2; pass++) {
             g.beginPath();
             pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1] - (pass ? 0 : band)) : g.moveTo(p[0], p[1] - (pass ? 0 : band))));
@@ -2008,10 +2102,10 @@
           }
           g.restore();
           // chamas ao longo da linha
-          const nF = 12;
+          const nF = 10, sp = burnSpan(), sw = sp[1] - sp[0];
           for (let i = 0; i < nF; i++) {
-            const x = r0.x + (W * (i + 0.5)) / nF, y = lineAt(x, t), hh = H * (0.14 + 0.08 * Math.sin(t * 8 + i * 1.7)) * (0.6 + 0.4 * Math.min(1, prog * 5)) * (1 - clamp((prog - 0.85) / 0.15, 0, 1));
-            flame(g, x, y + 5, (W / nF) * 1.9, hh, t, i * 1.7, 1);
+            const x = sp[0] + (sw * (i + 0.5)) / nF, y = lineAt(x, t), hh = r0.h * (0.14 + 0.08 * Math.sin(t * 8 + i * 1.7)) * (0.6 + 0.4 * Math.min(1, prog * 5)) * (1 - clamp((prog - 0.85) / 0.15, 0, 1));
+            flame(g, x, y + 5, (sw / nF) * 1.9, hh, t, i * 1.7, 1);
           }
         }
         // fumaça
@@ -2031,7 +2125,7 @@
           const punch = t >= 2.05 ? 0.16 * Math.exp(-(t - 2.05) * 9) : 0;
           const grow = 0.5 + 0.65 * easeOut(up) + punch;
           const jaw = t < 2.05 ? clamp((t - 1.5) / 0.55, 0, 1) * (0.7 + 0.3 * Math.abs(Math.sin(t * 17))) : clamp(1 - (t - 2.25) / 0.6, 0, 1);
-          drawSkull(g, r0.cx, r0.cy - H * (0.1 + 0.14 * up), W * grow, { alpha: 0.95 * Math.min(fadeIn, fadeOut), jaw, t, fire: 1, eyes: 1 });
+          drawSkull(g, r0.cx, r0.cy - r0.h * (0.1 + 0.14 * up), r0.w * 0.46 * grow, { alpha: 0.95 * Math.min(fadeIn, fadeOut), jaw, t, fire: 1, eyes: 1 }); // v1.8.1: do tamanho da carta
         }
         // morcegos
         for (const b of bats) { if (b.age < 0) continue; const k = b.age / b.life; drawBat(g, b.x, b.y, b.s, clamp(b.vx / 900, -0.4, 0.4), Math.sin(b.age * b.fr * 2), 1 - clamp((k - 0.7) / 0.3, 0, 1)); }
@@ -2039,7 +2133,7 @@
       onEnd() {
         if (el) { el.style.clipPath = ''; if (o.hide !== false) el.style.visibility = 'hidden'; }
         // cinzas que sobram
-        addItem(particleSystem(burst(r0.cx, r0.cy + H * 0.2, 26, { min: 20, max: 110, gravity: 18, drag: 0.97, lifeMin: 0.8, lifeMax: 1.6, sizeMin: 1.5, sizeMax: 3.5, colors: ['#5a4a78', '#8a7aa8', '#2a1a40'], shapes: ['dot'], add: false, fadeFrom: 0.3, angle: -Math.PI / 2, spread: 1.4 }), { dur: 2 }));
+        addItem(particleSystem(burst(r0.cx, r0.cy + r0.h * 0.2, 26, { min: 20, max: 110, gravity: 18, drag: 0.97, lifeMin: 0.8, lifeMax: 1.6, sizeMin: 1.5, sizeMax: 3.5, colors: ['#5a4a78', '#8a7aa8', '#2a1a40'], shapes: ['dot'], add: false, fadeFrom: 0.3, angle: -Math.PI / 2, spread: 1.4 }), { dur: 2 }));
       }
     });
     await wait(300);
@@ -2061,12 +2155,12 @@
   }
 
   const JohnFX = {
-    version: '1.0.0',
+    version: '1.1.0', // v1.8.1 (GOGHOS): moldura da carta, guitarra no tamanho da carta, recorte das cartas da frente
     colors: C,
 
     // ataque Sharp Guitar e poder REBELDE (guitarra cravada; "cravar" é o mesmo que "rebelde")
     attack, rebelde, cravar: rebelde,
-    mark(from, to) { return spawnMark(from, to, { L: guitarLen(rectOf(from), rectOf(to)), wa: 0 }); },
+    mark(from, to) { return spawnMark(from, to, { L: sizeOn(rectOf(to)), wa: 0 }); },
     // dano e derrota
     damage, death, restore,
 
