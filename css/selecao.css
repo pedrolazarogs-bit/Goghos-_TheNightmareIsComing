@@ -447,3 +447,17 @@ body.reduced .sel-chefe-carta,body.reduced .sel-chefe-aura{animation:none}
 .sel-apoio.is-hint .sel-apoio-dica{right:-10px;top:auto;bottom:16px;rotate:-8deg;font-size:12px}
 .sel-apoios .sel-apoio-dica{pointer-events:none}
 @keyframes sel-apoio-ordem{from{transform:scale(.2)}}
+
+/* v1.10.0 · Em breve: o personagem anunciado (Dabby Edy) fecha a grade com a faixa montada e o selo EM BREVE.
+   Não é escolha (não é botão): apontar ou focar mostra a ficha dele no painel de detalhes. */
+.sel-grid>.sel-breve{flex:0 0 114px}
+.sel-breve{position:relative;display:block;cursor:help;container-type:inline-size;transition:transform .18s var(--mola),filter .18s}
+.sel-breve .sel-faixa{filter:saturate(.75) brightness(.92)}
+.sel-breve:hover,.sel-breve:focus-visible{z-index:2;transform:translateY(-4px) scale(1.05);filter:drop-shadow(0 0 7px #c08cffcc)}
+.sel-breve:hover .sel-faixa,.sel-breve:focus-visible .sel-faixa{filter:none}
+.sel-breve:focus-visible{outline:3px solid #c08cff;outline-offset:3px}
+.sel-breve .sel-stamp{left:4%;right:10%;font-size:14cqw;color:#fff;-webkit-text-stroke:1.4cqw #3a1060;paint-order:stroke fill;text-shadow:0 2px 0 #3a1060;transform:translateY(-50%) rotate(-9deg)}
+.sel-info .sel-info-breve{color:#e6d2ff}
+.sel-info .sel-info-breve b{font-weight:400;color:#c08cff}
+.sel.sel-entra .sel-breve{animation:sel-faixa-entra .5s var(--mola) calc(.85s + var(--c) * .03s + var(--r) * .07s) backwards}
+.sel.sel-espera .sel-breve{opacity:0}

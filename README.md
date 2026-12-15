@@ -1,5 +1,15 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.10.0 — Efeitos novos do DD-X e Dabby Edy "Em breve"**
+
+**DD-X.** Os efeitos do DD-X agora usam o arquivo novo do autor (`js/penxy/ddx-efeitos.js`), que substitui o `ddx-fx.js` na arena. O antigo continua no repositório. **Fish:** os braços saem dos ombros da carta com um peixe em cada mão, com close do olhar e o letreiro "FISH ATK 75 × 2". **Cardume:** a lua crescente aparece, os **quatro braços** batem e o cardume gira em redemoinho (70 × 4). **Dano:** ao levar um golpe, o DD-X balança como gelatina e espirra gosma lima. **Derrota:** o disco voador amassado desce, abduz a carta e vai embora. Cada peixada mostra o **dano real** do golpe, e o golpe esquivado ou bloqueado no Parry vira só um respingo, sem número. Os números do jogo não mudaram: 530 de vida, Fish 75 × 2 e Cardume 70 × 4, iguais aos da referência.
+
+**Dabby Edy (Em breve).** Personagem novo, ainda **não jogável**. Aparece com o selo **EM BREVE**:
+- **Seleção:** depois dos 31 personagens. Ao apontar, mostra a ficha; não dá para escolher.
+- **Loja (Personagens) e DECK:** a ficha mostra 350 de vida, ataque 1 Pin de 50, velocidade 7, fôlego 1, Suporte e a passiva **VODU**. A ficha traz também a história, a dica e a dificuldade.
+
+Ele **não tem preço nem botão de compra**, não sai nos Boosters e não conta na coleção. A passiva (80% do dano redirecionado) e os efeitos (`js/penxy/dabby-efeitos.js`) ficam guardados para quando ele for liberado. As artes novas estão em `assets/em-breve-v1100/`.
+
 **v1.9.0 — Prêmio do pódio no fim da temporada**
 
 **Quem ganha.** Quando a temporada termina (o Passe da Temporada 1 dura 15 dias), o **Ranking congela** como estava, na mesma ordem da tela (troféus), e os **três primeiros** ganham um prêmio. Vale para quem joga e para os bots, que também disputam:

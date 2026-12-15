@@ -184,8 +184,8 @@ const gravar=(store,mudar)=>{const p=perfil(store);mudar(p);store[KEY]=JSON.stri
 
  // ---------- Versão e cache ----------
  {
-  assert.match(read('js/config.js'),/version:'1\.(8\.\d+|9\.\d+)'/); // v1.8.1+ mantém o Booster ULTRA
-  assert.match(JSON.parse(read('package.json')).version,/^1\.(8\.\d+|9\.\d+)$/);
+  assert.match(read('js/config.js'),/version:'1\.(8\.\d+|9\.\d+|[1-9]\d\.\d+)'/); // v1.8.1+ mantém o Booster ULTRA
+  assert.match(JSON.parse(read('package.json')).version,/^1\.(8\.\d+|9\.\d+|[1-9]\d\.\d+)$/);
   // v1.9.0: economia, conta, placar, loja e deck subiram para ?v=1.9.0 (pódio da temporada); vale 1.8.x ou mais novo.
   const chave=(h,f)=>{const m=h.match(new RegExp(f.replace(/[.?]/g,'\\$&')+'\\?v=(\\d+)\\.(\\d+)\\.\\d+'));return !!m&&(+m[1]>1||+m[1]===1&&+m[2]>=8);};
   for(const [html,lista] of [

@@ -1,3 +1,26 @@
+# v1.10.0
+
+- **Testes de unidade: 68 de 68 passam** (`npm test` agora inclui `v1100`).
+  - **`v1100` (novo):**
+    - A arena carrega `ddx-efeitos.js` e não carrega mais o `ddx-fx.js`.
+    - Confere o patch SVG e o perfil do DD-X (530, 75 × 2, 70 × 4).
+    - `compat()` testado com o `Efeitos.ddx` simulado: `[75, null]` vira 2 golpes com respingo, e os avisos saem na ordem impacto, golpe 0, golpe 1.
+    - Dados do Dabby Edy conferidos. Ele fica fora da coleção, da compra, dos Boosters e do motor, e `dabby-efeitos.js` não é carregado.
+    - Também confere as artes, os textos das telas, a versão e as chaves de cache.
+  - **Testes ajustados:**
+    - `v080` confere `ddx-efeitos.js?v=1.10.0`.
+    - As chaves de cache de `interface.js`, `tela.js` e `selecao.css` passam para 1.10.0.
+    - `v172` a `v181` aceitam a versão 1.10.x ou mais nova.
+- **Navegador** (porta 8301), todos passaram:
+  - **`check-v1100` (novo):**
+    - Fish 75 + 75 = 150, com o dano real em cada peixada; o DD-X volta ao lugar quando a vez termina.
+    - Cardume 70 × 4 = 280; gelatina e disco voador sem erros.
+    - Seleção: faixa EM BREVE depois dos 31, com a ficha ao apontar e sem escolher.
+    - Loja e DECK: ficha do Dabby (350 · 50 · 7 · 1), sem compra e sem cobrar moedas.
+  - **`check-v080`:** estava falhando antes desta versão. O alvo do Cardume, o Endrik com 160 de vida, caía no 3º peixe, e a Elish tentava curar um inimigo (desde a v0.91.0 ela só cura aliados). Agora o alvo tem 900 de vida, a cura vai num aliado, e tudo passa.
+  - **`check-rank-loja`:** conta 29 personagens e mais a ficha Em breve. Passa.
+  - **Também passam:** `check-deck-selecao`, `check-selecao-tela` e `check-podio`.
+
 # v1.9.0
 
 - **Testes de unidade: 67 de 67 passam** (`npm test` agora inclui `v190`).

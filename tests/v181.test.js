@@ -71,8 +71,8 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 
 // ---------- Versão e cache ----------
 {
- assert.match(read('js/config.js'),/version:'1\.(8\.([1-9]|\d{2,})|9\.\d+)'/);
- assert.match(JSON.parse(read('package.json')).version,/^1\.(8\.([1-9]|\d{2,})|9\.\d+)$/);
+ assert.match(read('js/config.js'),/version:'1\.(8\.([1-9]|\d{2,})|9\.\d+|[1-9]\d\.\d+)'/);
+ assert.match(JSON.parse(read('package.json')).version,/^1\.(8\.([1-9]|\d{2,})|9\.\d+|[1-9]\d\.\d+)$/);
  const h=read('arena-batalha.html');
  for(const f of ['card-shape.js?v=1.8.1','john-fx.js?v=1.8.1','efeito-cura-v0.1.0.js?v=1.8.1','efeito-zuri-v0.1.0.js?v=1.8.1','petra-laser.js?v=1.8.1','efeito-eletric-v0.1.0.js?v=1.8.1','efeito-linix-v0.1.1.js?v=1.8.1','efeito-sam-v0.1.1.js?v=1.8.1','efeito-striker.js?v=1.8.1','fonior-fx.js?v=1.8.1','pullys-fx.js?v=1.8.1','fighter-parry.js?v=1.8.1','sarck-jumpscare.js?v=1.8.1'])
   assert(h.includes('js/penxy/'+f),f);

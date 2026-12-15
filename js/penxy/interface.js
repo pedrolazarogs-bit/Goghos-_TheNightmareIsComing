@@ -1479,7 +1479,7 @@ function perform(targetId,controller='player',mana){
   const transferred=move.received?.find(h=>h.target===targetId&&h.recipient!==targetId);
   const special=transferred||victim.skill==='protect';
   const effects=[presentMove(move,signal)];
-  if(visuals&&!move.blocks.some(hit=>hit.recipient===targetId)&&!special&&!ownNumber&&!['celestial','hunt'].includes(victim.skill)&&!(johnFx&&victim.skill==='guitar')&&result.damage>0&&actor.skill!=='protect'&&!move.reactions.some(hit=>hit.reaction==='revide'&&hit.recipient===targetId))effects.push(victim.skill==='book'?VaglarFX.damage(target,result.damage):FX.damage(target,result.damage,{sound:actor.name!=='Penxy'}));
+  if(visuals&&!move.blocks.some(hit=>hit.recipient===targetId)&&!special&&!ownNumber&&!['celestial','hunt'].includes(victim.skill)&&!(johnFx&&victim.skill==='guitar')&&result.damage>0&&actor.skill!=='protect'&&!move.reactions.some(hit=>hit.reaction==='revide'&&hit.recipient===targetId))effects.push(victim.skill==='book'?VaglarFX.damage(target,result.damage):victim.skill==='fish'&&window.Efeitos?.ddx?Efeitos.ddx.dano(target,result.damage,effectOptions(signal)):FX.damage(target,result.damage,{sound:actor.name!=='Penxy'}));   // v1.10.0: o DD-X leva o golpe como gelatina
   damageFx=Promise.all(effects);
   const formFall=move.formFalls?.[0];
   say(result.presence?'Presença · '+result.presence.map(d=>state.cards.find(c=>c.id===d.id).name+' −'+d.damage).join(' · '):formFall?formFall.fallen+' caiu · '+formFall.entered+' assume o lugar e perde a troca.':result.duel?'Duelista · '+actor.name+' tirou '+result.duel.dado+(result.duel.eliminou?' e '+victim.name+' sacou primeiro: '+actor.name+' eliminado!':' · resistiu ao saque do '+victim.name+(result.duel.damage?' e perdeu '+result.duel.damage+' PV.':'.')):
@@ -1702,6 +1702,7 @@ function perform(targetId,controller='player',mana){
     else if(nullyExecution){/* a execução do Nully já desmontou a carta em pedaços (OBRA-PRIMA) */}
     else if(sharkShown.includes(targetId)){/* o Devorador do Endrik já mostrou a queda (o tubarão sai e a carta some) */}
     else if(visuals&&!soulTarget&&victim.skill==='book'&&!finalMove?.bookBackfires.some(hit=>hit.recipient===targetId))await VaglarFX.death(target,{hide:false});
+    else if(visuals&&!soulTarget&&victim.skill==='fish'&&window.Efeitos?.ddx&&!finalMove?.oniDeaths.includes(targetId))await Efeitos.ddx.derrota(target,effectOptions(signal));   // v1.10.0: o disco voador vem buscar o DD-X
     else if(visuals&&!(johnFx&&victim.skill==='guitar')&&!soulTarget&&!finalMove?.oniDeaths.includes(targetId)&&!['protect','celestial','book','hunt'].includes(victim.skill))await FX.death(target);
     target.style.visibility='hidden';target.classList.remove('falling');
    }else if(!visuals)await wait(200);

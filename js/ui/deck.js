@@ -141,29 +141,53 @@ function abrir(op={}){
    '<span class="heroi-arte'+(c.inteira?'':' carta')+'"><img src="'+esc(c.arte)+'" alt="" draggable="false" loading="lazy"></span>'+
    '<span class="heroi-nome">'+esc(c.nome)+'</span><span class="heroi-preco deck-classe">'+esc(c.classe)+'</span></button>';
  }
+ // v1.10.0 · Em breve (Dabby Edy): fecha a grade com o selo EM BREVE e abre a ficha do autor; não entra na contagem.
+ function tileBreve(c,i){
+  return '<button type="button" class="loja-heroi em-breve" data-nome="'+esc(c.nome)+'" data-r="breve" style="--i:'+i+'">'+
+   '<span class="heroi-arte"><img src="'+esc(c.arte)+'" alt="" draggable="false" loading="lazy"></span>'+
+   '<span class="heroi-nome">'+esc(c.nome)+'</span><span class="heroi-preco deck-classe">EM BREVE</span></button>';
+ }
  function renderPersonagens(p){
   const ordem=C.RARIDADES.map(r=>r.id);
   let lista=herois.filter(c=>(!f.fr||c.raridade===f.fr)&&(!f.fc||c.classe===f.fc)&&(!f.fs||(f.fs==='tem')===C.possui(p,c.nome)));
   lista=[...lista].sort(f.fo==='az'?(a,b)=>a.nome.localeCompare(b.nome,'pt-BR'):(a,b)=>ordem.indexOf(a.raridade)-ordem.indexOf(b.raridade)||a.nome.localeCompare(b.nome,'pt-BR'));
   const grade=tela.querySelector('.deck-grade');
-  grade.innerHTML=lista.map(tile).join('');
+  const breves=f.fr||f.fs?[]:(K.emBreve?.()||[]).filter(c=>!f.fc||c.classe===f.fc);
+  grade.innerHTML=lista.map(tile).join('')+breves.map((c,i)=>tileBreve(c,lista.length+i)).join('');
   for(const b of grade.querySelectorAll('.loja-heroi')){
-   const tem=C.possui(p,b.dataset.nome);b.classList.toggle('tem',tem);
+   const breve=b.classList.contains('em-breve'),tem=!breve&&C.possui(p,b.dataset.nome);b.classList.toggle('tem',tem);
    b.classList.toggle('escolhido',b.dataset.nome===heroi);b.setAttribute('aria-pressed',String(b.dataset.nome===heroi));
-   b.setAttribute('aria-label',b.dataset.nome+(tem?' · liberado':' · bloqueado'));
+   b.setAttribute('aria-label',b.dataset.nome+(breve?' · em breve':tem?' · liberado':' · bloqueado'));
    b.addEventListener('click',()=>{if(heroi===b.dataset.nome)return;heroi=b.dataset.nome;som('toque');trocou('.deck-ficha:not(.deck-ficha-apoio)');renderPersonagens(perfil());});
   }
-  tela.querySelector('#deck-painel-personagens .loja-vazio').hidden=lista.length>0;
+  tela.querySelector('#deck-painel-personagens .loja-vazio').hidden=lista.length+breves.length>0;
   const n=herois.filter(c=>C.possui(p,c.nome)).length;
   tela.querySelector('.deck-contagem').textContent=n+' / '+herois.length+' liberados';
   tela.querySelector('.deck-barra i').style.width=Math.round(n/herois.length*100)+'%';
   fichaHeroi(p);
  }
  function trocou(sel){const el=tela.querySelector(sel);if(!el)return;el.classList.remove('troca');void el.offsetWidth;el.classList.add('troca');}
+ function fichaBreve(c){
+  const caixa=tela.querySelector('#deck-painel-personagens .deck-ficha');
+  caixa.dataset.r='breve';caixa.classList.remove('bloqueado');caixa.classList.add('em-breve');
+  const img=caixa.querySelector('.ficha-arte img');if(img.getAttribute('src')!==c.arte)img.src=c.arte;img.classList.remove('carta');
+  caixa.querySelector('.ficha-raridade').textContent='Em breve';
+  caixa.querySelector('.ficha-nome').textContent=c.nome;
+  caixa.querySelector('.ficha-classe').textContent=c.classe+' · '+c.habilidade+' ('+c.habilidadeTipo+') · ataque '+c.ataqueNome;
+  caixa.querySelector('.st-vida').textContent=c.vida;
+  caixa.querySelector('.st-ataque').textContent=K.ataqueTexto(c);
+  caixa.querySelector('.st-vel').textContent=c.velocidade;
+  caixa.querySelector('.st-folego').textContent=c.folego;
+  caixa.querySelector('.ficha-habilidade').textContent=c.habilidade+': '+c.descricao;
+  caixa.querySelector('.deck-tributos').innerHTML=[...c.tributos,'História: '+c.historia,'Dica: '+c.dicas.join(' · '),'Dificuldade: '+c.dificuldade+' · '+c.info.join(' · ')].map(t=>'<li>'+esc(t)+'</li>').join('');
+  caixa.querySelector('.deck-estado').textContent='Em breve · chega numa próxima atualização. Ainda não está à venda nem nos Boosters.';
+  caixa.querySelector('.deck-loja').hidden=true;
+ }
  function fichaHeroi(p){
+  const breve=K.emBreveDe?.(heroi);if(breve){fichaBreve(breve);return;}
   const c=K.porNome(heroi)||herois[0];if(!c)return;
   const caixa=tela.querySelector('#deck-painel-personagens .deck-ficha'),tem=C.possui(p,c.nome),info=C.raridadeInfo(c.raridade);
-  caixa.dataset.r=c.raridade;caixa.classList.toggle('bloqueado',!tem);
+  caixa.dataset.r=c.raridade;caixa.classList.toggle('bloqueado',!tem);caixa.classList.remove('em-breve');
   const img=caixa.querySelector('.ficha-arte img');if(img.getAttribute('src')!==c.arte)img.src=c.arte;img.classList.toggle('carta',!c.inteira);
   caixa.querySelector('.ficha-raridade').textContent=info.nome;
   caixa.querySelector('.ficha-nome').textContent=c.nome;

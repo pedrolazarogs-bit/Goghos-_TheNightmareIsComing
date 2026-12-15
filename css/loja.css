@@ -474,3 +474,13 @@
 @keyframes loja-ficha-troca{from{opacity:0;transform:translateY(30px) scale(.9)}}
 @keyframes loja-selo-ficha{0%{opacity:0;transform:translateX(-50%) rotate(-20deg) scale(2.4)}18%{opacity:1;transform:translateX(-50%) rotate(-6deg) scale(1)}80%{opacity:1}100%{opacity:0}}
 @keyframes loja-prisma{to{filter:var(--filtro) hue-rotate(360deg) drop-shadow(0 0 14px var(--brilho))}}
+
+/* v1.10.0 · Em breve (Dabby Edy): faixa e ficha em roxo vodu, arte à mostra, sem preço e sem compra. */
+.loja-ficha[data-r="breve"],.loja-heroi[data-r="breve"]{--cor:#c08cff}
+.loja-heroi.em-breve .heroi-arte img{filter:saturate(.9) drop-shadow(0 3px 0 #0006)}
+.loja-heroi.em-breve .heroi-arte::after{content:none}
+.loja-heroi.em-breve .heroi-preco{color:#fff;font-size:17px;letter-spacing:1px;text-shadow:0 2px 0 var(--tinta);background:linear-gradient(90deg,#5b2a9e,#c08cff 50%,#5b2a9e)}
+.loja-ficha.em-breve .ficha-raridade{color:#fff;background:linear-gradient(90deg,#5b2a9e,#c08cff,#ff7ab6);text-shadow:0 2px 0 var(--tinta)}
+.loja-ficha.em-breve .loja-motivo{color:#e6d2ff}
+.loja-ficha.em-breve .ficha-habilidade{height:auto;max-height:96px;font-size:18.5px;-webkit-line-clamp:4}
+.loja-ficha.em-breve .loja-motivo{font-size:20px}

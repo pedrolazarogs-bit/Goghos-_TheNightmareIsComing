@@ -46,7 +46,23 @@ function personagens(){
  return cache;
 }
 const porNome=nome=>personagens().find(c=>c.nome===nome)||null;
+// v1.10.0 · Em breve: personagens anunciados pelo autor. Aparecem na seleção, na Loja e no DECK com a carta, a arte e a
+// ficha enviadas (números conferidos na carta: VEL 7, Fôlego 1, 50 Atk no "1 Pin", 350 Life), mas ainda não entram na
+// coleção, na compra direta, nos Boosters nem no combate: sem preço e sem botão de compra. Os efeitos dele já estão em
+// js/penxy/dabby-efeitos.js (do autor), à espera da entrada no combate.
+const EM_BREVE=Object.freeze([Object.freeze({
+ nome:'Dabby Edy',classe:'Suporte',habilidade:'VODU',habilidadeTipo:'Passivo',ataqueNome:'1 Pin',
+ descricao:'Crava seu alfinete vodu em um oponente, redirecionando a ele 80% de todo o dano que receber. Sempre que o alvo marcado morrer, poderá escolher um novo oponente.',
+ historia:'Após ser brutalmente torturado e assassinado por THUZI, DABBY EDY teve sua alma aprisionada em um boneco vodu. Consumido pelo ódio e pela sede de vingança, agora persegue seu assassino ao lado de SALLY SUNC, por onde quer que ele vá. Somente a morte de THUZI poderá romper sua maldição e libertar sua alma.',
+ vida:350,ataque:50,golpes:1,velocidade:7,folego:1,redireciona:0.8,
+ info:Object.freeze(['Mecânica++','Suporte+']),dicas:Object.freeze(['Bom contra oponentes com alto HP']),dificuldade:'Average',
+ carta:'assets/em-breve-v1100/dabby-edy-carta.webp',virgem:'assets/em-breve-v1100/dabby-edy-virgem.webp',
+ arte:'assets/em-breve-v1100/dabby-edy-inteira.webp',estrela:'assets/em-breve-v1100/dabby-edy-vodu.webp',inteira:true,
+ emBreve:true,raridade:null,preco:null,inicial:false,tributos:Object.freeze(tributos({role:'Suporte'}))
+})]);
+const emBreve=()=>EM_BREVE;
+const emBreveDe=nome=>EM_BREVE.find(c=>c.nome===nome)||null;
 const ataqueTexto=c=>c.ataque===null||c.ataque===undefined?'—':c.golpes>1?c.golpes+'×'+c.ataque:String(c.ataque);
-const api=Object.freeze({personagens,porNome,ataqueTexto,CLASSES,INTEIRAS});
+const api=Object.freeze({personagens,porNome,ataqueTexto,CLASSES,INTEIRAS,EM_BREVE,emBreve,emBreveDe});
 if(isNode)module.exports=api;else root.GoghosCatalogo=api;
 })(globalThis);

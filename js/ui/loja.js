@@ -167,6 +167,12 @@ function heroi(c,i){
   '<span class="heroi-arte'+(c.inteira?'':' carta')+'"><img src="'+esc(c.arte)+'" alt="" draggable="false" loading="lazy"></span>'+
   '<span class="heroi-nome">'+esc(c.nome)+'</span><span class="heroi-preco"></span></button>';
 }
+// v1.10.0 · Em breve (Dabby Edy): a faixa abre a ficha do personagem anunciado; sem preço e sem compra.
+function heroiBreve(c,i){
+ return '<button type="button" class="loja-heroi em-breve" data-nome="'+esc(c.nome)+'" data-r="breve" style="--i:'+i+'" aria-label="'+esc(c.nome+' · em breve, ainda não está à venda')+'">'+
+  '<span class="heroi-arte"><img src="'+esc(c.arte)+'" alt="" draggable="false" loading="lazy"></span>'+
+  '<span class="heroi-nome">'+esc(c.nome)+'</span><span class="heroi-preco">EM BREVE</span></button>';
+}
 function previaCosmetico(c){
  if(c.tipo==='titulo')return '<span class="cosm-previa cosm-titulo"><b>'+esc(c.texto)+'</b></span>';
  return '<span class="cosm-previa cosm-moldura'+(c.prisma?' prisma':'')+'" style="--filtro:'+esc(c.filtro)+';--brilho:'+esc(c.brilho)+'"><img src="'+MOLDURA+'" alt="" draggable="false"><i>G</i></span>';
@@ -200,7 +206,7 @@ function abrir(op={}){
     '</div>'+
     '<div class="loja-mostruario">'+
      '<div class="loja-filtros"><div role="group" aria-label="Filtrar por raridade">'+filtrosRaridade+'</div><div role="group" aria-label="Filtrar por situação">'+filtrosSituacao+'</div></div>'+
-     '<div class="loja-herois">'+herois.map(heroi).join('')+'</div><p class="loja-vazio" hidden>Nenhum personagem com esses filtros.</p>'+
+     '<div class="loja-herois">'+herois.map(heroi).join('')+(K.emBreve?.()||[]).map((c,i)=>heroiBreve(c,herois.length+i)).join('')+'</div><p class="loja-vazio" hidden>Nenhum personagem com esses filtros.</p>'+
     '</div>'+
    '</section>'+
    // v1.8.0 · Boosters: uma página só, com rolagem e atalhos para Personagens, Apoio e ULTRA
@@ -317,7 +323,11 @@ function abrir(op={}){
  }
  function renderPersonagens(p){
   let visiveis=0;
-  for(const b of tela.querySelectorAll('.loja-heroi')){
+  for(const b of tela.querySelectorAll('.loja-heroi.em-breve')){
+   b.classList.toggle('escolhido',escolhido===b.dataset.nome);b.setAttribute('aria-pressed',String(escolhido===b.dataset.nome));
+   b.hidden=!!(filtroR||filtroS);
+  }
+  for(const b of tela.querySelectorAll('.loja-heroi:not(.em-breve)')){
    const c=K.porNome(b.dataset.nome),sit=situacaoHeroi(p,c),st=C.statusPersonagem(p,c.nome);
    b.classList.toggle('tem',sit!=='bloqueado');b.classList.toggle('caro',sit==='bloqueado'&&st.reason==='coins');
    b.classList.toggle('escolhido',escolhido===c.nome);b.setAttribute('aria-pressed',String(escolhido===c.nome));
@@ -331,9 +341,26 @@ function abrir(op={}){
   tela.querySelector('.loja-vazio').hidden=visiveis>0;
   ficha(p);
  }
+ function fichaBreve(c){
+  const caixa=tela.querySelector('.loja-ficha');
+  caixa.dataset.r='breve';caixa.classList.add('em-breve');caixa.classList.remove('do-passe');
+  const img=caixa.querySelector('.ficha-arte img');if(img.getAttribute('src')!==c.arte)img.src=c.arte;img.classList.remove('carta');
+  caixa.querySelector('.ficha-raridade').textContent='Em breve';
+  caixa.querySelector('.ficha-nome').textContent=c.nome;
+  caixa.querySelector('.ficha-classe').textContent=c.classe+' · '+c.habilidade+' ('+c.habilidadeTipo+') · ataque '+c.ataqueNome;
+  caixa.querySelector('.st-vida').textContent=c.vida;
+  caixa.querySelector('.st-ataque').textContent=K.ataqueTexto(c);
+  caixa.querySelector('.st-vel').textContent=c.velocidade;
+  caixa.querySelector('.st-folego').textContent=c.folego;
+  caixa.querySelector('.ficha-habilidade').textContent=c.habilidade+': '+c.descricao;
+  caixa.querySelector('.ficha-comprar').hidden=true;
+  caixa.querySelector('.ficha-motivo').textContent='Em breve: chega numa próxima atualização. Ainda não está à venda nem nos Boosters.';
+ }
  function ficha(p){
+  const breve=K.emBreveDe?.(escolhido);if(breve){fichaBreve(breve);return;}
   const c=K.porNome(escolhido)||herois[0];if(!c)return;
   const caixa=tela.querySelector('.loja-ficha'),st=C.statusPersonagem(p,c.nome),info=C.raridadeInfo(c.raridade);
+  caixa.classList.remove('em-breve');caixa.querySelector('.ficha-comprar').hidden=false;
   caixa.dataset.r=c.raridade;
   const img=caixa.querySelector('.ficha-arte img');if(img.getAttribute('src')!==c.arte)img.src=c.arte;img.classList.toggle('carta',!c.inteira);
   caixa.querySelector('.ficha-raridade').textContent=info.nome;
@@ -443,6 +470,7 @@ function abrir(op={}){
  // ---------- Compras ----------
  async function comprarHeroi(botao){
   if(ocupado)return;
+  if(K.emBreveDe?.(escolhido))return;   // v1.10.0: personagem Em breve não tem compra
   const c=K.porNome(escolhido)||herois[0],antes=perfil(),st=C.statusPersonagem(antes,c.nome);
   if(st.reason==='passe'&&root.GoghosPasse){som('toque');root.GoghosPasse.abrir({aoFechar:()=>{if(tela.isConnected)render();}});return;}
   if(!st.can){recusa(botao,st.reason);return;}

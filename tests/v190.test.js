@@ -145,9 +145,9 @@ function cenario({trofeus,bots={}},t0){
   assert.match(read('js/config.js'),/version:'1\.(9\.\d+|[1-9]\d\.\d+)'/);
   assert.match(JSON.parse(read('package.json')).version,/^1\.(9\.\d+|[1-9]\d\.\d+)$/);
   for(const [html,lista] of [
-   ['index.html',['js/ui/economia.js?v=1.9.0','js/ui/conta.js?v=1.9.0','js/ui/placar.js?v=1.9.0','js/ui/loja.js?v=1.9.0','js/ui/deck.js?v=1.9.0','js/ui/rank.js?v=1.9.0','css/rank.css?v=1.9.0','js/ui/cosmos_menu.js?v=1.9.0']],
-   ['arena-batalha.html',['js/ui/economia.js?v=1.9.0','js/ui/conta.js?v=1.9.0','js/ui/placar.js?v=1.9.0','js/ui/estatisticas.js?v=1.9.0','js/ui/rank.js?v=1.9.0','css/rank.css?v=1.9.0','js/ui/loja.js?v=1.9.0']],
-   ['pacotes.html',['js/ui/economia.js?v=1.9.0','js/ui/conta.js?v=1.9.0','js/ui/loja.js?v=1.9.0']]
+   ['index.html',['js/ui/economia.js?v=1.9.0','js/ui/conta.js?v=1.9.0','js/ui/placar.js?v=1.9.0','js/ui/loja.js?v=1.10.0','js/ui/deck.js?v=1.10.0','js/ui/rank.js?v=1.9.0','css/rank.css?v=1.9.0','js/ui/cosmos_menu.js?v=1.9.0']],
+   ['arena-batalha.html',['js/ui/economia.js?v=1.9.0','js/ui/conta.js?v=1.9.0','js/ui/placar.js?v=1.9.0','js/ui/estatisticas.js?v=1.9.0','js/ui/rank.js?v=1.9.0','css/rank.css?v=1.9.0','js/ui/loja.js?v=1.10.0']],
+   ['pacotes.html',['js/ui/economia.js?v=1.9.0','js/ui/conta.js?v=1.9.0','js/ui/loja.js?v=1.10.0']]
   ]){const h=read(html);for(const f of lista)assert(h.includes(f),html+': '+f);}
  }
  console.log('PASS v1.9.0: pódio da temporada (1º 15.000 + Ultimate, 2º 10.000 + Premium, 3º 7.000 + Premium, títulos e molduras exclusivos), Ranking congelado no fim, bots pagos na hora, resgate único de quem joga, telas e cache.');

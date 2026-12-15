@@ -2,12 +2,13 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const html=read('arena-batalha.html'),ui=read('js/penxy/interface.js');
-for(const f of ['js/penxy/fx_mike.js?v=0.80.0','js/penxy/ddx-fx.js?v=1.0.0','js/penxy/efeito-elysh.js?v=0.80.0','css/fx_mike.css?v=0.80.0'])assert(html.includes(f),f+' carregado');
-assert(html.indexOf('ddx-fx.js')<html.indexOf('interface.js')&&html.indexOf('efeito-elysh.js')<html.indexOf('interface.js'));
+for(const f of ['js/penxy/fx_mike.js?v=0.80.0','js/penxy/ddx-efeitos.js?v=1.10.0','js/penxy/efeito-elysh.js?v=0.80.0','css/fx_mike.css?v=0.80.0'])assert(html.includes(f),f+' carregado');
+assert(html.indexOf('ddx-efeitos.js')<html.indexOf('interface.js')&&html.indexOf('efeito-elysh.js')<html.indexOf('interface.js'));
 // Mike v0.4.0, com a mira na moldura pintada da carta.
 const mike=read('js/penxy/fx_mike.js');assert.match(mike,/VERSION = '0\.4\.0'/);assert(mike.includes('m.frame ? {'));
 // DD-X: mira na moldura, dano real por golpe e aviso de impacto; Elish: cancelamento/pausa da arena e moldura.
-const ddx=read('js/penxy/ddx-fx.js');assert(ddx.includes('GoghosCardShape.bounds(t)')&&ddx.includes('o.damages ? o.damages[i]')&&ddx.includes('o.onImpact()'));
+// v1.10.0: o ddx-efeitos.js do autor substitui o ddx-fx.js, com a arte das cartas SVG, o dano real de cada peixada e os avisos de impacto.
+const ddx=read('js/penxy/ddx-efeitos.js');assert(ddx.includes('function arteDe(card)')&&ddx.includes('Array.isArray(o.damages)')&&ddx.includes('o.onImpact()')&&ddx.includes('o.onHit(g.golpe - 1)'));
 const elysh=read('js/penxy/efeito-elysh.js');assert(elysh.includes('op.signal?.aborted || op.encerrar?.()')&&elysh.includes('op.pausado?.()')&&elysh.includes('function caixa(el)')&&elysh.includes("op.numero !== false"));
 // Interface: Fish no ataque, Cardume na habilidade, Lazer Gun no ataque da Elish e cura com o valor real.
 assert(ui.includes('DdxFX.attack(source,target,{hits:damages?.length||actor.hits,damages')&&ui.includes('DdxFX.cardume(cardElement(actor.id)'));

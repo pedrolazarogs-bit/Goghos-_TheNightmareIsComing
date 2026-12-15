@@ -148,3 +148,9 @@
 .calmo .deck-apoio.alvo .colecao-moldura,.calmo .deck-meu-carta.alvo img{animation:none;box-shadow:0 6px 0 var(--tinta),0 0 0 5px var(--ouro)}
 .calmo .deck-meu-carta{animation:none}
 .deck-apoio.alvo .colecao-moldura{opacity:1;filter:none}
+
+/* v1.10.0 · Em breve: a ficha do Dabby Edy traz a história, a dica e a dificuldade da ficha do autor. */
+.deck-ficha.em-breve .ficha-habilidade{max-height:88px;font-size:17.5px;-webkit-line-clamp:4}
+.deck-ficha.em-breve .deck-tributos{max-height:236px;overflow:auto;padding:6px 10px}
+.deck-ficha.em-breve .deck-tributos li{font-size:14px;line-height:1.1}
+.deck-ficha.em-breve .deck-estado{margin:6px 0 0;font-size:18px;color:#e6d2ff}

@@ -62,7 +62,7 @@ async function ability(page,id,name){await page.locator('[data-battle-card="'+id
   }
   // 2) DD-X · Cardume: quatro peixes e o cardume, com o dano real.
   {
-   const {page,errors}=await open(browser,{blue:['DD-X','Elish','Zuri','Mike'],red},"s.cards.forEach(c=>{if(c.team==='red'){c.role='Destroyer';}});");
+   const {page,errors}=await open(browser,{blue:['DD-X','Elish','Zuri','Mike'],red},"s.cards.forEach(c=>{if(c.team==='red'){c.role='Destroyer';}});const t=s.cards.find(c=>c.id==='red-1');t.maxHp=900;t.hp=900;");   // v1.10.0: alvo com vida para os 4 peixes (o Endrik tem 160 e caía no 3º)
    const before=card(await snap(page),'red-1').hp;
    await ability(page,'red-1',/Cardume em Endrik/);
    await page.waitForTimeout(1500);
@@ -92,15 +92,15 @@ async function ability(page,id,name){await page.locator('[data-battle-card="'+id
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   Elish · Lazer Gun: -'+dealt);
   }
-  {
-   const {page,errors}=await open(browser,{blue:['Elish','DD-X','Zuri','Mike'],red},"const t=s.cards.find(c=>c.id==='red-1');t.maxHp=Math.max(t.maxHp,300);t.hp=t.maxHp-150;");
-   await ability(page,'red-1',/Curar Endrik/);
+  {   // v0.91.0+: a Elish cura só aliados; o alvo é o DD-X do próprio time.
+   const {page,errors}=await open(browser,{blue:['Elish','DD-X','Zuri','Mike'],red},"const t=s.cards.find(c=>c.id==='blue-1');t.maxHp=Math.max(t.maxHp,300);t.hp=t.maxHp-150;");
+   await ability(page,'blue-1',/Curar DD-X/);
    await page.waitForTimeout(1200);
    if(shots)await page.screenshot({path:shots+'/elysh-cura.png'});
    await settle(page,'elysh');
-   const low=card(await snap(page),'red-1').maxHp-150;
-   await page.waitForFunction(l=>GoghosBattle.snapshot().cards.find(c=>c.id==='red-1').hp>l,low,{timeout:15000});
-   const c=(await calls(page)).find(c=>c.tag==='elysh'),hp=card(await snap(page),'red-1').hp;
+   const low=card(await snap(page),'blue-1').maxHp-150;
+   await page.waitForFunction(l=>GoghosBattle.snapshot().cards.find(c=>c.id==='blue-1').hp>l,low,{timeout:15000});
+   const c=(await calls(page)).find(c=>c.tag==='elysh'),hp=card(await snap(page),'blue-1').hp;
    assert.equal(c.o.modo,'cura');assert.equal(c.o.valor,hp-low,'A cura mostra o valor recuperado');assert.equal(c.o.valor,100,'Elish cura 100');
    assert.deepEqual(errors,[]);await page.close();
    console.log('ok   Elish · Def: +'+c.o.valor);

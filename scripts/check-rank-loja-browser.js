@@ -75,7 +75,9 @@ const darMoedas=(page,n)=>page.evaluate(n=>{const p=GoghosConta.perfil();p.coins
   assert.equal(await page.locator('#loja-aba-apoio').count(),0,'Boosters de apoio viraram uma seção da aba Boosters');
   assert.deepEqual(await page.locator('.loja-aba-botao span').allTextContents(),['Personagens','Boosters','Cosméticos']);
   // Personagens: 29 na vitrine; v1.0.1: Sam é Lendário (12.500 moedas), bloqueado e sem saldo.
-  assert.equal(await page.locator('.loja-heroi').count(),29);
+  // v1.10.0: mais a ficha "Em breve" do Dabby Edy, sem preço nem compra.
+  assert.equal(await page.locator('.loja-heroi:not(.em-breve)').count(),29);
+  assert.equal(await page.locator('.loja-heroi.em-breve').count(),1);
   const chips=await page.locator('.loja-filtro[data-filtro-r]').evaluateAll(b=>b.map(x=>x.textContent));
   assert.deepEqual(chips,['Todas','Inicial','Raro','Épico','Mítico','Lendário','Secreto'],'filtros só com raridades que têm personagem: '+chips);
   await page.click('.loja-heroi[data-nome="Sam"]');

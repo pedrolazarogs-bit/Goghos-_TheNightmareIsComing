@@ -83,6 +83,6 @@ assert.match(perfil.description,/o ataque fica 100 e a velocidade 3 até o fim d
  assert(html.includes('js/penxy/cavaleiro-forca.js?v=1.7.2')&&html.indexOf('cavaleiro-forca.js')<html.indexOf('interface.js'));
  for(const f of ['js/penxy/profiles.js'])assert(html.includes(f+'?v=1.7.2'),'cache '+f);
  assert(fx.includes('Efeitos.cavaleiroForca = forca;')&&fx.includes("const txt = '+' + ganho + ' ATK!'"));
- assert(/version:'1\.[7-9]\.\d+'/.test(read('js/config.js')));
+ assert(/version:'1\.([7-9]|[1-9]\d)\.\d+'/.test(read('js/config.js')));
 }
 console.log('PASS v1.7.2: Cavaleiro ULTRA com a carta nova do autor (100 de ataque, velocidade 3, 1220, fôlego 0, escudo "-"), +15 de ataque a cada 200 PV perdidos (sem voltar com cura) e a animação do aumento de ataque.');

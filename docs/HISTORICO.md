@@ -1,5 +1,30 @@
 # Histórico de versões
 
+## v1.10.0 — Efeitos novos do DD-X e Dabby Edy "Em breve"
+
+- **Pedido do autor:** "Você vai atualizar os efeitos de DDX e vai adicionar esse novo personagem Dabby edymas ele será um personagem que vai aparecer como em breve." Vieram 4 imagens (carta virgem, ficha, carta pronta e arte inteira do Dabby) e 2 arquivos (`ddx-efeitos.js` e `dabby-efeitos.js`).
+- **DD-X** (`js/penxy/ddx-efeitos.js`): o arquivo do autor, com o patch da arena:
+  - `arteDe(card)` lê a arte do `<image>` das cartas SVG, e `carregaArtes` espera a arte carregar (até 600 ms).
+  - `danos` por peixada: `null` vira respingo sem número, sem empurrão e sem estouro.
+  - `compat()` liga `DdxFX.attack/cardume` (`damages`, `hits`, `onImpact` no 1º golpe e `onHit(i)` em cada golpe) ao `Efeitos.ddx`.
+  - `DdxFX.version` 2.0.0.
+  - A arena carrega `ddx-efeitos.js?v=1.10.0` no lugar do `ddx-fx.js?v=1.0.0`; o arquivo antigo foi mantido.
+- **Arena** (`js/penxy/interface.js`): o dano no DD-X usa `Efeitos.ddx.dano` (gelatina). A derrota usa `Efeitos.ddx.derrota` (disco voador), menos quando a morte é do Oni. Ao voltar à vida, a carta reaparece pelo `FX.restore`, como nas outras.
+- **Dabby Edy** (`js/ui/catalogo.js`, `EM_BREVE`). Números conferidos na carta e na ficha:
+  - VEL 7, fôlego 1, ataque "1 Pin" de 50, vida 350.
+  - Classe Suporte; passiva VODU, que redireciona 80%.
+  - Informações "Mecânica++" e "Suporte+"; dica "Bom contra oponentes com alto HP"; dificuldade Average.
+  - Sem raridade, sem preço e `emBreve:true`. `porNome` não acha o Dabby, e ele fica fora da coleção, da compra, dos Boosters, de `characters` e de `profiles`.
+- **Telas:**
+  - **Seleção** (`js/selecao/tela.js`, `css/selecao.css`): faixa `.sel-breve` com o selo EM BREVE, fora das escolhas; a ficha aparece ao apontar ou focar.
+  - **Loja** (`js/ui/loja.js`, `css/loja.css`): ficha "Em breve" sem o botão de compra. Fica escondida com filtro de raridade, e `comprarHeroi` recusa a compra.
+  - **DECK** (`js/ui/deck.js`, `css/deck.css`): ficha com tributo de Suporte, história, dica e dificuldade, sem o botão da Loja.
+- **Artes novas** (`assets/em-breve-v1100/`): `dabby-edy-carta.webp`, `dabby-edy-virgem.webp`, `dabby-edy-inteira.webp` e `dabby-edy-vodu.webp` (estrela recortada da carta virgem). Nenhuma arte existente foi trocada.
+- **Efeitos do Dabby** (`js/penxy/dabby-efeitos.js`): o arquivo do autor, guardado sem carregar na arena. Falta o patch SVG e a ligação ao motor, para quando o Dabby for liberado.
+- **Versões:**
+  - `interface.js`, `tela.js`, `selecao.css`, `catalogo.js`, `loja.js`, `loja.css`, `deck.js` e `deck.css` com `?v=1.10.0`.
+  - `G.CONFIG.version` e `package.json` 1.10.0.
+
 ## v1.9.0 — Prêmio do pódio no fim da temporada
 
 - **Pedido do autor:** "agora crie uma recompensa geneerosa para os jogadors que terminarem a temporada que estao estiverem nos podios 1 2 e 3".

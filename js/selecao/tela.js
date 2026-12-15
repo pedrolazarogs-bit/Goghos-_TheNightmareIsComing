@@ -138,7 +138,7 @@ const ROLE_COLORS=Object.freeze({Fighter:['#fff1a6','#ff9ec8','#8fb8ff'],Assassi
 function figureFor(c){
  // v0.97.0: o nome impresso na faixa (outra letra, e às vezes outro nome) fica recortado; vale o nome do jogo na German Beauty.
  if(isFaixa(c.queueArt))return '<img class="sel-art" src="'+esc(c.queueArt)+'" alt="" draggable="false"><b class="sel-name">'+esc(c.name.toUpperCase())+'</b>';
- const a=artOf(c,0.9),icon=root.GoghosAbilityIcons?.forCard(c),cor=ROLE_COLORS[c.role]||ROLE_COLORS.Fighter;
+ const a=artOf(c,0.9),icon=c.icon||root.GoghosAbilityIcons?.forCard(c),cor=ROLE_COLORS[c.role]||ROLE_COLORS.Fighter;
  return '<span class="sel-gerada" style="--g1:'+cor[0]+';--g2:'+cor[1]+';--g3:'+cor[2]+'"><span class="sel-gen-fundo">'+
   (a?'<span class="sel-gen-arte" style="'+bg(a)+'"></span>':'')+'</span>'+
   (icon?'<img class="sel-gen-estrela" src="'+esc(icon)+'" alt="" draggable="false">':'')+'</span><b class="sel-name">'+esc(c.name.toUpperCase())+'</b>';
@@ -227,6 +227,8 @@ let active=null;
 function open(options){
  close();
  const deck=options.deck,host=options.host||document.body,startingCards=supportCollection();
+ // v1.10.0: personagens anunciados (Dabby Edy) aparecem no fim da grade com o selo EM BREVE; não são escolhas.
+ const emBreve=root.GoghosCatalogo?.emBreve?.()||[];
  // Modo (v0.81.0): 'solo', 'mesmo' (2 jogadores na equipe azul) ou 'separados' (Jogador 2 na equipe vermelha).
  // Sem modo informado, a tela pergunta antes de começar (nos testes automatizados, segue com 1 jogador).
  const askMode=!S.isMode(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
@@ -286,7 +288,8 @@ function open(options){
   '<h1 class="sel-title" id="sel-title"></h1><p class="sel-phase" id="sel-phase"></p>'+
   '<button type="button" class="sel-confirm" id="sel-confirm" hidden></button>'+
   '<div class="sel-timer" id="sel-timer"><time id="sel-time">'+Math.round(turnMs()/1000)+'s</time></div>'+
-  '<div class="sel-grid" role="group" aria-label="Personagens disponíveis">'+deck.map((c,i)=>'<button type="button" class="sel-pick" data-index="'+i+'" style="--c:'+(i%GRID_COLS)+';--r:'+Math.floor(i/GRID_COLS)+'"><span class="sel-faixa">'+figureFor(c)+'</span><span class="sel-stamp" aria-hidden="true"></span><span class="sel-owner" aria-hidden="true"></span></button>').join('')+'</div>'+
+  '<div class="sel-grid" role="group" aria-label="Personagens disponíveis">'+deck.map((c,i)=>'<button type="button" class="sel-pick" data-index="'+i+'" style="--c:'+(i%GRID_COLS)+';--r:'+Math.floor(i/GRID_COLS)+'"><span class="sel-faixa">'+figureFor(c)+'</span><span class="sel-stamp" aria-hidden="true"></span><span class="sel-owner" aria-hidden="true"></span></button>').join('')+
+  emBreve.map((b,j)=>{const i=deck.length+j;return '<div class="sel-breve" tabindex="0" data-nome="'+esc(b.nome)+'" aria-label="'+esc(b.nome+', em breve: ainda não pode ser escolhido')+'" style="--c:'+(i%GRID_COLS)+';--r:'+Math.floor(i/GRID_COLS)+'"><span class="sel-faixa">'+figureFor({name:b.nome,role:b.classe,face:b.virgem,icon:b.estrela})+'</span><span class="sel-stamp" aria-hidden="true">EM BREVE</span></div>';}).join('')+'</div>'+
   '<div class="sel-info" id="sel-info" hidden></div>'+
   // v0.97.0: escolha do apoio inicial, no lugar da grade, logo depois de travar o personagem.
   '<div class="sel-apoios" id="sel-apoios" role="group" aria-labelledby="sel-apoios-titulo" hidden><h3 id="sel-apoios-titulo"></h3>'+
@@ -311,7 +314,7 @@ function open(options){
  try{root.GOGHOS?.Soundtrack?.setContext('menu');}catch{}
  // Apoio inicial de cada lugar (v0.97.0) e o passo de escolha aberto para quem joga.
  const apoios={},decks={};let apoioStep=null;
- let selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null,waiting=!!options.aguardar||askMode,lastTick=null,lastTurnKey='',entryUntil=0;
+ let breveEl=null,selected=null,inspected=null,deadline=0,botAt=null,last=clock(),finished=false,plan=null,hint=null,eyed=null,waiting=!!options.aguardar||askMode,lastTick=null,lastTurnKey='',entryUntil=0;
  const ctl={screen,state:st};
  const timers=new Set();
  const later=(fn,ms)=>{const id=setTimeout(()=>{timers.delete(id);fn();},ms);timers.add(id);return id;};
@@ -341,9 +344,26 @@ function open(options){
    // v1.5.0: sem apoio inicial; o painel não sugere mais carta (o deck já entra na mão da batalha).
    (lockedForPlayer(index)?'<p class="sel-info-bloqueado"><b>Bloqueado</b> na sua coleção'+(root.GoghosConta?.exclusivo?.(c.name)?' · exclusivo do Passe S1 (Premium)':root.GoghosConta?.precoPersonagem(c.name)?' · '+root.GoghosConta.precoPersonagem(c.name).toLocaleString('pt-BR')+' moedas na Loja':'')+'</p>':'');
  }
+ function infoBreve(b){
+  return '<strong><img class="sel-skill" src="'+esc(b.estrela)+'" alt=""><span>'+esc(b.nome)+'</span></strong><em>'+esc(b.classe+' · '+b.habilidade+' ('+b.habilidadeTipo+')')+'</em>'+
+   '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+b.vida+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+b.ataque+'</dd></div>'+
+   '<div><dt>VEL</dt><dd>'+b.velocidade+'</dd></div><div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+b.folego+'</dd></div></dl>'+
+   '<p>'+esc(b.descricao)+'</p><p class="sel-info-breve"><b>Em breve</b> · ainda não pode ser escolhido</p>';
+ }
  function lockedForPlayer(index){const own=ownedByPlayer();return !!own&&!own.has(index)&&!S.GODS.includes(deck[index].name);}
  // Detalhes do personagem sobre a faixa apontada (ou a selecionada), sem sair da tela.
  function showInfo(index){
+  if(breveEl&&!breveEl.matches(':hover,:focus'))breveEl=null;   // a grade some (apoio, pronto) sem o pointerout
+  if(breveEl){
+   const b=emBreve.find(x=>x.nome===breveEl.dataset.nome);
+   if(b&&infoBox.dataset.index!=='breve:'+b.nome){
+    infoBox.dataset.index='breve:'+b.nome;infoBox.innerHTML=infoBreve(b);
+    const p=stagePos(breveEl);
+    infoBox.style.left=Math.max(180,Math.min(1420,p.x+p.w/2))+'px';infoBox.style.top=(p.y-6)+'px';
+    infoBox.classList.remove('entra');void infoBox.offsetWidth;infoBox.classList.add('entra');
+   }
+   if(b){infoBox.hidden=false;return;}
+  }
   if(index===null||index===undefined||!picks[index]){infoBox.hidden=true;delete infoBox.dataset.index;return;}
   if(infoBox.dataset.index!==String(index)){
    infoBox.dataset.index=index;infoBox.innerHTML=info(index);
@@ -783,6 +803,11 @@ function open(options){
  const grid=$('.sel-grid');
  grid.addEventListener('pointerover',look);grid.addEventListener('focusin',look);
  grid.addEventListener('pointerout',unlook);grid.addEventListener('focusout',unlook);
+ // v1.10.0: a faixa Em breve mostra a ficha do personagem anunciado ao apontar (ou com o foco), sem ser escolha.
+ const olhaBreve=event=>{const tile=event.target.closest?.('.sel-breve');if(!tile||breveEl===tile)return;breveEl=tile;render();};
+ const largaBreve=event=>{const tile=event.target.closest?.('.sel-breve');if(!tile||tile.contains(event.relatedTarget))return;breveEl=null;render();};
+ grid.addEventListener('pointerover',olhaBreve);grid.addEventListener('focusin',olhaBreve);
+ grid.addEventListener('pointerout',largaBreve);grid.addEventListener('focusout',largaBreve);
  // Setas percorrem a grade; a largura da fileira vem do layout (11 por fileira desde a v0.95.0).
  grid.addEventListener('keydown',event=>{
   const perRow=picks.filter(p=>p.offsetTop===picks[0].offsetTop).length||GRID_COLS;
