@@ -40,7 +40,7 @@ const iniciais=['Mike','Stally','Elish'].map(id);
 // Arquivos: versão e chave de cache.
 {
  const html=read('arena-batalha.html');
- assert(/js\/penxy\/battle\.js\?v=1\.[7-9]\.\d+/.test(html));
+ assert(/js\/penxy\/battle\.js\?v=1\.([7-9]|[1-9]\d)\.\d+/.test(html));
  assert(/version:'1\.([7-9]|[1-9]\d)\.\d+'/.test(read('js/config.js')));
  assert(read('js/penxy/battle.js').includes("if(reason.startsWith('Este apoio precisa')&&card?.effect==='recruit')return recruitReason(s,owner)||card.description;"));
 }

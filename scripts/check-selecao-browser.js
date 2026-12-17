@@ -102,8 +102,8 @@ const arena=process.env.ARENA_URL||'http://127.0.0.1:8000/arena-batalha.html';
   for(const ban of snap.bans)assert(!battle.cards.some(c=>c.art===ban.index),'Banido fora da arena');
   assert(!battle.events.some(e=>e.type==='seleção'),'Casual: nenhum banido no registro');assert.equal(battle.fila,'casual');
   // v1.5.0: o deck da conta nova (Bandeide e Na Moleira) está na mão desde o início, carregando com os turnos corridos.
-  assert.deepEqual(battle.supports.blue.map(x=>x&&[x.id,x.deck,x.need]),[['bandeide',true,3],['na-moleira',true,3],null],'deck na mão');
-  assert(battle.supports.blue.filter(Boolean).every(x=>x.charge>=0&&x.charge<=x.need),'carga entre 0 e 3');
+  assert.deepEqual(battle.supports.blue.map(x=>x&&[x.id,x.deck,x.need]),[['bandeide',true,5],['na-moleira',true,5],null],'deck na mão (v1.10.1: Comum carrega em 5)');
+  assert(battle.supports.blue.filter(Boolean).every(x=>x.charge>=0&&x.charge<=x.need),'carga entre 0 e 5');
   assert.equal(await page.locator('[data-controller=player]').count(),1);
   assert.equal(await page.locator('[data-controller=bot]').count(),7);
   assert.equal(await page.locator('#owned-name').textContent(),battle.cards.find(c=>c.controller==='player').name);

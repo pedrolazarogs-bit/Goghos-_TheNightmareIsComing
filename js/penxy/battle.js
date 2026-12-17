@@ -126,7 +126,8 @@ function advance(s,now){
 // escolher nada na seleção, e começam descarregadas. Cada turno corrido (cada vez que a fila anda) carrega 1: Comum 3,
 // Rara 5, Épica 7 e Lendária 10. A carga não zera entre as rodadas. Depois de usada, a carta volta a carregar do zero; a
 // Lendária continua valendo 1 vez por partida. Com o deck na mão, uma carta de apoio sorteada no monte não entra.
-const SUPPORT_CHARGE=Object.freeze({comum:3,raro:5,epico:7,lendario:10});
+// v1.10.1 (pedido do autor: "+2 turnos para todos os apoios"): Comum 5, Rara 7, Épica 9 e Lendária 12.
+const SUPPORT_CHARGE=Object.freeze({comum:5,raro:7,epico:9,lendario:12});
 function chargeNeed(id){return SUPPORT_CHARGE[rules.supportCards.find(c=>c.id===id)?.rarity]||0;}
 function deckCards(s,team,own){
  const usable=rules.supportCards.filter(c=>c.effect&&c.card&&SUPPORT_CHARGE[c.rarity]&&(!s.desafio||c.effect!=='recruit'));
@@ -486,7 +487,8 @@ function start(s,now,choice){
  const drafted=s.singlePlayer&&!!choice&&typeof choice==='object'&&!Array.isArray(choice)&&typeof choice.player==='string';
  const challenge=drafted&&choice.desafio!==undefined&&choice.desafio!==null;
  // O Ranked é conferido de novo na conta: sem os requisitos (1.200 troféus e 7 personagens), a série não começa.
- if(drafted&&!challenge&&choice.fila==='ranked'&&conta()&&!conta().ranked().ok)return false;
+ // v1.11.0: com duas pessoas (Multiplayer local) a série é sempre Casual, então o Ranked pedido não é conferido.
+ if(drafted&&!challenge&&!choice.player2&&choice.fila==='ranked'&&conta()&&!conta().ranked().ok)return false;
  if(challenge){
   lineups=challengeLineups(choice);draft=choice.draft||null;
   if(!lineups)return false;
@@ -513,14 +515,19 @@ function start(s,now,choice){
   s.fragments={void:0,blue:0,red:0,last:null};
  }else if(drafted){s.playerId=choice.player;s.humans=choice.player2?[choice.player,choice.player2]:[choice.player];s.draft=draft?JSON.parse(JSON.stringify(draft)):null;}
  else s.humans=s.playerId?[s.playerId]:[];
+ // v1.11.0 · Multiplayer local (pedido do autor): com duas pessoas no aparelho (2 Jogadores Coop e VS), todos os
+ // personagens ficam livres e a série é amistosa: sempre Casual, sem partida no placar (ninguém ganha nem perde troféus
+ // ou pontos, e os bots não jogam séries de fundo por causa dela).
+ s.local=!challenge&&s.humans.length>1;
  if(s.singlePlayer&&!challenge){
   const seats=['blue','red'].flatMap(team=>lineups[team].map((_,i)=>team+'-'+i)).filter(id=>!s.humans.includes(id));
   s.botProfiles=placar.draw(seats,Math.random,drafted?choice.botProfiles:undefined);
  }
- if(s.singlePlayer)s.leaderboardMatch=placar.matchId();
+ if(s.singlePlayer&&!s.local)s.leaderboardMatch=placar.matchId();
+ else delete s.leaderboardMatch;
  // v1.0.0: fila da série (Casual ou Ranked; o desafio é Casual), experiência dos bots (qualidade das decisões da IA) e as
  // cartas de apoio de cada equipe e de cada lugar (coleções das contas).
- s.fila=drafted&&!challenge&&choice.fila==='ranked'?'ranked':'casual';
+ s.fila=drafted&&!challenge&&!s.local&&choice.fila==='ranked'?'ranked':'casual';
  s.botSkill=drafted&&choice.botSkill&&typeof choice.botSkill==='object'?{...choice.botSkill}:{};
  if(drafted&&choice.apoiosPorEquipe&&typeof choice.apoiosPorEquipe==='object')s.supportPools={blue:[...(choice.apoiosPorEquipe.blue||[])],red:[...(choice.apoiosPorEquipe.red||[])]};
  if(drafted&&choice.apoiosLiberados&&typeof choice.apoiosLiberados==='object')s.seatSupports=JSON.parse(JSON.stringify(choice.apoiosLiberados));
@@ -538,6 +545,7 @@ function start(s,now,choice){
  s.lineups={blue:[...lineups.blue],red:[...lineups.red]};s.startedAt=now;setupRound(s,now);dealDecks(s,now);beginTurn(s,now);
  if(s.draft?.bans?.length)record(s,'seleção','Banidos: '+s.draft.bans.map(b=>b.name).join(', ')+'.',now);
  record(s,'início',(challenge?'Série iniciada: os azuis vencem com '+winsNeeded(s,'blue')+' vitória e '+deck[lineups.red[0]].name+' precisa de '+winsNeeded(s,'red')+'. '+deck[lineups.red[0]].name+' não recupera vida entre as rodadas.':'Série iniciada: vence quem alcançar '+winsNeeded(s,'blue')+' pontos.')+(challenge?' Desafio: '+s.lineups.blue.map(i=>deck[i].name).join(', ')+' contra '+deck[lineups.red[0]].name+'.':s.humans.length>1?' Dois jogadores: '+s.humans.map((id,i)=>placar.playerName(i+1,true)+' com '+byId(s,id).name).join(' e ')+'.':''),now);
+ if(s.local)record(s,'início','Multiplayer local: todos os personagens liberados. Partida amistosa: não vale troféus nem pontos.',now);
  // v1.5.0: sem apoio inicial vindo da seleção; as 3 cartas do deck já estão na mão (dealDecks), descarregadas.
  return true;
 }

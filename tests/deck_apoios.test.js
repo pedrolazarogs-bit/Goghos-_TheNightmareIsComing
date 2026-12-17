@@ -97,46 +97,46 @@ const TODAS=['bandeide','na-moleira','escudo-volatil','papakill','brisa','sortud
   same(M.monte(s,'red').filter(c=>c.type==='apoio').map(c=>c.id).sort(),['brisa','na-moleira'],'equipe vermelha: o deck do Líder bot');
  }
  // v1.5.0 · Carga dos apoios: o deck já começa na mão (a seleção não pede apoio inicial), descarregado. Cada turno corrido
- // carrega 1 (Comum 3, Rara 5, Épica 7, Lendária 10) e a carga passa de uma rodada para a outra. Usada, a carta volta a
+ // carrega 1 (v1.10.1: Comum 5, Rara 7, Épica 9, Lendária 12; antes 3/5/7/10) e a carga passa de uma rodada para a outra. Usada, a carta volta a
  // carregar do zero; a Lendária vale 1 vez por partida.
  {
   const s=nova({'blue-0':'na-moleira'});
-  same(plain(s.supports.blue.map(x=>[x.id,x.charge,x.need,x.status,x.deck])),[['bandeide',0,3,'ready',true],['escudo-volatil',0,5,'ready',true],['papakill',0,10,'ready',true]],'deck na mão, descarregado');
+  same(plain(s.supports.blue.map(x=>[x.id,x.charge,x.need,x.status,x.deck])),[['bandeide',0,5,'ready',true],['escudo-volatil',0,7,'ready',true],['papakill',0,12,'ready',true]],'deck na mão, descarregado');
   // v1.7.1: na equipe só de bots cada bot tem a própria mão (sem o deck do lugar, o deck do Líder); a da equipe fica vazia.
   same(plain(s.supports.red),[null,null,null],'mão vermelha da equipe vazia');
   for(const id of ['red-0','red-1','red-2','red-3'])same(plain(s.supports[id].map(x=>x&&x.id).filter(Boolean).sort()),['brisa','na-moleira'],'mão de '+id+': o deck do Líder bot');
   for(const id of ['blue-1','blue-2','blue-3'])assert.equal(s.supports[id].filter(Boolean).length,3,'bot aliado '+id+' com mão própria');
   assert(!s.events.some(e=>e.type==='apoio inicial'),'o apoio vindo da seleção não entra mais');
-  same(plain(M.SUPPORT_CHARGE),{comum:3,raro:5,epico:7,lendario:10});
+  same(plain(M.SUPPORT_CHARGE),{comum:5,raro:7,epico:9,lendario:12});
   let me=vez(s);me.hp=100;
-  assert.equal(M.supportReason(s,0,me.id),'Carregando: faltam 3 turnos corridos.');
+  assert.equal(M.supportReason(s,0,me.id),'Carregando: faltam 5 turnos corridos.');
   assert.equal(M.activateSupport(s,0,me.id,2000),null,'descarregada não sai');
-  // Três turnos corridos carregam a Bandeide (Comum).
-  for(let i=0;i<3;i++){const c=M.current(s);s.blockedTurn='';assert(M.pass(s,2010+i),'turno corrido '+(i+1)+' ('+c.name+')');}
-  same(plain(s.supports.blue.map(x=>x.charge)),[3,3,3]);
+  // Cinco turnos corridos carregam a Bandeide (Comum).
+  for(let i=0;i<5;i++){const c=M.current(s);s.blockedTurn='';assert(M.pass(s,2010+i),'turno corrido '+(i+1)+' ('+c.name+')');}
+  same(plain(s.supports.blue.map(x=>x.charge)),[5,5,5]);
   assert(s.events.some(e=>e.text==='Bandeide carregou: pronta para usar (equipe azul).'));
   me=vez(s);me.hp=100;
   assert.equal(M.supportReason(s,0,me.id),'');
   assert.equal(M.supportReason(s,1,me.id),'Carregando: faltam 2 turnos corridos.');
   assert(M.activateSupport(s,0,me.id,2100),'Bandeide usada');
   same(plain([s.supports.blue[0].status,s.supports.blue[0].charge,s.supports.blue[0].uses]),['ready',0,1],'volta descarregada');
-  assert.equal(M.supportReason(s,0,me.id),'Carregando: faltam 3 turnos corridos.');
+  assert.equal(M.supportReason(s,0,me.id),'Carregando: faltam 5 turnos corridos.');
   // A carga não zera na rodada nova.
   s.supports.blue[1].charge=4;s.phase='round-end';assert(M.continueRound(s,3000));
-  same(plain(s.supports.blue.map(x=>[x.id,x.charge])),[['bandeide',0],['escudo-volatil',4],['papakill',3]],'carga mantida entre as rodadas');
+  same(plain(s.supports.blue.map(x=>[x.id,x.charge])),[['bandeide',0],['escudo-volatil',4],['papakill',5]],'carga mantida entre as rodadas');
   // Lendária: carregada, vale 1 vez; depois fica gasta até o fim da partida.
-  s.supports.blue[2].charge=10;me=vez(s);
+  s.supports.blue[2].charge=12;me=vez(s);
   const rival=s.cards.find(c=>c.team==='red'&&c.hp&&c.skill!=='immune');rival.hp=30;
   assert.equal(M.supportReason(s,2,rival.id),'');
   assert(M.activateSupport(s,2,rival.id,3100),'Papakill (Lendária) usada');
   assert.equal(s.supports.blue[2].status,'spent');
   s.phase='round-end';assert(M.continueRound(s,4000));
-  s.supports.blue[2].charge=10;vez(s);
+  s.supports.blue[2].charge=12;vez(s);
   const alvo=s.cards.find(c=>c.team==='red'&&c.hp&&c.skill!=='immune');alvo.hp=30;
   assert.equal(M.supportReason(s,2,alvo.id),'Carta Lendária: só pode ser usada 1 vez por partida.');
   assert.equal(M.activateSupport(s,2,alvo.id,4100),null);
   // Reforço armado (Escudo Volátil) fica nos efeitos ativos enquanto a carta recarrega.
-  s.supports.blue[1].charge=5;me=vez(s);
+  s.supports.blue[1].charge=7;me=vez(s);
   assert(M.activateSupport(s,1,me.id,4200),'Escudo Volátil usado');
   assert.equal(s.supports.blue[1].charge,0);
   assert(s.supportEffects.some(e=>e.id==='escudo-volatil'&&e.status==='armed'&&e.targetId===me.id),'bloqueio armado no personagem');
@@ -162,8 +162,8 @@ const TODAS=['bandeide','na-moleira','escudo-volatil','papakill','brisa','sortud
  for(const s of ['Seu deck','Máx. 1 Lendária','Trocar esta carta','Pôr no deck','Cancelar troca','C.trocarApoio(entra,sai)','No deck','Fora do deck'])assert(deckJs.includes(s),'DECK: '+s);
  assert(!/Tirar do monte|Pôr no monte|No monte/.test(deckJs),'o monte saiu do DECK');
  for(const s of ['.deck-meu{','.deck-meu-carta','.deck-selo-deck','@keyframes deck-alvo'])assert(css.includes(s),'CSS: '+s);
- assert(read('js/ui/recarregamento.js').includes('As 3 cartas de apoio do seu deck começam na mão, descarregadas: Comum carrega em 3 turnos corridos, Rara em 5, Épica em 7 e Lendária em 10 (1 vez por partida).'));
+ assert(read('js/ui/recarregamento.js').includes('As 3 cartas de apoio do seu deck começam na mão, descarregadas: Comum carrega em 5 turnos corridos, Rara em 7, Épica em 9 e Lendária em 12 (1 vez por partida).'));
  assert(read('js/penxy/interface.js').includes("' · carregando: '+slot.charge+' de '+slot.need+' turnos corridos'"),'mão de apoios mostra a carga');
 }
-console.log('PASS deck de apoios: 3 cartas escolhidas no DECK (máx. 1 Lendária), contas antigas e bots; na partida o deck começa na mão descarregado, carrega por turnos corridos (3/5/7/10) sem zerar entre rodadas, recarrega depois de usado e a Lendária vale 1 vez por partida.');
+console.log('PASS deck de apoios: 3 cartas escolhidas no DECK (máx. 1 Lendária), contas antigas e bots; na partida o deck começa na mão descarregado, carrega por turnos corridos (5/7/9/12 desde a v1.10.1) sem zerar entre rodadas, recarrega depois de usado e a Lendária vale 1 vez por partida.');
 })().catch(e=>{console.error(e);process.exit(1);});

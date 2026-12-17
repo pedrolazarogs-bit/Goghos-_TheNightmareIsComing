@@ -6,7 +6,7 @@
      · Cartas de apoio: liberadas e bloqueadas, com raridade, descrição e efeito, e a configuração das cartas usáveis:
        o apoio inicial preferido (sugerido na seleção) e o deck. v1.3.0 (pedido do autor): quem joga escolhe 3 das
        cartas que possui (no máximo 1 Lendária); v1.5.0: elas começam na mão da partida, descarregadas, e carregam com
-       os turnos corridos (Comum 3, Rara 5, Épica 7, Lendária 10); a Lendária vale 1 vez por partida. Com o deck cheio, "Pôr no deck" pede a carta que sai; "Trocar esta carta" pede a que entra.
+       os turnos corridos (Comum 5, Rara 7, Épica 9, Lendária 12; v1.10.1: +2 em todas); a Lendária vale 1 vez por partida. Com o deck cheio, "Pôr no deck" pede a carta que sai; "Trocar esta carta" pede a que entra.
      · Cosméticos: prévia do perfil, títulos e molduras da coleção com equipar e desequipar.
      · Inventário: moedas, XP, troféus, partidas, Ranked, Boosters esperando a revelação e o histórico da conta.
    Os dados vêm só da conta (js/ui/conta.js); nada aqui cria moedas ou itens. */
@@ -244,7 +244,7 @@ function abrir(op={}){
   for(const b of grade.querySelectorAll('.deck-apoio'))b.addEventListener('click',()=>tocarApoio(b.dataset.id));
   tela.querySelector('.deck-vazio-apoio').hidden=lista.length>0;
   const deck=C.apoiosAtivos(p),liberadas=P.view(p).unlocked.length;
-  tela.querySelector('.deck-regra').textContent='Deck: '+deck.length+' de '+DECK_MAX+' (máx. '+MAX_LEND+' Lendária). Na partida, as 3 começam na mão descarregadas e carregam com os turnos corridos: Comum 3, Rara 5, Épica 7, Lendária 10 (1 vez por partida). Coleção: '+liberadas+' / '+apoios.length+'.';
+  tela.querySelector('.deck-regra').textContent='Deck: '+deck.length+' de '+DECK_MAX+' (máx. '+MAX_LEND+' Lendária). Na partida, as 3 começam na mão descarregadas e carregam com os turnos corridos: Comum 5, Rara 7, Épica 9, Lendária 12 (1 vez por partida). Coleção: '+liberadas+' / '+apoios.length+'.';
   // Seu deck: as 3 vagas no pé da ficha.
   tela.querySelector('.deck-meu-conta').textContent=deck.length+'/'+DECK_MAX;
   const vagas=tela.querySelector('.deck-meu-cartas');
@@ -262,7 +262,7 @@ function abrir(op={}){
   caixa.querySelector('.ficha-raridade').textContent=ROTULO_APOIO[c.rarity]||'';
   caixa.querySelector('.ficha-nome').textContent=st==='bloqueada'?'???':c.name;
   caixa.querySelector('.deck-apoio-texto').textContent=st==='bloqueada'?'Abra Boosters de apoio para descobrir esta carta.':c.description;
-  const uso=c.rarity==='lendario'?'Carrega em 10 turnos corridos · 1 vez por partida.':'Carrega em '+({comum:3,raro:5,epico:7}[c.rarity]||3)+' turnos corridos.';
+  const uso=c.rarity==='lendario'?'Carrega em 12 turnos corridos · 1 vez por partida.':'Carrega em '+({comum:5,raro:7,epico:9}[c.rarity]||5)+' turnos corridos.';
   caixa.querySelector('.deck-estado').textContent=st==='bloqueada'?'Bloqueada · não entra no deck.':st==='deck'?'No seu deck · '+uso+(fav?' Apoio inicial preferido.':''):'Fora do deck · não sai na partida.';
   const botao=caixa.querySelector('.deck-monte'),inicial=caixa.querySelector('.deck-inicial'),loja=caixa.querySelector('.deck-loja');
   caixa.querySelector('.deck-acoes').hidden=st==='bloqueada';loja.hidden=st!=='bloqueada'||!root.GoghosLoja;

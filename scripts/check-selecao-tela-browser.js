@@ -196,10 +196,10 @@ const SALTAM=INTEIRAS.filter(n=>n!=='Linix');
    await click(page,'#sel-confirm');
    await page.waitForFunction(()=>window.GoghosBattle?.snapshot()?.phase==='active',null,{timeout:30000});
    const batalha=await page.evaluate(()=>{const s=GoghosBattle.snapshot();return {mao:s.supports.blue.filter(Boolean).map(x=>[x.id,x.status,x.charge,x.need]),armados:s.supportEffects.filter(e=>e.starting).length,inicial:s.events.filter(e=>e.type==='apoio inicial').length};});
-   assert.deepEqual(batalha.mao,[['bandeide','ready',0,3],['na-moleira','ready',0,3]],'deck na mão, descarregado: '+JSON.stringify(batalha));
+   assert.deepEqual(batalha.mao,[['bandeide','ready',0,5],['na-moleira','ready',0,5]],'deck na mão, descarregado: '+JSON.stringify(batalha));
    assert.equal(batalha.armados,0);assert.equal(batalha.inicial,0);
    assert.equal(await page.locator('#support-free').textContent(),'0/3','nenhuma carta pronta no começo');
-   assert.deepEqual(await page.locator('#support-hand .support-charge').allTextContents(),['3','3',''],'selo com os turnos corridos que faltam');
+   assert.deepEqual(await page.locator('#support-hand .support-charge').allTextContents(),['5','5',''],'selo com os turnos corridos que faltam (v1.10.1: Comum 5)');
    // A seta de voltar é desenhada (a fonte não tem "←") e fica junto do texto no link inline-flex da batalha.
    assert.equal(await page.locator('.lab-back').innerText(),'← Nova sessão');
    assert.equal(await page.locator('.lab-back .rotulo-voltar').count(),1);

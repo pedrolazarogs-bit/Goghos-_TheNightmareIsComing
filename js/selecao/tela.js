@@ -241,7 +241,9 @@ function open(options){
  // Coleções: quem joga usa a da conta neste aparelho (o Jogador 2 também); cada bot, a da própria conta.
  const colecao=seat=>!Conta||options.colecoes===false?null:seat.controller==='player'?Conta.personagens():Placar?.collectionOf?.(seat.botId)?.characters||null;
  const experiencia=seat=>seat.controller==='bot'?Placar?.botSkill?.(seat.botId)??1:1;
- const createOptions=extra=>({colecao,experiencia,trofeus:Conta?.perfil().trophies,...extra});
+ // v1.11.0 · Multiplayer local (2 Jogadores Coop e VS): todos os personagens livres para todos os lugares (sem cadeado).
+ const local=mode=>mode==='mesmo'||mode==='separados';
+ const createOptions=extra=>({colecao:local(extra?.mode)?()=>null:colecao,experiencia,trofeus:Conta?.perfil().trophies,...extra});
  // v0.93.0: a ordem de banimento e de escolha é sorteada a cada seleção (os testes podem pedir a ordem clássica).
  let st=S.create(deck,createOptions({mode:askMode?'solo':options.modo||'solo',fila,order:testing().ordem}));
  const requested=deck.findIndex(c=>c.name===options.requested);
@@ -878,7 +880,7 @@ function open(options){
   // Também aceita trocar o modo antes da primeira ação da seleção (usado pelos testes e pelo endereço da página).
   if((modeChosen&&st.step>0)||!S.isMode(mode))return;
   const running=modeChosen&&!waiting;
-  // v1.0.0: a fila escolhida na tela de modos. Ranked só com os requisitos e só nos modos contra bots (1 Jogador e Coop).
+  // v1.0.0: a fila escolhida na tela de modos. Ranked só com os requisitos e só no 1 Jogador (v1.11.0; antes também no Coop).
   const pedida=root.GoghosModos?.fila?.(screen)||fila;
   if(pedida==='ranked'&&!rankedOk()){root.GoghosModos?.recusarRanked?.(screen);return;}
   fila=pedida==='ranked'&&S.rankedModes.includes(mode)?'ranked':'casual';semBans=fila!=='ranked';

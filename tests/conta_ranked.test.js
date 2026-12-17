@@ -194,9 +194,9 @@ console.log('PASS conta: economia do autor, reset único (uma vez, preferências
  store[KEY]=JSON.stringify(elegivel);
  const S=require('../js/selecao/modelo.js'),M=require('../js/penxy/battle.js'),Cn=require('../js/ui/conta.js');
  assert(Cn.ranked().ok);
- // Só os modos contra bots (1 Jogador e Coop) têm Ranked.
+ // Só o 1 Jogador tem Ranked (v1.11.0: o Coop virou Multiplayer local amistoso, como o VS).
  assert.equal(S.create(M.deck,{fila:'ranked',mode:'separados'}).fila,'casual');
- assert.equal(S.create(M.deck,{fila:'ranked',mode:'mesmo'}).fila,'ranked');
+ assert.equal(S.create(M.deck,{fila:'ranked',mode:'mesmo'}).fila,'casual','v1.11.0: Coop é Multiplayer local, amistoso e sempre Casual');
  assert.equal(S.create(M.deck,{fila:'ranked',mode:'zeneerian'}).fila,'casual','o desafio é sempre Casual');
  for(let run=0;run<60;run++){
   // Coleções pequenas (como contas novas) e Líderes com experiência variada.

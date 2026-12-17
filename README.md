@@ -1,5 +1,31 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.11.0 — Multiplayer local livre e amistoso; apoios carregam +2 turnos**
+
+**Multiplayer local.** Os modos **2 Jogadores Coop** e **2 Jogadores VS** agora têm **todos os personagens livres**, para os dois jogadores e para os bots, mesmo os que a conta ainda não liberou. Na tela de modos, os dois painéis trazem o selo **"Todos livres · sem pontos"**. A série é **amistosa** e **sempre Casual** (o Coop deixou de ter Ranked):
+- **Ninguém ganha nem perde pontos:** a conta de quem joga não muda (troféus, pontos de Ranked, XP do Passe e missões), e os bots da partida também não recebem nada.
+- **Sem séries de fundo:** a série local não entra no placar, então os outros bots não jogam séries de fundo por causa dela.
+- **Fim da série:** a tela mostra **AMISTOSO** no lugar das recompensas. O Tier, o aproveitamento e o MVP/SVP continuam aparecendo.
+
+O 1 Jogador e o Desafio Zeneerian não mudaram.
+
+**Carga dos apoios +2.** Todas as cartas de apoio do deck carregam **2 turnos corridos a mais**:
+
+| Raridade | Antes | Agora |
+|---|---|---|
+| Comum | 3 | **5** |
+| Rara | 5 | **7** |
+| Épica | 7 | **9** |
+| Lendária | 10 | **12** |
+
+O resto da regra é igual:
+- A carga não zera entre as rodadas.
+- Depois de usada, a carta recomeça do zero.
+- A Lendária vale 1 vez por partida.
+- A carga para com 3 ou menos personagens em campo.
+
+O selo da carta, a tela DECK e a dica da tela de carregamento já mostram os números novos.
+
 **v1.10.0 — Efeitos novos do DD-X e Dabby Edy "Em breve"**
 
 **DD-X.** Os efeitos do DD-X agora usam o arquivo novo do autor (`js/penxy/ddx-efeitos.js`), que substitui o `ddx-fx.js` na arena. O antigo continua no repositório. **Fish:** os braços saem dos ombros da carta com um peixe em cada mão, com close do olhar e o letreiro "FISH ATK 75 × 2". **Cardume:** a lua crescente aparece, os **quatro braços** batem e o cardume gira em redemoinho (70 × 4). **Dano:** ao levar um golpe, o DD-X balança como gelatina e espirra gosma lima. **Derrota:** o disco voador amassado desce, abduz a carta e vai embora. Cada peixada mostra o **dano real** do golpe, e o golpe esquivado ou bloqueado no Parry vira só um respingo, sem número. Os números do jogo não mudaram: 530 de vida, Fish 75 × 2 e Cardume 70 × 4, iguais aos da referência.

@@ -22,7 +22,7 @@ const card=(s,cid)=>s.cards.find(c=>c.id===cid);
 {
  const s=nova();
  assert.deepEqual(s.supports.blue.map(x=>x.id),decks.human);
- assert.deepEqual(s.supports['blue-1'].map(x=>[x.id,x.charge,x.need]),[['bandeide',0,3],['brisa',0,5],['sortudo',0,7]]);
+ assert.deepEqual(s.supports['blue-1'].map(x=>[x.id,x.charge,x.need]),[['bandeide',0,5],['brisa',0,7],['sortudo',0,9]]);
  assert.deepEqual(s.supports['blue-2'].map(x=>x.id),decks['blue-2']);
  assert.equal(s.supports['blue-3'].filter(Boolean).length,3,'bot sem deck do lugar numa equipe com pessoa: 3 sorteadas');
  assert.equal(s.supports['blue-0'],undefined,'o jogador não tem mão de bot');
@@ -31,7 +31,7 @@ const card=(s,cid)=>s.cards.find(c=>c.id===cid);
  assert.deepEqual(s.supports['red-2'].filter(Boolean).map(x=>x.id),['brisa'],'bot rival sem deck do lugar: o deck da equipe (Líder)');
  assert.equal(M.handKey(s,card(s,'blue-0')),'blue');assert.equal(M.handKey(s,card(s,'blue-1')),'blue-1');
  assert.deepEqual(M.handOf(s,card(s,'blue-1')).map(x=>x.id),decks['blue-1']);
- assert(s.events.some(e=>e.text==='Deck de Mike (azul) na mão: Bandeide (3), Brisa (5), Sortudo (7). As cartas começam descarregadas e carregam 1 a cada turno corrido.'));
+ assert(s.events.some(e=>e.text==='Deck de Mike (azul) na mão: Bandeide (5), Brisa (7), Sortudo (9). As cartas começam descarregadas e carregam 1 a cada turno corrido.'));
  // Cada turno corrido carrega todas as mãos.
  const before=s.supports['blue-1'][0].charge;assert(M.pass(s,10),'a fila anda');
  for(const key of ['blue','blue-1','red-0'])assert(s.supports[key][0].charge>=1,'carga em '+key);

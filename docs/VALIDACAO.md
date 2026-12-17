@@ -1,3 +1,32 @@
+# v1.11.0
+
+- **Testes de unidade: 70 de 70 passam** (`npm test` agora inclui `v1101` e `v1110`).
+  - **`v1101` (novo, carga +2):**
+    - `SUPPORT_CHARGE` é 5/7/9/12, e `chargeNeed` de cada carta é o valor antigo + 2.
+    - Na partida, a carta nasce com 5/7/12. Com 4 turnos corridos a Comum não carrega, e no 5º carrega e avisa.
+    - Usada, recomeça em 5.
+    - Também confere os textos do DECK e da dica.
+  - **`v1110` (novo, Multiplayer local):**
+    - Ranked só no 1 Jogador: Coop e VS ficam Casual mesmo pedindo Ranked.
+    - Sem coleção, nenhum lugar tem cadeado.
+    - Motor: `local`, sem `leaderboardMatch`, Casual e o aviso no registro. O 1 Jogador e o desafio não mudam.
+    - Resumo da série local: `semPontos()` para os dois jogadores, sem missões e sem rank. `register` devolve `false`, e a conta e os 20 bots ficam com os mesmos números.
+    - No 1 Jogador, a série entra no placar e todos os bots jogam.
+    - Também confere a carga, a versão e as chaves de cache.
+  - **Testes ajustados:**
+    - Carga 3/5/7/10 → 5/7/9/12 em `deck_apoios`, `apoio_inicial` e `v171`.
+    - `conta_ranked`: o Coop é Casual.
+    - Chaves de cache 1.11.0.
+    - `v173` e `v174` aceitam `battle.js` 1.1x.
+- **Navegador** (porta 8301), todos passaram:
+  - **`check-v1110` (novo):**
+    - O selo "Todos livres · sem pontos" aparece no Coop e no VS, não no 1 Jogador.
+    - Conta nova no Coop: Casual e nenhum cadeado. No 1 Jogador, continuam 26 cadeados.
+    - Série local (Jogador 2 no vermelho, pedindo Ranked) até o fim: Casual, tela AMISTOSO sem moedas, XP, troféus ou rank. Conta e bots iguais (0 séries gravadas).
+  - **Carga nova:** `check-selecao` (deck na mão com 5) e `check-selecao-tela` (selo "5"); `check-monte` e `check-deck-selecao` também.
+  - **Também passam:** `check-dois-jogadores`, `check-modos`, `check-estatisticas` e `check-sem-banimentos`.
+  - **`check-dois-jogadores`:** numa primeira rodada, um clique esperou demais. Rodando sozinho, passou nas 3 partes.
+
 # v1.10.0
 
 - **Testes de unidade: 68 de 68 passam** (`npm test` agora inclui `v1100`).

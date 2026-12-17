@@ -160,5 +160,5 @@ assert(ui.includes("'Fragmentos '+n+'/'+M.FRAGMENTS:'Invocações esgotadas')+' 
 assert(!/voltam ao vazio/.test(ui)&&!/junto com as cartas de apoio/.test(ui));
 assert(css.includes('#fragment-tray[data-count="2"] .fragment-slot{width:45px;height:71px}'));
 const arena=read('arena-batalha.html');
-for(const f of ['js/penxy/battle.js?v=1.8.0','js/penxy/interface.js?v=1.10.0','js/penxy/profiles.js?v=1.7.2','js/lab/supports.js?v=1.7.4','css/penxy-hud.css?v=1.7.5'])assert(arena.includes(f),f);
+for(const f of ['js/penxy/battle.js?v=1.11.0','js/penxy/interface.js?v=1.10.0','js/penxy/profiles.js?v=1.7.2','js/lab/supports.js?v=1.7.4','css/penxy-hud.css?v=1.7.5'])assert(arena.includes(f),f);
 console.log('ok monte: raridades (Fragmento a mais rara), uma carta por reset, mão de apoios 3 e linha inferior 5 sem troca, fragmentos e deus, 2 jogadores e Elish cura só aliados');

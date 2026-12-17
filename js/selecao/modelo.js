@@ -94,8 +94,9 @@ function seatsFor(mode='solo'){
 // azul (blue-0 a blue-4, nessa ordem) e enfrenta Zeneerian sozinho (red-0). Zédia continua fora da seleção.
 // v0.99.4: no desafio, quem joga vence a série com 1 vitória e Zeneerian precisa de 3 (as mesmas regras de battle.js).
 const CHALLENGES=Object.freeze({zeneerian:Object.freeze({boss:'Zeneerian',size:5,title:'Desafio: Zeneerian',wins:Object.freeze({blue:1,red:3})})});
-// v1.0.0: o Ranked vale nos modos contra bots (1 Jogador e 2 Jogadores Coop); o VS local e o desafio são sempre Casual.
-const RANKED_MODES=Object.freeze(['solo','mesmo']);
+// v1.0.0: o Ranked vale nos modos contra bots; o VS local e o desafio são sempre Casual.
+// v1.11.0: o Multiplayer local (2 Jogadores Coop e VS) é amistoso (todos livres, sem pontos): Ranked só no 1 Jogador.
+const RANKED_MODES=Object.freeze(['solo']);
 const isMode=mode=>Object.prototype.hasOwnProperty.call(MODES,mode)||Object.prototype.hasOwnProperty.call(CHALLENGES,mode);
 const challengeOf=s=>CHALLENGES[s?.desafio]||null;
 function challengeSeats(key){

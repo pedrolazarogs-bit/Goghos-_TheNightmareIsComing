@@ -35,7 +35,7 @@ const TIPS=[
  ['Na seleção, o seu Líder marca uma DICA na sua vez.',null,'selecao'],
  ['Cada vez na seleção dura 15 segundos.',null,'selecao'],
  ['Depois de usar um apoio, espere três turnos para usar outro.',null,'batalha'],
- ['As 3 cartas de apoio do seu deck começam na mão, descarregadas: Comum carrega em 3 turnos corridos, Rara em 5, Épica em 7 e Lendária em 10 (1 vez por partida).',null,'batalha'],
+ ['As 3 cartas de apoio do seu deck começam na mão, descarregadas: Comum carrega em 5 turnos corridos, Rara em 7, Épica em 9 e Lendária em 12 (1 vez por partida).',null,'batalha'],
  ['Cada turno de batalha dura 25 segundos.',null,'batalha'],
  ['Casual: a primeira equipe com 2 vitórias vence a série. Ranked: 3 vitórias.',null,'batalha']
 ];

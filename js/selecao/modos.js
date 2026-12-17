@@ -11,7 +11,7 @@
    personagens e enfrenta Zeneerian sozinho.
    v1.0.0: CASUAL e RANKED no lugar de "Pular banimentos". Casual (sem banimentos) vale desde o primeiro acesso; o Ranked
    (banimentos dos Líderes) fica à vista, com cadeado e o progresso dos dois requisitos, até a conta ter 1.200
-   troféus e 7 personagens. O Ranked vale para 1 Jogador e 2 Jogadores Coop; o VS local e o desafio são sempre Casual.
+   troféus e 7 personagens. O Ranked vale para 1 Jogador e 2 Jogadores Coop; o VS local e o desafio são sempre Casual (v1.11.0: Ranked só no 1 Jogador).
    A Loja saiu desta tela: tudo o que se compra fica na Loja do menu principal. */
 (function(root){
 'use strict';
@@ -43,6 +43,8 @@ const PAINEIS=[
 // v0.99.2 (temporário): o desafio contra Zeneerian fica fora dos três painéis da referência, num botão embaixo deles.
 const DESAFIO=Object.freeze({modo:'zeneerian',selo:'Modo temporário',titulo:'Desafio: Zeneerian',sub:'Escolha 5 personagens e enfrente o deus sozinho!',
  nome:'Desafio temporário: escolha 5 personagens e enfrente Zeneerian sozinho',arte:'assets/arena/deuses/zeneerian-virgem.webp'});
+// v1.11.0: Multiplayer local (Coop e VS) com todos os personagens livres e sem troféus nem pontos; sempre Casual.
+const LOCAIS=Object.freeze(['mesmo','separados']);
 const EXTRAS=[...new Set(PAINEIS.flatMap(p=>p.extras.map(e=>e.src)))].map(s=>s.replace('.webp',''));
 const BAND_Y=333;   // fim da faixa do título (referência)
 const r=v=>Math.round(v*K*10)/10;
@@ -72,7 +74,7 @@ function painel(p,i){
    '<b class="modo-titulo" style="left:'+r(p.tx-ox)+'px">'+esc(p.titulo)+'</b>'+
    '<small class="modo-sub" style="left:'+r(p.sx-ox)+'px">'+esc(p.sub)+'</small>'+
    '<span class="modo-flash" aria-hidden="true"></span>'+
-  '</span>'+(p.modo==='separados'?'<span class="modo-so-casual">Só Casual</span>':'')+'</button>';
+  '</span>'+(LOCAIS.includes(p.modo)?'<span class="modo-livre">Todos livres · sem pontos</span><span class="modo-so-casual">Só Casual</span>':'')+'</button>';
 }
 function desafio(){
  const d=DESAFIO;

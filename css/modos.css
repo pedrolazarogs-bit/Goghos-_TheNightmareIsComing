@@ -204,3 +204,7 @@ body .sel .modos .modo-desafio:focus,body .sel .modos .modo-desafio:focus-visibl
 .sel .modos .modos-fila-op .modos-rank-nome{color:#ffe27a}
 .sel .modos .modos-fila-op.ranked[aria-checked=true] .modos-rank-nome{color:#5a1d00}
 .sel .modos .modos-fila:has(.modos-rank-selo) .modos-fila-aviso{left:640px}
+/* v1.11.0: Multiplayer local (Coop e VS): selo fixo "Todos livres · sem pontos"; com Ranked marcado, "Só Casual" sobe acima dele. */
+.sel .modos .modo-livre{position:absolute;z-index:5;left:50%;bottom:14px;translate:-50% 0;padding:6px 14px 3px;font:400 19px/1 'German Beauty',Georgia,serif;
+ color:#fff6d8;background:#2a1450;border:3px solid #120a1e;border-radius:9px;box-shadow:0 4px 0 #120a1e;white-space:nowrap;pointer-events:none}
+.sel .modos .modo[data-modo] .modo-livre+.modo-so-casual{bottom:56px}

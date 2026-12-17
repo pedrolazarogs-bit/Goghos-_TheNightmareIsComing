@@ -54,6 +54,8 @@ function desempenho(e){
 function tier(d){return TIERS.find(t=>d>=t.min)||TIERS[TIERS.length-1];}
 const Conta=()=>root.GoghosConta||(typeof module!=='undefined'&&module.exports?require('./conta'):null);
 function recompensas(venceu,d,fila='casual',extra={}){return Conta().recompensas(fila,venceu,d,extra);}
+// v1.11.0: no Multiplayer local nada muda na conta (nem troféus, nem pontos de Ranked, nem XP do Passe, nem missões).
+function semPontos(){return {moedas:0,xp:0,trofeus:0,patamar:null,destaque:null,amistosa:true};}
 // Resumo da série para cada jogador humano (com dois jogadores, um para cada). deck: perfis das cartas (nome e imagem).
 function resumo(state,{ms=0,deck=[]}={}){
  const stats=state?.stats||{},equipe=id=>String(id).split('-')[0];
@@ -73,7 +75,9 @@ function resumo(state,{ms=0,deck=[]}={}){
  const vencedor=state?.winner==='blue'||state?.winner==='red'?state.winner:null;
  const mvp=vencedor?melhor(vencedor):null,svp=vencedor?melhor(vencedor==='blue'?'red':'blue'):null;
  const destaqueDe=id=>id===mvp?'mvp':id===svp?'svp':null;
- const fila=state?.fila==='ranked'?'ranked':'casual';
+ // v1.11.0 · Multiplayer local (2 Jogadores Coop e VS): partida amistosa, sem troféus, pontos, XP nem missões.
+ const local=!!state?.local;
+ const fila=!local&&state?.fila==='ranked'?'ranked':'casual';
  // O dono da conta (primeiro jogador) usa o patamar de troféus da conta; os outros, o patamar inicial.
  const trofeusDe=i=>{if(i!==0)return 0;try{return Conta()?.perfil().trophies??0;}catch{return 0;}};
  const summarize=(id,i,trofeus=0)=>{
@@ -82,25 +86,26 @@ function resumo(state,{ms=0,deck=[]}={}){
   const venceu=state.winner===time,entrada=entradaDe(id);
   const d=desempenho(entrada),t=tier(d),destaque=destaqueDe(id);
   return {id,assento:i+1,time,nome:perfil.name||carta?.name||'—',imagem:perfil.image||null,venceu,abates:entrada.abates,dano:entrada.dano,
-   cura:entrada.cura,desempenho:d,tier:t.id,aproveitamento:t.nota,destaque,recompensas:recompensas(venceu,d,fila,{trofeus,destaque}),placar:[entrada.pontos,entrada.pontosRival],ms};
+   cura:entrada.cura,desempenho:d,tier:t.id,aproveitamento:t.nota,destaque,recompensas:local?semPontos():recompensas(venceu,d,fila,{trofeus,destaque}),placar:[entrada.pontos,entrada.pontosRival],ms};
  };
  const jogadores=humanos.map((id,i)=>summarize(id,i,trofeusDe(i)));
  // v1.1.1: a série não dá moedas; elas vêm das missões aleatórias da conta (do dono da conta, o primeiro jogador).
- if(jogadores[0])try{
+ if(jogadores[0]&&!local)try{
   const C=Conta(),m=C?.previaMissoes?.(C.perfil(),jogadores[0]);
   if(m){jogadores[0].missoes=m;jogadores[0].moedasMissoes=m.filter(x=>x.completa&&!x.feita).reduce((s,x)=>s+x.moedas,0);}
  }catch{}
  // v1.2.0: série Ranked mexe nos pontos de Ranked e no rank (Madeira … Daly Master 2) do dono da conta.
- if(jogadores[0]&&fila==='ranked'&&Number.isFinite(jogadores[0].recompensas?.pontosRank))try{
+ if(jogadores[0]&&!local&&fila==='ranked'&&Number.isFinite(jogadores[0].recompensas?.pontosRank))try{
   const C=Conta(),antes=C.perfil().rankedPoints||0,depois=Math.max(0,antes+jogadores[0].recompensas.pontosRank);
   const ra=C.rankDe(antes),rd=C.rankDe(depois);
   jogadores[0].rank={antes:ra.id,depois:rd.id,nome:rd.nome,icone:rd.icone,pontos:depois,delta:depois-antes,mudou:ra.id===rd.id?null:(rd.min>ra.min?'subiu':'caiu')};
  }catch{}
- const botMatch=state?.phase==='finished'&&state.winner?state.leaderboardMatch:null;
+ // v1.11.0: a série do Multiplayer local não entra no placar (os bots não recebem nada nem jogam séries de fundo).
+ const botMatch=!local&&state?.phase==='finished'&&state.winner&&state.leaderboardMatch||null;
  const bots=botMatch?Object.entries(state.botProfiles||{}).filter(([id])=>!humanos.includes(id))
   .map(([id,botId])=>({...summarize(id,0),botId})):[];
 
- return {jogadores,bots,botMatch,ms,fila,mvp,svp,serie:botMatch||[state?.startedAt,state?.lineups?.blue,state?.lineups?.red,state?.endedAt].join('|')};
+ return {jogadores,bots,botMatch,ms,fila,local,mvp,svp,serie:botMatch||[state?.startedAt,state?.lineups?.blue,state?.lineups?.red,state?.endedAt].join('|')};
 }
 
 // Perfil salvo: a conta soma as recompensas uma vez por série (o primeiro jogador é o dono do perfil neste aparelho).
@@ -203,7 +208,13 @@ function conteudo(tela,j,dados){
  const linhas=[['Abates',j.abates,true],['Dano',j.dano,true],['Aproveitamento',j.aproveitamento],['Tempo total em batalha',relogio(j.ms)]];
  tela.querySelector('.est-numeros').innerHTML=linhas.map(([rot,v,conta],i)=>'<p class="est-linha est-entra" style="--i:'+i+'" data-linha="'+i+'"><span>'+esc(rot)+':</span> <b'+(conta?' data-contar="'+v+'"':'')+'>'+esc(conta?numero(v):v)+'</b></p>').join('');
  const sinal=v=>v<0?'-':'+',moedas=inteiro(j.moedasMissoes),missao=legendaMissao(j);
- tela.querySelector('.est-premios').innerHTML=
+ tela.dataset.local=dados.local?'sim':'';
+ // v1.11.0: Multiplayer local é amistoso: no lugar das recompensas, o aviso (e o MVP/SVP, que não vale nada aqui).
+ if(dados.local)tela.querySelector('.est-premios').innerHTML=
+  '<li class="est-premio est-amistoso est-entra" style="--i:0" data-premio="amistoso" aria-label="Multiplayer local: partida amistosa, sem troféus, pontos, XP nem missões"><b>AMISTOSO</b>'+
+   '<small class="est-patamar">Multiplayer local · sem troféus, pontos, XP nem missões</small></li>'+
+  (j.destaque?'<li class="est-premio est-destaque est-entra" style="--i:1" data-premio="destaque" data-destaque="'+j.destaque+'" aria-label="'+(j.destaque==='mvp'?'MVP: melhor da equipe vencedora':'SVP: melhor da equipe derrotada')+'"><b>'+j.destaque.toUpperCase()+'</b></li>':'');
+ else tela.querySelector('.est-premios').innerHTML=
   '<li class="est-premio est-moedas est-entra" style="--i:0" data-premio="moedas" aria-label="+'+moedas+' moedas'+(missao?'. '+esc(missao):'')+'"><b><i>+</i> <span data-contar="'+moedas+'">'+numero(moedas)+'</span></b><img src="'+BASE+'moeda.webp" alt="">'+
    (missao?'<small class="est-patamar est-missao">'+esc(missao)+'</small>':'')+'</li>'+
   '<li class="est-premio est-xp est-entra" style="--i:1" data-premio="xp" aria-label="+'+r.xp+' de XP"><b><i>+</i> <span data-contar="'+r.xp+'">'+numero(r.xp)+'</span></b><em>XP</em></li>'+
@@ -247,7 +258,7 @@ function mostrar(dados,op={}){
  doc.body.appendChild(tela);
  // Perfil: soma as recompensas do primeiro jogador (dono do perfil neste aparelho).
  a.perfil=lerPerfil();
- if(op.salvar!==false){
+ if(op.salvar!==false&&!dados.local){
   guardar(dados.serie,dados.jogadores[0],dados.fila).then(profile=>{a.perfil=profile;}).catch(error=>console.warn('Recompensa da arena',error));
  }
  tela.addEventListener('click',e=>{
@@ -317,5 +328,5 @@ function estado(){
  const j=ativo.dados.jogadores[ativo.atual];
  return {aberta:true,pronto:ativo.pronto,jogador:JSON.parse(JSON.stringify(j)),jogadores:ativo.dados.jogadores.length,perfil:ativo.perfil,sons:Som.tocados()};
 }
-root.GoghosEstatisticas=Object.freeze({mostrar,fechar,estado,resumo,desempenho,tier,recompensas,lerPerfil,TIERS,ARTES,T,SONS:Som.SONS});
+root.GoghosEstatisticas=Object.freeze({mostrar,fechar,estado,resumo,desempenho,tier,recompensas,semPontos,lerPerfil,TIERS,ARTES,T,SONS:Som.SONS});
 })(typeof window!=='undefined'?window:globalThis);

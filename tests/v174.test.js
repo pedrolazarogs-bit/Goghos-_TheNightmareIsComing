@@ -84,7 +84,7 @@ const casual={blue:['Mike','Stally','Elish','Mike'].map(id),red:['Stally','Elish
  const rec=list.find(c=>c.id==='recruta');
  assert.equal(rec.description,'Recruta um aliado aleatório entre os personagens liberados na conta de quem usa (pode repetir quem já está na partida) para lutar nesta rodada.');
  for(const f of ['arena-batalha.html','index.html','pacotes.html'])assert(read(f).includes('js/lab/supports.js?v=1.7.4'),f);
- assert(/js\/penxy\/battle\.js\?v=1\.[7-9]\.\d+/.test(read('arena-batalha.html')));
+ assert(/js\/penxy\/battle\.js\?v=1\.([7-9]|[1-9]\d)\.\d+/.test(read('arena-batalha.html')));
  assert(/version:'1\.([7-9]|[1-9]\d)\.\d+'/.test(read('js/config.js')));
  const b=read('js/penxy/battle.js');
  assert(b.includes("const excluded=new Set([...GOD_ARTS,...(s.draft?.bans||[]).map(b=>b.index??roster.indexOf(b.name))]);"),'sem tirar quem está em campo');

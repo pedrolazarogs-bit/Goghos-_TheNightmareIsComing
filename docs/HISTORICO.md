@@ -1,5 +1,29 @@
 # Histórico de versões
 
+## v1.11.0 — Multiplayer local livre e amistoso; apoios carregam +2 turnos
+
+- **Pedidos do autor:**
+  - "Aumente a contagem para +2 turnos para todos os apoios".
+  - "Deixe o modo Multiplayer local com todos personagens livres porém sem ganhar nem perder pontos, e bots não jogam partidas de fundo".
+- **Carga dos apoios** (`js/penxy/battle.js`): `SUPPORT_CHARGE` passou de 3/5/7/10 para 5/7/9/12. Os textos acompanham: tela DECK (`js/ui/deck.js`, regra do deck e ficha da carta) e dica da tela de carregamento (`js/ui/recarregamento.js`). O registro "Deck na mão: Bandeide (5)…" e o selo da carta já usam o valor do motor. O intervalo entre dois apoios (`SUPPORT_INTERVAL`) não mudou.
+- **Multiplayer local, com 2 Jogadores Coop e VS:**
+  - **Seleção** (`js/selecao/tela.js`): nos modos `mesmo` e `separados`, nenhum lugar recebe coleção (`colecao:()=>null`), então nenhum personagem tem cadeado e os bots também escolhem qualquer um. Sem coleção, o Recruta também traz qualquer personagem.
+  - **Ranked** (`js/selecao/modelo.js`): `RANKED_MODES` agora é só `['solo']`.
+  - **Tela de modos** (`js/selecao/modos.js`, `css/modos.css`): selo fixo "Todos livres · sem pontos" no Coop e no VS. Com Ranked marcado, aparece "Só Casual" acima dele.
+  - **Motor** (`js/penxy/battle.js`):
+    - `s.local` vale para duas pessoas fora do desafio.
+    - Sem `leaderboardMatch`, a série não entra no placar.
+    - `fila` fica sempre Casual, e o Ranked pedido não é conferido na conta.
+    - O registro da série avisa "Multiplayer local: todos os personagens liberados. Partida amistosa: não vale troféus nem pontos."
+  - **Estatísticas** (`js/ui/estatisticas.js`, `css/estatisticas.css`):
+    - `resumo` devolve `local:true`, `botMatch:null` e `bots:[]`. Cada jogador recebe `semPontos()`, sem missões e sem rank.
+    - `mostrar` não chama `guardar` (`registrarPartida`).
+    - A tela troca moedas, XP e troféus pelo selo AMISTOSO e pelo aviso "Multiplayer local · sem troféus, pontos, XP nem missões".
+    - `GoghosPlacar.register` recusa o resumo sem série, então os bots da partida não recebem nada e os outros não jogam a série de fundo.
+- **Versões:**
+  - Com `?v=1.11.0`: `battle.js`, `recarregamento.js`, `deck.js`, `estatisticas.js`, `estatisticas.css`, `tela.js`, `modelo.js`, `modos.js` e `modos.css`.
+  - `G.CONFIG.version` e `package.json` 1.11.0.
+
 ## v1.10.0 — Efeitos novos do DD-X e Dabby Edy "Em breve"
 
 - **Pedido do autor:** "Você vai atualizar os efeitos de DDX e vai adicionar esse novo personagem Dabby edymas ele será um personagem que vai aparecer como em breve." Vieram 4 imagens (carta virgem, ficha, carta pronta e arte inteira do Dabby) e 2 arquivos (`ddx-efeitos.js` e `dabby-efeitos.js`).

@@ -14,13 +14,13 @@ const start=choice=>{const s=M.create(true);assert(M.start(s,1000,{...lineup,pla
 // O apoio inicial da lista antiga não entra: a mão já é o deck, descarregado, e os bots não começam com nada armado.
 {
  const s=start({apoios:{'blue-2':'papakill','blue-0':'escudo-volatil','red-1':'na-moleira','red-3':'escudo-volatil'}});
- assert.deepEqual(s.supports.blue.map(x=>[x.id,x.charge,x.need]),[['bandeide',0,3],['escudo-volatil',0,5],['papakill',0,10]]);
+ assert.deepEqual(s.supports.blue.map(x=>[x.id,x.charge,x.need]),[['bandeide',0,5],['escudo-volatil',0,7],['papakill',0,12]]);
  // v1.7.1: numa equipe só de bots cada bot tem a própria mão; sem o deck do lugar, vale o deck da equipe (o do Líder).
  assert.deepEqual(s.supports.red,[null,null,null],'a mão da equipe de bots fica vazia');
  for(const id of ['red-0','red-1','red-2','red-3'])assert.deepEqual(s.supports[id].filter(Boolean).map(x=>[x.id,x.charge]),[['na-moleira',0],['brisa',0]],'mão de '+id);
  assert.deepEqual(s.supportEffects,[],'nenhum apoio armado no começo');
  assert(!s.events.some(e=>e.type==='apoio inicial'));
- assert(s.events.some(e=>e.text==='Deck azul na mão: Bandeide (3), Escudo Volátil (5), Papakill (10). As cartas começam descarregadas e carregam 1 a cada turno corrido.'));
+ assert(s.events.some(e=>e.text==='Deck azul na mão: Bandeide (5), Escudo Volátil (7), Papakill (12). As cartas começam descarregadas e carregam 1 a cada turno corrido.'));
 }
 // 2 jogadores em equipes separadas: cada equipe com o próprio deck na mão.
 {
@@ -36,7 +36,7 @@ const start=choice=>{const s=M.create(true);assert(M.start(s,1000,{...lineup,pla
  assert.deepEqual(s.supports.blue.map(x=>x.id),deck.blue);
  assert.deepEqual(s.supports['blue-0'].map(x=>x.id),['brisa','sortudo','na-moleira']);
  assert.deepEqual(s.supports['red-1'].filter(Boolean).map(x=>x.id),['papakill','bandeide']);
- assert(s.events.some(e=>/^Deck de .+ \(azul\) na mão: Brisa \(5\), Sortudo \(7\), Na Moleira \(3\)\./.test(e.text)));
+ assert(s.events.some(e=>/^Deck de .+ \(azul\) na mão: Brisa \(7\), Sortudo \(9\), Na Moleira \(5\)\./.test(e.text)));
 }
 // Sem deck (laboratório): cada equipe recebe 3 cartas que funcionam, no máximo 1 Lendária.
 for(let i=0;i<20;i++){
