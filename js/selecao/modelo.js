@@ -76,6 +76,10 @@ function queueOrder(base,fila){
 // v0.88.0: os dois deuses (Zeneerian e Zédia) não entram na seleção. Só chegam à batalha quando um jogador junta
 // os 3 Fragmentos Primordiais; na grade aparecem como DEUS, sem poder ser banidos nem escolhidos.
 const GODS=Object.freeze(['Zeneerian','Zédia']);
+// v1.12.0: personagens só do Multiplayer local (Dabby Edy, multiplayerOnly no baralho da arena). Nos modos 2 Jogadores Coop e
+// VS entram como os outros; no 1 Jogador e no desafio ficam na grade com o selo EM BREVE e ninguém escolhe.
+const LOCAL_MODES=Object.freeze(['mesmo','separados']);
+const soonOf=(deck,mode)=>LOCAL_MODES.includes(mode)?[]:deck.map((c,i)=>c.multiplayerOnly?i:-1).filter(i=>i>=0);
 // Sem banimentos (temporário): com os deuses fora da seleção, nada mais fica banido automaticamente.
 const AUTO_BANS=Object.freeze([]);
 const AUTO_SEAT=Object.freeze({id:'auto',team:'',slot:-1,name:'Automático',leader:false,controller:'regra'});
@@ -119,7 +123,7 @@ function createChallenge(deck,key){
  if(boss<0)throw new Error('O desafio precisa de '+c.boss+' no baralho.');
  const order=challengeOrder(key);
  return {phase:'draft',step:0,order,mode:key,desafio:key,fila:'casual',semBanimentos:true,seats:challengeSeats(key),names:deck.map(card=>card.name),power:deck.map(power),bans:[],picks:{'red-0':boss},history:[],
-  boss:{seat:'red-0',index:boss},gods:GODS.map(name=>deck.findIndex(card=>card.name===name)).filter(i=>i>=0&&i!==boss)};
+  boss:{seat:'red-0',index:boss},gods:GODS.map(name=>deck.findIndex(card=>card.name===name)).filter(i=>i>=0&&i!==boss),soon:soonOf(deck,key)};
 }
 function create(deck,options={}){
  if(!Array.isArray(deck)||deck.length<ORDER.length)throw new Error('A seleção precisa de pelo menos '+ORDER.length+' personagens.');
@@ -140,7 +144,7 @@ function create(deck,options={}){
  }));
  const bans=semBanimentos?AUTO_BANS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0).map(index=>({seat:AUTO_SEAT.id,index})):[];
  return withCollections({phase:'draft',step:0,order,mode,fila,semBanimentos,seats:namedSeats,botProfiles,names:deck.map(c=>c.name),power:deck.map(power),roles:deck.map(c=>c.role||''),bans,picks:{},history:[],
-  gods:GODS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0)},deck,options);
+  gods:GODS.map(name=>deck.findIndex(c=>c.name===name)).filter(i=>i>=0),soon:soonOf(deck,mode)},deck,options);
 }
 // Coleção (índices do baralho) e experiência de cada lugar. Sem coleção informada, o lugar pode usar todos.
 function withCollections(s,deck,options){
@@ -169,13 +173,14 @@ function position(s,seatId,type='pick'){
 function statusOf(s,index){
  if(s.boss?.index===index)return {type:'boss',seat:seatIn(s,s.boss.seat)};
  if(s.gods?.includes(index))return {type:'god',seat:GOD_SEAT};
+ if(s.soon?.includes(index))return {type:'soon',seat:GOD_SEAT};
  const ban=s.bans.find(b=>b.index===index);
  if(ban)return {type:'ban',seat:seatIn(s,ban.seat)};
  const seat=Object.keys(s.picks).find(id=>s.picks[id]===index);
  return seat?{type:'pick',seat:seatIn(s,seat)}:null;
 }
 function available(s){return s.names.map((_,i)=>i).filter(i=>!statusOf(s,i));}
-const blocked=(s,index)=>s.boss?.index===index||s.gods?.includes(index)||s.bans.some(b=>b.index===index);
+const blocked=(s,index)=>s.boss?.index===index||s.gods?.includes(index)||s.soon?.includes(index)||s.bans.some(b=>b.index===index);
 const isUnique=(s,index)=>UNIQUE.includes(s.names[index]);
 // Personagens da coleção do lugar ainda livres de banimento (e que não são deus nem chefe).
 function ownedFree(s,seatId){

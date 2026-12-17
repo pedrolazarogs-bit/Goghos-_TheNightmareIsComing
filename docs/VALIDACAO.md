@@ -1,3 +1,30 @@
+# v1.12.0
+
+- **Testes de unidade: 72 de 72 passam** (`npm test` agora inclui `v1120`).
+  - **`v1120` (novo, Dabby Edy no Multiplayer local):**
+    - Baralho: o de sempre continua com 31 (placar, catálogo); o da arena tem 32, com o Dabby no índice 31 e os números da carta do autor (350 PV, 50 ATQ "1 Pin", VEL 7, FÔL 1, Suporte, VODU 80%).
+    - Início: o 1 Jogador recusa o Dabby (escolha, equipe ou rival bot) e os sorteios nunca o trazem; o Coop e o VS aceitam.
+    - VODU: quem joga escolhe o alvo pelo diálogo (só oponentes, sem o camuflado); o bot crava no rival com mais vida.
+    - 80% do dano vai para o marcado e o Dabby sofre o resto; o lance guarda `move.vodu` para a arena.
+    - O marcado que cai pelo alfinete abre a escolha de um novo oponente (sem o anterior); o que cai por outro golpe faz o bot cravar na hora no de mais vida, depois do registro da queda.
+    - Com o Dabby fora (o golpe não para na vida dele), o alfinete sai do marcado.
+    - Recruta sem o Dabby fora do Multiplayer local; seleção com EM BREVE no 1 Jogador e no Desafio e livre no Coop e no VS; estrela do VODU; efeitos, cache e versão.
+  - **Testes ajustados:**
+    - Chaves de cache 1.12.0 (`battle.js`, `interface.js`, `profiles.js`, `tela.js`, `modelo.js`, `selecao.css`); `v1111`, `v172` e `v174` aceitam versões mais novas.
+    - Contagens com o Dabby: `profile_skills` (31 habilidades), `selecao` (fora do 1 Jogador), `conta_ranked` (sem raridade), `penxy_arena` (não é escolha no 1 Jogador) e `selecao_tela` (27 artes inteiras).
+    - `v1100`: o Dabby agora tem perfil só do Multiplayer local, os efeitos carregam na arena e a lista de Em breve da seleção tira quem já está no baralho.
+    - `v080`, `nully` e `endrik`: a lista de ensaio do ataque inclui `vodu`.
+- **Navegador** (porta 8301):
+  - **`check-v1120` (novo):**
+    - 1 Jogador: a faixa do Dabby tem o selo EM BREVE, não é escolha e a faixa separada da v1.10.0 saiu.
+    - 2 Jogadores VS: uma pessoa escolhe o Dabby na grade, crava o alfinete pelo diálogo VODU e a partida segue até ele levar um golpe e redirecionar ao marcado, sem erros na página.
+  - **Conferido nas capturas:** carta do Dabby na arena (350, 50, VEL 7), alfinete na carta marcada, linha do VODU até o marcado com "VODU! ×N", "FLOC!" quando o marcado cai e o marcado à vista até cair; ficha da seleção e aviso do Líder no 1 Jogador.
+  - **Checks ajustados:**
+    - `check-v1100`: a faixa EM BREVE agora é a última `.sel-pick` (status `soon`).
+    - `check-v1111`: o número do Jogador vem do assento da partida (`humans`), não da ordem sorteada em que cada um montou o deck; diálogos de alvo escolhem a primeira opção.
+    - `check-dois-jogadores`: o ataque tenta o próximo rival quando o primeiro não aceita (Retaguarda do Mike contra Assassino).
+  - **Também passam:** `check-dois-jogadores` (as 3 partes), `check-v1111`, `check-v1110`, `check-deck-selecao`, `check-apoios-bots`, `check-apoios-ativos`, `check-selecao`, `check-selecao-tela` e `check-v1100`.
+
 # v1.11.1
 
 - **Testes de unidade: 71 de 71 passam** (`npm test` agora inclui `v1111`).

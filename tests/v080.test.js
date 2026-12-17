@@ -15,7 +15,7 @@ assert(ui.includes('DdxFX.attack(source,target,{hits:damages?.length||actor.hits
 assert(ui.includes("Efeitos.elysh(source,target,{...effectOptions(signal),modo:'atk'")&&ui.includes("modo:'cura',valor"));
 // v0.99.5: o Corte Preciso do Nully ('katana') entrou na mesma lista de ensaio.
 // v0.99.6: o Metal Shark do Endrik ('shark') também.
-assert(/'switch','stone','fish','heal','katana','shark'(,'combo','fire')?(,'kick','sleep')?\]\.includes\(actor\.skill\)\?rehearse\(/.test(ui),'Fish e Lazer Gun ensaiam o dano real');
+assert(/'switch','stone','fish','heal','katana','shark'(,'combo','fire')?(,'kick','sleep')?(,'vodu')?\]\.includes\(actor\.skill\)\?rehearse\(/.test(ui),'Fish e Lazer Gun ensaiam o dano real');
 assert(ui.includes('window.DdxFX?.clear()'),'Cancelar a partida limpa os peixes');
 assert(ui.includes('GoghosFx.sound={get enabled()'),'Som do Mike segue a arena');
 // v0.99.12: cada golpe da série tem a própria defesa; os efeitos mostram o dano real de cada um (esquiva/Parry = sem número).

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const M=require('../js/penxy/battle');
 const id=name=>M.roster.indexOf(name);
 const defs=M.deck.filter(p=>p.skill);
-assert.equal(defs.length,30);
+assert.equal(defs.length,31);   // v1.12.0: + Dabby Edy (VODU), só no Multiplayer local
 assert.deepEqual(defs.filter(p=>!p.image).map(p=>p.name).sort(),['Dashow Only']);
 function fixture(blue,red){
  const team=names=>[...new Set([...names,'Unicorn','Mike','DD-X','Elish'])].slice(0,4).map(id);

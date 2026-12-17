@@ -28,7 +28,8 @@ const salvo=store=>JSON.parse(store[KEY]);
  assert(Object.isFrozen(E.PRECO_PERSONAGEM)&&Object.isFrozen(E.RECOMPENSAS.casual.vitoria),'configuração só de leitura');
  // Todos os personagens da seleção (menos os deuses) têm raridade; os Secretos custam 30.000.
  const M=require('../js/penxy/battle.js');
- same(M.deck.map(c=>c.name).filter(n=>!(n in E.RARIDADE_DE)).sort(),['Zeneerian','Zédia']);
+ // v1.12.0: o Dabby Edy (só no Multiplayer local, Em breve na Loja) também não tem raridade.
+ same(M.deck.map(c=>c.name).filter(n=>!(n in E.RARIDADE_DE)).sort(),['Dabby Edy','Zeneerian','Zédia']);
  for(const n of Object.keys(E.RARIDADE_DE))assert(M.deck.some(c=>c.name===n),n+' existe no baralho');
  for(const [n,r] of Object.entries(E.RARIDADE_DE))if(r==='secreto')assert.equal(E.PRECO_PERSONAGEM[r],30000,n);
  for(const n of E.INICIAL.personagens)assert.equal(E.RARIDADE_DE[n],'inicial',n+': raridade Inicial');

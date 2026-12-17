@@ -172,6 +172,8 @@ function resolveMove(action){
  if(fullEffects())for(const hit of [...move.stoneExecutions,...move.bookExecutions]){
   if(!state.cards.find(c=>c.id===hit.recipient).hp)cardElement(hit.recipient)?.classList.add('falling');
  }
+ // v1.12.0: quem cai pelo alfinete do Dabby continua à vista até o VODU chegar nele (presentVodu).
+ if(fullEffects()&&window.Efeitos?.dabby)for(const v of move.vodu||[])if(v.defeated)cardElement(v.target)?.classList.add('falling');
  move.bookWarnings=move.hits.filter(hit=>hit.bookWarn);
  move.bookBackfires=move.hits.filter(hit=>hit.bookBackfire);
  if(fullEffects()){
@@ -238,6 +240,39 @@ async function presentSouls(move,signal){
   catch(error){console.warn('Alma Tomada · Fonior',error);}
  }
 }
+// v1.12.0 · Dabby Edy: uma animação por par Dabby → marcado (somando os golpes do lance), depois da animação do ataque.
+async function presentVodu(move,signal){
+ const pairs=new Map();
+ for(const v of move.vodu||[]){
+  const key=v.source+'>'+v.target,p=pairs.get(key)||{...v,total:0,damage:0};
+  p.total+=v.total;p.damage+=v.damage;p.defeated=p.defeated||v.defeated;if(v.from)p.from=v.from;pairs.set(key,p);
+ }
+ if(!pairs.size)return;
+ if(move.visualDone)await Promise.race([move.visualDone,wait(4000)]);
+ for(const v of pairs.values()){
+  const dabby=cardElement(v.source),mark=cardElement(v.target);
+  if(!dabby||!mark||!window.Efeitos?.dabby||!fullEffects()||!await whenPlaying(signal))continue;
+  try{
+   say('VODU · '+state.cards.find(c=>c.id===v.source)?.name+' → '+state.cards.find(c=>c.id===v.target)?.name+' −'+v.damage);
+   await Efeitos.dabby.redirecionar(dabby,{...effectOptions(signal),dano:v.total,de:v.from?cardElement(v.from):null,alvo:mark});
+   if(v.defeated){
+    await Efeitos.dabby.soltar(mark,{...effectOptions(signal),dabby});
+    if(!state.cards.find(c=>c.id===v.target)?.hp){mark.classList.add('falling');try{await FX.death(mark);}finally{mark.classList.remove('falling');}}
+   }
+  }catch(error){console.warn('VODU · Dabby Edy',error);}
+ }
+}
+// A marca do alfinete acompanha o estado (rodada nova, Dabby fora, marcado caído, recarga da página).
+function syncVodu(){
+ const D=window.Efeitos?.dabby;if(!D)return;
+ for(const c of state.cards){
+  if(c.skill!=='vodu')continue;
+  const el=cardElement(c.id);if(!el)continue;
+  const mark=c.hp?state.cards.find(t=>t.hp&&t.status.some(e=>e.type==='vodu'&&e.source===c.id)):null,shown=D.marcado(el),want=mark?cardElement(mark.id):null;
+  if(want&&shown!==want)D.marcar(el,want,{imediato:true,calmo:!fullEffects()});
+  else if(!want&&shown)D.remover(shown);
+ }
+}
 async function presentMarks(marks,signal){
  for(const mark of marks){
   if(mark.type==='hunt'||!fullEffects()||!await whenPlaying(signal))continue;
@@ -246,6 +281,7 @@ async function presentMarks(marks,signal){
   if(!(mark.dado>3)&&!victim.status.some(e=>e.type===mark.type&&e.source===actor.id))continue;
   const source=cardElement(mark.source),target=cardElement(mark.target);
   if(mark.type==='stone')await Efeitos.estatua(source,target,{...effectOptions(signal),dado:mark.dado});
+  else if(mark.type==='vodu'){if(window.Efeitos?.dabby)await Efeitos.dabby.vodu(source,target,effectOptions(signal));}
   else{
    const handle=await VaglarFX.curse(source,target,{persist:true});
    if(signal.aborted)handle.remove();else bookMarks.set(mark.source,handle);
@@ -448,6 +484,8 @@ async function presentMove(move,signal){
     await ArenaCardEffects.fireball(source,target,victim,{...options,tipo:'revide',queimar:victim.hp?3:0});
    }
   }
+ // v1.12.0 · VODU: depois do golpe, a linha leva 80% do dano do Dabby ao marcado; se ele cair, o alfinete volta.
+  await presentVodu(move,signal);
  // Barn (v0.87.0): no começo da vez dele, o hipnotizado sofre o dano fixo.
   for(const entry of move.haunts||[]){
    if(!fullEffects()||!await whenPlaying(signal))break;
@@ -959,7 +997,8 @@ function showSetup(aguardar){
    GoghosSelecaoTela.open({deck:M.deck,host:stage,requested:wanted,back:document.querySelector('.lab-back'),onStart:startFromSelection,aguardar,modo,fila:params.get('fila')==='ranked'?'ranked':'casual',banimentos:params.get('banimentos')!=='0'});
    return;
   }
-  const options=M.roster.map((name,i)=>'<option value="'+i+'">'+escape(name)+(M.speed[i]===null?' · reação ao dano':'')+'</option>').join('');
+  // v1.12.0: a lista do laboratório é de 1 Jogador, então o Dabby Edy (só do Multiplayer local) não aparece.
+  const options=M.roster.map((name,i)=>M.deck[i].multiplayerOnly?'':'<option value="'+i+'">'+escape(name)+(M.speed[i]===null?' · reação ao dano':'')+'</option>').join('');
   openDialog('setup','Escolha seu personagem','<label class="character-pick">Seu personagem<select id="owned-character">'+options+'</select></label><p>Você joga pela equipe azul. A cada nova série, três aliados e quatro adversários são sorteados e jogam como bots.</p>',[{label:'Iniciar batalha',primary:true,run:()=>beginSeries(Number($('owned-character').value))}]);
   const requested=M.roster.indexOf(wanted);
   if(requested>=0)$('owned-character').value=String(requested);
@@ -1018,7 +1057,7 @@ function renderTeam(team){
   if(c.hp>0&&button.style.visibility==='hidden')FX.restore(button);
   button.classList.toggle('haunt-opponent',state.haunt?.target===c.id);
   button.dataset.dimension=M.inHaunt(state,c)?'assombracao':'';
-  const marks=c.hp&&state.phase==='active'?[...c.status.filter(e=>e.type==='stone'||e.type==='book'||e.type==='guitar').map(e=>e.name)]:[];
+  const marks=c.hp&&state.phase==='active'?[...c.status.filter(e=>e.type==='stone'||e.type==='book'||e.type==='guitar'||e.type==='vodu').map(e=>e.name)]:[];
   if(c.hp&&state.phase==='active'&&state.cards.some(h=>h.hp&&h.skill==='hunt'&&h.link===c.id))marks.push('Presa');
   button.dataset.passiveMark=!fullEffects()?marks.join(' · '):'';
   const actives=c.hp&&state.phase==='active'?M.activeSupports(state,c.id):[];
@@ -1253,6 +1292,7 @@ function seriesRule(){
  seriesRuleLabel.setAttribute('aria-label',boss?'Os azuis vencem a série com '+blue+' vitória; '+boss+' precisa de '+red+'.':'Vence a primeira equipe com '+blue+' vitórias.');
 }
 function render(){hideTip();queueMicrotask(syncSwitchAura);
+ if(!busy)queueMicrotask(syncVodu);   // v1.12.0: alfinete do Dabby Edy na carta do marcado
  FX.haunt.setVisible(M.inHaunt(state,M.current(state)));
  document.body.dataset.phase=state.phase;document.body.dataset.desafio=state.desafio||"";
  for(const team of ['blue','red']){renderTeam(team);$('score-'+team).textContent=state.score[team];$('pips-'+team).innerHTML=Array.from({length:M.winsNeeded(state,team)},(_,i)=>'<i class="'+(i<state.score[team]?'filled':'')+'"></i>').join('');}
@@ -1456,10 +1496,10 @@ function perform(targetId,controller='player',mana){
  const rayvilinRoll=undefined;
  // Sheriff (v0.72.0): os dados do I Magnum e do Duelista saem antes da animação; o ensaio diz quem cai de fato.
  const magnum=M.prepareMagnum(actor,state),duel=M.prepareDuel(actor,victim,state),heart=actor.skill==='switch'&&!!actor.secondForm;
- const plan=magnum||duel||actor.skill==='armor'&&actor.ultra||['switch','stone','fish','heal','katana','shark','combo','fire','kick','sleep'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
+ const plan=magnum||duel||actor.skill==='armor'&&actor.ultra||['switch','stone','fish','heal','katana','shark','combo','fire','kick','sleep','vodu'].includes(actor.skill)?rehearse(copy=>M.attack(copy,actor.id,targetId,now(),controller,katana,combo,rayvilinRoll,mana,magnum,duel)):null;
  const planned=plan?.result||null,landed=!planned||planned.damage>0;
  const ownNumber=(johnFx&&actor.skill==='guitar')||['immune','combo','celestial','air','oni','hunt','aim','duel','switch','stone','fish','heal','katana','shark'].includes(actor.skill)||(actor.skill==='sharpen'&&victim.skill!=='immune')||
-  (actor.skill==='kick'&&!!window.Efeitos?.stally)||(actor.skill==='sleep'&&!!window.Efeitos?.rayyb)||(actor.skill==='armor'&&!!actor.ultra&&!!window.Efeitos?.cavaleiro);
+  (actor.skill==='kick'&&!!window.Efeitos?.stally)||(actor.skill==='sleep'&&!!window.Efeitos?.rayyb)||(actor.skill==='armor'&&!!actor.ultra&&!!window.Efeitos?.cavaleiro)||(actor.skill==='vodu'&&!!window.Efeitos?.dabby);
  let result=null,finalMove=null,damageFx=Promise.resolve(),sheriffShot=null,nullyExecution=false,contactTiming;
  const contactEffects=[];
  // Fim da animação do ataque: a carta que defendeu um golpe único fica protegida da reação de dano até aqui.
@@ -1666,6 +1706,10 @@ function perform(targetId,controller='player',mana){
     // Rayyb (v1.4.0): Sleeping Pill do autor. A pílula estoura em gás com o dano real; o ataque comum não faz dormir.
     say('Sleeping Pill · '+actor.name+' → '+victim.name);
     await Efeitos.rayyb.ataque(source,target,{...effectOptions(signal),dano:planned&&planned.damage>0?planned.damage:null,soninho:false,onImpacto:impact});
+   }else if(visuals&&actor.skill==='vodu'&&window.Efeitos?.dabby){
+    // Dabby Edy (v1.12.0): 1 Pin do autor. O alfinete sai do algodão, crava e volta pela linha; o número é o dano real do ensaio.
+    say('1 Pin · '+actor.name+' → '+victim.name);
+    await Efeitos.dabby.ataque(source,target,{...effectOptions(signal),dano:planned&&planned.damage>0?planned.damage:null,onImpacto:impact});
    }else if(visuals&&actor.skill==='shark'&&window.Efeitos?.endrik){
     // Endrik (v0.99.6): Metal Shark do autor. O tubarão sai da carta, morde e dispara o canhão; o número da mordida é o dano
     // real do ensaio (escudos, Retaguarda, Parry e esquiva incluídos) e some quando o golpe não entra.
@@ -2010,7 +2054,8 @@ function schedule(){
  const prompt=M.targetPrompt(state);
  if(prompt&&!state.godChoice){
   const {source,targets,kind}=prompt;
-  const title=kind==='haunt'?'Assombração · escolha o oponente':M.deck[source.art].title+' · escolha o alvo';
+  // v1.12.0: com duas pessoas, o título diz de quem é a escolha (o VODU do Dabby pode pedir fora da vez dele).
+  const title=(twoPlayers()?seatLabel(source.id)+' · ':'')+(kind==='haunt'?'Assombração · escolha o oponente':kind==='vodu'?'VODU · '+source.name+' crava o alfinete em quem?':M.deck[source.art].title+' · escolha o alvo');
   openDialog('target',title,'',targets.map(target=>({label:target.name,run:()=>{
    const move=resolveMove(()=>M.chooseTarget(state,source.id,target.id,now()));
    if(move.result){closeDialog(false);finishMove(source.name+' escolheu '+target.name+'.',move);}

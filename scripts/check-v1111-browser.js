@@ -60,12 +60,17 @@ const CONTA={dataVersion:1,reset:'v1.0.0',ownedSupports:['escudo-volatil','papak
    dono:GoghosBattle.snapshot().playerId}));
   const nomes=await page.evaluate(()=>Object.fromEntries(GoghosSupports.map(c=>[c.id,c.name])));
   // Joga a rodada: na vez de cada pessoa, confere a mão mostrada e ataca o primeiro vermelho vivo.
-  const vistos=new Set();
+  const vistos=new Set();let dialogos=0;
   for(let i=0;i<12&&vistos.size<2;i++){
    const id=await (await page.waitForFunction(()=>{const s=GoghosBattle.snapshot(),c=s.cards.find(c=>c.id===s.order[s.cursor]);
+    if(!s.busy&&document.querySelector('dialog[open]'))return 'dialogo';
     return s.phase==='active'&&!s.busy&&c?.controller==='player'&&s.playerId===c.id?c.id:false;},null,{timeout:60000,polling:100})).jsonValue();
+   // Escolha de alvo (VODU do Dabby, Escrita Mortal, Assombração...): a pessoa escolhe a primeira opção e o turno segue.
+   if(id==='dialogo'){await page.evaluate(()=>[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent.trim()!=='×'&&!b.disabled)?.click());await page.waitForTimeout(400);if(++dialogos>12)throw new Error('diálogo de alvo não fecha');i--;continue;}
    await page.waitForTimeout(500);
-   const v=await mao(),n=pessoas.indexOf(id)+1;
+   // O número do Jogador é o do assento na partida (state.humans), não a ordem em que cada um montou o deck (sorteada).
+   const v=await mao(),n=(await page.evaluate(()=>GoghosBattle.snapshot().humans)).indexOf(id)+1;
+   assert(n>0,id+' é uma das pessoas');
    assert.equal(v.dono,id);
    assert.match(v.rotulo,new RegExp('^APOIOS · JOGADOR '+n+'$'),'etiqueta: '+v.rotulo);
    assert.deepEqual(v.cartas,decks[id].map(x=>nomes[x]),'mão mostrada do Jogador '+n);

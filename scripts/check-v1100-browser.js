@@ -109,6 +109,8 @@ async function menu(browser){
    console.log('ok   DD-X · Cardume: '+c.o.damages.join(' + ')+' = '+dealt+' · dano (gelatina) e derrota (disco) sem erros');
   }
   // 4) Seleção: a faixa EM BREVE fecha a grade e mostra a ficha do Dabby Edy ao apontar, sem ser escolha.
+  // v1.12.0: o Dabby entrou no baralho da arena (só Multiplayer local): no 1 Jogador ele é a última faixa da grade, com o
+  // selo EM BREVE (status 'soon'), e não a faixa separada da v1.10.0.
   {
    const page=await browser.newPage({viewport:{width:1600,height:900}});
    const errors=erros(page);
@@ -116,25 +118,26 @@ async function menu(browser){
    await page.goto(arena);
    await page.locator('#selecao').waitFor();
    const solo=page.locator('.sel-modo [data-modo="solo"]');if(await solo.count()&&await solo.isVisible())await solo.click();
-   const breve=page.locator('.sel-grid .sel-breve');await breve.waitFor();
+   await page.locator('.sel-grid .sel-pick').first().waitFor();
+   assert.equal(await page.locator('.sel-grid .sel-breve').count(),0,'sem a faixa separada');
+   const breve=page.locator('.sel-grid .sel-pick[data-status="soon"]');
    assert.equal(await breve.count(),1,'uma faixa Em breve');
-   assert.equal(await breve.getAttribute('data-nome'),'Dabby Edy');
-   assert.equal(await breve.evaluate(el=>el.tagName),'DIV','não é botão de escolha');
+   assert.equal(await breve.getAttribute('data-index'),'31','a última da grade');
+   assert.match(await breve.getAttribute('aria-label'),/^Dabby Edy, em breve/);
    assert.match(await breve.locator('.sel-stamp').textContent(),/EM BREVE/);
    const picks=await page.locator('.sel-grid .sel-pick').count();
-   assert(!(await page.locator('.sel-pick').evaluateAll(l=>l.map(b=>b.getAttribute('aria-label')))).some(l=>/Dabby/.test(l)),'Dabby não está entre as escolhas');
    await page.waitForTimeout(1600);
    await breve.hover();
    const info=page.locator('#sel-info');await info.waitFor({state:'visible'});
    const texto=await info.textContent();
-   for(const t of ['Dabby Edy','Suporte · VODU (Passivo)','350','50','7','1','80%','Em breve'])assert(texto.includes(t),'ficha: '+t);
+   for(const t of ['Dabby Edy','Suporte · VODU','350','50','7','1','80%','Em breve'])assert(texto.includes(t),'ficha: '+t);
    await page.waitForTimeout(300);await shot(page,'selecao-em-breve');
-   await breve.click();
+   await breve.evaluate(el=>el.click());
    assert.equal(await page.locator('.sel-pick.is-selected').count(),0,'clicar não escolhe');
    await page.mouse.move(5,5);await page.waitForTimeout(200);
    assert.equal(await info.isHidden(),true,'a ficha some ao sair');
    assert.deepEqual(errors,[]);await page.close();
-   console.log('ok   Seleção: faixa EM BREVE do Dabby Edy depois dos '+picks+' personagens, com a ficha ao apontar');
+   console.log('ok   Seleção: faixa EM BREVE do Dabby Edy no fim dos '+picks+' personagens, com a ficha ao apontar');
   }
   // 5) Loja e DECK: ficha do Dabby Edy sem preço e sem compra.
   {

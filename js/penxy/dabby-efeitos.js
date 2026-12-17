@@ -1,6 +1,5 @@
-/* GOGHOS v1.10.0 · Dabby Edy está "Em breve": este arquivo do autor fica guardado e ainda NÃO é carregado na arena.
- * Quando ele entrar no combate, aplicar o patch das cartas SVG (arteDe/carregaArtes, como em ddx-efeitos.js) e ligar VODU,
- * redirecionar (80%) e soltar à regra do motor. */
+/* Integrado à arena GOGHOS (v1.12.0, Multiplayer local): lê a arte das cartas SVG (arteDe/carregaArtes, como em
+ * ddx-efeitos.js). O motor decide quem é marcado e quanto dano passa pela linha; aqui só a animação e a marca na carta. */
 /*!
  * Efeitos do DABBY EDY (JS puro, sem áudio externo: tudo em canvas e Web Audio)
  *   Torturado e morto por THUZI, ele teve a alma presa num boneco vodu: cabelo de lã roxa, algodão saindo pelo rasgo, o olho
@@ -58,6 +57,23 @@
 
   /* ═════════ PONTOS DA ARTE ═════════ */
   const caixas = new Map();
+  // Patch da arena: nas cartas SVG, a arte é o <image> principal; os pixels vêm de um Image com a mesma arte (em cache).
+  const artesSvg = new Map();
+  function arteDe(card) {
+    if (!card) return { el: null, img: null };
+    const im = card.querySelector('.original-card image:not(.card-health image)');
+    const href = im && (im.getAttribute('href') || im.getAttribute('xlink:href'));
+    if (href) {
+      const url = new URL(href, document.baseURI).href; let I = artesSvg.get(url);
+      if (!I) { I = new Image(); I.decoding = 'async'; I.src = url; artesSvg.set(url, I); }
+      return { el: im, img: I };
+    }
+    const img = card.querySelector('img'); return { el: img || card, img: img || null };
+  }
+  function carregaArtes(cards) {   // Patch da arena: espera a arte (já em cache) antes de medir, com limite de 600 ms
+    const ps = cards.filter(Boolean).map(arteDe).map(function (a) { const I = a.img; return !I || I.complete ? null : new Promise(function (r) { I.addEventListener('load', r, { once: true }); I.addEventListener('error', r, { once: true }); }); }).filter(Boolean);
+    return ps.length ? Promise.race([Promise.all(ps), new Promise(function (r) { setTimeout(r, 600); })]) : Promise.resolve();
+  }
   function caixaArte(img) {
     if (!img || !img.naturalWidth) return { x0: 0, y0: 0, x1: 1, y1: 1 };
     const k = img.currentSrc || img.src; if (caixas.has(k)) return caixas.get(k);
@@ -71,7 +87,7 @@
     caixas.set(k, bb); return bb;
   }
   function caixaTela(card) {   // a moldura da carta na tela
-    const img = card.querySelector('img'), r = (img || card).getBoundingClientRect(), bb = caixaArte(img);
+    const a = arteDe(card), img = a.img, r = (a.el || card).getBoundingClientRect(), bb = caixaArte(img);   // Patch da arena
     const left = r.left + r.width * bb.x0, top = r.top + r.height * bb.y0, width = r.width * (bb.x1 - bb.x0), height = r.height * (bb.y1 - bb.y0);
     return { left: left, top: top, width: width, height: height, right: left + width, bottom: top + height };
   }
@@ -540,7 +556,7 @@
     let E = marcas.get(card);
     if (E && !E.saindo) { if (dabby) E.dabby = dabby; return E.pronto; }
     if (E) pararMarca(E);
-    const img = card.querySelector('img');
+    const img = arteDe(card).img;   // Patch da arena
     E = { card: card, dabby: dabby || null, img: img, vis: 0, saindo: false, ult: 0, t0: 0, golpe: -1e9, calmo: op && op.calmo != null ? !!op.calmo : calmoSistema, imediato: !!(op && op.imediato) };
     marcas.set(card, E);
     E.pronto = new Promise(function (resolve) {
@@ -598,7 +614,7 @@
   /* 1 PIN: puxa o alfinete do algodão, crava no alvo e puxa de volta pela linha */
   function ataque(dab, alvo, op, calmo) {
     const W = global.innerWidth, H = global.innerHeight, rD = caixaTela(dab), rT = caixaTela(alvo), CD = centro(rD), CT = centro(rT), e = escDe(rD), et = escDe(rT);
-    const som = sonoriza(op), sD = guarda(dab), sT = guarda(alvo), fD = filtroBase(dab), fT = filtroBase(alvo), img = dab.querySelector('img');
+    const som = sonoriza(op), sD = guarda(dab), sT = guarda(alvo), fD = filtroBase(dab), fT = filtroBase(alvo), img = arteDe(dab).img;   // Patch da arena
     const dano = op.dano === undefined ? 50 : op.dano, titulo = op.titulo === false ? null : (op.titulo === true || op.titulo == null ? '1 PIN' : String(op.titulo));
     const usaCut = op.cutin !== false && !calmo && !!img, lado = CT.x >= CD.x ? 1 : -1;
     const AL = pontoArte(dab, ARTE.algodao), OB = pontoArte(dab, ARTE.botao), L = clamp(rD.height * 0.4, 50, 130);
@@ -677,7 +693,7 @@
   /* VODU: a linha amarra o alvo, o círculo de costura fecha e o alfinete gigante crava: o alvo vira o boneco */
   function vodu(dab, alvo, op, calmo) {
     const W = global.innerWidth, H = global.innerHeight, rD = caixaTela(dab), rT = caixaTela(alvo), CD = centro(rD), CT = centro(rT), e = escDe(rD), et = escDe(rT);
-    const som = sonoriza(op), sD = guarda(dab), sT = guarda(alvo), fD = filtroBase(dab), fT = filtroBase(alvo), img = dab.querySelector('img');
+    const som = sonoriza(op), sD = guarda(dab), sT = guarda(alvo), fD = filtroBase(dab), fT = filtroBase(alvo), img = arteDe(dab).img;   // Patch da arena
     const titulo = op.titulo === false ? null : (op.titulo === true || op.titulo == null ? 'VODU' : String(op.titulo));
     const usaCut = op.cutin !== false && !calmo && !!img, lado = CT.x >= CD.x ? 1 : -1;
     let antigo = op.de && op.de !== alvo && op.de.isConnected ? op.de : null; if (!antigo) { const v = vinculos.get(dab); if (v && v !== alvo && v.isConnected && marcas.has(v)) antigo = v; }
@@ -875,10 +891,11 @@
   const Db = Efeitos.dabby = {};
   Db.regra = { redireciona: 0.8 };
   Db.divide = divide;
-  Db.ataque = Db.pin = function (dab, alvo, op) { op = opcoes(op); if (!dab || !alvo) return Promise.resolve({ dano: null }); return ataque(dab, alvo, op, calmoDe(op)).then(fimDe(op)); };
-  Db.vodu = function (dab, alvo, op) { op = opcoes(op); if (!dab || !alvo) return Promise.resolve({ alvo: null }); return vodu(dab, alvo, op, calmoDe(op)).then(fimDe(op)); };
-  Db.redirecionar = function (dab, op) { op = opcoes(op); if (!dab) return Promise.resolve({ dano: null, redirecionado: 0, sofrido: null, alvo: null }); return redirecionar(dab, op, calmoDe(op)).then(fimDe(op)); };
-  Db.soltar = function (alvo, op) { op = opcoes(op); if (!alvo) return Promise.resolve({ dabby: null }); return soltar(alvo, op, calmoDe(op)).then(fimDe(op)); };
+  // Patch da arena: cada cena espera a arte das cartas SVG (carregaArtes) antes de medir.
+  Db.ataque = Db.pin = function (dab, alvo, op) { op = opcoes(op); if (!dab || !alvo) return Promise.resolve({ dano: null }); return carregaArtes([dab, alvo]).then(function () { return ataque(dab, alvo, op, calmoDe(op)); }).then(fimDe(op)); };
+  Db.vodu = function (dab, alvo, op) { op = opcoes(op); if (!dab || !alvo) return Promise.resolve({ alvo: null }); return carregaArtes([dab, alvo]).then(function () { return vodu(dab, alvo, op, calmoDe(op)); }).then(fimDe(op)); };
+  Db.redirecionar = function (dab, op) { op = opcoes(op); if (!dab) return Promise.resolve({ dano: null, redirecionado: 0, sofrido: null, alvo: null }); return carregaArtes([dab, op.alvo, op.de]).then(function () { return redirecionar(dab, op, calmoDe(op)); }).then(fimDe(op)); };
+  Db.soltar = function (alvo, op) { op = opcoes(op); if (!alvo) return Promise.resolve({ dabby: null }); return carregaArtes([alvo, op.dabby]).then(function () { return soltar(alvo, op, calmoDe(op)); }).then(fimDe(op)); };
   Db.marcar = function (dab, alvo, op) { if (!alvo) return Promise.resolve(); if (dab) { const v = vinculos.get(dab); if (v && v !== alvo) desligarMarca(v, true); vinculos.set(dab, alvo); } return ligarMarca(alvo, dab || null, opcoes(op)).then(function () {}); };
   Db.marcado = function (dab) { return marcadoDe(dab); };
   Db.remover = function (carta) { const E = marcas.get(carta); if (E && E.dabby && vinculos.get(E.dabby) === carta) vinculos.delete(E.dabby); desligarMarca(carta, true); };

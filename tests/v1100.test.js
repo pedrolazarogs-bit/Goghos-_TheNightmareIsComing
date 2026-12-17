@@ -84,8 +84,9 @@ const plain=v=>JSON.parse(JSON.stringify(v));
   const r=await C.comprar('Dabby Edy','pedido-dabby');assert(!r.name,'não se compra');
   for(const id of ['basic','premium','ultimate']){const cands=C.candidatos?C.candidatos(p,id):[];assert(!plain(cands).some(c=>(c.name||c.nome||c)==='Dabby Edy'),'fora do Booster '+id);}
   assert(!ctx.GoghosCharacters.some(c=>c.name==='Dabby Edy'),'fora do elenco da batalha');
-  assert(!/Dabby/.test(read('js/penxy/profiles.js')),'sem perfil de combate');
-  assert(!read('arena-batalha.html').includes('dabby-efeitos.js'),'efeitos guardados, ainda não carregados');
+  // v1.12.0 (pedido do autor): o Dabby Edy entrou na arena, mas só no Multiplayer local; a Loja e o DECK continuam Em breve.
+  assert(/const MULTIPLAYER_ONLY=Object\.freeze\(\['Dabby Edy'\]\);/.test(read('js/penxy/profiles.js')),'perfil de combate só do Multiplayer local');
+  assert(read('arena-batalha.html').includes('js/penxy/dabby-efeitos.js?v=1.12.0'),'efeitos do autor carregados na arena');
  }
 
  // ---------- Artes novas (sem substituir nenhuma) ----------
@@ -98,7 +99,8 @@ const plain=v=>JSON.parse(JSON.stringify(v));
  // ---------- Telas: seleção, Loja e DECK ----------
  {
   const tela=read('js/selecao/tela.js'),css=read('css/selecao.css');
-  assert(tela.includes("const emBreve=root.GoghosCatalogo?.emBreve?.()||[];"));
+  // v1.12.0: quem já está no baralho da arena (Dabby Edy) sai da lista de Em breve e vira faixa de verdade na grade.
+  assert(tela.includes("const emBreve=(root.GoghosCatalogo?.emBreve?.()||[]).filter(b=>!deck.some(c=>c.name===b.nome));"));
   assert(tela.includes('<div class="sel-breve" tabindex="0"'),'faixa Em breve não é botão de escolha');
   assert(tela.includes('EM BREVE</span>')&&tela.includes('function infoBreve(b)'));
   assert(tela.includes("const picks=[...screen.querySelectorAll('.sel-pick')]"),'as escolhas continuam só os personagens do elenco');
@@ -120,7 +122,7 @@ const plain=v=>JSON.parse(JSON.stringify(v));
   assert.match(JSON.parse(read('package.json')).version,/^1\.(1\d|[2-9]\d)\.\d+$/);
   for(const [html,lista] of [
    ['index.html',['js/ui/catalogo.js?v=1.10.0','js/ui/loja.js?v=1.10.0','js/ui/deck.js?v=1.11.0','css/loja.css?v=1.10.0','css/deck.css?v=1.10.0']],
-   ['arena-batalha.html',['js/ui/catalogo.js?v=1.10.0','js/ui/loja.js?v=1.10.0','js/selecao/tela.js?v=1.11.1','css/selecao.css?v=1.10.0','js/penxy/interface.js?v=1.11.1','js/penxy/ddx-efeitos.js?v=1.10.0']],
+   ['arena-batalha.html',['js/ui/catalogo.js?v=1.10.0','js/ui/loja.js?v=1.10.0','js/selecao/tela.js?v=1.12.0','css/selecao.css?v=1.12.0','js/penxy/interface.js?v=1.12.0','js/penxy/ddx-efeitos.js?v=1.10.0']],
    ['pacotes.html',['js/ui/catalogo.js?v=1.10.0','js/ui/loja.js?v=1.10.0','css/loja.css?v=1.10.0']]
   ]){const h=read(html);for(const f of lista)assert(h.includes(f),html+': '+f);}
  }

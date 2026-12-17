@@ -457,6 +457,11 @@ body.reduced .sel-chefe-carta,body.reduced .sel-chefe-aura{animation:none}
 .sel-breve:hover .sel-faixa,.sel-breve:focus-visible .sel-faixa{filter:none}
 .sel-breve:focus-visible{outline:3px solid #c08cff;outline-offset:3px}
 .sel-breve .sel-stamp{left:4%;right:10%;font-size:14cqw;color:#fff;-webkit-text-stroke:1.4cqw #3a1060;paint-order:stroke fill;text-shadow:0 2px 0 #3a1060;transform:translateY(-50%) rotate(-9deg)}
+/* v1.12.0: Dabby Edy na grade como faixa de verdade; fora do Multiplayer local, com o selo EM BREVE (estado 'soon'). */
+.sel-pick[data-status=soon]{cursor:help}
+.sel-pick[data-status=soon] .sel-faixa{filter:saturate(.75) brightness(.92)}
+.sel-pick[data-status=soon] .sel-stamp{left:4%;right:10%;font-size:14cqw;color:#fff;-webkit-text-stroke:1.4cqw #3a1060;paint-order:stroke fill;text-shadow:0 2px 0 #3a1060;transform:translateY(-50%) rotate(-9deg);opacity:1}
+.sel-pick[data-status=soon] .sel-owner{color:#e6d2ff}
 .sel-info .sel-info-breve{color:#e6d2ff}
 .sel-info .sel-info-breve b{font-weight:400;color:#c08cff}
 .sel.sel-entra .sel-breve{animation:sel-faixa-entra .5s var(--mola) calc(.85s + var(--c) * .03s + var(--r) * .07s) backwards}

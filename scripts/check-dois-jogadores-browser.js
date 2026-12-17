@@ -24,11 +24,18 @@ async function humanTurn(page,seat){
   .catch(async e=>{console.log(await page.evaluate(()=>{const s=GoghosBattle.snapshot(),c=s.cards.find(c=>c.id===s.order[s.cursor]);return JSON.stringify({phase:s.phase,busy:s.busy,paused:s.paused,blocked:s.blockedTurn,cur:c&&[c.id,c.name,c.controller,c.hp],haunt:s.haunt,pend:s.supportRewards.filter(r=>!r.claimed&&!r.discarded),sel:document.querySelector('.support-target-hint:not([hidden])')?.textContent,hand:s.supports,dialog:document.querySelector('#battle-dialog')?.open,title:document.querySelector('#battle-dialog h2')?.textContent,msg:document.querySelector('#battle-message')?.textContent,ev:s.events.slice(0,4).map(e=>e.text)});}));throw e;});
  return h.jsonValue();
 }
+// v1.12.0: tenta os rivais em ordem; um alvo que não aceita o ataque (a Retaguarda do Mike contra Assassino, Striker
+// camuflado...) não abre o botão de ataque, então passa para o próximo. Sem nenhum, passa a vez.
 async function attackAny(page,team){
- const target=await page.evaluate(team=>GoghosBattle.snapshot().cards.find(c=>c.team!==team&&c.hp>0&&document.querySelector('[data-battle-card="'+c.id+'"]')).id,team);
- await page.locator('[data-battle-card="'+target+'"] .card-hit').click({force:true});
- const atk=page.locator('.tc-atk');
- if(await atk.count()){await atk.click();}else{await page.locator('#pass-turn').click();}
+ const targets=await page.evaluate(team=>GoghosBattle.snapshot().cards.filter(c=>c.team!==team&&c.hp>0&&document.querySelector('[data-battle-card="'+c.id+'"]')).map(c=>c.id),team);
+ let atacou=false;
+ for(const target of targets){
+  await page.locator('[data-battle-card="'+target+'"] .card-hit').click({force:true});
+  const atk=page.locator('.tc-atk:not([disabled])');
+  if(await atk.count()){await atk.click();atacou=true;break;}
+  await page.keyboard.press('Escape');
+ }
+ if(!atacou)await page.locator('#pass-turn').click();
  const mana=page.getByRole('button',{name:/^1 mana/});if(await mana.count().catch(()=>0))await mana.click().catch(()=>{});
 }
 (async()=>{

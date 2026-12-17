@@ -75,7 +75,8 @@ assert.equal(S.BANS_PER_LEADER,2);
 
 // Validação das ações (Ranked, na ordem clássica: o Líder vermelho bane primeiro).
 const s=S.create(M.deck,{order:'classica',fila:'ranked'});
-assert.equal(S.available(s).length,M.deck.length-2,'os dois deuses ficam fora da seleção (v0.88.0)');
+// v1.12.0: o Dabby Edy (só do Multiplayer local) também fica fora da seleção nos outros modos, com o selo EM BREVE.
+assert.equal(S.available(s).length,M.deck.length-2-M.deck.filter(c=>c.multiplayerOnly).length,'os dois deuses ficam fora da seleção (v0.88.0)');
 assert.equal(S.current(s).seat.id,'red-0');
 assert.equal(S.act(s,'blue-0',0),false,'Só o lugar da vez age');
 assert.equal(S.act(s,'red-0',-1),false);

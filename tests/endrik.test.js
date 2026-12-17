@@ -53,7 +53,7 @@ assert.equal((fx.match(/return rodar\(FIM, ev, desenhar, limpar, calmo, op\)/g)|
 assert.equal((fx.match(/carregaArtes\(\[end, (alvo|assassino)\]\)/g)||[]).length,2,'a arte é carregada antes do golpe');
 
 // Na arena: Metal Shark com o dano do ensaio, Devorador depois do golpe e aura enquanto ele está vivo.
-assert(/'heal','katana','shark'(,'combo','fire')?(,'kick','sleep')?\]\.includes\(actor\.skill\)\?rehearse\(/.test(ui),'ensaio do Metal Shark');
+assert(/'heal','katana','shark'(,'combo','fire')?(,'kick','sleep')?(,'vodu')?\]\.includes\(actor\.skill\)\?rehearse\(/.test(ui),'ensaio do Metal Shark');
 assert(/'heal','katana','shark'\]\.includes\(actor\.skill\)\|\|/.test(ui),'o número da mordida é o do efeito');
 assert(ui.includes("await Efeitos.endrik.ataque(source,target,{...effectOptions(signal),dano:planned&&planned.damage>0?planned.damage:null,onImpacto:impact});"));
 assert(ui.includes('move.deferSharks=true;')&&ui.includes('const sharkShown=await presentSharks(finalMove,signal);')&&ui.includes('if(!move.deferSharks)await presentSharks(move,signal);'));

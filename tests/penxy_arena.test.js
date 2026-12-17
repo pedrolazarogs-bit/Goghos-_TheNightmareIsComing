@@ -2,6 +2,8 @@ const assert=require('node:assert/strict'),model=require('../js/penxy/battle');
 const M=require('./fixed-arena-matchups')(model);
 // A new series draws both teams. Continuing a round must retain those exact players.
 for(let choice=0;choice<model.roster.length;choice++){
+ // v1.12.0: o Dabby Edy é só do Multiplayer local; numa partida de 1 Jogador ele não pode ser a escolha.
+ if(model.deck[choice].multiplayerOnly){assert.equal(model.start(model.create(),0,choice),false,'Dabby Edy fora do 1 Jogador');continue;}
  const allies=new Set(),rivals=new Set();
  for(let series=0;series<10;series++){
   const match=model.create();assert(model.start(match,0,choice));

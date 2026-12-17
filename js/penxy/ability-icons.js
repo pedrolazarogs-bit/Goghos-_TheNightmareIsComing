@@ -9,8 +9,11 @@ const SKILLS=Object.freeze(['switch','sharpen','hunt','armor','air','shark','sle
 const BY_NAME=Object.freeze({Penxy:'penxy'});
 // Estrelas com nome de arquivo próprio (v0.72.0: Duelista do Sheriff verde).
 const FILES=Object.freeze({duel:'sheriff-verde'});
+// v1.12.0: estrela do VODU (Dabby Edy) enviada pelo autor, guardada com as outras artes dele.
+const PATHS=Object.freeze({vodu:'assets/em-breve-v1100/dabby-edy-vodu.webp'});
 function forCard(profile){
  if(!profile)return null;
+ if(PATHS[profile.skill])return PATHS[profile.skill];
  const key=BY_NAME[profile.name]||FILES[profile.skill]||(SKILLS.includes(profile.skill)?profile.skill:null);
  return key?BASE+key+'.png':null;
 }

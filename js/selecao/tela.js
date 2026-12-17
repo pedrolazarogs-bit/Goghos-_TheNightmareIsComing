@@ -71,7 +71,8 @@ const ROSTOS=Object.freeze({
  Unicorn:[73,40,30],Sam:[66,47,30],Sarck:[67,45,30],Nully:[82,32,28],Mike:[62,46,28],Penxy:[67,38,30],Elish:[71,42,30],Daztirry:[67,45,30],
  Zuri:[69,41,30],Rayvilin:[68,42,30],Fonior:[72,38,30],'Z-Zus':[68,40,30],Jonh:[70,42,30],Barn:[72,41,30],Chama:[68,42,30],Sheriff:[72,47,28],
  Zeneerian:[48,35,32],Striker:[59,36,30],Vaglar:[58,37,26],Linix:[64,38,27],Draktar:[57,36,28],'Zédia':[48,38,30],'Dashow Only':[55,38,32],
- 'P.ULLYS':[63,36,30],Eletric:[55,37,28],Endrik:[58,35,34],Petra:[58,34,30],'DD-X':[57,35,30],Cavaleiro:[57,30,32],Rayyb:[58,36,24],Stally:[61,35,24]
+ 'P.ULLYS':[63,36,30],Eletric:[55,37,28],Endrik:[58,35,34],Petra:[58,34,30],'DD-X':[57,35,30],Cavaleiro:[57,30,32],Rayyb:[58,36,24],Stally:[61,35,24],
+ 'Dabby Edy':[60,32,30]
 });
 // Janela da arte em cada vaga (px no palco): largura, altura, centro da parte visível, borda direita visível na altura
 // do rosto e altura do rosto.
@@ -100,7 +101,9 @@ const INTEIRAS=Object.freeze({
  Daztirry:['assets/selecao-v098/daztirry.webp',570,640],Chama:['assets/selecao-v098/chama.webp',371,640],
  Petra:['assets/selecao-v099/petra.webp',598,640],Barn:['assets/selecao-v099/barn.webp',946,640],Sheriff:['assets/selecao-v099/sheriff.webp',591,640],Striker:['assets/selecao-v099/striker.webp',603,640],Rayvilin:['assets/selecao-v099/rayvilin.webp',610,640],Jonh:['assets/selecao-v099/jonh.webp',587,640],
  Elish:['assets/selecao-v099/elish.webp',783,640],Fonior:['assets/selecao-v099/fonior.webp',655,640],'DD-X':['assets/selecao-v099/ddx.webp',603,640],Cavaleiro:['assets/selecao-v099/cavaleiro.webp',674,640],'P.ULLYS':['assets/selecao-v099/pullys.webp',500,640],
- Linix:['assets/selecao-v099/linix.webp',582,640,'espia'],Vaglar:['assets/selecao-v099/vaglar.webp',392,640],Stally:['assets/selecao-v099/stally.webp',488,640],Rayyb:['assets/selecao-v099/rayyb.webp',446,640],'Dashow Only':['assets/selecao-v099/dashow.webp',778,640],Endrik:['assets/selecao-v099/endrik.webp',468,640]
+ Linix:['assets/selecao-v099/linix.webp',582,640,'espia'],Vaglar:['assets/selecao-v099/vaglar.webp',392,640],Stally:['assets/selecao-v099/stally.webp',488,640],Rayyb:['assets/selecao-v099/rayyb.webp',446,640],'Dashow Only':['assets/selecao-v099/dashow.webp',778,640],Endrik:['assets/selecao-v099/endrik.webp',468,640],
+ // v1.12.0: Dabby Edy (só no Multiplayer local) com a arte inteira enviada pelo autor na v1.10.0.
+ 'Dabby Edy':['assets/em-breve-v1100/dabby-edy-inteira.webp',516,640]
 });
 // v0.99.1: ponto de vista fechado. A arte inteira não aparece mais toda, pequena, na janela: a cabeça de cada uma
 // (centro, topo e queixo, em % da imagem; orelhas, chifres, auréola e antenas ficam de fora da medida) ganha a mesma
@@ -113,7 +116,7 @@ const CABECAS=Object.freeze({
  Sam:[58,14,56],Zuri:[55,24,56],Mike:[48,2,52],Unicorn:[78,20,57],Nully:[50,5,50],Sarck:[58,10,50],Penxy:[47,5,62],Daztirry:[55,3,40],
  Chama:[45,15,57],Petra:[54,2,37],Barn:[52,18,80],Sheriff:[52,22,74],Striker:[47,3,70],Rayvilin:[56,3,48],Jonh:[58,3,50],Elish:[55,6,85],
  Fonior:[56,12,60],'DD-X':[48,3,48],Cavaleiro:[52,12,70],'P.ULLYS':[48,5,75],Vaglar:[50,5,33],Stally:[60,3,33],Rayyb:[45,2,34],
- 'Dashow Only':[45,30,80],Endrik:[72,13,43],Linix:[64,10,96]
+ 'Dashow Only':[45,30,80],Endrik:[72,13,43],Linix:[64,10,96],'Dabby Edy':[46,6,54]
 });
 // Lados em que a arte foi cortada reta pelo autor (o desenho continuaria além da imagem): L à esquerda, R à direita. No
 // enquadramento fechado esses lados podem cair dentro da janela; ali a arte some aos poucos, sem mostrar a linha reta.
@@ -228,7 +231,9 @@ function open(options){
  close();
  const deck=options.deck,host=options.host||document.body,startingCards=supportCollection();
  // v1.10.0: personagens anunciados (Dabby Edy) aparecem no fim da grade com o selo EM BREVE; não são escolhas.
- const emBreve=root.GoghosCatalogo?.emBreve?.()||[];
+ // v1.12.0: quem já está no baralho da arena (Dabby Edy, só do Multiplayer local) entra na grade como faixa de verdade: no
+ // Coop e no VS é escolha; no 1 Jogador e no desafio fica com o selo EM BREVE (estado 'soon' do modelo).
+ const emBreve=(root.GoghosCatalogo?.emBreve?.()||[]).filter(b=>!deck.some(c=>c.name===b.nome));
  // Modo (v0.81.0): 'solo', 'mesmo' (2 jogadores na equipe azul) ou 'separados' (Jogador 2 na equipe vermelha).
  // Sem modo informado, a tela pergunta antes de começar (nos testes automatizados, segue com 1 jogador).
  const askMode=!S.isMode(options.modo)&&!root.GOGHOS_SELECAO_TESTE;
@@ -343,6 +348,7 @@ function open(options){
    '<dl><div><dt><img src="assets/icones-v066/coracao.png" alt="">PV</dt><dd>'+c.maxHp+'</dd></div><div><dt><img src="assets/icones-v066/espada.png" alt="">ATQ</dt><dd>'+attackText(c)+'</dd></div>'+
    '<div><dt>VEL</dt><dd>'+(c.speed??'—')+'</dd></div><div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+(c.breath??'—')+'</dd></div></dl>'+
    (c.description?'<p>'+esc(c.description)+'</p>':'')+
+   (c.multiplayerOnly?'<p class="sel-info-breve">'+(owner?.type==='soon'?'<b>Em breve</b> · por enquanto só no Multiplayer local (2 Jogadores Coop e VS)':'<b>Multiplayer local</b> · liberado no 2 Jogadores Coop e VS')+'</p>':'')+
    // v1.5.0: sem apoio inicial; o painel não sugere mais carta (o deck já entra na mão da batalha).
    (lockedForPlayer(index)?'<p class="sel-info-bloqueado"><b>Bloqueado</b> na sua coleção'+(root.GoghosConta?.exclusivo?.(c.name)?' · exclusivo do Passe S1 (Premium)':root.GoghosConta?.precoPersonagem(c.name)?' · '+root.GoghosConta.precoPersonagem(c.name).toLocaleString('pt-BR')+' moedas na Loja':'')+'</p>':'');
  }
@@ -352,7 +358,8 @@ function open(options){
    '<div><dt>VEL</dt><dd>'+b.velocidade+'</dd></div><div><dt><img src="assets/icones-v066/folego.png" alt="">FÔL</dt><dd>'+b.folego+'</dd></div></dl>'+
    '<p>'+esc(b.descricao)+'</p><p class="sel-info-breve"><b>Em breve</b> · ainda não pode ser escolhido</p>';
  }
- function lockedForPlayer(index){const own=ownedByPlayer();return !!own&&!own.has(index)&&!S.GODS.includes(deck[index].name);}
+ // v1.12.0: o Dabby Edy fora do Multiplayer local é EM BREVE (não está à venda), não "bloqueado na coleção".
+ function lockedForPlayer(index){const own=ownedByPlayer();return !!own&&!own.has(index)&&!S.GODS.includes(deck[index].name)&&S.statusOf(st,index)?.type!=='soon';}
  // Detalhes do personagem sobre a faixa apontada (ou a selecionada), sem sair da tela.
  function showInfo(index){
   if(breveEl&&!breveEl.matches(':hover,:focus'))breveEl=null;   // a grade some (apoio, pronto) sem o pointerout
@@ -617,10 +624,10 @@ function open(options){
    button.classList.toggle('is-locked',locked&&!status);
    button.classList.toggle('is-hint',playerTurn()&&hint===index&&selected!==index&&can);
    button.setAttribute('aria-pressed',String(selected===index));
-   button.querySelector('.sel-stamp').textContent=status?(status.type==='boss'?'CHEFE':status.type==='god'?'DEUS':status.type==='ban'?'BANNED':'ESCOLHIDO'):locked?'BLOQUEADO':'';
-   button.querySelector('.sel-owner').textContent=status?(status.type==='boss'?'desafio':status.type==='god'?'3 fragmentos':status.seat.name):locked?(root.GoghosConta?.exclusivo?.(c.name)?'Passe S1':'na Loja'):'';
+   button.querySelector('.sel-stamp').textContent=status?(status.type==='boss'?'CHEFE':status.type==='god'?'DEUS':status.type==='soon'?'EM BREVE':status.type==='ban'?'BANNED':'ESCOLHIDO'):locked?'BLOQUEADO':'';
+   button.querySelector('.sel-owner').textContent=status?(status.type==='boss'?'desafio':status.type==='god'?'3 fragmentos':status.type==='soon'?'2 Jogadores':status.seat.name):locked?(root.GoghosConta?.exclusivo?.(c.name)?'Passe S1':'na Loja'):'';
    button.dataset.team=status?status.seat.team:'';
-   button.setAttribute('aria-label',c.name+(status?(status.type==='boss'?', chefe do desafio: você enfrenta este personagem':status.type==='god'?', deus: só entra na batalha com os 3 Fragmentos Primordiais':(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name):locked?', bloqueado na sua coleção':', disponível')+(can&&status?', ainda pode ser escolhido por você':'')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&can?', sugerido pelo Líder':''));
+   button.setAttribute('aria-label',c.name+(status?(status.type==='boss'?', chefe do desafio: você enfrenta este personagem':status.type==='god'?', deus: só entra na batalha com os 3 Fragmentos Primordiais':status.type==='soon'?', em breve: por enquanto só no Multiplayer local (2 Jogadores Coop e VS)':(status.type==='ban'?', banido por ':', escolhido por ')+status.seat.name):locked?', bloqueado na sua coleção':', disponível')+(can&&status?', ainda pode ser escolhido por você':'')+(selected===index?', selecionado':'')+(playerTurn()&&hint===index&&can?', sugerido pelo Líder':''));
   });
   renderSlots(ap?{seat:ap.seat,type:'apoio'}:t);
   for(const b of screen.querySelectorAll('.sel-apoio')){
@@ -796,6 +803,7 @@ function open(options){
   const button=event.target.closest('.sel-pick');
   if(!button)return;
   const index=Number(button.dataset.index);
+  if(playerTurn()&&S.statusOf(st,index)?.type==='soon'){inspected=index;speak(turn().seat.team,voice(turn().seat.team),deck[index].name+' chega em breve! Por enquanto, só no Multiplayer local (2 Jogadores).');render();return;}
   if(playerTurn()&&lockedForPlayer(index)){inspected=index;speak(turn().seat.team,voice(turn().seat.team),deck[index].name+(root.GoghosConta?.exclusivo?.(deck[index].name)?' é exclusiva do Passe S1! Libere no Passe Premium do menu.':' está bloqueado na sua coleção. Libere na Loja do menu!'));som('sel-marcar');render();return;}
   if(!playerTurn()||!S.optionsFor(st).includes(index)){inspected=index;render();return;}
   if(selected===index){perform(index,'jogador');return;}

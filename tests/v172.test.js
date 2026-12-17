@@ -81,7 +81,7 @@ assert.match(perfil.description,/o ataque fica 100 e a velocidade 3 até o fim d
  assert(ui.includes("await Efeitos.cavaleiroForca(card,{...effectOptions(signal),de:gain.before,para:gain.atk,ganho:gain.gain});"),'animação do ataque');
  assert(ui.includes('move?.stunTicks?.length||move?.ultraGains?.length||'),'ganho fora do ataque também é mostrado');
  assert(html.includes('js/penxy/cavaleiro-forca.js?v=1.7.2')&&html.indexOf('cavaleiro-forca.js')<html.indexOf('interface.js'));
- for(const f of ['js/penxy/profiles.js'])assert(html.includes(f+'?v=1.7.2'),'cache '+f);
+ assert(/js\/penxy\/profiles\.js\?v=1\.([7-9]|[1-9]\d)\.\d+/.test(html),'cache js/penxy/profiles.js (1.7.2 ou mais nova)');
  assert(fx.includes('Efeitos.cavaleiroForca = forca;')&&fx.includes("const txt = '+' + ganho + ' ATK!'"));
  assert(/version:'1\.([7-9]|[1-9]\d)\.\d+'/.test(read('js/config.js')));
 }

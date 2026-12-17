@@ -6,7 +6,9 @@ const placar=typeof module!=='undefined'&&module.exports?require('../ui/placar')
 const packs=typeof module!=='undefined'&&module.exports?require('../ui/pacotes-modelo'):root.GoghosPacotes;
 const buildDeck=typeof module!=='undefined'&&module.exports?require('./profiles'):root.GoghosProfileDeck;
 const conta=()=>typeof module!=='undefined'&&module.exports?require('../ui/conta'):root.GoghosConta;
-const deck=buildDeck(rules.characters),roster=deck.map(c=>c.name),speed=deck.map(c=>c.speed);
+// v1.12.0: o baralho da arena inclui os personagens só do Multiplayer local (Dabby Edy), no fim; fora dele, não entram.
+const deck=buildDeck(rules.characters,{multiplayer:true}),roster=deck.map(c=>c.name),speed=deck.map(c=>c.speed);
+const MULTIPLAYER_ARTS=Object.freeze(deck.map((c,i)=>c.multiplayerOnly?i:-1).filter(i=>i>=0));
 const SUPPORT_LIMIT=3,SUPPORT_INTERVAL=3;
 // v0.88.0 · Deuses primordiais (referência do autor): Zeneerian e Zédia não entram na seleção. Há só 3 Fragmentos
 // Primordiais na série inteira; eles saem do monte de cartas (v0.91.0), como a carta mais rara.
@@ -382,13 +384,15 @@ function requestMark(s,source,now,previous){
  // menos vida que morre na hora.
  const executed=t=>t.skill==='immortal'||t.skill==='oni'?0:t.role==='Tank'?Math.min(t.hp,Math.round(t.maxHp*0.30)):t.hp;
  const target=source.skill==='hunt'?pool[Math.floor(Math.random()*pool.length)]:
-  pool.sort((a,b)=>(source.skill==='book'?executed(b)-executed(a):(b.atk??0)-(a.atk??0))||a.slot-b.slot)[0];
+  // v1.12.0: o Dabby bot crava o alfinete no rival com mais vida (dica do autor: "Bom contra oponentes com alto HP").
+  pool.sort((a,b)=>(source.skill==='book'?executed(b)-executed(a):source.skill==='vodu'?b.hp-a.hp:(b.atk??0)-(a.atk??0))||a.slot-b.slot)[0];
  return applyMark(s,source,target,now);
 }
 function applyMark(s,source,target,now){
  const mark={type:source.skill,source:source.id,target:target.id};
  if(source.skill==='hunt')source.link=target.id;
  else if(source.skill==='book')setStatus(target,'book',source.id,'Escrita Mortal');
+ else if(source.skill==='vodu')setStatus(target,'vodu',source.id,'Alfinete vodu');
  else{
   mark.dado=roll(s,source,now);
   if(mark.dado<=3)setStatus(target,'stone',source.id,'Petrificado');
@@ -426,7 +430,7 @@ function setupRound(s,now,nextRound=false){
  // v1.3.0: na rodada nova, as cartas do deck voltam a valer (menos a Lendária já usada na partida).
  if(nextRound&&s.supportUses)for(const used of Object.values(s.supportUses))used.round=[];
  if(kept!==undefined){const boss=challengeBoss(s);if(boss)boss.hp=Math.max(1,Math.min(boss.maxHp,kept));}
- s.openingMarks=s.cards.filter(c=>['hunt','stone','book'].includes(c.skill)).map(c=>requestMark(s,c,now)).filter(Boolean);
+ s.openingMarks=s.cards.filter(c=>['hunt','stone','book','vodu'].includes(c.skill)).map(c=>requestMark(s,c,now)).filter(Boolean);
  sortQueue(s);s.lastStrike=[];s.blockedTurn='';s.draw=false;
  s.speedActed=[];s.speedCycle=1;s.waitTurns=0;s.turnNumber++;s.cursor=0;s.last=null;s.roundWinner=null;s.phase='active';s.paused=false;s.revision++;
 }
@@ -515,7 +519,8 @@ function start(s,now,choice){
   lineups={blue:choice.blue,red:choice.red};draft=choice.draft||null;
  }else if(s.singlePlayer){
   if(!Number.isInteger(choice)||choice<0||choice>=roster.length)return false;
-  const pool=roster.map((_,index)=>index).filter(index=>index!==choice&&!GOD_ARTS.includes(index));
+  if(MULTIPLAYER_ARTS.includes(choice))return false;
+  const pool=roster.map((_,index)=>index).filter(index=>index!==choice&&!GOD_ARTS.includes(index)&&!MULTIPLAYER_ARTS.includes(index));
   const bots=Array.from({length:7},()=>{
    const index=Math.floor(Math.random()*pool.length);
    return pool.splice(index,1)[0];
@@ -525,6 +530,8 @@ function start(s,now,choice){
  }
  const size=challenge?{blue:CHALLENGES[choice.desafio].size,red:1}:{blue:4,red:4};
  for(const team of ['blue','red'])if(!Array.isArray(lineups[team])||lineups[team].length!==size[team]||(!drafted&&new Set(lineups[team]).size!==size[team])||lineups[team].some(n=>!Number.isInteger(n)||n<0||n>=roster.length))return false;
+ // v1.12.0: Dabby Edy só joga no Multiplayer local (duas pessoas, fora do desafio).
+ if(!(drafted&&!challenge&&choice.player2)&&[...lineups.blue,...lineups.red].some(n=>MULTIPLAYER_ARTS.includes(n)))return false;
  if(challenge){
   // Os 5 personagens azuis são de quem joga: o painel acompanha o personagem da vez (seatFor).
   s.desafio=choice.desafio;s.playerId='blue-0';s.humans=lineups.blue.map((_,i)=>'blue-'+i);s.draft=draft?JSON.parse(JSON.stringify(draft)):null;
@@ -764,6 +771,12 @@ function eliminate(s,victim,source,now,expiry=false,fromDamage=false){
  }
  if(expiry&&victim.skill==='oni')moveCollectors.get(s)?.oniDeaths.push(victim.id);
  victim.hp=0;victim.link=null;
+ // v1.12.0: com o Dabby fora, o alfinete dele sai do marcado.
+ if(victim.skill==='vodu')for(const c of s.cards)c.status=c.status.filter(e=>!(e.type==='vodu'&&e.source===victim.id));
+ // v1.12.0 · ficha do autor: "Sempre que o alvo marcado morrer, poderá escolher um novo oponente" (por qualquer golpe):
+ // o alfinete solta aqui e o Dabby escolhe depois do registro da queda.
+ const pins=victim.status.filter(e=>e.type==='vodu');
+ victim.status=victim.status.filter(e=>e.type!=='vodu');
  stat(s,victim).falls++;if(source&&source!==victim&&source.team!==victim.team)stat(s,source).kills++;
  if(inHaunt(s,victim)){
   const winner=victim.id===s.haunt.target?byId(s,s.haunt.owner):null;
@@ -786,6 +799,7 @@ function eliminate(s,victim,source,now,expiry=false,fromDamage=false){
   c.status=c.status.filter(e=>!(e.source===victim.id&&['stone','guitar','hypnosis','book'].includes(e.type)));
  }
  record(s,'eliminação',victim.name+' foi eliminado.',now);
+ for(const pin of pins){const dabby=byId(s,pin.source);if(dabby?.hp&&s.phase==='active')requestMark(s,dabby,now,victim);}
  for(const ally of living(s).filter(c=>c.team===victim.team&&temporarySupport(s,c,'brisa'))){
   const before=ally.hp;
   heal(s,ally,30,byId(s,temporarySupport(s,ally,'brisa').sourceId));
@@ -813,7 +827,7 @@ function zediaImmune(s,victim,source,now){
 // Capture resolved recipients only for the action being presented, including area and end-of-turn damage.
 const moveCollectors=new WeakMap();
 function resolveHits(s,action){
- const move={defenses:[],marks:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[],haunts:[],series:[],guitarWeakening:[],kicks:[],wakes:[],stunTicks:[],postures:[],charged:[],ultras:[],ultraGains:[]};moveCollectors.set(s,move);
+ const move={defenses:[],marks:[],vodu:[],hits:[],heals:[],soulsGained:[],oniDeaths:[],formFalls:[],godFalls:[],presence:[],sharks:[],haunts:[],series:[],guitarWeakening:[],kicks:[],wakes:[],stunTicks:[],postures:[],charged:[],ultras:[],ultraGains:[]};moveCollectors.set(s,move);
  try{return {result:action(),...move};}finally{moveCollectors.delete(s);}
 }
 function recipient(s,target){
@@ -860,10 +874,16 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,direct=fals
  if(tankResists)record(s,'resistência do Tank','A execução contra '+victim.name+' virou '+damage+' PV de dano (30% da vida máxima).',now);
  if(basic){
   const strike={...source,atk:amount+(followUp?0:source.starDamage||0)+(source.skill==='oni'&&source.lease?30:0)+(followUp?0:lastChanceBonus(s,source))};
-  damage=rules.resolveDamage(s,strike,reduction?{...victim,hp:Infinity}:victim,attackMultiplier??guitarAttackMultiplier(s,source)).damage;
+  // v1.12.0: no Dabby o golpe não para na vida que resta: o VODU divide o dano inteiro (80% vão para o marcado).
+  damage=rules.resolveDamage(s,strike,reduction||victim.skill==='vodu'?{...victim,hp:Infinity}:victim,attackMultiplier??guitarAttackMultiplier(s,source)).damage;
  }
  const incoming=damage;
  if(!execution&&reduction)damage=Math.round(damage*(100-Math.round(reduction*100))/100);
+ // v1.12.0 · VODU do Dabby Edy (ficha do autor): 80% de todo o dano que ele recebe vai para o oponente marcado pelo
+ // alfinete; ele sofre o resto. Sem marcado vivo, leva tudo. Execuções e a Presença do Zeneerian não passam pela linha.
+ const pin=!execution&&!presence&&damage>0&&victim.skill==='vodu'?markedTarget(s,victim):null;
+ const pinned=pin?Math.round(damage*(profileOf(victim).redirect??0.8)):0,total=damage;
+ if(pinned)damage-=pinned;
  if(damage>=before)eliminate(s,victim,source,now,false,!execution);
  else victim.hp-=damage;
  const lost=form!==victim.secondForm?before:before-victim.hp;
@@ -881,6 +901,7 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,direct=fals
  if(victim.skill==='armor'&&incoming>damage)event.armorBlocked=incoming-damage;
  moveCollectors.get(s)?.hits.push(event);
  updateWear(victim);
+ if(pinned)event.vodu=voduRedirect(s,victim,pin,pinned,total,source,now);
  if(react&&damage>0&&source?.team!==victim.team&&source?.hp&&source.skill!=='immune'){
   if(victim.skill==='scare'&&lost>0&&victim.hp){event.reaction='jumpscare';instantEliminate(s,source,victim,now);event.shattered=!source.hp;}
   if(victim.skill==='fire'&&basic){
@@ -888,6 +909,22 @@ function hit(s,source,target,amount,now,{basic=false,execution=false,direct=fals
   }
  }
  return lost;
+}
+// O marcado sofre a parte redirecionada direto (sem escudo, esquiva ou reação); se cair, o alfinete volta para o Dabby e,
+// na hora, ele escolhe um novo oponente (requestMark: quem joga escolhe na tela; o bot, o de mais vida).
+function voduRedirect(s,dabby,mark,amount,total,source,now){
+ const before=mark.hp,entry={source:dabby.id,target:mark.id,from:source?.id||null,total,damage:0,suffered:total-amount,defeated:false};
+ moveCollectors.get(s)?.vodu.push(entry);
+ record(s,'VODU',dabby.name+' redirecionou '+amount+' de dano para '+mark.name+'.',now);
+ // A queda pelo alfinete passa pelo eliminate: lá o alfinete solta e o Dabby escolhe um novo oponente.
+ if(amount>=before)eliminate(s,mark,dabby,now,false,true);
+ else mark.hp-=amount;
+ const lost=Math.max(0,before-mark.hp);
+ if(lost>0){stat(s,mark).taken+=lost;if(mark.team!==dabby.team)stat(s,dabby).damage+=lost;}
+ if(lost>0&&mark.ultra)ultraGrowth(s,mark,now);
+ updateWear(mark);
+ entry.damage=lost;entry.defeated=!mark.hp;
+ return {target:mark.id,damage:lost};
 }
 function tickEffects(s,now){
  for(const c of living(s)){
@@ -935,7 +972,7 @@ function beginTurn(s,now,skipMark=false){
  }
  if(targetPrompt(s)){s.pendingTurn='begin';return;}
  if(c.skill==='hunt'&&!c.link)requestMark(s,c,now);
- if(!skipMark&&c.skill==='book'&&!markedTarget(s,c)&&!immobile(s,c)){
+ if(!skipMark&&(c.skill==='book'||c.skill==='vodu')&&!markedTarget(s,c)&&!immobile(s,c)){
   requestMark(s,c,now);
   if(targetPrompt(s)){s.pendingTurn='afterMark';return;}
  }
@@ -1351,7 +1388,7 @@ function extraSlot(s,team){
 // v1.7.4 (pedido do autor): qualquer personagem liberado na conta serve, mesmo que já esteja na partida (pode repetir).
 // Ficam de fora só os deuses e os banidos da partida.
 function recruitPool(s,team,key=team){
- const excluded=new Set([...GOD_ARTS,...(s.draft?.bans||[]).map(b=>b.index??roster.indexOf(b.name))]);
+ const excluded=new Set([...GOD_ARTS,...(s.local?[]:MULTIPLAYER_ARTS),...(s.draft?.bans||[]).map(b=>b.index??roster.indexOf(b.name))]);
  const list=Array.isArray(s.recruitPools?.[key])?s.recruitPools[key]:s.recruitPools?.[team];
  const own=Array.isArray(list)?new Set(list):null;
  return deck.map((_,i)=>i).filter(i=>!excluded.has(i)&&(!own||own.has(i)));

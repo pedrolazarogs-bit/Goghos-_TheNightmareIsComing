@@ -63,7 +63,7 @@ const ANTES={comum:3,raro:5,epico:7,lendario:10};
  assert.match(read('js/config.js'),/version:'1\.(1\d|[2-9]\d)\.\d+'/);
  assert.match(JSON.parse(read('package.json')).version,/^1\.(10\.([1-9]|\d{2,})|(1[1-9]|[2-9]\d)\.\d+)$/);
  const arena=read('arena-batalha.html'),menu=read('index.html');
- for(const f of ['js/penxy/battle.js?v=1.11.1','js/ui/recarregamento.js?v=1.11.0'])assert(arena.includes(f),f);
+ for(const f of ['js/penxy/battle.js?v=1.12.0','js/ui/recarregamento.js?v=1.11.0'])assert(arena.includes(f),f);
  assert(menu.includes('js/ui/deck.js?v=1.11.0'),'deck.js?v=1.11.0');
 }
 console.log('PASS v1.10.1: +2 turnos na carga de todos os apoios (Comum 5, Rara 7, Épica 9, Lendária 12) no motor, na partida, no DECK e na dica de carregamento.');

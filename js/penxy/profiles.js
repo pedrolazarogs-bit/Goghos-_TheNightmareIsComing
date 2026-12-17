@@ -32,12 +32,21 @@ const rows=[
  ['Petra','Desgaste','Destroyer','wear','Com 180 PV ou mais, tem 7 VEL e 300 ATQ. De 100 a 179, tem 4 VEL e 190 ATQ. Abaixo de 100, tem 2 VEL e 70 ATQ.'],
  ['DD-X','Cardume','Fighter','fish','1 vez por rodada: lança quatro peixes de 70 de dano cada no mesmo alvo, com defesa separada.'],
  ['Cavaleiro','Impenetrável','Tank','armor','Sua armadura celestial bloqueia 70% do dano dos ataques. Modo ULTRA (em teste): na vez dele, gastando 1 Fragmento Primordial, a armadura quebra (sem os 70%), a vida sobe 500 (720 → 1220), o ataque fica 100 e a velocidade 3 até o fim da rodada; a cada 200 PV perdidos, +15 de ataque.'],
- ['Sheriff · verde','Duelista','Assassin','duel','I Magnum: rola um d6; com 1, 2 ou 3 o alvo é eliminado na hora e com 4, 5 ou 6 o tiro passa raspando. Duelista: quem ataca o Sheriff rola um d6; com 1, 2 ou 3 o ataque acerta e com 4, 5 ou 6 o Sheriff saca primeiro e elimina o atacante.','Sheriff']
+ ['Sheriff · verde','Duelista','Assassin','duel','I Magnum: rola um d6; com 1, 2 ou 3 o alvo é eliminado na hora e com 4, 5 ou 6 o tiro passa raspando. Duelista: quem ataca o Sheriff rola um d6; com 1, 2 ou 3 o ataque acerta e com 4, 5 ou 6 o Sheriff saca primeiro e elimina o atacante.','Sheriff'],
+ // v1.12.0 (pedido do autor: "Deixe Dabby Edy disponível também no multiplayer"): ficha do autor (habilidade VODU, Passivo).
+ // Só entra no Multiplayer local (2 Jogadores Coop e VS); no resto do jogo continua "Em breve".
+ ['Dabby Edy','VODU','Suporte','vodu','Crava seu alfinete vodu em um oponente, redirecionando a ele 80% de todo o dano que receber. Sempre que o alvo marcado morrer, poderá escolher um novo oponente.']
 ];
+// v1.12.0: personagens que só entram no Multiplayer local (deck(characters,{multiplayer:true})). Sem a opção, o baralho é
+// o de sempre (coleções, Loja, DECK, bots e placar não os veem).
+const MULTIPLAYER_ONLY=Object.freeze(['Dabby Edy']);
 const absent={
  'Zédia':{maxHp:650,baseAtk:null,hits:1,speed:5,attackName:'—'},
  'Dashow Only':{maxHp:720,baseAtk:150,hits:1,speed:2,breath:0,attackName:'Lazer Descharge'},
- 'Petra':{maxHp:220,baseAtk:300,hits:1,speed:7,breath:2,attackName:'Lazer Descharge'}
+ 'Petra':{maxHp:220,baseAtk:300,hits:1,speed:7,breath:2,attackName:'Lazer Descharge'},
+ // v1.12.0 · números da carta do autor (dabby-edy-carta.webp): VEL 7, fôlego 1, 50 de ataque no "1 Pin" e 350 de vida.
+ 'Dabby Edy':{maxHp:350,baseAtk:50,hits:1,speed:7,breath:1,attackName:'1 Pin',
+  image:'assets/em-breve-v1100/dabby-edy-inteira.webp',portrait:null,queueArt:'assets/em-breve-v1100/dabby-edy-inteira.webp'}
 };
 const revised={
  'Jonh':{maxHp:580,baseAtk:120,speed:3,breath:4,cardBadge:4},
@@ -73,7 +82,9 @@ const revised={
   maxHp:999,baseAtk:100,hits:1,speed:7,breath:12,attackName:'Presence',cardBadge:'5.5'},
  'Zédia':{face:'assets/arena/deuses/zedia-virgem.webp',image:'assets/arena/deuses/zedia.webp',portrait:'assets/arena/deuses/zedia.webp',queueArt:'assets/arena/deuses/zedia.webp',
   maxHp:999,baseAtk:null,hits:1,speed:null,breath:0,attackName:'Nothing'},
- 'Sarck':{image:'assets/arena/sarck.webp',maxHp:260,baseAtk:null,speed:null,breath:0,attackName:'Steel Jaw',sheet:'sarck'}
+ 'Sarck':{image:'assets/arena/sarck.webp',maxHp:260,baseAtk:null,speed:null,breath:0,attackName:'Steel Jaw',sheet:'sarck'},
+ // v1.12.0: carta virgem do Dabby Edy (o jogo escreve os valores). redirect: parte do dano recebido que vai para o marcado.
+ 'Dabby Edy':{face:'assets/em-breve-v1100/dabby-edy-virgem.webp',redirect:0.8,multiplayerOnly:true}
 };
 // Cartas virgens enviadas pelo autor (v0.66.0): a moldura já traz os ícones; o jogo escreve os valores.
 const faces={'Nully':'nully','Jonh':'jonh','Barn':'barn','Unicorn':'unicorn','Sam':'sam','Sarck':'sarck','Mike':'mike','Penxy':'penxy','Sheriff · roxo':'striker','Vaglar · preto':'vaglar-preto','Linx':'linix',
@@ -88,8 +99,8 @@ const secondForms={'Dashow Only':{name:'WOHS',role:'Assassin',maxHp:160,baseAtk:
 // (| Scalibur), 1220 de vida, fôlego 0 e o escudo "-" (sem a redução de 70%); velocidade 3 (a arte traz 2, o autor
 // corrigiu). Só aparece no ULTRA; o jogo escreve os valores (o ataque sobe +15 a cada 200 PV perdidos).
 const ultraForms={'Cavaleiro':{face:'assets/ultra-v172/cavaleiro-ultra.webp',maxHp:1220,baseAtk:100,speed:3,breath:0,cardBadge:'-',damageReduction:0}};
-function deck(characters){
- const names=['Unicorn','Sam','Sarck','Nully','Mike','Penxy',...rows.map(row=>row[0])];
+function deck(characters,{multiplayer=false}={}){
+ const names=['Unicorn','Sam','Sarck','Nully','Mike','Penxy',...rows.map(row=>row[0])].filter(name=>multiplayer||!MULTIPLAYER_ONLY.includes(name));
  return [...new Set(names)].map(source=>{
   const index=characters.findIndex(c=>c.name===source),base=characters[index]||absent[source];
   const [,title,role,skill,description,alias]=rows.find(row=>row[0]===source)||[];

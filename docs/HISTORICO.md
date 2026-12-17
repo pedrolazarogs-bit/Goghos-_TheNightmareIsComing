@@ -1,5 +1,34 @@
 # Histórico de versões
 
+## v1.12.0 — Dabby Edy jogável no Multiplayer local
+
+- **Pedido do autor:** "Deixe Babby Edy disponivel tbm no multiplayer".
+- **Regra vigente** (ficha e arquivo de efeitos do autor da v1.10.0): Suporte · VODU (passivo), 350 PV, 50 ATQ (1 Pin, 1 golpe), VEL 7, FÔL 1. "Crava seu alfinete vodu em um oponente, redirecionando a ele 80% de todo o dano que receber. Sempre que o alvo marcado morrer, poderá escolher um novo oponente."
+- **Perfil** (`js/penxy/profiles.js`):
+  - Nova linha do Dabby com `redirect:0.8`, a carta virgem `assets/em-breve-v1100/dabby-edy-virgem.webp` e `multiplayerOnly:true`.
+  - `MULTIPLAYER_ONLY=['Dabby Edy']`. `deck(characters)` continua com 31 personagens (placar, catálogo, Loja); `deck(characters,{multiplayer:true})` é o baralho da arena, com o Dabby no índice 31.
+- **Motor** (`js/penxy/battle.js`):
+  - `start` recusa o Dabby fora do Multiplayer local (1 Jogador, Desafio, sorteios). `recruitPool` só o traz com `s.local`.
+  - VODU usa a marca da Escrita Mortal (`requestMark`/`applyMark`/`targetPrompt`/`chooseTarget`): na abertura e no começo da vez dele, sem marcado vivo, ele marca. O bot crava no rival com mais vida (dica do autor: "Bom contra oponentes com alto HP").
+  - Em `hit()`: com marcado vivo, 80% do dano (depois da redução) vai para o marcado por `voduRedirect`, direto (sem escudo, esquiva ou reação), e o Dabby sofre o resto. O golpe no Dabby não para na vida que resta dele, então o dano inteiro é dividido. Execuções e a Presença do Zeneerian não passam pela linha.
+  - Em `eliminate`: quando o marcado cai (por qualquer golpe), o alfinete solta e o Dabby escolhe um novo oponente na hora, depois do registro da queda. Quando o Dabby cai, o alfinete sai do marcado.
+  - O lance guarda `move.vodu` (Dabby, marcado, quem bateu, dano total, parte do marcado e do Dabby, queda) e o registro diz "Dabby Edy redirecionou N de dano para X."
+- **Arena** (`js/penxy/interface.js`, `js/penxy/dabby-efeitos.js`, `js/penxy/ability-icons.js`):
+  - O arquivo de efeitos do autor entra na arena, adaptado às cartas SVG como o do DD-X (`arteDe`/`carregaArtes`).
+  - Ataque "1 Pin" com o dano do ensaio; a marca com `Efeitos.dabby.vodu`; o redirecionamento (`redirecionar`) depois da animação do golpe; `soltar` e a queda quando o marcado cai. O marcado que cai pelo alfinete continua à vista até o VODU chegar nele.
+  - `syncVodu` mantém o alfinete na carta marcada (rodada nova, Dabby fora, recarga).
+  - Diálogo de alvo com o número do jogador: "Jogador N · VODU · Dabby Edy crava o alfinete em quem?".
+  - Estrela do VODU enviada pelo autor (`dabby-edy-vodu.webp`) no painel e na ficha.
+- **Seleção** (`js/selecao/modelo.js`, `js/selecao/tela.js`, `css/selecao.css`):
+  - Novo estado `soon`: no 1 Jogador e no Desafio o Dabby fica na grade com o selo EM BREVE e "2 Jogadores", sem escolha. Ao clicar, o Líder avisa "Dabby Edy chega em breve! Por enquanto, só no Multiplayer local (2 Jogadores)." Ele não aparece como "bloqueado na coleção".
+  - No Coop e no VS ele é uma faixa normal, com a arte inteira do autor na vaga (cabeça medida na arte).
+  - A faixa separada "Em breve" da v1.10.0 saiu da grade: o Dabby passou a ser a última faixa.
+- **Sem mudança:** Loja, DECK e catálogo (Dabby Em breve, sem preço, sem raridade e fora dos Boosters); placar e bots de fundo.
+- **Correção de teste:** `check-v1111` numerava o jogador pela ordem em que cada pessoa montou o deck (sorteada); agora usa o assento da partida e escolhe a primeira opção quando aparece um diálogo de alvo.
+- **Versões:**
+  - Com `?v=1.12.0`: `battle.js`, `interface.js`, `profiles.js`, `ability-icons.js`, `dabby-efeitos.js` (novo na arena), `tela.js`, `modelo.js` e `selecao.css`.
+  - `G.CONFIG.version` e `package.json` 1.12.0.
+
 ## v1.11.1 — Cartas de apoio de cada jogador no Multiplayer local
 
 - **Pedido do autor:** "Arrume as cartas de apoio para cada equipe no multiplayer, porque só tem um pack de cartas de apoio disponível para usar."

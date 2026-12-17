@@ -1,5 +1,13 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.12.0 — Dabby Edy jogável no Multiplayer local**
+
+**Dabby Edy** agora pode ser escolhido nos modos **2 Jogadores Coop** e **2 Jogadores VS**, pelas pessoas e pelos bots. Ele usa a ficha e a carta do autor: Suporte, **350 PV**, **50 de ataque (1 Pin)**, velocidade **7** e fôlego **1**.
+- **VODU (passivo):** no começo da rodada ele crava o alfinete vodu num oponente. Quem joga escolhe na tela ("VODU · Dabby Edy crava o alfinete em quem?"); o bot escolhe o rival com mais vida.
+- **80% de todo o dano** que o Dabby recebe vai para o marcado, e ele sofre o resto. A linha do alfinete leva o dano até o marcado na arena.
+- **Quando o marcado morre** (pelo alfinete ou por qualquer golpe), o alfinete solta e o Dabby escolhe na hora um novo oponente. Com o Dabby fora, o alfinete sai do marcado.
+- **No 1 Jogador e no Desafio** ele continua na grade com o selo **EM BREVE** ("por enquanto só no Multiplayer local"). Na Loja e no DECK continua **Em breve**, sem preço e sem compra.
+
 **v1.11.1 — Cartas de apoio de cada jogador no Multiplayer local**
 
 **Apoios no 2 Jogadores Coop.** Antes, as duas pessoas da mesma equipe dividiam **uma só mão** de apoios (um pack de 3 cartas). Agora **cada jogador tem a própria mão**, com o deck de 3 cartas que montou na seleção depois de travar o personagem. A carga, o uso e o intervalo entre apoios contam separados para cada um. Na arena, a mão mostrada é a de quem está jogando, e a etiqueta diz de quem é: **"APOIOS · JOGADOR 1"** ou **"APOIOS · JOGADOR 2"**. No **2 Jogadores VS**, cada equipe já tinha a própria mão, e ela continua sendo a do jogador daquela equipe. O 1 Jogador e os bots não mudaram.

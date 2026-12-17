@@ -192,7 +192,9 @@ const T=ctx.GoghosSelecaoTela;
  assert.deepEqual([J.vaga.cabeca,J.vaga.testa,J.lider.cabeca,J.lider.testa],[62,10,66,9],'altura e topo da cabeça');
  const V098=['Chama','Daztirry','Mike','Nully','Penxy','Sam','Sarck','Unicorn','Zuri'];
  const V099=['Barn','Cavaleiro','DD-X','Dashow Only','Elish','Endrik','Fonior','Jonh','Linix','P.ULLYS','Petra','Rayvilin','Rayyb','Sheriff','Stally','Striker','Vaglar'];
- assert.deepEqual(Object.keys(inteiras).sort(),[...V098,...V099].sort(),'as 26 artes do autor');
+ // v1.12.0: + a arte inteira do Dabby Edy (enviada na v1.10.0, em assets/em-breve-v1100), só do Multiplayer local.
+ const V1100=['Dabby Edy'];
+ assert.deepEqual(Object.keys(inteiras).sort(),[...V098,...V099,...V1100].sort(),'as 27 artes do autor');
  assert.deepEqual(battle.deck.map(c=>c.name).filter(n=>!inteiras[n]).sort(),['Draktar','Eletric','Z-Zus','Zeneerian','Zédia'],'só 5 seguem com o rosto');
  assert(!fs.existsSync(path.join(__dirname,'..','assets/selecao-v098/jonh.webp'))&&!fs.existsSync(path.join(__dirname,'..','assets/selecao-v098/rayvilin.webp')),'as artes antigas de Jonh e Rayvilin saíram');
  // Tamanho gravado = tamanho real do WebP (cabeçalho VP8X, VP8L ou VP8).
@@ -201,11 +203,11 @@ const T=ctx.GoghosSelecaoTela;
   if(kind==='VP8X')return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3)];
   if(kind==='VP8L'){const v=b.readUInt32LE(21);return [1+(v&0x3fff),1+((v>>14)&0x3fff)];}
   return [b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff];};
- assert.deepEqual(Object.keys(cabecas).sort(),Object.keys(inteiras).sort(),'cabeça medida nas 26 artes');
+ assert.deepEqual(Object.keys(cabecas).sort(),Object.keys(inteiras).sort(),'cabeça medida nas 27 artes');
  for(const [n,v] of Object.entries(cortes)){assert(inteiras[n],n);assert(['L','R','LR','RR'].includes(v),n+': '+v);}
  assert.deepEqual(Object.keys(cortes).sort(),['Cavaleiro','Elish','Linix','Mike','Penxy','Petra','Sam','Striker','Unicorn','Zuri'],'lados cortados retos');
  for(const [name,[src,w,h]] of Object.entries(inteiras)){
-  assert.match(src,V098.includes(name)?/^assets\/selecao-v098\/[a-z]+\.webp$/:/^assets\/selecao-v099\/[a-z]+\.webp$/,name);
+  assert.match(src,V098.includes(name)?/^assets\/selecao-v098\/[a-z]+\.webp$/:V1100.includes(name)?/^assets\/em-breve-v1100\/[a-z-]+\.webp$/:/^assets\/selecao-v099\/[a-z]+\.webp$/,name);
   assert.deepEqual(webpSize(src),[w,h],name+': tamanho gravado');
   assert(h<=640,name+': no máximo 640 px de altura');
   const c=battle.deck.find(x=>x.name===name);assert(c,name+' está no baralho');
@@ -265,7 +267,7 @@ assert(tela.includes('function banFlash(box,index){\n  if(calm())return;'),'sem 
 }
 
 // Chaves da versão e o ZIP com o logo, a trilha do menu e o VS.
-for(const f of ['css/selecao.css?v=1.10.0','js/selecao/modelo.js?v=1.11.0','js/selecao/tela.js?v=1.11.1','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v1.0.0'])assert(arena.includes(f),f);
+for(const f of ['css/selecao.css?v=1.12.0','js/selecao/modelo.js?v=1.12.0','js/selecao/tela.js?v=1.12.0','js/selecao/modos-sons.js?v=0.99.2','Arena 4×4 · v1.0.0'])assert(arena.includes(f),f);
 const pkg=read('scripts/package-arena-original.py');
 assert(pkg.includes("['bg.jpg','trophy.webp','star.webp','german_beauty.ttf','logo.webp','menu.mp3']"),'ZIP leva o logo e a trilha do menu');
 assert(pkg.includes("'selecao-v096'"),'ZIP leva a arte do VS');

@@ -87,6 +87,7 @@ const casual={blue:['Mike','Stally','Elish','Mike'].map(id),red:['Stally','Elish
  assert(/js\/penxy\/battle\.js\?v=1\.([7-9]|[1-9]\d)\.\d+/.test(read('arena-batalha.html')));
  assert(/version:'1\.([7-9]|[1-9]\d)\.\d+'/.test(read('js/config.js')));
  const b=read('js/penxy/battle.js');
- assert(b.includes("const excluded=new Set([...GOD_ARTS,...(s.draft?.bans||[]).map(b=>b.index??roster.indexOf(b.name))]);"),'sem tirar quem está em campo');
+ // v1.12.0: fora do Multiplayer local o Recruta também não traz o Dabby Edy (só do Multiplayer local).
+ assert(b.includes("const excluded=new Set([...GOD_ARTS,...(s.local?[]:MULTIPLAYER_ARTS),...(s.draft?.bans||[]).map(b=>b.index??roster.indexOf(b.name))]);"),'sem tirar quem está em campo');
 }
 console.log('PASS v1.7.4: o Recruta traz qualquer personagem liberado na conta (do jogador ou do bot), mesmo repetido na partida; deuses e banidos ficam de fora.');

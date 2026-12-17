@@ -66,7 +66,7 @@ function partida(player2,extra={}){
  assert.match(arena,/key=M\.handOwner\?\.\(state\)\|\|team,hand=state\.supports\[key\]/,'a arena mostra a mão de quem joga');
  assert.match(arena,/'APOIOS · '\+seatLabel\(owner\.id\)\.toUpperCase\(\)/,'etiqueta com o dono da mão');
  const html=read('arena-batalha.html');
- for(const f of ['js/penxy/battle.js','js/penxy/interface.js','js/selecao/tela.js'])assert.match(html,new RegExp(f.replace(/[./]/g,'\\$&')+'\\?v=1\\.11\\.1'),f+' com cache novo');
+ for(const f of ['js/penxy/battle.js','js/penxy/interface.js','js/selecao/tela.js'])assert.match(html,new RegExp(f.replace(/[./]/g,'\\$&')+'\\?v=1\\.(1[1-9]|[2-9]\\d)\\.\\d+'),f+' com cache novo (1.11.1 ou mais nova)');
  console.log('ok   seleção manda o deck de cada pessoa; a arena mostra a mão e o dono dela');
 }
 console.log('PASS v1.11.1: cartas de apoio por pessoa no Multiplayer local Coop.');
