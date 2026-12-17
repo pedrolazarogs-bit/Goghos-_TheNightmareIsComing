@@ -99,7 +99,7 @@ function partida(extra){const s=M.create(true);assert(M.start(s,0,{blue:[0,1,2,3
  assert.match(read('js/config.js'),/version:'1\.(1[1-9]|[2-9]\d)\.\d+'/);
  assert.match(JSON.parse(read('package.json')).version,/^1\.(1[1-9]|[2-9]\d)\.\d+$/);
  const arena=read('arena-batalha.html'),menu=read('index.html');
- for(const f of ['js/penxy/battle.js?v=1.11.0','js/ui/recarregamento.js?v=1.11.0','js/ui/estatisticas.js?v=1.11.0','css/estatisticas.css?v=1.11.0','js/selecao/tela.js?v=1.11.0','js/selecao/modelo.js?v=1.11.0','js/selecao/modos.js?v=1.11.0','css/modos.css?v=1.11.0'])assert(arena.includes(f),f);
+ for(const f of ['js/penxy/battle.js?v=1.11.1','js/ui/recarregamento.js?v=1.11.0','js/ui/estatisticas.js?v=1.11.0','css/estatisticas.css?v=1.11.0','js/selecao/tela.js?v=1.11.1','js/selecao/modelo.js?v=1.11.0','js/selecao/modos.js?v=1.11.0','css/modos.css?v=1.11.0'])assert(arena.includes(f),f);
  assert(menu.includes('js/ui/deck.js?v=1.11.0'),'deck.js?v=1.11.0');
 }
 console.log('PASS v1.11.0: Multiplayer local (Coop e VS) com todos os personagens livres, sempre Casual e amistoso (sem troféus, pontos, XP nem missões; bots sem série de fundo); carga dos apoios +2.');

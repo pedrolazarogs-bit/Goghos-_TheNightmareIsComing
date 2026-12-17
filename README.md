@@ -1,5 +1,9 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.11.1 — Cartas de apoio de cada jogador no Multiplayer local**
+
+**Apoios no 2 Jogadores Coop.** Antes, as duas pessoas da mesma equipe dividiam **uma só mão** de apoios (um pack de 3 cartas). Agora **cada jogador tem a própria mão**, com o deck de 3 cartas que montou na seleção depois de travar o personagem. A carga, o uso e o intervalo entre apoios contam separados para cada um. Na arena, a mão mostrada é a de quem está jogando, e a etiqueta diz de quem é: **"APOIOS · JOGADOR 1"** ou **"APOIOS · JOGADOR 2"**. No **2 Jogadores VS**, cada equipe já tinha a própria mão, e ela continua sendo a do jogador daquela equipe. O 1 Jogador e os bots não mudaram.
+
 **v1.11.0 — Multiplayer local livre e amistoso; apoios carregam +2 turnos**
 
 **Multiplayer local.** Os modos **2 Jogadores Coop** e **2 Jogadores VS** agora têm **todos os personagens livres**, para os dois jogadores e para os bots, mesmo os que a conta ainda não liberou. Na tela de modos, os dois painéis trazem o selo **"Todos livres · sem pontos"**. A série é **amistosa** e **sempre Casual** (o Coop deixou de ter Ranked):

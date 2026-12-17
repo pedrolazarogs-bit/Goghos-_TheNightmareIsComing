@@ -1163,12 +1163,15 @@ $('discard-support').onclick=()=>{
 // v1.7.5: com 3 personagens ou menos em campo, a carga para; a mão mostra o aviso uma vez e as cartas em carga ficam paradas.
 let chargeWasFrozen=false;
 function renderHand(){
- const team=M.handTeam(state),hand=state.supports[team],offer=$('support-offer'),pending=M.pendingSupportReward(state);
+ // v1.11.1: no Coop cada pessoa tem a própria mão (M.handOwner); a etiqueta mostra de quem é a mão com duas pessoas.
+ const team=M.handTeam(state),key=M.handOwner?.(state)||team,hand=state.supports[key]||[],offer=$('support-offer'),pending=M.pendingSupportReward(state);
+ const owner=M.player(state),etiqueta=twoPlayers()&&owner?'APOIOS · '+seatLabel(owner.id).toUpperCase():'APOIOS PRONTOS',rotulo=$('support-free').previousElementSibling;
+ if(rotulo&&rotulo.textContent!==etiqueta)rotulo.textContent=etiqueta;
  const frozen=!!M.chargeFrozen?.(state);
  if(frozen&&!chargeWasFrozen&&hand.some(slot=>slot?.deck&&slot.status==='ready'&&slot.charge<slot.need))say('Só restam 3 personagens ou menos em campo: as cartas de apoio param de carregar.');
  chargeWasFrozen=frozen;
  $('support-hand').classList.toggle('support-frozen',frozen);
- if(receiptTeam!==team){receiptTeam=team;offer.hidden=true;clearTimeout(receiptTimer);}
+ if(receiptTeam!==key){receiptTeam=key;offer.hidden=true;clearTimeout(receiptTimer);}
  // v1.5.0: com o deck na mão, o contador mostra quantas cartas estão carregadas (prontas para usar).
  const charged=slot=>slot?.deck?slot.status==='ready'&&slot.charge>=slot.need:!!slot&&slot.status==='ready';
  $('support-free').textContent=hand.filter(charged).length+'/'+M.SUPPORT_LIMIT;

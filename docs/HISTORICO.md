@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## v1.11.1 — Cartas de apoio de cada jogador no Multiplayer local
+
+- **Pedido do autor:** "Arrume as cartas de apoio para cada equipe no multiplayer, porque só tem um pack de cartas de apoio disponível para usar."
+- **Causa:** no 2 Jogadores Coop as duas pessoas ficam na mesma equipe, e a mão de apoios era por equipe (`s.supports.blue`). As duas dividiam 3 cartas, e o deck que o Jogador 2 montava na seleção era descartado (a equipe usava o do primeiro jogador).
+- **Motor** (`js/penxy/battle.js`):
+  - Numa equipe com duas pessoas, `dealDecks` dá a cada pessoa a própria mão (`s.supports[lugar]`), com o deck dela (`s.seatSupports[lugar]`). A mão da equipe fica vazia, como numa equipe só de bots.
+  - Carga, uso por rodada, Lendária por partida e intervalo entre apoios já contavam por mão (`handKey`), então valem separados.
+  - Novos `M.handOwner(s)` e `M.hand(s)`: a mão de quem joga agora (a própria no Coop; senão, a da equipe).
+  - O registro diz "Deck do Jogador 1 (…) na mão" e "Deck do Jogador 2 (…) na mão".
+- **Seleção** (`js/selecao/tela.js`): fora do 1 Jogador, cada pessoa manda o deck que montou em `apoiosLiberados[lugar]`.
+- **Arena** (`js/penxy/interface.js`): `renderHand` usa `M.handOwner`. Com duas pessoas, a etiqueta da mão vira "APOIOS · JOGADOR N".
+- **Sem mudança:** o VS (cada equipe com uma pessoa e a mão dela), o 1 Jogador, o desafio e as mãos dos bots.
+- **Versões:**
+  - Com `?v=1.11.1`: `battle.js`, `interface.js` e `tela.js`.
+  - `G.CONFIG.version` e `package.json` 1.11.1.
+
 ## v1.11.0 — Multiplayer local livre e amistoso; apoios carregam +2 turnos
 
 - **Pedidos do autor:**

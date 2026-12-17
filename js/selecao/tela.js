@@ -742,6 +742,8 @@ function open(options){
   const own=supportCatalog().map(card=>card.id),seatsSupports={human:own},pools={blue:[],red:[]},recrutaveis={};
   for(const seat of st.seats){
    if(seat.controller==='bot'&&seat.botId){const col=root.GoghosPlacar?.collectionOf?.(seat.botId);seatsSupports[seat.id]=col?.deck||col?.supports||own;}
+   // v1.11.1: com duas pessoas (Multiplayer local), cada uma leva o deck que montou; no Coop vira a mão própria dela.
+   else if(seat.controller==='player'&&st.mode!=='solo')seatsSupports[seat.id]=[...(decks[seat.id]||own)];
   }
   for(const team of ['blue','red']){
    const members=st.seats.filter(seat=>seat.team===team),lider=members.find(seat=>seat.leader&&seatsSupports[seat.id])||members.find(seat=>seatsSupports[seat.id]);

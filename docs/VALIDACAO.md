@@ -1,3 +1,20 @@
+# v1.11.1
+
+- **Testes de unidade: 71 de 71 passam** (`npm test` agora inclui `v1111`).
+  - **`v1111` (novo, apoios por pessoa no Coop):**
+    - Coop: o Jogador 1 e o Jogador 2 recebem a própria mão com o deck de cada um; a mão da equipe fica vazia e os bots continuam com a deles.
+    - `M.handOwner` e `M.hand` seguem a pessoa da vez.
+    - Uma carta usada pelo Jogador 2 recarrega do zero, e a mão do Jogador 1 não muda (uso contado só na mão do Jogador 2).
+    - Sem deck por lugar, cada pessoa recebe o deck da equipe.
+    - VS: cada equipe com a mão dela. 1 Jogador: mão da equipe como antes.
+    - Também confere a seleção, a arena e as chaves de cache.
+  - **Testes ajustados:** chaves de cache 1.11.1 e, em `v081`, a linha da mão na arena.
+- **Navegador** (porta 8301):
+  - **`check-v1111` (novo):**
+    - Seleção Coop pela interface: cada pessoa troca uma carta do deck (Sortudo e Brisa), e cada uma leva a própria mão para a batalha.
+    - Jogando a rodada, a mão mostrada e a etiqueta "APOIOS · JOGADOR N" acompanham a pessoa da vez.
+  - **Também passam:** `check-dois-jogadores` (as 3 partes), `check-deck-selecao`, `check-v1110`, `check-apoios-bots` e `check-apoios-ativos`.
+
 # v1.11.0
 
 - **Testes de unidade: 70 de 70 passam** (`npm test` agora inclui `v1101` e `v1110`).

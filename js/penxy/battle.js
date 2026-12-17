@@ -151,21 +151,37 @@ function deckCards(s,team,own){
 function handKey(s,owner){return owner&&s.supports?.[owner.id]?owner.id:owner?.team;}
 function handLabel(s,key){
  const c=byId(s,key);
+ if(c&&rules.humans(s).includes(key))return 'Jogador '+seatNumber(s,key)+' ('+c.name+')';
  return c?c.name+' ('+(c.team==='blue'?'azul':'vermelho')+')':key==='blue'?'azul':'vermelho';
 }
+// v1.11.1: a mão de quem está jogando agora (a própria, no Coop; senão, a da equipe).
+function handOwner(s){return handKey(s,rules.player(s))||rules.handTeam(s);}
+function ownHand(s){return s.supports[handOwner(s)]||rules.hand(s);}
 function dealHand(s,key,cards,now){
  s.supports[key]=Array.from({length:SUPPORT_LIMIT},(_,i)=>{
   const c=cards[i];
   return c?{id:c.id,instanceId:'deck-'+key+'-'+i,status:'ready',targetId:null,deck:true,charge:0,need:SUPPORT_CHARGE[c.rarity],uses:0}:null;
  });
  s.deckHands.push(key);
- if(cards.length)record(s,'apoio','Deck '+(byId(s,key)?'de ':'')+handLabel(s,key)+' na mão: '+cards.map(c=>c.name+' ('+SUPPORT_CHARGE[c.rarity]+')').join(', ')+'. As cartas começam descarregadas e carregam 1 a cada turno corrido.',now);
+ if(cards.length)record(s,'apoio','Deck '+(byId(s,key)?rules.humans(s).includes(key)?'do ':'de ':'')+handLabel(s,key)+' na mão: '+cards.map(c=>c.name+' ('+SUPPORT_CHARGE[c.rarity]+')').join(', ')+'. As cartas começam descarregadas e carregam 1 a cada turno corrido.',now);
+}
+// v1.11.1 (pedido do autor: "Arrume as cartas de apoio para cada equipe no multiplayer"): com duas pessoas na mesma equipe
+// (Multiplayer local Coop), cada pessoa tem a própria mão de apoios (s.supports[lugar]) com o deck que ela montou na
+// seleção (s.seatSupports[lugar]); antes as duas dividiam a mão da equipe, um pack só. No VS cada equipe já tem uma pessoa
+// e a mão da equipe é a dela.
+function sharedTeams(s){
+ const count={};for(const id of rules.humans(s)){const t=byId(s,id)?.team;if(t)count[t]=(count[t]||0)+1;}
+ return new Set(Object.keys(count).filter(t=>count[t]>1));
 }
 function dealDecks(s,now){
  s.deckHands=[];
- const humans=new Set(rules.humans(s).map(id=>byId(s,id)?.team).filter(Boolean));
+ const humans=new Set(rules.humans(s).map(id=>byId(s,id)?.team).filter(Boolean)),shared=s.desafio?new Set():sharedTeams(s);
  // A mão da equipe fica vazia só numa equipe de bots (cada um tem a dele); sem bots nem pessoas (laboratório), vale a da equipe.
- for(const team of ['blue','red'])dealHand(s,team,humans.has(team)||!s.cards.some(c=>c.team===team&&c.controller==='bot')?deckCards(s,team):[],now);
+ for(const team of ['blue','red'])dealHand(s,team,!shared.has(team)&&(humans.has(team)||!s.cards.some(c=>c.team===team&&c.controller==='bot'))?deckCards(s,team):[],now);
+ for(const id of rules.humans(s)){
+  const c=byId(s,id);if(!c||!shared.has(c.team))continue;
+  dealHand(s,c.id,deckCards(s,c.team,Array.isArray(s.seatSupports?.[c.id])?s.seatSupports[c.id]:undefined),now);
+ }
  for(const c of s.cards){
   if(c.controller!=='bot')continue;
   // Sem o deck do lugar: numa equipe só de bots, o deck da equipe (o do Líder); numa equipe com pessoa, 3 sorteadas.
@@ -1442,6 +1458,6 @@ function continueRound(s,now){
 function pause(s,value,now){if(s.phase!=='active')return false;s.paused=!!value;s.revision++;record(s,'pausa',value?'Ações pausadas; cronômetro continua.':'Ações retomadas.',now);return true;}
 // Ataques e habilidades contam só quando a ação vale (a vez de quem agiu).
 function counted(fn,key){return function(s,...args){const actor=current(s),result=fn(s,...args);if(result&&actor)stat(s,actor)[key]++;return result;};}
-const api=Object.freeze({...rules,KICK,ULTRA,ultraUnlocked,ultraLock,handKey,SUPPORT_FREEZE,chargeFrozen,PARRY_STREAK,SUPPORT_CHARGE,chargeNeed,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
+const api=Object.freeze({...rules,hand:ownHand,handOwner,KICK,ULTRA,ultraUnlocked,ultraLock,handKey,SUPPORT_FREEZE,chargeFrozen,PARRY_STREAK,SUPPORT_CHARGE,chargeNeed,supportBlocked,supportUses,drawCycleCards,GODS,FRAGMENTS,CHALLENGES,SERIES_WINS,CASUAL_WINS,winsNeeded,challengeBoss,katanaDamage,RARITIES,ROW_LIMIT,STARTING_EFFECTS,BOT_STARTING_EFFECTS,startingSupportCard,monte,monteChances,drawCard,bottomRow,activeSupports,remainingGods,godOptions,summonGod,seatNumber,deck,roster,speed,profile:profileOf,SUPPORT_TRIBUTE,DESTROYER_TRIBUTE,SOUL_ATTACK,effectiveSpeed,isCloaked,inHaunt,sameWorld,targetPrompt,chooseTarget,hauntTarget,prepareKatana,prepareCombo,prepareMagnum,prepareDuel,sharpenFraction,wearLevel,resolveHits,automaticTurn,airNeighbors,attackPower,activateSupport,supportTargets,supportReason,rollFace,options,pass,SUPPORT_LIMIT,create,start,current,next,attackCandidate,attackTarget,enterHaunt,leaveHaunt,attack:counted(attack,'attacks'),useSkill:counted(useSkill,'skills'),stats:s=>s.stats||{},continueRound,pause,elapsed,opposite});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoghosBattleLab=api;
 })(globalThis);

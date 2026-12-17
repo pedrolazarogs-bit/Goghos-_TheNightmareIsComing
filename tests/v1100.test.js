@@ -120,7 +120,7 @@ const plain=v=>JSON.parse(JSON.stringify(v));
   assert.match(JSON.parse(read('package.json')).version,/^1\.(1\d|[2-9]\d)\.\d+$/);
   for(const [html,lista] of [
    ['index.html',['js/ui/catalogo.js?v=1.10.0','js/ui/loja.js?v=1.10.0','js/ui/deck.js?v=1.11.0','css/loja.css?v=1.10.0','css/deck.css?v=1.10.0']],
-   ['arena-batalha.html',['js/ui/catalogo.js?v=1.10.0','js/ui/loja.js?v=1.10.0','js/selecao/tela.js?v=1.11.0','css/selecao.css?v=1.10.0','js/penxy/interface.js?v=1.10.0','js/penxy/ddx-efeitos.js?v=1.10.0']],
+   ['arena-batalha.html',['js/ui/catalogo.js?v=1.10.0','js/ui/loja.js?v=1.10.0','js/selecao/tela.js?v=1.11.1','css/selecao.css?v=1.10.0','js/penxy/interface.js?v=1.11.1','js/penxy/ddx-efeitos.js?v=1.10.0']],
    ['pacotes.html',['js/ui/catalogo.js?v=1.10.0','js/ui/loja.js?v=1.10.0','css/loja.css?v=1.10.0']]
   ]){const h=read(html);for(const f of lista)assert(h.includes(f),html+': '+f);}
  }
