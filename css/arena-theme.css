@@ -119,6 +119,8 @@ body.single-player-arena{
 .single-player-arena .queue-card.red .queue-face:not(:has(.q-art)):after{background:repeating-linear-gradient(-28deg,#ffffff14 0 6px,transparent 6px 14px),linear-gradient(110deg,#ff2f7a,#a3175a 70%,#6e1050)}
 .single-player-arena .queue-face .q-cut{inset:4px 4px 4px 3px;overflow:hidden;clip-path:polygon(0 68%,87% 0,100% 78%,96% 98%,32% 100%,0 72%)}
 .single-player-arena .queue-face .q-card{position:absolute;left:30%;top:-20%;width:72%;height:auto;filter:drop-shadow(-3px 0 0 #0006)}
+/* v1.12.1: carta sem faixa: estrela da habilidade à esquerda, como nas faixas da fila. */
+.single-player-arena .queue-face .q-estrela{position:absolute;left:11%;top:44%;width:23%;height:auto;filter:drop-shadow(0 2px 0 #0008)}
 .single-player-arena .queue-face .q-missing{z-index:1;right:16%;top:22%;font-size:46px;font-weight:400;line-height:1;color:#ffffffd9;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;transform:rotate(8deg)}
 /* Identificação ao lado da cunha, fora da arte. */
 .single-player-arena .queue-face>span.queue-chip{z-index:2;left:auto;top:auto;right:calc(100% - 18px);bottom:20%;display:flex;flex-direction:column;align-items:flex-end;gap:1px;padding:5px 12px 2px 14px;isolation:isolate;font-size:19px;line-height:1;color:#fff;text-shadow:none;white-space:nowrap}

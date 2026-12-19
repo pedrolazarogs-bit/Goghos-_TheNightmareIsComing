@@ -168,9 +168,11 @@ function vez(s,id){s.order=[id,...s.order.filter(x=>x!==id)];s.cursor=0;s.pendin
  const fx=read('js/penxy/dabby-efeitos.js');
  for(const k of ['ataque','vodu','redirecionar','soltar','marcar','marcado','remover'])assert(new RegExp('\\b'+k+'\\b').test(fx),k);
  const html=read('arena-batalha.html');
- for(const f of ['js/penxy/battle.js?v=1.12.0','js/penxy/interface.js?v=1.12.0','js/penxy/profiles.js?v=1.12.0','js/penxy/ability-icons.js?v=1.12.0','js/penxy/dabby-efeitos.js?v=1.12.0','js/selecao/tela.js?v=1.12.0','js/selecao/modelo.js?v=1.12.0','css/selecao.css?v=1.12.0'])assert(html.includes(f),f);
+ for(const f of ['js/penxy/battle.js?v=1.12.0','js/penxy/interface.js?v=1.12.1','js/penxy/profiles.js?v=1.12.0','js/penxy/ability-icons.js?v=1.12.0','js/penxy/dabby-efeitos.js?v=1.12.0','js/selecao/tela.js?v=1.12.0','js/selecao/modelo.js?v=1.12.0','css/selecao.css?v=1.12.0'])assert(html.includes(f),f);
  assert(html.indexOf('ddx-efeitos.js')<html.indexOf('dabby-efeitos.js')&&html.indexOf('dabby-efeitos.js')<html.indexOf('js/penxy/interface.js'));
- assert.match(read('js/config.js'),/version:'1\.12\.0'/);
- assert.equal(JSON.parse(read('package.json')).version,'1.12.0');
+ // v1.12.1: versões mais novas também valem (a config acompanha o package.json).
+ const versao=JSON.parse(read('package.json')).version;
+ assert.match(versao,/^1\.(1[2-9]|[2-9]\d)\.\d+$/);
+ assert(read('js/config.js').includes("version:'"+versao+"'"));
 }
 console.log('PASS v1.12.0: Dabby Edy (VODU) jogável no Multiplayer local; Em breve no resto.');

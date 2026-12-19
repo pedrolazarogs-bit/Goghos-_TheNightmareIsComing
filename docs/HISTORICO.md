@@ -1,5 +1,34 @@
 # Histórico de versões
 
+## v1.12.1 — Revisão geral: enquadramento dos personagens nas molduras
+
+- **Pedido do autor:** "Faça uma revisão geral agora, reveja e arrume incoerências, enquadre melhor os personagens nas molduras, busque referências na net".
+- **Referências usadas** (enquadramento de retrato e arte de carta):
+  - Olhos perto da linha do terço de cima.
+  - Pouco espaço acima da cabeça em recortes fechados. Em close, pode cortar o alto da cabeça, mas nunca o queixo.
+  - Sem linhas cruzando a cabeça; espaço para o lado do olhar quando a arte deixa.
+  - Foco da carta dentro da área segura, longe das bordas.
+- **Auditoria** (capturas de cada personagem em cada moldura, fora do repositório):
+  - Painel do jogador, fila de vez, cartas da arena e vagas da seleção.
+  - As vagas da seleção (enquadradas na v0.99.1) e as cartas da arena estavam certas.
+- **Painel do jogador** (`js/penxy/interface.js`):
+  - Saiu `HERO_WINDOWS`, a janela fixa (318, 198, lado 444) usada em todas as cartas virgens. Ela deixava rostos na borda e mostrava a moldura da carta (o losango do topo em y≈198–215, o cristal da direita, a faixa creme e a estrela em y>648).
+  - **Janela por arte** em `HERO_JANELAS`, com chave pelo arquivo da imagem (o WOHS e o Cavaleiro ULTRA trocam de carta em campo): [x, y, largura] em px da imagem.
+  - Padrão `HERO_PADRAO` (385, 215, 380). A altura segue a proporção da arte no painel, `HERO_CAIXA` = 246/216.
+  - `HERO_AREAS` guarda a área limpa: carta virgem x 305–765, y 215–648; Rayyb (carta antiga) 300–1240 × 230–1040; Stally (arte da arena, 609 × 1017) 170–545 × 90–500.
+  - `heroWindow`/`heroArea` usam o tamanho real da imagem. A Stally saía certa por acaso com a conta de 1536 × 2048.
+- **Fila de vez** (`js/penxy/art.js`, `js/penxy/interface.js`, `css/arena-theme.css`):
+  - `ArenaArt.ribbon` só devolve `queueArt` quando é faixa da fila (`turn-order-v050`, `isRibbon`). Antes, a arte inteira do Dabby e as cartas dos deuses entravam como faixa e vazavam da caixa.
+  - A carta sem faixa (`queueCut`) é posicionada pela janela do painel: rosto com 52% da largura da cunha e centro em 65% × 50%.
+  - A carta é recortada na área limpa (`clip-path`), sem os ícones, o nome e os números impressos. A estrela da habilidade (`.q-estrela`) entra à esquerda, como nas faixas.
+- **Incoerências de dados:**
+  - Conferidos vida, ataque, golpes, velocidade, fôlego, ataque e descrição de cada ficha, entre o motor, o catálogo (Loja/DECK), os tributos de classe e a carta do Dabby.
+  - Conferidas as cartas impressas da Petra (Lazer Descharge) e do Eletric (ficha nova do autor da v0.90.1).
+  - Nenhum número de personagem mudou.
+- **Versões:**
+  - Com `?v=1.12.1`: `interface.js`, `art.js` e `arena-theme.css`.
+  - `G.CONFIG.version` e `package.json` 1.12.1.
+
 ## v1.12.0 — Dabby Edy jogável no Multiplayer local
 
 - **Pedido do autor:** "Deixe Babby Edy disponivel tbm no multiplayer".

@@ -1,3 +1,28 @@
+# v1.12.1
+
+- **Testes de unidade: 73 de 73 passam** (`npm test` agora inclui `v1121`).
+  - **`v1121` (novo, enquadramento):**
+    - Painel do jogador: cada personagem com janela usa o tamanho real da imagem, lido do PNG/WEBP. Isso vale para a Stally (609 × 1017) e o Rayyb (carta antiga).
+    - A janela fica dentro da área limpa da carta (x 305–765, y 215–648 na virgem), num recorte fechado sem ampliar demais. A janela fixa `HERO_WINDOWS` saiu.
+    - WOHS e Cavaleiro ULTRA têm janela pela imagem.
+    - Fila: só a faixa `turn-order-v050` enche a cunha. Dabby Edy, Zeneerian e Zédia usam a carta virgem e o WOHS a carta dele.
+    - A carta sem faixa é recortada na área limpa (`clip-path`), com a estrela da habilidade, e o rosto do Dabby fica com 52% da largura e o centro em 65%.
+    - Versão, cache e docs.
+  - **Testes ajustados:**
+    - Chaves de cache 1.12.1 de `interface.js`, `art.js` e `arena-theme.css` nos testes que conferem o HTML.
+    - `painel_jogador` usa a janela padrão nova da Elish (252.63%, 66.38%, 25.38%) e confere que todas as janelas ficam na área limpa.
+    - `v1120` aceita versões mais novas.
+- **Navegador** (porta 8301):
+  - **`check-v1121` (novo):**
+    - Painel do jogador: nas 23 artes com janela, a imagem carrega e o fundo ocupa a janela certa (medida no navegador), dentro da área limpa.
+    - Numa partida, a fila só usa faixas da fila. As 16 cartas sem faixa saem com recorte e estrela, sem erros na página.
+  - **Conferido nas capturas:**
+    - Os 32 painéis do jogador, isolados, já não mostram a faixa creme, a estrela, o losango do topo nem o cristal. Os rostos estão centrados.
+    - Na fila, as 33 caixas (com o WOHS) mostram o rosto na cunha e a estrela, sem números impressos. O Dabby e os deuses não vazam da caixa.
+    - As vagas da seleção e as cartas da arena não mudaram.
+  - **Também passam:** `check-painel-jogador`, `check-ultra` (a carta ULTRA do Cavaleiro na janela nova) e `check-deuses` (Zeneerian e Zédia na fila como 5ª carta).
+  - **Não rodou:** `check-battle-browser`, script da v0.56.0 com o navegador fixo em `/usr/bin/chromium`, que não existe neste ambiente (falha antes de abrir a página).
+
 # v1.12.0
 
 - **Testes de unidade: 72 de 72 passam** (`npm test` agora inclui `v1120`).

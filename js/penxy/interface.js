@@ -1269,8 +1269,8 @@ function renderQueue(){
   face.className='queue-face';
   face.setAttribute('aria-hidden','true');
   // Supplied ribbons fill the wedge; a card without one shows its own art cut to the same wedge.
-  const ribbon=card&&ArenaArt.ribbon(card),wedge=card&&(card.name==='Penxy'||!!M.profile(card)?.queueArt);
-  face.innerHTML=(ribbon&&wedge?'<img class="q-art" src="'+ribbon+'" alt="">':ribbon?'<span class="q-cut"><img class="q-card" src="'+ribbon+'" alt=""></span>':card?'<img class="q-art q-empty" src="assets/icones-v066/faixa-vazia.png" alt="">':'')+'<span class="queue-chip"><small>'+labels[index]+'</small>'+(card?escape(card.name):'—')+'</span>';
+  const ribbon=card&&ArenaArt.ribbon(card),wedge=card&&(card.name==='Penxy'||ArenaArt.isRibbon(ribbon));
+  face.innerHTML=(ribbon&&wedge?'<img class="q-art" src="'+ribbon+'" alt="">':ribbon?queueCut(card,ribbon):card?'<img class="q-art q-empty" src="assets/icones-v066/faixa-vazia.png" alt="">':'')+'<span class="queue-chip"><small>'+labels[index]+'</small>'+(card?escape(card.name):'—')+'</span>';
   // Only a change of occupant animates. Pauses and redraws retain the same buttons.
   button.replaceChildren(face);
   if(!previous||!card||reduced||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -1280,6 +1280,20 @@ function renderQueue(){
   exit.onfinish=()=>previous.remove();
   face.animate([{opacity:0,transform:'translateY(-7px)'},{opacity:1,transform:'none'}],timing);
  });
+}
+// v1.12.1: carta sem faixa na fila (Striker, Rayyb, Stally, Dabby Edy, os deuses…): antes a carta inteira, pequena, mostrava
+// a moldura, os ícones e até os números impressos (Rayyb, Stally). Agora o rosto, pela mesma janela do painel do jogador,
+// fica no meio da cunha (centro em 65% × 50%, janela com 52% da largura; a caixa da fila tem ~1,55 de proporção), a carta
+// é recortada na área limpa da arte e a estrela da habilidade entra à esquerda, como nas faixas.
+const QUEUE_CUT=Object.freeze({cx:65,cy:50,w:52,aspect:1.55});
+function queueCutStyle(card,src){
+ const virgem=src===M.profile(card)?.face,win=heroWindow(src,virgem),[l,t,r,b]=heroArea(src,virgem),k=QUEUE_CUT.w/win.w,pct=v=>(+v.toFixed(2))+'%';
+ return 'width:'+pct(win.iw*k)+';left:'+pct(QUEUE_CUT.cx-(win.x+win.w/2)*k)+';top:'+pct(QUEUE_CUT.cy-(win.y+win.h/2)*k*QUEUE_CUT.aspect)+
+  ';clip-path:inset('+pct(t/win.ih*100)+' '+pct((win.iw-r)/win.iw*100)+' '+pct((win.ih-b)/win.ih*100)+' '+pct(l/win.iw*100)+')';
+}
+function queueCut(card,src){
+ const icon=globalThis.GoghosAbilityIcons?.forCard(M.profile(card));
+ return '<span class="q-cut"><img class="q-card" src="'+src+'" style="'+queueCutStyle(card,src)+'" alt="">'+(icon?'<img class="q-estrela" src="'+icon+'" alt="">':'')+'</span>';
 }
 // v0.99.4: a regra da série no placar. No desafio, os azuis vencem com 1 vitória e Zeneerian precisa de 3.
 const seriesRuleLabel=document.querySelector('.championship .clock small');
@@ -1337,16 +1351,42 @@ const HERO_CUTOUTS=Object.freeze({
  Chama:{src:'assets/modos-v089/chama.webp',h:310,r:50,b:70,solto:true}
 });
 // Sem recorte: a janela da arte da carta virgem (sem os números impressos). Carta antiga (1536 × 2048) para quem não tem virgem.
-const HERO_WINDOWS=Object.freeze({virgem:{w:960,h:1280,x:318,y:198,s:444},antiga:{w:1536,h:2048,x:540,y:290,s:680}});
+// v1.12.1 (revisão de enquadramento): a janela fixa (318, 198, lado 444) deixava rostos na borda e mostrava pedaços da
+// moldura da carta (o losango do topo, o cristal da direita, a faixa creme e a estrela embaixo). Agora cada arte tem a
+// própria janela [x, y, largura] em px da imagem, dentro da área limpa da arte (x 305–765, y 215–648 na carta virgem):
+// rosto no centro, olhos perto do terço de cima quando a arte deixa, queixo sempre dentro (regra do headroom/terço
+// superior de retrato). A altura segue a proporção da janela do painel (236 × 266 menos a borda de 10 px).
+const HERO_CAIXA=246/216;
+const HERO_PADRAO=Object.freeze({virgem:[385,215,380,960,1280],antiga:[616,344,608,1536,2048]});
+const HERO_JANELAS=Object.freeze({
+ 'assets/arena/deuses/zeneerian-virgem.webp':[322,215,380],'assets/arena/deuses/zedia-virgem.webp':[315,215,380],
+ 'assets/cartas-virgens-v066/vaglar-preto.webp':[384,248,351],'assets/cartas-virgens-v066/linix.webp':[392,223,373],
+ 'assets/cartas-virgens-v066/draktar.webp':[340,215,380],'assets/cartas-virgens-v066/daztirry.webp':[370,215,380],
+ 'assets/cartas-virgens-v066/zuri.webp':[404,248,351],'assets/cartas-virgens-v066/rayvilin.webp':[414,248,351],
+ 'assets/cartas-virgens-v066/dashow-only.webp':[353,223,373],'assets/cartas-virgens-v066/pullys.webp':[399,236,362],
+ 'assets/cartas-virgens-v066/jonh.webp':[399,273,329],'assets/cartas-virgens-v066/dd-x.webp':[391,298,307],
+ 'assets/cartas-virgens-v066/sheriff-verde.webp':[447,286,318],'assets/cartas-virgens-v066/wohs.webp':[392,223,373],
+ // Sem carta virgem: Rayyb na carta antiga (1536 × 2048) e Stally na arte da arena (609 × 1017).
+ 'assets/characters-v047/Original-Base77_20261024001601.png':[628,465,505,1536,2048],'assets/arena/stally.webp':[245,170,290,609,1017]
+});
+// Área limpa da arte [esquerda, topo, direita, base] em px da imagem: o que fica dentro da moldura, sem a coluna de ícones,
+// o nome, os números impressos e a estrela. Usada para recortar a carta na fila de vez.
+const HERO_AREAS=Object.freeze({virgem:[305,215,765,648],antiga:[488,344,1224,1037],
+ 'assets/characters-v047/Original-Base77_20261024001601.png':[300,230,1240,1040],'assets/arena/stally.webp':[170,90,545,500]});
+function heroArea(src,virgem){return HERO_AREAS[src]||HERO_AREAS[virgem?'virgem':'antiga'];}
+function heroWindow(src,virgem){
+ const [x,y,w,iw=960,ih=1280]=HERO_JANELAS[src]||HERO_PADRAO[virgem?'virgem':'antiga'];
+ return {x,y,w,h:w*HERO_CAIXA,iw,ih};
+}
 function heroArt(c){
  const cut=HERO_CUTOUTS[c.name];
  if(cut)return {kind:'recorte',...cut};
  const profile=M.profile(c),src=profile.face||profile.image;
  if(!src)return {kind:'vazio'};
- const win=HERO_WINDOWS[profile.face?'virgem':'antiga'];
- // Recorte da janela em % do fundo: tamanho = largura da carta / lado da janela; posição = deslocamento / sobra.
+ const win=heroWindow(src,!!profile.face);
+ // Recorte da janela em % do fundo: tamanho = largura da imagem / largura da janela; posição = deslocamento / sobra.
  const pct=v=>(+v.toFixed(2))+'%';
- return {kind:'janela',src,size:pct(win.w/win.s*100),x:pct(win.x/(win.w-win.s)*100),y:pct(win.y/(win.h-win.s)*100)};
+ return {kind:'janela',src,size:pct(win.iw/win.w*100),x:pct(win.x/(win.iw-win.w)*100),y:pct(win.y/(win.ih-win.h)*100)};
 }
 function heroMarkup(c){
  const a=heroArt(c),name=escape(c.name);

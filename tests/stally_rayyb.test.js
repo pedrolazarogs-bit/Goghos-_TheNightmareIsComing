@@ -120,7 +120,7 @@ for(let face=1;face<=6;face++){
 // Efeitos do autor na arena (arquivos com os patches) e ligação na interface.
 {
  const html=read('arena-batalha.html'),ui=read('js/penxy/interface.js'),art=read('js/penxy/art.js');
- for(const f of ['js/penxy/rayyb-efeitos.js?v=1.4.0','js/penxy/stally-efeitos.js?v=1.4.0','js/penxy/battle.js?v=1.12.0','js/penxy/profiles.js?v=1.12.0','js/penxy/art.js?v=1.4.0','js/penxy/interface.js?v=1.12.0'])
+ for(const f of ['js/penxy/rayyb-efeitos.js?v=1.4.0','js/penxy/stally-efeitos.js?v=1.4.0','js/penxy/battle.js?v=1.12.0','js/penxy/profiles.js?v=1.12.0','js/penxy/art.js?v=1.12.1','js/penxy/interface.js?v=1.12.1'])
   assert(html.includes('<script src="'+f+'"></script>'),f);
  assert(html.indexOf('rayyb-efeitos.js')<html.indexOf('interface.js'));
  for(const [file,api] of [['js/penxy/rayyb-efeitos.js','Efeitos.rayyb'],['js/penxy/stally-efeitos.js','Efeitos.stally']]){

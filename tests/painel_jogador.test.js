@@ -62,7 +62,7 @@ for(const name of ['Elish','Sarck','Penxy','Cavaleiro','Zuri']){
 const ui=read('js/penxy/interface.js');
 const block=ui.slice(ui.indexOf('const HERO_CUTOUTS='),ui.indexOf('function heroMarkup('));
 assert(block.length>0,'HERO_CUTOUTS e heroArt na interface');
-const hero=new Function('M',block+';return {HERO_CUTOUTS,HERO_WINDOWS,heroArt};')(M);
+const hero=new Function('M',block+';return {HERO_CUTOUTS,HERO_JANELAS,HERO_PADRAO,HERO_CAIXA,heroWindow,heroArt};')(M);
 const cut=hero.HERO_CUTOUTS;
 assert.equal(cut.Penxy.src,'assets/estatisticas-v090/penxy.webp','Penxy recortado (a imagem antiga era a carta com números)');
 assert.equal(cut.Sarck.src,'assets/menu-v036/character-2.webp','Sarck: a mesma arte da referência');
@@ -78,11 +78,24 @@ for(const name of M.roster){
  assert(fs.existsSync(path.join(root,a.src)),name+': '+a.src);
  if(a.kind==='janela')assert(!/characters-v047/.test(a.src)||!M.profile(c).face,name+': usa a carta virgem quando existe');
 }
-// Janela da carta virgem (960 × 1280): recorte 444 × 444 a partir de (318, 198) — sem a coluna de ícones e sem o nome.
+// v1.12.1: janela por arte, dentro da área limpa da carta virgem (x 305–765, y 215–648): sem o losango do topo, o cristal
+// da direita, a faixa creme e a estrela. Elish usa a janela padrão (385, 215, largura 380).
 const elishArt=hero.heroArt({name:'Elish',art:M.roster.indexOf('Elish')});
 assert.equal(elishArt.kind,'janela');
 assert.equal(elishArt.src,'assets/cartas-virgens-v066/elish.webp');
-assert.deepEqual([elishArt.size,elishArt.x,elishArt.y],['216.22%','61.63%','23.68%']);
+assert.deepEqual([elishArt.size,elishArt.x,elishArt.y],['252.63%','66.38%','25.38%']);
+assert.equal(hero.HERO_CAIXA,246/216,'proporção da arte na janela do painel (236 × 266 menos 10 px de borda)');
+for(const [src,j] of Object.entries(hero.HERO_JANELAS)){
+ assert(fs.existsSync(path.join(root,src)),src+' existe');
+ const w=hero.heroWindow(src,true);
+ if(j.length===3){
+  assert(w.x>=305&&w.x+w.w<=765&&w.y>=215&&w.y+w.h<=648.5,src+': janela dentro da área limpa da carta virgem');
+ }else assert(w.x>=0&&w.y>=0&&w.x+w.w<=w.iw&&w.y+w.h<=w.ih,src+': janela dentro da imagem');
+ assert(w.w>=280,src+': rosto sem ampliar demais ('+w.w+' px)');
+}
+{
+ const d=hero.HERO_PADRAO.virgem;assert(d[0]>=305&&d[0]+d[2]<=765&&d[1]>=215&&d[1]+d[2]*hero.HERO_CAIXA<=648.5,'janela padrão dentro da área limpa');
+}
 assert.equal(hero.heroArt({name:'Rayyb',art:M.roster.indexOf('Rayyb')}).src,M.profile({name:'Rayyb',art:M.roster.indexOf('Rayyb')}).image,'sem carta virgem: a carta antiga, só a janela da arte');
 
 // 4) Painel: vida (barra e coração), faixa do dano, gema de velocidade, pulso de golpe/cura e estado crítico.
@@ -127,7 +140,7 @@ assert(hud.includes('@keyframes critical-life-pulse{from{color:#ff384c}to{color:
 const arena=read('arena-batalha.html');
 assert(arena.includes('<aside class="character-inspector painel-heroi" aria-label="Seu personagem">'));
 assert(arena.indexOf('css/penxy-painel.css?v=0.94.0')>arena.indexOf('css/arena-theme.css'),'o painel novo vem depois do tema');
-for(const f of ['js/penxy/interface.js?v=1.12.0','js/penxy/art.js?v=1.4.0'])assert(arena.includes(f),f);
+for(const f of ['js/penxy/interface.js?v=1.12.1','js/penxy/art.js?v=1.12.1'])assert(arena.includes(f),f);
 assert(arena.includes('Arena 4×4 · v1.0.0'));
 const pkg=read('scripts/package-arena-original.py');
 for(const s of ["glob('penxy-*.css')","assets/estatisticas-v090","assets/modos-v089","f'character-{i}.webp' for i in range(5)"])assert(pkg.includes(s),'pacote: '+s);

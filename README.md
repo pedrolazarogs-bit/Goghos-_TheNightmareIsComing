@@ -1,5 +1,16 @@
 # GOGHOS — The Nightmare Is Coming
 
+**v1.12.1 — Revisão geral: personagens enquadrados nas molduras**
+
+Revisão do enquadramento dos personagens em cada moldura do jogo, seguindo regras de retrato (olhos perto do terço de cima, pouco espaço acima da cabeça em recortes fechados, queixo sempre dentro e o rosto longe das bordas):
+- **Painel do jogador (canto da arena):** antes, todos usavam a mesma janela da carta. Por isso alguns rostos ficavam na borda (Striker, Jonh, Linix, Elish, Dabby Edy, Zeneerian) e a janela mostrava pedaços da moldura da carta: o losango do topo, o cristal da direita, a faixa creme e a estrela embaixo. Agora **cada arte tem a própria janela**, sempre dentro da área limpa da carta, com o rosto centrado.
+- **Stally e Rayyb** (sem carta virgem): o recorte usa o tamanho real de cada imagem. A conta antiga servia só para a carta de 1536 × 2048 e acertava a Stally por acaso.
+- **WOHS e Cavaleiro ULTRA:** quando a carta troca em campo, a janela segue a carta nova.
+- **Fila de vez (próximo, vez atual, último ataque):**
+  - A arte inteira do **Dabby Edy** e as cartas dos deuses (**Zeneerian** e **Zédia**) vazavam da caixa da fila.
+  - As cartas sem faixa (Striker, Vaglar, Linix, Draktar, Rayyb, Dashow Only, P.ULLYS, Eletric, Endrik, Stally, Petra, DD-X, Cavaleiro, WOHS) mostravam a moldura, os ícones e até os números impressos (Rayyb "90 / 240", Stally "90"). Agora mostram **o rosto no meio da cunha** e a **estrela da habilidade** à esquerda, como nas faixas.
+- **Fichas conferidas:** vida, ataque, golpes, velocidade, fôlego, nomes dos ataques e textos das habilidades batem entre o combate, a Loja/DECK e as cartas. Nenhum número de personagem mudou.
+
 **v1.12.0 — Dabby Edy jogável no Multiplayer local**
 
 **Dabby Edy** agora pode ser escolhido nos modos **2 Jogadores Coop** e **2 Jogadores VS**, pelas pessoas e pelos bots. Ele usa a ficha e a carta do autor: Suporte, **350 PV**, **50 de ataque (1 Pin)**, velocidade **7** e fôlego **1**.
